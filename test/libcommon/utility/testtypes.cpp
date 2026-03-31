@@ -255,6 +255,7 @@ void TestTypes::testToString() {
     testToStringIntValues<UpsellTarget>();
     testToStringIntValues<RequestNum>();
     testToStringIntValues<SignalNum>();
+    testToStringIntValues<GuiJobType>();
 }
 
 } // namespace KDC
