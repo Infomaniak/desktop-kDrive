@@ -24,6 +24,8 @@ set(testcommon_SRCS
         utility/testurlhelper.h utility/testurlhelper.cpp
         utility/testjsonparserutility.h utility/testjsonparserutility.cpp
         utility/testexponentialbackoff.h utility/testexponentialbackoff.cpp
+        utility/testcommjson.h utility/testcommjson.cpp
+        utility/testinfodynamicstruct.h utility/testinfodynamicstruct.cpp
         # Log
         log/sentry/testsentryhandler.h log/sentry/testsentryhandler.cpp
         log/testlog.h log/testlog.cpp
