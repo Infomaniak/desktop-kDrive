@@ -174,7 +174,7 @@ jobs:
 
        - name: Run test
          uses: ./.github/actions/test_linux
-         with:  
+         with:
             test_name: ${{ matrix.test_name }}
             test_dependencies_version: linux_v4 # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
 
@@ -198,6 +198,6 @@ jobs:
 
        - name: Run test
          uses: ./.github/actions/test_macos
-         with:  
+         with:
             test_name: ${{ matrix.test_name }}
             test_dependencies_version: ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
