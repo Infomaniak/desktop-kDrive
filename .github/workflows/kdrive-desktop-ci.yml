@@ -3,8 +3,8 @@ name: kDrive desktop CI
 on:
   pull_request:
     branches-ignore:
-        - 'release/**'
-    types: [synchronize, opened, reopened]
+      - 'release/**'
+    types: [ synchronize, opened, reopened ]
 
 concurrency:
   group: kDrive-desktop-ci-${{ github.head_ref }}
@@ -73,7 +73,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 .github/scripts/check-server-formatting.py "$BASE_SHA" "$HEAD_SHA" --clang-format clang-format-18
 
-# Build apps
+  # Build apps
   build-Windows:
     needs: changes
     if: needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'
@@ -92,7 +92,7 @@ jobs:
           debug_cert_pass: ${{ secrets.WINDOWS_DEBUG_CERT_PASSWORD }}
           debug_cert_thumbprint: ${{ secrets.WINDOWS_DEBUG_CERT_THUMBPRINT }}
           gui_only: ${{ needs.changes.outputs.build_windows != 'true' }}
-
+    
   build-Linux:
     needs: changes
     if: needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'
@@ -130,14 +130,14 @@ jobs:
           keychain_password: ${{ secrets.KEYCHAIN_PASSWORD }}
 
 
-# Tests Windows
+  # Tests Windows
   Test-Windows:
     needs: [changes, build-Windows]
     if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
-        test_name: ["kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms"]
+        test_name: [ "kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms" ]
     runs-on: [ windows-latest ]
     env:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
@@ -152,16 +152,16 @@ jobs:
          uses: ./.github/actions/test_windows
          with:
             test_name: ${{ matrix.test_name }}
-            test_dependencies_version: qt_v2026.5 # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
+            test_dependencies_version: ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
 
-# Tests Linux
+  # Tests Linux
   Test-Linux:
     needs: [changes, build-Linux]
     if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
-        test_name: ["kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms"]
+        test_name: [ "kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms" ]
     runs-on: [ ubuntu-latest ]
     env:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
@@ -174,18 +174,18 @@ jobs:
 
        - name: Run test
          uses: ./.github/actions/test_linux
-         with:
+         with:  
             test_name: ${{ matrix.test_name }}
             test_dependencies_version: linux_v4 # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
 
-# Tests macOS
+  # Tests macOS
   Test-macOS:
     needs: [changes, build-MacOS]
     if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
-        test_name: ["kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms"]
+        test_name: [ "kDrive_test_common", "kDrive_test_common_server", "kDrive_test_server", "kDrive_test_syncengine", "kDrive_test_parms" ]
     runs-on: [ macos-latest ]
     env:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
@@ -198,6 +198,6 @@ jobs:
 
        - name: Run test
          uses: ./.github/actions/test_macos
-         with:
+         with:  
             test_name: ${{ matrix.test_name }}
-            test_dependencies_version: qt_v2026.5 # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
+            test_dependencies_version: ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
