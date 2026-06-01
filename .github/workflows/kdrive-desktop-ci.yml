@@ -99,7 +99,7 @@ jobs:
           debug_cert_pass: ${{ secrets.WINDOWS_DEBUG_CERT_PASSWORD }}
           debug_cert_thumbprint: ${{ secrets.WINDOWS_DEBUG_CERT_THUMBPRINT }}
           gui_only: ${{ needs.changes.outputs.build_windows != 'true' }}
-    
+
   build-Linux:
     needs: changes
     outputs:
@@ -221,7 +221,7 @@ jobs:
         uses: ./.github/actions/test_linux
         with:
           test_name: ${{ matrix.test_name }}
-          test_dependencies_version: linux_v4.2 # Non-default cache entry used to rely on Qt 6.8.3 instead of the default 6.2.3. # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
+          test_dependencies_version: linux_v4.3 # Non-default cache entry used to rely on Qt 6.8.3 instead of the default 6.2.3. # ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
 
   # Tests macOS
   Test-macOS:
