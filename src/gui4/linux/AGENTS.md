@@ -72,6 +72,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Identify a configured drive by its `DriveDbId`: the backend `DriveId` is shared between users.
 - `SyncService::addDriveSync` is the only sender of `SYNC_ADD`: its reservation keeps two windows from creating two
   classic syncs for one drive.
+- `SyncService::startSyncs` / `stopSyncs` send their requests one after the other: the server jobs clear
+  `AppServer::_syncCacheMap`, shared by every synchronization, without a lock.
 - `ParametersStore` holds the last server-confirmed parameters only. `ParametersService` publishes after
   `PARAMETERS_UPDATE` succeeds and skips unchanged snapshots; drafts belong to the owning controller, and consumers
   compare their own values before reapplying side effects.
