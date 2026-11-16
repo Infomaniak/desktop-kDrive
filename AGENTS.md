@@ -78,6 +78,7 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 > immediately so you don't make the same mistake again.
 
 ### Local Norms
+- When making an updated AppImage executable, add only the owner's execute permission (`u+x`) and preserve existing permissions.
 - Shared macOS CI pool owners allow global DerivedData cleanup because SSD space is constrained; prefer project-scoped `xcodebuild clean` when sufficient, rather than assuming global cleanup is prohibited.
 - When Xcode discovery fails, inspect candidate paths and unsuppressed command errors before concluding Xcode is not installed on a runner.
 - macOS UI and server builds use Xcode 27. Keep local scripts on the operator-selected Xcode; use `.github/actions/setup_xcode` in desktop CI jobs. macOS unit test jobs only run prebuilt binaries and need no Xcode setup; redesigned Swift UI tests stay on the iOS runners with `Xcode-Latest.app`.
@@ -102,6 +103,10 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 - Never rewrite commit history (amend, rebase, force-push) unless explicitly asked by the user.
 - Only commit and push when explicitly asked by the user.
 - When importing GUI translations from Loco, only keep keys actually referenced by the GUI code; never add a translation just because the key exists in Loco. Unused Loco keys are removed from the imported files and reappear on every import until the code starts using them.
+- Do not modify the recovery updater as part of Linux v4 GUI release work unless the user explicitly requests it.
+- For Linux v4 release work, package the recovery updater as a separate AppImage and never include its binary or
+  AppImage in the main kDrive AppImage. Limit recovery updater changes to build and packaging fixes unless explicitly
+  requested.
 <!-- Add project-specific user corrections here -->
 - Keep `AGENTS.md` short and focused on user preferences and non-obvious guidance; do not repeat what can be derived from source code.
 - Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. Windows GUI4-only changes run `build-Windows` in GUI-only mode; the full Windows build takes precedence and currently compiles the legacy GUI instead. The Linux GUI4-only route (`build-ci-amd64.sh --gui-only`) is disabled until linux-v4 is merged, so Linux GUI4 changes retain full validation. All other paths retain full validation.
