@@ -76,6 +76,7 @@ inline constexpr char msgParamNbItems[] = "nbItems";
 inline constexpr char msgParamItemInfo[] = "itemInfo";
 inline constexpr char msgParamNotificationType[] = "notificationType";
 inline constexpr char msgParamNbFiles[] = "nbFiles";
+inline constexpr char msgParamFilesPaths[] = "filesPaths";
 inline constexpr char msgParamErrorInfo[] = "errorInfo";
 inline constexpr char msgParamErrorDbId[] = "errorDbId";
 inline constexpr char msgParamErrorInfoList[] = "errorInfoList";
