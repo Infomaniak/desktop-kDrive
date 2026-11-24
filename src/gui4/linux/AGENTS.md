@@ -124,6 +124,8 @@ code. When the user corrects a working rule, add it to the matching section in o
   name the destination in their tooltip.
 - Qt overrides `Accessible.checkable` / `checked` on buttons: a checkbox or switch whose state belongs to its owner
   derives from `T.CheckBox`, returns its bound `checkState` from `nextCheckState` and keeps `Accessible.checked` bound.
+- A modal derives from `T.Dialog`, whose `title` names it for screen readers. Never attach `Accessible` to a `Popup`
+  nor give its content a second `Dialog` role.
 - Size a fixed-width column from the widest localized strings the model exposes and from its header label
   (`maxTextWidth`, `TextMetrics`).
 - Generated Lottie animations: read [`ui/LOTTIE_ANIMATIONS.md`](ui/LOTTIE_ANIMATIONS.md) before generating, regenerating
