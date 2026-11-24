@@ -126,6 +126,8 @@ code. When the user corrects a working rule, add it to the matching section in o
   derives from `T.CheckBox`, returns its bound `checkState` from `nextCheckState` and keeps `Accessible.checked` bound.
 - A modal derives from `T.Dialog`, whose `title` names it for screen readers. Never attach `Accessible` to a `Popup`
   nor give its content a second `Dialog` role.
+- Qt never exposes a `Text` to screen readers: an informative one declares `Accessible.StaticText` and a plain-text
+  `Accessible.name`. `Accessible.announce` only while `Window.active`, never for a continuously changing state.
 - Size a fixed-width column from the widest localized strings the model exposes and from its header label
   (`maxTextWidth`, `TextMetrics`).
 - Generated Lottie animations: read [`ui/LOTTIE_ANIMATIONS.md`](ui/LOTTIE_ANIMATIONS.md) before generating, regenerating
