@@ -118,26 +118,6 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     return true;
 }
 
-bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::ramCurrentlyUsed(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::ramCurrentlyUsedByProcess(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::cpuUsage(uint64_t &previousTotalTicks, uint64_t &previousIdleTicks, double &percent) {
-    return true;
-}
-
-bool Utility::cpuUsageByProcess(double &percent) {
-    return true;
-}
-
 std::string Utility::userName() {
     DWORD len = userNameBufLen;
     wchar_t userName[userNameBufLen];
