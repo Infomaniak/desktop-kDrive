@@ -67,7 +67,17 @@ Item {
             return;
         }
 
-        const stepName = root.onboardingStepNames[root.onboardingFlowController.currentStep] || "login";
+        let stepName = root.onboardingStepNames[root.onboardingFlowController.currentStep] || "login";
+        // A failed login stays on the login step but shows another screen. A login in progress belongs to the screen
+        // that started it: a retry from the failure screen is not a new welcome screen.
+        if (stepName === "login") {
+            if (root.onboardingFlowController.loginInProgress && root.loggedScreenId.length > 0) {
+                return;
+            }
+            if (root.onboardingFlowController.loginFailed) {
+                stepName = "loginFailed";
+            }
+        }
         const screenId = root.actionIdPrefix + "." + stepName;
         if (screenId !== root.loggedScreenId) {
             root.loggedScreenId = screenId;
@@ -82,6 +92,10 @@ Item {
         target: root.onboardingFlowController
 
         function onCurrentStepChanged() {
+            root.logCurrentStep();
+        }
+
+        function onLoginStateChanged() {
             root.logCurrentStep();
         }
     }

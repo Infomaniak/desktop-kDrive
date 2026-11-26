@@ -128,6 +128,8 @@ void addErrorsEvents(QHash<QString, Event> &events) {
     addEvents(events, u"main.conflicts.versionDialog"_s, u"errors"_s,
               {{u"open"_s, u"showConflictVersion"_s}, {u"validate"_s, u"validateConflictResolution"_s}});
 
+    // Waking up the drive opens it on the web.
+    addEvents(events, u"main.blockingError"_s, u"asleepErrorPage"_s, {{u"asleep.wakeUp"_s, u"openRenewWeb"_s}});
     addEvents(events, u"main.blockingError"_s, u"driveAccessDeniedPage"_s, {{u"accessDenied.restartSync"_s, u"startSync"_s}});
     addEvents(events, u"main.blockingError"_s, u"maintenanceErrorPage"_s, {{u"maintenance.restartSync"_s, u"startSync"_s}});
     addEvents(events, u"main.blockingError.notRenew"_s, u"notRenewErrorPage"_s,
@@ -148,6 +150,7 @@ void addDriveSetupDialogEvents(QHash<QString, Event> &events, const QString &dia
 void addOnboardingEvents(QHash<QString, Event> &events) {
     addEvents(events, u"onboarding.login"_s, u"onboardingWelcomePage"_s,
               {{u"signIn"_s, u"openSignInWeb"_s}, {u"createAccount"_s, u"openSignUpWeb"_s}});
+    addEvents(events, u"onboarding.login"_s, u"onboardingConnectionFailedPage"_s, {{u"retrySignIn"_s, u"reOpenLoginWeb"_s}});
     addEvents(events, u"onboarding"_s, u"onboardingSyncConfigurationPage"_s,
               {{u"driveSelection.selectDrive"_s, u"selectDrive"_s},
                {u"driveSelection.unselectDrive"_s, u"unselectDrive"_s},
@@ -190,6 +193,7 @@ void addSettingsEvents(QHash<QString, Event> &events) {
               {{u"add"_s, u"create"_s},
                {u"card.deleteSync"_s, u"delete"_s},
                {u"card.openLocalFolder"_s, u"openSyncDir"_s},
+               {u"card.openRemoteFolder"_s, u"openRemoteSyncDir"_s},
                {u"card.manageSelection"_s, u"showItemExclusion"_s}});
     addEvents(events, u"settings.accounts.excludedFolders"_s, u"exclusionSelector"_s,
               {{u"cancel"_s, u"cancel"_s}, {u"save"_s, u"confirm"_s}});
@@ -281,6 +285,7 @@ QHash<QString, QString> buildPageViews() {
                   {u"notRenew"_s, u"notRenewErrorPage"_s}});
     addPageViews(pageViews, u"onboarding"_s,
                  {{u"login"_s, u"onboardingWelcomePage"_s},
+                  {u"loginFailed"_s, u"onboardingConnectionFailedPage"_s},
                   {u"driveSelection"_s, u"onboardingSyncConfigurationPage"_s},
                   {u"ready"_s, u"onboardingFinalPage"_s}});
     addPageViews(pageViews, u"syncConfig"_s, {{QString(), u"driveSetupDialog"_s}});
