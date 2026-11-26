@@ -81,7 +81,7 @@ code. When the user corrects a working rule, add it to the matching section in o
 - The server does not announce updates on Linux: `UpdateNotifier` is the only source of update notifications.
 - `app/desktop/` calls D-Bus asynchronously without checking first that the service is registered: a service started
   on demand only appears once called. A missing service falls back to the previous behavior when there is one, and its
-  failure is logged once.
+  failure is logged, once per session for automatic calls such as notifications.
 - `AppClientLinux` is a composition root: multi-step workflows go in coordinators. `AppRouter` holds navigation only and
   reads neither the cache nor the services.
 - Only `OnboardingSessionManager` is process-long: session objects stay off the root QML context, and a finished session
