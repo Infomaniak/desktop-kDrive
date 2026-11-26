@@ -70,6 +70,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Per-sync runtime status and progress live only in `AppCache`; consumers observe it and keep no copy. The main
   selection lives in `MainSelectionStore`.
 - Identify a configured drive by its `DriveDbId`: the backend `DriveId` is shared between users.
+- A sync blacklist can hold folders outside its root or nested in each other: the server adds each created folder to
+  the blacklist of every sync of its drive.
 - `SyncService::addDriveSync` is the only sender of `SYNC_ADD`: its reservation keeps two windows from creating two
   classic syncs for one drive.
 - `ParametersStore` holds the last server-confirmed parameters only. `ParametersService` publishes after
