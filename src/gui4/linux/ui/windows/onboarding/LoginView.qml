@@ -134,7 +134,7 @@ Item {
                 height: IKOnboarding.loginButtonHeight
                 text: qsTrId("buttonLogin")
                 onClicked: {
-                    UserActionLog.action(root.actionIdPrefix + ".signIn");
+                    UserActionLog.action(root.actionIdPrefix + (root.loginFailed ? ".retrySignIn" : ".signIn"));
                     root.onboardingFlowController.requestLogin();
                 }
 
