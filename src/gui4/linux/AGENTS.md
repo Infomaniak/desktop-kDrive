@@ -104,6 +104,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Tint icons with `IKTintedIcon` and white source fills. Pad an SVG `viewBox` whose paths touch its bounds: Qt SVG clips
   their antialiasing even with `overflow="visible"`.
 - Wrap an icon used as a `Control.contentItem` before sizing it: the control owns its content item's geometry.
+- An `Image` between two pixels is blurred: keep it on whole pixels (`Math.ceil` the preceding `Text` width). Never
+  force an SVG `sourceSize` to sharpen it: Qt already rasterizes at the device pixel ratio.
 - `Rectangle.clip` is rectangular: mask a rounded composite with one shape.
 - In-app modals take their window's `effectiveShadowMargin` and `surfaceRadius` as `scrimInset` and `scrimRadius`;
   otherwise the scrim dims the transparent shadow margin.
