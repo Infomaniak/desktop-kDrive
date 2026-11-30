@@ -77,8 +77,8 @@ bool generateSecureRandomBase64Url(const int32_t byteCount, QString &value) {
         return false;
     }
 
-    // Base64 regroups the random bits into 6-bit indexes into a 64-character alphabet, with no modulo reduction:
-    // the encoding keeps the full entropy and introduces no bias.
+    // No modulo bias: a byte takes 256 values, a base64url character without padding takes 64, and 256 % 64 == 0,
+    // so no character is favored.
     value = QString::fromLatin1(
             QByteArrayView(bytes).toByteArray().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
     return true;
