@@ -105,9 +105,11 @@ Window {
     color: customShadowActive ? "transparent" : surfaceColor
     width: fitToScreen(contentWidth, screenUsableWidth) + 2 * reservedShadowMargin
     height: fitToScreen(contentHeight + reservedHeaderHeight, screenUsableHeight) + 2 * reservedShadowMargin
-    minimumWidth: fitToScreen(effectiveMinimumContentWidth, screenUsableWidth) + 2 * reservedShadowMargin
+    // The effective margin, not the reserved one: maximized, the published margin is 0 and the window manager would
+    // receive the shadow as part of the minimum, which can exceed the work area.
+    minimumWidth: fitToScreen(effectiveMinimumContentWidth, screenUsableWidth) + 2 * effectiveShadowMargin
     minimumHeight: fitToScreen(effectiveMinimumContentHeight + reservedHeaderHeight, screenUsableHeight)
-                   + 2 * reservedShadowMargin
+                   + 2 * effectiveShadowMargin
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.
     // The native window includes the shadow margin published to the window manager (see WindowDecorationController):
