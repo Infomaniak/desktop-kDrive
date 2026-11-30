@@ -616,6 +616,39 @@ void KDC::TestLocalJobs::testOpenFileJob() {
         CPPUNIT_ASSERT(OpenFileJob::isWaitNotificationDue(firstNotify + std::chrono::minutes(2), waitStart, firstNotify));
     }
 
+    // Silent hydration threshold: items smaller than the threshold hydrate without reporting the download progress,
+    // items of at least the threshold size report it.
+    {
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+
+        // The environment variable overrides the threshold.
+        (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "1000", 1);
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(999));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(1000));
+#if defined(KD_WINDOWS)
+        _putenv_s("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "");
+#else
+        (void) unsetenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE");
+#endif
+        // The default threshold is back in place.
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+
+        // An invalid or non-positive value leaves the default threshold in place.
+        (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "not a number", 1);
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+        (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "0", 1);
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+#if defined(KD_WINDOWS)
+        _putenv_s("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "");
+#else
+        (void) unsetenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE");
+#endif
+    }
+
     // A file that is not synchronized within the resolve deadline: the job gives up with a dedicated outcome, and the
     // client interface informs the user that the item could not be synchronized.
     {
