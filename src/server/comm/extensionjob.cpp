@@ -42,8 +42,24 @@
 namespace KDC {
 
 bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync) {
+    SyncPath canonicalPath;
+    if (IoError ioError = IoHelper::getWeakCanonicalPath(path, canonicalPath); ioError != IoError::Success) {
+        LOGW_WARN(Log::instance()->getLogger(),
+                  L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(path, ioError));
+        canonicalPath = path; // fallback to original path if canonicalization fails
+    }
+
     for (const Sync &tmpSync: syncList) {
-        if (CommonUtility::isSubDir(tmpSync.localPath(), path)) {
+        SyncPath canonicalSyncPath;
+
+        if (IoError ioError = IoHelper::getWeakCanonicalPath(tmpSync.localPath(), canonicalSyncPath);
+            ioError != IoError::Success) {
+            LOGW_WARN(Log::instance()->getLogger(),
+                      L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(tmpSync.localPath(), ioError));
+            canonicalSyncPath = tmpSync.localPath(); // fallback to original path if canonicalization fails
+        }
+
+        if (CommonUtility::isSubDir(canonicalSyncPath, canonicalPath)) {
             sync = tmpSync;
             return true;
         }
