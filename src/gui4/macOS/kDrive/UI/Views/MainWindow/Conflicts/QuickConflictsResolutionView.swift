@@ -119,10 +119,16 @@ struct QuickConflictsResolutionView: View {
 
     @State private var selectedStrategy: UIConflictResolutionStrategy = .keepMostRecent
 
-    let errors: [SynchroError]
+    @State private var errors: [SynchroError]
+
+    @ObservedSynchroErrors private var synchroErrors
 
     private var errorsCount: Int {
         return errors.count
+    }
+
+    init(errors: [SynchroError]) {
+        _errors = State(initialValue: errors)
     }
 
     var body: some View {
@@ -160,14 +166,27 @@ struct QuickConflictsResolutionView: View {
                         Text(KDriveLocalizable.buttonApplyToXFiles(errorsCount))
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(errors.isEmpty)
 
                     Button(KDriveLocalizable.buttonManageIndividually, action: navigateToConflictList)
+                        .disabled(errors.isEmpty)
                 }
             }
             .padding(AppPadding.page)
         }
         .scrollBounceBehaviorBasedOnSize()
         .genericErrorAlert(isPresented: $isShowingGenericError)
+        .onAppear(perform: refreshConflicts)
+        .onChange(of: synchroErrors[.conflicts]) { _ in
+            refreshConflicts()
+        }
+        .onChange(of: synchroErrors[.filesToCheck]) { _ in
+            refreshConflicts()
+        }
+    }
+
+    private func refreshConflicts() {
+        errors = synchroErrors.allConflicts
     }
 
     private func applyQuickChange() {

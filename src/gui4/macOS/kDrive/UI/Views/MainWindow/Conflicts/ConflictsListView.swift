@@ -90,13 +90,16 @@ struct ConflictsListView: View {
             ConflictVersionSelectorView(errors: conflictsToResolve.errors)
         }
         .onAppear(perform: refreshConflicts)
+        .onChange(of: synchroErrors[.conflicts]) { _ in
+            refreshConflicts()
+        }
         .onChange(of: synchroErrors[.filesToCheck]) { _ in
             refreshConflicts()
         }
     }
 
     private func refreshConflicts() {
-        errors = (synchroErrors[.filesToCheck] ?? []).filter { $0.kind == .conflict }
+        errors = synchroErrors.allConflicts
     }
 
     private func startConflictsResolution() {

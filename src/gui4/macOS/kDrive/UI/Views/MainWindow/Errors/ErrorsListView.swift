@@ -112,7 +112,7 @@ struct ErrorsListView: View {
 
         var result = errors
         if conflicts.count >= Self.maximumConflictsToDisplay {
-            result[.conflicts] = conflicts
+            result[.conflicts, default: []].append(contentsOf: conflicts)
             if nonConflicts.isEmpty {
                 result.removeValue(forKey: .filesToCheck)
             } else {

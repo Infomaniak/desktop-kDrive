@@ -25,9 +25,22 @@ import SwiftUI
 struct ObservedSynchroErrors: DynamicProperty {
     @StateObject private var model = UISynchroErrorsModel()
 
-    var wrappedValue: [UISynchroErrorCategory: [SynchroError]] { model.synchroErrors }
+    var wrappedValue: [UISynchroErrorCategory: [SynchroError]] {
+        model.synchroErrors
+    }
 
-    var projectedValue: ObservedSynchroErrors { self }
+    var projectedValue: ObservedSynchroErrors {
+        self
+    }
+}
+
+extension [UISynchroErrorCategory: [SynchroError]] {
+    /// User-resolvable conflicts are categorized as `.conflicts`, other conflicts stay in `.filesToCheck`.
+    var allConflicts: [SynchroError] {
+        let resolvableConflicts = self[.conflicts] ?? []
+        let otherConflicts = (self[.filesToCheck] ?? []).filter { $0.kind == .conflict }
+        return resolvableConflicts + otherConflicts
+    }
 }
 
 private final class UISynchroErrorsModel: ObservableObject {
