@@ -6,7 +6,7 @@
   Locale: da, Danish
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Tue, 17 Nov 2026 12:10:16 +0100 
+  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -558,7 +558,7 @@ Alle dine data forbliver tilgængelige online på kDrive.</value>
   <data name="dialogSyncDeletionWarningContent" xml:space="preserve"> 
     <value>Den lokale mappe forbliver på din computer, men den vil ikke længere blive synkroniseret med kDrive.
 Denne handling er permanent.
-For at synkronisere dit drev igen skal du tilslutte det igen senere.
+For at synkronisere dit kDrive igen skal du tilslutte det igen senere.
 
 Inden du fortsætter, skal du sørge for, at alle dine filer er opdaterede og fuldt synkroniserede.</value> 
   </data> 
@@ -1270,7 +1270,7 @@ For at fremskynde overførslen anbefaler vi at sende kun den seneste kDrive-sess
     <value>Link kopieret til udklipsholder</value> 
   </data> 
   <data name="liteSyncUnavailableDescriptionWin" xml:space="preserve"> 
-    <value>Inkompatibelt drev eller mappe direkte i roden af drevet (f.eks. vælg en mappe som D:/Mit drev i stedet for D:/)</value> 
+    <value>Et uforeneligt drev eller en mappe, der ligger direkte i drevets rodmappe (vælg f.eks. en mappe som »D:/Mit drev« i stedet for »D:/«)</value> 
   </data> 
   <data name="localLocation" xml:space="preserve"> 
     <value>Placering på computer</value> 
@@ -1661,16 +1661,16 @@ En internetforbindelse er nødvendig for at få adgang til dem.</value>
     <value>Synkronisering kører</value> 
   </data> 
   <data name="syncStatusAnalysing" xml:space="preserve"> 
-    <value>Søgning efter ændringer…</value> 
+    <value>Søgning efter ændringer</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
     <value>Visning af filer, der skal synkroniseres (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
-    <value>%@ ud af %@ elementer synkroniseret…</value> 
+    <value>%@ element synkroniseret ud af %@</value> 
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
-    <value>%@ ud af %@ elementer synkroniseret…</value> 
+    <value>%@ elementer er synkroniseret ud af %@</value> 
   </data> 
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synkroniseret</value> 
