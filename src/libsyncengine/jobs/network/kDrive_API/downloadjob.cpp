@@ -235,6 +235,10 @@ ExitInfo DownloadJob::handleResponse(std::istream &is) {
         // Create link
         LOG_DEBUG(_logger, "Create link: mimeType=" << mimeType);
         if (const ExitInfo exitInfo = createLink(mimeType, linkData); !exitInfo) {
+            if (exitInfo.code() == ExitCode::LogicError && exitInfo.cause() == ExitCause::InvalidArgument) {
+                // Cannot happen - linkData is necessarily non-empty here
+                return {ExitCode::SystemError, ExitCause::OperationCanceled};
+            }
             return exitInfo;
         }
     } else {
