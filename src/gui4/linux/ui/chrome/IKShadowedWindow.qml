@@ -49,9 +49,18 @@ Window {
     readonly property bool customFrameVisible: customShadowActive
                                                 && visibility !== Window.Maximized
                                                 && visibility !== Window.FullScreen
-    readonly property real reservedShadowMargin: customShadowActive ? shadowMargin : 0
-    readonly property real effectiveShadowMargin: customFrameVisible ? shadowMargin : 0
     readonly property real reservedHeaderHeight: headerVisible && !headerOverlaysContent ? IKWindow.headerHeight : 0
+    // Space of the window's screen left by the panels, in logical pixels: 0 while the screen is unknown. On a small
+    // screen or a high scale factor (1920x1080 at 200% leaves about 960x512), it is smaller than the default size.
+    readonly property real screenAvailableWidth: Math.min(Screen.width, Screen.desktopAvailableWidth)
+    readonly property real screenAvailableHeight: Math.min(Screen.height, Screen.desktopAvailableHeight)
+    // The shadow margin is only reserved when the minimum surface still fits the screen with it: the margin then goes
+    // to the content, as when the window is maximized.
+    readonly property bool shadowFitsScreen: fitsScreen(minimumContentWidth + 2 * shadowMargin, screenAvailableWidth)
+                                             && fitsScreen(minimumContentHeight + reservedHeaderHeight + 2 * shadowMargin,
+                                                           screenAvailableHeight)
+    readonly property real reservedShadowMargin: customShadowActive && shadowFitsScreen ? shadowMargin : 0
+    readonly property real effectiveShadowMargin: customFrameVisible ? reservedShadowMargin : 0
     readonly property real effectiveHeaderHeight: headerVisible && visibility !== Window.FullScreen
                                                   ? IKWindow.headerHeight
                                                   : 0
@@ -59,6 +68,15 @@ Window {
     readonly property real surfaceHeight: Math.max(0, height - 2 * effectiveShadowMargin)
     readonly property rect headerMoveArea: Qt.rect(effectiveShadowMargin, effectiveShadowMargin,
                                                    windowHeader.moveAreaWidth, effectiveHeaderHeight)
+
+    function fitsScreen(size: real, available: real): bool {
+        return available <= 0 || size <= available
+    }
+
+    // Keeps a size within the screen, so that the window and its bottom buttons stay reachable on a small screen.
+    function fitToScreen(size: real, available: real): real {
+        return available > 0 ? Math.min(size, available) : size
+    }
 
     function updateWindowDecoration() {
         if (!windowDecorationReady) {
@@ -70,14 +88,18 @@ Window {
 
     flags: customShadowActive ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     color: customShadowActive ? "transparent" : surfaceColor
-    width: contentWidth + 2 * reservedShadowMargin
-    height: contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
-    minimumWidth: minimumContentWidth + 2 * reservedShadowMargin
-    minimumHeight: minimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
+    width: fitToScreen(contentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
+    height: fitToScreen(contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin, screenAvailableHeight)
+    minimumWidth: fitToScreen(minimumContentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
+    minimumHeight: fitToScreen(minimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin,
+                               screenAvailableHeight)
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.
-    maximumWidth: Math.max(minimumWidth, Screen.desktopAvailableWidth)
-    maximumHeight: Math.max(minimumHeight, Screen.desktopAvailableHeight)
+    // The native window includes the shadow margin published to the window manager (see WindowDecorationController):
+    // a maximized or tiled window gets the available area plus that margin, which a bound on the area alone would
+    // shrink by twice the margin.
+    maximumWidth: Math.max(minimumWidth, Screen.desktopAvailableWidth + 2 * reservedShadowMargin)
+    maximumHeight: Math.max(minimumHeight, Screen.desktopAvailableHeight + 2 * reservedShadowMargin)
 
     onWidthChanged: updateWindowDecoration()
     onHeightChanged: updateWindowDecoration()
@@ -101,7 +123,7 @@ Window {
             id: windowShadow
 
             anchors.fill: parent
-            visible: root.customFrameVisible
+            visible: root.effectiveShadowMargin > 0
             source: Item {
                 width: windowShadow.width
                 height: windowShadow.height
