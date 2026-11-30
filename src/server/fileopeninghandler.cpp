@@ -24,6 +24,7 @@
 #include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/log/log.h"
 #include "libcommonserver/utility/utility.h"
+#include "libparms/db/parmsdb.h"
 #include "libsyncengine/jobs/syncjobmanager.h"
 #include "libsyncengine/syncpal/syncpal.h"
 
@@ -157,6 +158,32 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
         LOGW_INFO(Log::instance()->getLogger(),
                   L"Executable item, revealing its parent folder instead - " << Utility::formatSyncPath(localPath));
         pathToOpen = localPath.parent_path();
+    }
+
+    // The resolution of the link already refused paths that traverse a symlink or leave the sync directory, but that
+    // verification is only valid at the instant it runs: the job may have waited for the synchronization for minutes,
+    // and the local tree is mutable in between (renames, links created by the user, by the sync itself, or by any
+    // local process). Re-verify the final path on the thread that hands it to the system, right before opening it.
+    Sync sync;
+    if (bool found = false; !ParmsDb::instance()->selectSync(syncDbId, sync, found) || !found) {
+        LOGW_WARN(Log::instance()->getLogger(), L"Cannot fetch the sync of an item to open - syncDbId=" << syncDbId);
+        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+
+        return {ExitCode::SystemError, ExitCause::Unknown};
+    }
+
+    bool pathTraversesLink = false;
+    SyncPath linkPath;
+    if (const auto securityIoError =
+                IoHelper::checkIfPathTraversesLink(pathToOpen, sync.localPath(), pathTraversesLink, linkPath);
+        securityIoError != IoError::Success || pathTraversesLink) {
+        LOGW_WARN(Log::instance()->getLogger(), L"The item to open does not pass the security checks - "
+                                                        << Utility::formatSyncPath(pathToOpen) << L", linkPath="
+                                                        << Utility::formatSyncPath(linkPath) << L": "
+                                                        << Utility::formatIoError(securityIoError));
+        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+
+        return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
     }
 
     bool isDeHydrated = false;
