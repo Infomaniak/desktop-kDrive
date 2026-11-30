@@ -21,12 +21,20 @@
 #include <QByteArray>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QLoggingCategory>
 #include <QRegion>
 #include <QWindow>
 #include <QtGui/qguiapplication_platform.h>
 
 #include <array>
 #include <cstdint>
+
+#if QT_CONFIG(wayland)
+// Private Qt API: Qt is always bundled with the application, so these headers match the Qt it runs with. They come
+// before Xlib, whose None macro would rewrite an enumerator of qplatformwindow_p.h.
+#include <QtGui/private/qhighdpiscaling_p.h>
+#include <QtGui/qpa/qplatformwindow_p.h>
+#endif
 
 #if QT_CONFIG(xcb)
 #include <X11/Xlib.h>
@@ -38,6 +46,8 @@
 #endif
 
 namespace KDC {
+
+Q_LOGGING_CATEGORY(lcWindowDecoration, "gui.v4.windowdecoration", QtInfoMsg)
 
 namespace {
 
@@ -54,8 +64,9 @@ namespace {
  * Qt perform the platform conversion. XShape is a lower-level native X11 API, so its rectangle must first be converted
  * with the target window's device-pixel ratio.
  *
- * The controller also publishes the transparent margin through _GTK_FRAME_EXTENTS. Window managers use that metadata
- * to align the visible surface, rather than the outer edge of the shadow, when snapping or maximizing the window.
+ * The controller also publishes the transparent margin to the window manager: through _GTK_FRAME_EXTENTS on X11, and
+ * through the xdg window geometry on native Wayland. Window managers use it to align the visible surface, rather than
+ * the outer edge of the shadow, when snapping or maximizing the window.
  *
  * The X11 input-region helper returns true only when the requested native operation was actually applied. A false
  * result always means that applyInputRegion() must use the Qt fallback.
@@ -163,6 +174,12 @@ bool updateX11InputRegion(const QWindow *const window, const QRect &inputRect, c
 
     X11ExtensionCode eventBase = 0;
     if (X11ExtensionCode errorBase = 0; !XShapeQueryExtension(display, &eventBase, &errorBase)) {
+        // Called on every resize: warn once.
+        static bool missingShapeLogged = false;
+        if (!missingShapeLogged) {
+            missingShapeLogged = true;
+            qCWarning(lcWindowDecoration) << "X11 Shape extension unavailable, the window mask fallback clips the shadow";
+        }
         return false;
     }
 
@@ -241,15 +258,31 @@ void updateX11FrameExtents(const QWindow *const window, const qreal frameMargin)
  * enabled only when an X11 compositing manager owns the standard compositor selection. The result is cached by
  * WindowDecorationController and exposed to QML as a CONSTANT property.
  */
-bool detectCustomShadowSupport() {
+struct CustomShadowSupport {
+        bool supported = true;
+        QString reason;
+};
+
+CustomShadowSupport detectCustomShadowSupport() {
 #if QT_CONFIG(xcb)
     if (QGuiApplication::platformName() == QStringLiteral("xcb")) {
         auto *const display = x11Display();
-        return display != nullptr &&
-               (x11ExtensionAvailable(display, QByteArrayLiteral("XWAYLAND")) || x11CompositingManagerRunning(display));
+        if (display == nullptr) {
+            return {.supported = false, .reason = QStringLiteral("no X11 display")};
+        }
+
+        if (x11ExtensionAvailable(display, QByteArrayLiteral("XWAYLAND"))) {
+            return {.supported = true, .reason = QStringLiteral("XWayland")};
+        }
+
+        if (x11CompositingManagerRunning(display)) {
+            return {.supported = true, .reason = QStringLiteral("X11 compositing manager running")};
+        }
+
+        return {.supported = false, .reason = QStringLiteral("no X11 compositing manager")};
     }
 #endif
-    return true;
+    return {.supported = true, .reason = QStringLiteral("%1 platform").arg(QGuiApplication::platformName())};
 }
 
 /**
@@ -269,12 +302,8 @@ void applyInputRegion(QWindow *const window, const QRect &inputRect, const bool 
 }
 
 /**
- * Updates the platform metadata associated with the custom window frame.
- *
- * X11 window managers consume _GTK_FRAME_EXTENTS. Qt has no public API for publishing equivalent custom margins to a
- * native Wayland compositor. On native Wayland this function is therefore intentionally a no-op: the frameless window
- * and its shadow remain enabled, but snapping aligns the complete native window, including its transparent margin.
- * Consequently, the visible surface can remain separated from the screen edge by the shadow margin.
+ * Updates the X11 metadata associated with the custom window frame: X11 window managers consume _GTK_FRAME_EXTENTS.
+ * The native Wayland counterpart is WindowDecorationController::applyWaylandFrameMargin().
  */
 void applyFrameExtents(const QWindow *const window, const bool customFrameEnabled, const qreal frameMargin) {
 #if QT_CONFIG(xcb)
@@ -286,11 +315,24 @@ void applyFrameExtents(const QWindow *const window, const bool customFrameEnable
 #endif
 }
 
+#if QT_CONFIG(wayland)
+/**
+ * Returns whether the window manager currently sizes @p window to a whole area (maximized or full screen). QML hides
+ * the custom frame and its shadow margin in these states.
+ */
+bool fillsWindowManagerArea(const QWindow *const window) {
+    return window->windowStates().testAnyFlags(Qt::WindowMaximized | Qt::WindowFullScreen);
+}
+#endif
+
 } // namespace
 
 WindowDecorationController::WindowDecorationController(QObject *const parent) :
-    QObject(parent),
-    _customShadowsSupported(detectCustomShadowSupport()) {}
+    QObject(parent) {
+    const auto support = detectCustomShadowSupport();
+    _customShadowsSupported = support.supported;
+    _customShadowsReason = support.reason;
+}
 
 bool WindowDecorationController::customShadowsSupported() const {
     return _customShadowsSupported;
@@ -305,12 +347,90 @@ void WindowDecorationController::applyDecoration(QWindow *const window, const De
     const QRect inputRect{interactiveMargin, interactiveMargin, interactiveWidth, interactiveHeight};
     applyInputRegion(window, inputRect, request.customFrameEnabled);
     applyFrameExtents(window, request.customFrameEnabled, request.frameMargin);
+    applyWaylandFrameMargin(window, request.customFrameEnabled ? request.frameMargin : 0);
+}
+
+/**
+ * Publishes the shadow margin to a native Wayland compositor (xdg window geometry), so snapping and maximization align
+ * the visible surface. No-op on X11.
+ *
+ * Private Qt API, safe because Qt is bundled: recheck QWaylandWindow::setCustomMargins() on every Qt upgrade.
+ *
+ * setCustomMargins() resizes the window by the margin difference. Kept after a maximize or restore, whose configured
+ * size still holds the previous margin; undone otherwise, as the QML size already reserves the margin.
+ */
+void WindowDecorationController::applyWaylandFrameMargin(QWindow *const window, const qreal frameMargin) {
+#if QT_CONFIG(wayland)
+    // Before the native window exists (QML completion), there is no interface yet: the Expose replay publishes it.
+    if (window->handle() == nullptr) {
+        return;
+    }
+
+    auto *const waylandWindow = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>();
+    if (waylandWindow == nullptr) {
+        // Expected on X11. On Wayland, the private interface changed with Qt: snapping would include the shadow again.
+        static bool missingInterfaceLogged = false;
+        if (!missingInterfaceLogged && QGuiApplication::platformName().startsWith(QStringLiteral("wayland"))) {
+            missingInterfaceLogged = true;
+            qCWarning(lcWindowDecoration) << "Wayland window interface unavailable, shadow margin not published";
+        }
+        return;
+    }
+
+    const auto margin = static_cast<int32_t>(qMax(0, qRound(frameMargin)));
+    const auto previous = _waylandFrameMargins.constFind(window);
+    const auto published = previous != _waylandFrameMargins.cend();
+    if (published && previous->margin == margin) {
+        return;
+    }
+
+    const auto fillsArea = fillsWindowManagerArea(window);
+    const auto resizedByCompositor = published && previous->fillsWindowManagerArea != fillsArea;
+    const auto previousSize = window->size();
+
+    // Stored first: setCustomMargins() resizes the window, and QML reapplies the decoration from its size handlers.
+    if (!published) {
+        // The hash keeps a raw pointer, so drop the entry with the window.
+        (void) connect(window, &QObject::destroyed, this, [this, window] { (void) _waylandFrameMargins.remove(window); });
+    }
+    (void) _waylandFrameMargins.insert(window, {.margin = margin, .fillsWindowManagerArea = fillsArea});
+
+    const QMargins logicalMargins(margin, margin, margin, margin);
+    waylandWindow->setCustomMargins(QHighDpi::toNativePixels(logicalMargins, window));
+
+    if (!resizedByCompositor) {
+        window->resize(previousSize);
+    }
+
+    const auto windowId = window->property("windowId").toString();
+    qCInfo(lcWindowDecoration).noquote() << QStringLiteral("Wayland shadow margin of the %1 window: %2 px, size %3x%4 %5")
+                                                    .arg(windowId.isEmpty() ? QStringLiteral("unnamed") : windowId)
+                                                    .arg(margin)
+                                                    .arg(window->width())
+                                                    .arg(window->height())
+                                                    .arg(resizedByCompositor ? QStringLiteral("(set by the compositor)")
+                                                                             : QStringLiteral("(kept)"));
+#else
+    Q_UNUSED(window)
+    Q_UNUSED(frameMargin)
+#endif
 }
 
 void WindowDecorationController::updateWindowDecoration(QWindow *const window, const bool customFrameEnabled,
                                                         const qreal frameMargin, const qreal resizeHandleThickness) {
     if (window == nullptr) {
+        qCWarning(lcWindowDecoration) << "Window decoration requested without a window";
         return;
+    }
+
+    // Logged here rather than at detection: the controller is built before the application sets up logging.
+    if (!_customShadowsLogged) {
+        _customShadowsLogged = true;
+        qCInfo(lcWindowDecoration).noquote()
+                << QStringLiteral("Custom window frame and shadow %1 (%2)")
+                           .arg(_customShadowsSupported ? QStringLiteral("enabled")
+                                                        : QStringLiteral("disabled, native decorations"),
+                                _customShadowsReason);
     }
 
     if (!_decorationRequests.contains(window)) {
