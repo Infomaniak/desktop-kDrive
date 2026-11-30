@@ -146,6 +146,8 @@ enum class RequestNum {
 
 inline std::string toString(RequestNum e) {
     switch (e) {
+        case RequestNum::Unknown:
+            return "Unknown";
         case RequestNum::LOGIN_REQUESTTOKEN:
             return "LOGIN_REQUESTTOKEN";
         case RequestNum::USER_DBIDLIST:
@@ -168,6 +170,8 @@ inline std::string toString(RequestNum e) {
             return "DRIVE_SEARCH";
         case RequestNum::SYNC_INFOLIST:
             return "SYNC_INFOLIST";
+        case RequestNum::SYNC_OFFLINE_FILES_SIZE:
+            return "SYNC_OFFLINE_FILES_SIZE";
         case RequestNum::SYNC_START:
             return "SYNC_START";
         case RequestNum::SYNC_STOP:
@@ -226,6 +230,8 @@ inline std::string toString(RequestNum e) {
             return "ERROR_DELETE_INVALIDTOKEN";
         case RequestNum::ERROR_DELETE:
             return "ERROR_DELETE";
+        case RequestNum::ERROR_SYNC_REFRESH:
+            return "ERROR_SYNC_REFRESH";
         case RequestNum::ERROR_RESOLVE_CONFLICTS_LEGACY:
             return "ERROR_RESOLVE_CONFLICTS_LEGACY";
         case RequestNum::ERROR_RESOLVE_CONFLICTS:
@@ -292,6 +298,8 @@ inline std::string toString(RequestNum e) {
         case RequestNum::UTILITY_CHECK_MACOS_PERMISSIONS:
             return "UTILITY_CHECK_MACOS_PERMISSIONS";
 #endif
+        case RequestNum::UPDATER_CHANGE_CHANNEL:
+            return "UPDATER_CHANGE_CHANNEL";
         case RequestNum::UPDATER_VERSION_INFO:
             return "UPDATER_VERSION_INFO";
         case RequestNum::UPDATER_STATE:
@@ -354,6 +362,8 @@ enum class SignalNum {
 
 inline std::string toString(SignalNum e) {
     switch (e) {
+        case SignalNum::Unknown:
+            return "Unknown";
         case SignalNum::USER_ADDED:
             return "USER_ADDED";
         case SignalNum::USER_UPDATED:
