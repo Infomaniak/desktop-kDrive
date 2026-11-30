@@ -1664,7 +1664,7 @@ Internetanslutning krävs för att komma åt dem.</value>
     <value>Söker efter ändringar…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Genomsöker filer att synkronisera…</value> 
+    <value>Lista över filer som ska synkroniseras (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ av %@ element synkroniserat…</value> 

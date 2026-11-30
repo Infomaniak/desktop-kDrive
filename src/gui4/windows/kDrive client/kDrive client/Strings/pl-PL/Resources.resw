@@ -1664,7 +1664,7 @@ Do ich dostępu wymagane jest połączenie z Internetem.</value>
     <value>Wyszukiwanie zmian…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Przeglądanie plików do synchronizacji…</value> 
+    <value>Lista plików do synchronizacji (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ element zsynchronizowany z %@…</value> 

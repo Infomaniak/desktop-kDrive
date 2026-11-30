@@ -1664,7 +1664,7 @@ Se requiere conexión a Internet para acceder a ellos.</value>
     <value>Búsqueda de cambios…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Explorando los archivos para sincronizar…</value> 
+    <value>Lista de archivos que se van a sincronizar (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ elemento sincronizado de un total de %@…</value> 

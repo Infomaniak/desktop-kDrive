@@ -1664,7 +1664,7 @@ Internet-yhteys vaaditaan niiden käyttämiseen.</value>
     <value>Muutosten haku…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Käydään läpi synkronoitavia tiedostoja…</value> 
+    <value>Synkronoitavien tiedostojen luettelo (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@/%@ kohdetta synkronoitu…</value> 

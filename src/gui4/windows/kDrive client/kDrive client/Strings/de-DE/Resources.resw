@@ -1663,7 +1663,7 @@ Für den Zugriff ist eine Internetverbindung erforderlich.</value>
     <value>Suche nach Änderungen…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Zu synchronisierende Dateien werden durchsucht…</value> 
+    <value>Auflistung der zu synchronisierenden Dateien (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ von %@ Elementen synchronisiert…</value> 

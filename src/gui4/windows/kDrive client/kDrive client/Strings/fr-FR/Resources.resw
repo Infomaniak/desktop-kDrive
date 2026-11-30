@@ -1664,7 +1664,7 @@ Connexion internet requise pour y accéder.</value>
     <value>Recherche des changements…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Parcours des fichiers à synchroniser…</value> 
+    <value>Parcours des fichiers à synchroniser (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ élément synchronisé sur %@…</value> 

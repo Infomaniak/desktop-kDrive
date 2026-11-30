@@ -1664,7 +1664,7 @@ Questi dati consentono al nostro team di correggere e ottimizzare rapidamente l�
     <value>Ricerca delle modifiche…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Scansione dei file da sincronizzare…</value> 
+    <value>Elenco dei file da sincronizzare (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ elemento sincronizzato su %@…</value> 

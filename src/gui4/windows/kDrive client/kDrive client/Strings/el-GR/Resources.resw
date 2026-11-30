@@ -1664,7 +1664,7 @@
     <value>Αναζήτηση αλλαγών…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Σάρωση των αρχείων προς συγχρονισμό…</value> 
+    <value>Λίστα αρχείων προς συγχρονισμό (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ από %@ στοιχεία συγχρονίστηκε…</value> 

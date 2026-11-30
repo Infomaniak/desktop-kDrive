@@ -1664,7 +1664,7 @@ Een internetverbinding is vereist om ze te openen.</value>
     <value>Zoeken naar wijzigingen…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Te synchroniseren bestanden doorzoeken…</value> 
+    <value>Bestanden weergeven die moeten worden gesynchroniseerd (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ van %@ elementen gesynchroniseerd…</value> 

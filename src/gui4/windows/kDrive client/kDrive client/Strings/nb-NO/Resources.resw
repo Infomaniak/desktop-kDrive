@@ -1664,7 +1664,7 @@ Internettforbindelse kreves for å åpne dem.</value>
     <value>Søk etter endringer…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Går gjennom filer som skal synkroniseres…</value> 
+    <value>Viser filer som skal synkroniseres (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ av %@ elementer synkronisert…</value> 

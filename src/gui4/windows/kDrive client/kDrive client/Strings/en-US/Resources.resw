@@ -1664,7 +1664,7 @@ An internet connection is required to access them.</value>
     <value>Searching for changes…</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Scanning files to synchronize…</value> 
+    <value>Listing files to sync (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ item synchronized out of %@…</value> 
