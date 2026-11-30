@@ -69,7 +69,7 @@ void TestExponentialBackoff::testWaitUntilCanProceed() {
 	ExponentialBackoff backoff(50ms, 1s);
     const auto start = std::chrono::steady_clock::now();
 	(void) backoff.increase();
-	CPPUNIT_ASSERT(backoff.waitUntilCanProceed());
+	CPPUNIT_ASSERT(backoff.waitUntilCanProceed(10min));
 	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start >= 50ms);
 	CPPUNIT_ASSERT(backoff.canProceed());
 }

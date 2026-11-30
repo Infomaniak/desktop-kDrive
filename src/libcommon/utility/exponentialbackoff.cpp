@@ -54,20 +54,19 @@ bool ExponentialBackoff::canProceed() const {
     return remainingTime() == Duration{0};
 }
 
-bool ExponentialBackoff::waitUntilCanProceed(const std::optional<Duration> timeout) const {
+bool ExponentialBackoff::waitUntilCanProceed(const Duration timeout) const {
     const auto waitStart = Clock::now();
     while (true) {
-        const auto remaining = remainingTime();
-        if (remaining == Duration{0}) return true;
+        if (canProceed()) return true;
 
-        auto sleepDuration = remaining;
-        if (timeout) {
-            const auto elapsed = std::chrono::duration_cast<Duration>(Clock::now() - waitStart);
-            if (elapsed >= *timeout) return false;
-            sleepDuration = std::min(sleepDuration, *timeout - elapsed);
-            sleepDuration = std::min(sleepDuration,
-                                     Duration(5000)); // Sleep at most 5 seconds to check for reset() or increase() calls
-        }
+        auto sleepDuration = remainingTime();
+        const auto elapsed = std::chrono::duration_cast<Duration>(Clock::now() - waitStart);
+        if (elapsed >= timeout) return false;
+
+        sleepDuration = std::min(sleepDuration, timeout - elapsed);
+        sleepDuration = std::min(sleepDuration,
+                                 Duration(5000)); // Sleep at most 5 seconds to check for reset() or increase() calls
+
         std::this_thread::sleep_for(sleepDuration);
     }
 }

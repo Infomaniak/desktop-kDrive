@@ -38,7 +38,7 @@ class ExponentialBackoff {
 		// Return true if the internal timer has reached the current backoff.
 		bool canProceed() const;
 		// Block until the caller can proceed. Return false if `timeout` is reached first.
-		bool waitUntilCanProceed(std::optional<Duration> timeout = std::nullopt) const;
+		bool waitUntilCanProceed(const Duration timeout) const;
 
 		Duration backoff() const;
 		Duration remainingTime() const;
