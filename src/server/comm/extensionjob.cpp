@@ -41,29 +41,6 @@
 
 namespace KDC {
 
-namespace {
-
-// Resolve path like IoHelper::getWeakCanonicalPath but preserve the final component: a symlink selected by the user
-// is not dereferenced, while aliases in the parent directories are still resolved. Returns false if the parent
-// directory could not be resolved.
-bool weaklyCanonicalizePreservingLastComponent(const SyncPath &path, SyncPath &resolvedPath) {
-    const SyncPath parentPath = path.parent_path();
-    if (parentPath.empty()) return false;
-
-    SyncPath canonicalParentPath;
-    if (IoError ioError = IoHelper::getWeakCanonicalPath(parentPath, canonicalParentPath); ioError != IoError::Success) {
-        LOGW_WARN(Log::instance()->getLogger(),
-                  L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(parentPath, ioError));
-        return false;
-    }
-
-    resolvedPath = canonicalParentPath / path.filename();
-    resolvedPath.make_preferred();
-    return true;
-}
-
-} // namespace
-
 bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync, SyncPath *canonicalSyncRootPath = nullptr) {
     // Compare the original spellings first: every path that already matched keeps matching, without filesystem access.
     for (const Sync &tmpSync: syncList) {
@@ -87,7 +64,13 @@ bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &
     // spaces rendered identically): compare the canonical forms instead of mixing an original path with a resolved one.
     // The requested path is resolved without following its final component, so a selected symlink stays in its own sync.
     SyncPath canonicalRequestPath;
-    if (!weaklyCanonicalizePreservingLastComponent(path, canonicalRequestPath)) return false;
+    IoError requestIoError = IoError::Success;
+    if (!IoHelper::getPathWithCanonicalParent(path, canonicalRequestPath, requestIoError)) {
+        LOGW_WARN(Log::instance()->getLogger(),
+                  L"Error in IoHelper::getPathWithCanonicalParent - " << Utility::formatIoError(path, requestIoError));
+        return false;
+    }
+    canonicalRequestPath.make_preferred();
 
     for (const Sync &tmpSync: syncList) {
         SyncPath resolvedRootPath;
@@ -1420,7 +1403,9 @@ FileData FileData::get(const SyncPath &path) {
     // Compute the relative path from the resolved spellings when they are available: the stored and requested root
     // spellings can be equivalent but different, which would otherwise produce an empty relative path.
     SyncPath canonicalRequestPath;
-    if (!canonicalSyncRootPath.empty() && weaklyCanonicalizePreservingLastComponent(tmpPath, canonicalRequestPath)) {
+    IoError requestIoError = IoError::Success;
+    if (!canonicalSyncRootPath.empty() && IoHelper::getPathWithCanonicalParent(tmpPath, canonicalRequestPath, requestIoError)) {
+        canonicalRequestPath.make_preferred();
         data.relativePath = CommonUtility::relativePath(canonicalSyncRootPath, canonicalRequestPath).native();
     } else {
         data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
