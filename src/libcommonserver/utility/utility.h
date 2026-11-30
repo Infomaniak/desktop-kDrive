@@ -218,13 +218,6 @@ struct COMMONSERVER_EXPORT Utility {
         static ExitInfo checkIfFileNamesCanEndWithSpace([[maybe_unused]] std::shared_ptr<CacheDirectory> cacheDirectory,
                                                         bool &canEndWithSpace);
 
-        static SyncName charToHex(unsigned int c);
-
-        static void fixUnsafeName(SyncName &name);
-        // Applies `fixUnsafeName` to each component of a '/'-separated remote path. The '/' separators are kept as is,
-        // including on Windows, where a '\' is part of a name and is escaped.
-        static void fixUnsafeNameFromPath(SyncName &path);
-
         static void msleep(int64_t msec);
 
         static bool getLinuxDesktopType(std::string &currentDesktop);

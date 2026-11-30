@@ -620,7 +620,7 @@ ExitInfo ServerRequests::getRemoteNodeInfo(const UserDbId userDbId, const DriveI
     if (!JsonParserUtility::extractValue(dataObj, nameKey, name)) {
         return ExitCode::BackError;
     }
-    Utility::fixUnsafeName(name);
+    CommonUtility::fixUnsafeName(name);
     nodeInfo.setName(SyncName2QStr(name));
 
     std::string tmp;
@@ -636,7 +636,7 @@ ExitInfo ServerRequests::getRemoteNodeInfo(const UserDbId userDbId, const DriveI
         }
 
         // Escape before normalizing: the normalization stops at the first NUL character and would truncate the path.
-        Utility::fixUnsafeNameFromPath(pathStr);
+        CommonUtility::fixUnsafeNameFromPath(pathStr);
         SyncName normalizedPath;
         if (!Utility::normalizedSyncName(pathStr, normalizedPath)) {
             LOGW_WARN(Log::instance()->getLogger(),

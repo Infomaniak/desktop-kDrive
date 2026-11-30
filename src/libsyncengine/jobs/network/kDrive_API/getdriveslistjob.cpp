@@ -19,6 +19,7 @@
 #include "getdriveslistjob.h"
 
 #include "utility/jsonparserutility.h"
+#include "libcommon/utility/utility.h"
 
 #include <Poco/Net/HTTPRequest.h>
 
@@ -96,7 +97,7 @@ ExitInfo GetDrivesListJob::handleJsonResponse(const std::string &replyBody) {
             return {ExitCode::BackError, ExitCause::MissingReplyData};
         }
         SyncName syncDriveName = Str2SyncName(driveName);
-        Utility::fixUnsafeName(syncDriveName);
+        CommonUtility::fixUnsafeName(syncDriveName);
         driveName = SyncName2Str(syncDriveName);
 
         std::string colorHex;

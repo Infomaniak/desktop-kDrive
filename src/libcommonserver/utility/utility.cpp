@@ -669,56 +669,6 @@ ExitInfo Utility::checkIfFileNamesCanEndWithSpace([[maybe_unused]] const std::sh
     return ExitCode::Ok;
 }
 
-SyncName Utility::charToHex(unsigned int c) {
-    OStringStream stm;
-    stm << '%' << std::hex << c;
-    return stm.str();
-}
-
-void Utility::fixUnsafeName(SyncName &name) {
-    if (CommonUtility::isSafeItemName(name)) return;
-
-    bool modified = false;
-    SyncName newName;
-    newName.reserve(name.size());
-
-    for (const SyncChar c: name) {
-        if (c == static_cast<SyncChar>('\0') || c == static_cast<SyncChar>('/')
-#if defined(KD_WINDOWS)
-            || c == static_cast<SyncChar>('\\') || c == static_cast<SyncChar>(':')
-#endif
-        ) {
-            newName += charToHex(static_cast<unsigned int>(c));
-            modified = true;
-        } else {
-            newName += c;
-        }
-    }
-
-    if (modified) {
-        name = newName;
-    }
-}
-
-void Utility::fixUnsafeNameFromPath(SyncName &path) {
-    SyncName fixedPath;
-    fixedPath.reserve(path.size());
-
-    SyncName::size_type begin = 0;
-    while (true) {
-        const auto end = path.find(static_cast<SyncChar>('/'), begin);
-        SyncName segment = path.substr(begin, end == SyncName::npos ? SyncName::npos : end - begin);
-        fixUnsafeName(segment);
-        fixedPath += segment;
-        if (end == SyncName::npos) break;
-
-        fixedPath += static_cast<SyncChar>('/');
-        begin = end + 1;
-    }
-
-    path = fixedPath;
-}
-
 void Utility::msleep(const int64_t msec) {
     const std::chrono::milliseconds dura(msec);
     std::this_thread::sleep_for(dura);

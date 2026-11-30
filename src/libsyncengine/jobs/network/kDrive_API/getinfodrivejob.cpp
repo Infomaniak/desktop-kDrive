@@ -19,6 +19,7 @@
 #include "getinfodrivejob.h"
 
 #include "libcommonserver/utility/jsonparserutility.h"
+#include "libcommon/utility/utility.h"
 #include <Poco/Net/HTTPRequest.h>
 
 namespace KDC {
@@ -64,7 +65,7 @@ ExitInfo GetInfoDriveJob::handleJsonResponse(const std::string &replyBody) {
 
     SyncName name;
     if (!JsonParserUtility::extractValue(dataObj, nameKey, name)) return {ExitCode::BackError, ExitCause::MissingReplyData};
-    Utility::fixUnsafeName(name);
+    CommonUtility::fixUnsafeName(name);
     _name = SyncName2Str(name);
 
     if (!JsonParserUtility::extractValue(dataObj, sizeKey, _size)) return {ExitCode::BackError, ExitCause::MissingReplyData};

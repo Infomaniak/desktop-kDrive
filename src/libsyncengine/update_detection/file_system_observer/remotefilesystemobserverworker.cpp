@@ -932,7 +932,7 @@ ExitInfo RemoteFileSystemObserverWorker::createActionInfoList(const Poco::JSON::
         if (excluded) continue;
 
         SyncName name = actionInfo.snapshotItem.name();
-        Utility::fixUnsafeName(name);
+        CommonUtility::fixUnsafeName(name);
         actionInfo.snapshotItem.setName(name);
         actionInfoList.push_back(actionInfo);
     }

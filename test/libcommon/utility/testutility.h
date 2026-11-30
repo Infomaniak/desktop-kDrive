@@ -59,6 +59,8 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testToLower);
         CPPUNIT_TEST(testIsSameOrParentPath);
         CPPUNIT_TEST(testIsSafeItemName);
+        CPPUNIT_TEST(testFixUnsafeName);
+        CPPUNIT_TEST(testFixUnsafeNameFromPath);
         CPPUNIT_TEST(testFileSystemInfo);
         CPPUNIT_TEST(testFileSystemType);
         CPPUNIT_TEST(testS2ws);
@@ -124,6 +126,8 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testToLower();
         void testIsSameOrParentPath();
         void testIsSafeItemName();
+        void testFixUnsafeName();
+        void testFixUnsafeNameFromPath();
         void testFileSystemInfo();
         void testFileSystemType();
         void testS2ws();

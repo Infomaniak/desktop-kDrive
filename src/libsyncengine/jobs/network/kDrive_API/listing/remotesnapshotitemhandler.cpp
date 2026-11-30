@@ -17,6 +17,7 @@
  */
 
 #include "remotesnapshotitemhandler.h"
+#include "libcommon/utility/utility.h"
 
 namespace KDC {
 
@@ -57,7 +58,7 @@ bool RemoteSnapshotItemHandler::updateRemoteSnapshotItem(const std::string &str,
         }
         case CsvIndexName: {
             SyncName name = Str2SyncName(str);
-            Utility::fixUnsafeName(name);
+            CommonUtility::fixUnsafeName(name);
             item.setName(name);
             break;
         }
