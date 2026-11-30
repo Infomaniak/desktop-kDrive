@@ -397,8 +397,8 @@ bool x11WindowManagerSupports(xcb_connection_t *const connection, const xcb_wind
     constexpr std::uint32_t maximumAtomCount = 4096;
     const X11Reply<xcb_get_property_reply_t> property(xcb_get_property_reply(
             connection, xcb_get_property(connection, 0, root, supportedAtom, XCB_ATOM_ATOM, 0, maximumAtomCount), nullptr));
-    constexpr std::uint8_t atomFormatBits = 32;
-    if (property.isNull() || property->type != XCB_ATOM_ATOM || property->format != atomFormatBits) {
+    if (constexpr std::uint8_t atomFormatBits = 32;
+        property.isNull() || property->type != XCB_ATOM_ATOM || property->format != atomFormatBits) {
         return false;
     }
 
@@ -439,14 +439,19 @@ WindowMenuRequest showX11WindowMenu(const QWindow *const window, const QPointF &
     // GTK sends the XI2 device of the click; mutter and KWin ignore it. 2 is the virtual core pointer.
     constexpr std::uint32_t virtualCorePointerId = 2;
     constexpr std::int32_t clientMessageFormatBits = 32;
-    XEvent event{};
-    event.xclient.type = ClientMessage;
-    event.xclient.window = windowId;
-    event.xclient.message_type = showWindowMenuAtom;
-    event.xclient.format = clientMessageFormatBits;
-    event.xclient.data.l[0] = virtualCorePointerId;
-    event.xclient.data.l[1] = rootPosition.x();
-    event.xclient.data.l[2] = rootPosition.y();
+    // Designated initializers make xclient, then data.l, the active members of the XEvent unions.
+    const XClientMessageEvent message{
+            .type = ClientMessage,
+            // Set by the X server and by XSendEvent.
+            .serial = 0,
+            .send_event = False,
+            .display = display,
+            .window = windowId,
+            .message_type = showWindowMenuAtom,
+            .format = clientMessageFormatBits,
+            .data = {.l = {virtualCorePointerId, rootPosition.x(), rootPosition.y(), 0, 0}},
+    };
+    XEvent event{.xclient = message};
     const auto sent = XSendEvent(display, root, False, SubstructureNotifyMask | SubstructureRedirectMask, &event) != 0;
     flushX11(display);
     if (!sent || xcb_connection_has_error(connection) != 0) {
