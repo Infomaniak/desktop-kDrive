@@ -611,6 +611,11 @@ void CommonUtility::fixUnsafeName(SyncName &name) {
 }
 
 void CommonUtility::fixUnsafeNameFromPath(SyncName &path) {
+    // The '/' characters are separators here, so they are not escaped.
+    if (std::ranges::none_of(path, [](const SyncChar c) { return c != static_cast<SyncChar>('/') && isUnsafeChar(c); })) {
+        return;
+    }
+
     SyncName fixedPath;
     fixedPath.reserve(path.size());
 
