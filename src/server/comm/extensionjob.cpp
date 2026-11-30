@@ -41,25 +41,66 @@
 
 namespace KDC {
 
-bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync) {
-    SyncPath canonicalPath;
-    if (IoError ioError = IoHelper::getWeakCanonicalPath(path, canonicalPath); ioError != IoError::Success) {
+namespace {
+
+// Resolve path like IoHelper::getWeakCanonicalPath but preserve the final component: a symlink selected by the user
+// is not dereferenced, while aliases in the parent directories are still resolved. Returns false if the parent
+// directory could not be resolved.
+bool weaklyCanonicalizePreservingLastComponent(const SyncPath &path, SyncPath &resolvedPath) {
+    const SyncPath parentPath = path.parent_path();
+    if (parentPath.empty()) return false;
+
+    SyncPath canonicalParentPath;
+    if (IoError ioError = IoHelper::getWeakCanonicalPath(parentPath, canonicalParentPath); ioError != IoError::Success) {
         LOGW_WARN(Log::instance()->getLogger(),
-                  L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(path, ioError));
-        canonicalPath = path; // fallback to original path if canonicalization fails
+                  L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(parentPath, ioError));
+        return false;
     }
 
-    for (const Sync &tmpSync: syncList) {
-        SyncPath canonicalSyncPath;
+    resolvedPath = canonicalParentPath / path.filename();
+    resolvedPath.make_preferred();
+    return true;
+}
 
-        if (IoError ioError = IoHelper::getWeakCanonicalPath(tmpSync.localPath(), canonicalSyncPath);
+} // namespace
+
+bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync, SyncPath *canonicalSyncRootPath = nullptr) {
+    // Compare the original spellings first: every path that already matched keeps matching, without filesystem access.
+    for (const Sync &tmpSync: syncList) {
+        if (!CommonUtility::isSubDir(tmpSync.localPath(), path)) continue;
+
+        if (canonicalSyncRootPath) {
+            if (IoError ioError = IoHelper::getWeakCanonicalPath(tmpSync.localPath(), *canonicalSyncRootPath);
+                ioError == IoError::Success) {
+                canonicalSyncRootPath->make_preferred();
+            } else {
+                LOGW_WARN(Log::instance()->getLogger(),
+                          L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(tmpSync.localPath(), ioError));
+                canonicalSyncRootPath->clear();
+            }
+        }
+        sync = tmpSync;
+        return true;
+    }
+
+    // The stored and requested spellings can otherwise be equivalent but different (for example two different Unicode
+    // spaces rendered identically): compare the canonical forms instead of mixing an original path with a resolved one.
+    // The requested path is resolved without following its final component, so a selected symlink stays in its own sync.
+    SyncPath canonicalRequestPath;
+    if (!weaklyCanonicalizePreservingLastComponent(path, canonicalRequestPath)) return false;
+
+    for (const Sync &tmpSync: syncList) {
+        SyncPath resolvedRootPath;
+        if (IoError ioError = IoHelper::getWeakCanonicalPath(tmpSync.localPath(), resolvedRootPath);
             ioError != IoError::Success) {
             LOGW_WARN(Log::instance()->getLogger(),
                       L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(tmpSync.localPath(), ioError));
-            canonicalSyncPath = tmpSync.localPath(); // fallback to original path if canonicalization fails
+            continue;
         }
+        resolvedRootPath.make_preferred();
 
-        if (CommonUtility::isSubDir(canonicalSyncPath, canonicalPath)) {
+        if (CommonUtility::isSubDir(resolvedRootPath, canonicalRequestPath)) {
+            if (canonicalSyncRootPath) *canonicalSyncRootPath = resolvedRootPath;
             sync = tmpSync;
             return true;
         }
@@ -68,14 +109,14 @@ bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &
     return false;
 }
 
-bool syncForPath(const SyncPath &path, Sync &sync) {
+bool syncForPath(const SyncPath &path, Sync &sync, SyncPath *canonicalSyncRootPath = nullptr) {
     std::vector<Sync> syncList;
     if (!ParmsDb::instance()->selectAllSyncs(syncList)) {
         LOG_WARN(Log::instance()->getLogger(), "Error in ParmsDb::selectAllSyncs");
         return false;
     }
 
-    return syncForPath(syncList, path, sync);
+    return syncForPath(syncList, path, sync, canonicalSyncRootPath);
 }
 
 bool syncForPaths(const std::vector<SyncPath> &paths, Sync &sync) {
@@ -1362,9 +1403,9 @@ FileData FileData::get(const SyncPath &path) {
 #else
     SyncPath tmpPath(path);
 #endif
-
     Sync sync;
-    if (!syncForPath(tmpPath, sync)) {
+    SyncPath canonicalSyncRootPath;
+    if (!syncForPath(tmpPath, sync, &canonicalSyncRootPath)) {
         LOGW_WARN(Log::instance()->getLogger(), L"Sync not found - " << Utility::formatSyncPath(tmpPath));
         return {};
     }
@@ -1373,8 +1414,17 @@ FileData FileData::get(const SyncPath &path) {
     data.syncDbId = sync.dbId();
     data.driveDbId = sync.driveDbId();
     data.virtualFileMode = sync.virtualFileMode();
+    // Keep the original request path: it is sent back as is to the extension.
     data.localPath = tmpPath.native();
-    data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
+
+    // Compute the relative path from the resolved spellings when they are available: the stored and requested root
+    // spellings can be equivalent but different, which would otherwise produce an empty relative path.
+    SyncPath canonicalRequestPath;
+    if (!canonicalSyncRootPath.empty() && weaklyCanonicalizePreservingLastComponent(tmpPath, canonicalRequestPath)) {
+        data.relativePath = CommonUtility::relativePath(canonicalSyncRootPath, canonicalRequestPath).native();
+    } else {
+        data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
+    }
 
     if (!IoHelper::getNodeId(tmpPath, data.localNodeId)) {
         LOGW_WARN(Log::instance()->getLogger(), L"Error in IoHelper::getNodeId - " << Utility::formatSyncPath(tmpPath));
