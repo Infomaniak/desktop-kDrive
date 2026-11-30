@@ -21,6 +21,7 @@
 
 #include "utility/jsonparserutility.h"
 #include "jobs/network/jobexceptions.h"
+#include "libcommon/utility/utility.h"
 
 #include <Poco/Net/HTTPRequest.h>
 
@@ -81,13 +82,11 @@ ExitInfo GetFilesInDirectoryJob::extractName(const Poco::JSON::Object::Ptr &obj,
     SyncName rawName;
     if (!JsonParserUtility::extractValue(obj, nameKey, rawName)) return {ExitCode::BackError, ExitCause::MissingReplyData};
 
+    // Escape before normalizing: the normalization stops at the first NUL character and would truncate the name.
+    CommonUtility::fixUnsafeName(rawName);
     if (!Utility::normalizedSyncName(rawName, name)) {
         LOGW_DEBUG(Log::instance()->getLogger(), L"Error in Utility::normalizedSyncName: " << Utility::formatSyncName(rawName));
     }
-    
-#if defined(KD_WINDOWS)
-    name = Utility::fixNameWithBackslash(name);
-#endif
 
     return ExitCode::Ok;
 }
@@ -98,13 +97,11 @@ ExitInfo GetFilesInDirectoryJob::extractPath(const Poco::JSON::Object::Ptr &obj,
     SyncName rawPath;
     if (!JsonParserUtility::extractValue(obj, pathKey, rawPath)) return {ExitCode::BackError, ExitCause::MissingReplyData};
 
+    // Escape before normalizing: the normalization stops at the first NUL character and would truncate the path.
+    CommonUtility::fixUnsafeNameFromPath(rawPath);
     if (!Utility::normalizedSyncName(rawPath, path)) {
         LOGW_DEBUG(Log::instance()->getLogger(), L"Error in Utility::normalizedSyncName: " << Utility::formatSyncName(rawPath));
     }
-
-#if defined(KD_WINDOWS)
-    path = Utility::fixNameWithBackslash(path);
-#endif
 
     return ExitCode::Ok;
 }
