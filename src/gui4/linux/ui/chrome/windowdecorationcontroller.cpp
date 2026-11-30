@@ -47,6 +47,8 @@ of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp), then update 
 // X11 spelling is unused here, so drop it rather than qualifying every Qt enumerator that collides with it.
 #undef Expose
 
+using namespace Qt::StringLiterals;
+
 namespace KDC {
 
 Q_LOGGING_CATEGORY(lcWindowDecoration, "gui.v4.windowdecoration", QtInfoMsg)
@@ -81,14 +83,14 @@ namespace {
  * Returns whether the application runs through Qt's XCB platform plugin (native X11 or XWayland).
  */
 bool runsOnX11() {
-    return QGuiApplication::platformName() == QStringLiteral("xcb");
+    return QGuiApplication::platformName() == u"xcb"_s;
 }
 
 /**
  * Returns whether the application runs through Qt's native Wayland platform plugin ("wayland", "wayland-egl", ...).
  */
 bool runsOnWayland() {
-    return QGuiApplication::platformName().startsWith(QStringLiteral("wayland"));
+    return QGuiApplication::platformName().startsWith(u"wayland"_s);
 }
 
 using X11ExtensionCode = std::int32_t;
@@ -155,7 +157,7 @@ void flushX11(Display *const display) {
  * provides composition; that case is detected separately through the XWAYLAND extension.
  */
 bool x11CompositingManagerRunning(Display *const display) {
-    const QByteArray selectionName = QByteArrayLiteral("_NET_WM_CM_S") + QByteArray::number(DefaultScreen(display));
+    const QByteArray selectionName = "_NET_WM_CM_S"_ba + QByteArray::number(DefaultScreen(display));
     const auto selectionAtom = XInternAtom(display, selectionName.constData(), True);
     return selectionAtom != None && XGetSelectionOwner(display, selectionAtom) != None;
 }
@@ -292,21 +294,21 @@ CustomShadowSupport detectCustomShadowSupport() {
     if (runsOnX11()) {
         auto *const display = x11Display();
         if (display == nullptr) {
-            return {.supported = false, .reason = QStringLiteral("no X11 display")};
+            return {.supported = false, .reason = u"no X11 display"_s};
         }
 
-        if (x11ExtensionAvailable(display, QByteArrayLiteral("XWAYLAND"))) {
-            return {.supported = true, .reason = QStringLiteral("XWayland")};
+        if (x11ExtensionAvailable(display, "XWAYLAND"_ba)) {
+            return {.supported = true, .reason = u"XWayland"_s};
         }
 
         if (x11CompositingManagerRunning(display)) {
-            return {.supported = true, .reason = QStringLiteral("X11 compositing manager running")};
+            return {.supported = true, .reason = u"X11 compositing manager running"_s};
         }
 
-        return {.supported = false, .reason = QStringLiteral("no X11 compositing manager")};
+        return {.supported = false, .reason = u"no X11 compositing manager"_s};
     }
 
-    return {.supported = true, .reason = QStringLiteral("%1 platform").arg(QGuiApplication::platformName())};
+    return {.supported = true, .reason = u"%1 platform"_s.arg(QGuiApplication::platformName())};
 }
 
 /**
@@ -412,13 +414,12 @@ void WindowDecorationController::applyWaylandFrameMargin(QWindow *const window, 
     }
 
     const auto windowId = window->property("windowId").toString();
-    qCInfo(lcWindowDecoration).noquote() << QStringLiteral("Wayland shadow margin of the %1 window: %2 px, size %3x%4 %5")
-                                                    .arg(windowId.isEmpty() ? QStringLiteral("unnamed") : windowId)
+    qCInfo(lcWindowDecoration).noquote() << u"Wayland shadow margin of the %1 window: %2 px, size %3x%4 %5"_s
+                                                    .arg(windowId.isEmpty() ? u"unnamed"_s : windowId)
                                                     .arg(margin)
                                                     .arg(window->width())
                                                     .arg(window->height())
-                                                    .arg(resizedByCompositor ? QStringLiteral("(set by the compositor)")
-                                                                             : QStringLiteral("(kept)"));
+                                                    .arg(resizedByCompositor ? u"(set by the compositor)"_s : u"(kept)"_s);
 }
 
 void WindowDecorationController::updateWindowDecoration(QWindow *const window, const bool customFrameEnabled,
@@ -431,11 +432,8 @@ void WindowDecorationController::updateWindowDecoration(QWindow *const window, c
     // Logged here rather than at detection: the controller is built before the application sets up logging.
     if (!_customShadowsLogged) {
         _customShadowsLogged = true;
-        qCInfo(lcWindowDecoration).noquote()
-                << QStringLiteral("Custom window frame and shadow %1 (%2)")
-                           .arg(_customShadowsSupported ? QStringLiteral("enabled")
-                                                        : QStringLiteral("disabled, native decorations"),
-                                _customShadowsReason);
+        qCInfo(lcWindowDecoration).noquote() << u"Custom window frame and shadow %1 (%2)"_s.arg(
+                _customShadowsSupported ? u"enabled"_s : u"disabled, native decorations"_s, _customShadowsReason);
         if (_x11ShapeExtensionMissing) {
             qCWarning(lcWindowDecoration) << "X11 Shape extension unavailable, the window mask fallback clips the shadow";
         }
