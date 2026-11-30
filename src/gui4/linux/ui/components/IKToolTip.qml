@@ -30,6 +30,10 @@ ToolTip {
     property color foregroundColor: IKColors.tooltipText
     property color surfaceColor: IKColors.tooltipSurface
     property real textLineHeight: 0
+    // Transparent shadow margin of the hosting window: the tooltip stays on the visible surface, and flips below its
+    // target when there is no room above. Without it, a window touching the top of the screen would show the tooltip
+    // in its shadow, outside the screen.
+    readonly property real hostShadowMargin: (root.parent?.Window.window as IKShadowedWindow)?.effectiveShadowMargin ?? 0
 
     visible: showRequested && text.length > 0 && parent && parent.Window.active
              && (!targetButton || (targetButton.visible && targetButton.enabled && !targetButton.down))
@@ -37,6 +41,7 @@ ToolTip {
     delay: IKMainWindow.tooltipDelay
     timeout: -1
     padding: IKMainWindow.syncSelectorTooltipPadding
+    margins: IKMainWindow.tooltipWindowMargin + hostShadowMargin
 
     contentItem: Text {
         width: Math.min(implicitWidth, root.maximumTextWidth)

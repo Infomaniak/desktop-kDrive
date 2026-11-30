@@ -30,6 +30,8 @@ QtObject {
     readonly property real syncSelectorTooltipPadding: IKSpacing.s8
     readonly property real syncSelectorTooltipRadius: IKRadius.r8
     readonly property int tooltipDelay: 400
+    // Distance between a tooltip and the edges of the visible window surface (Qt Quick Controls Basic default).
+    readonly property real tooltipWindowMargin: 6
     readonly property real errorBadgeSize: 8
     readonly property real notificationBadgeMinSize: 20
     readonly property real syncSelectorPopupMaxHeight: 260
