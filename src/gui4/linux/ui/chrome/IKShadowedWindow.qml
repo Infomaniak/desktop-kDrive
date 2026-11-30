@@ -64,6 +64,24 @@ Window {
     readonly property real effectiveHeaderHeight: headerVisible && visibility !== Window.FullScreen
                                                   ? IKWindow.headerHeight
                                                   : 0
+    // Snapping to half of the screen must fit the minimum surface, shadow excluded: otherwise the window manager keeps
+    // the minimum and pushes the window out of the screen. When half of the screen is too small, the minimum content
+    // size drops to IKWindow.minimumSnapped*. Wayland does not report the panels, so IKWindow.snapPanelsAllowance is
+    // left out of the screen size.
+    readonly property bool halfScreenTooNarrow: screenAvailableWidth > 0
+                                                && (screenAvailableWidth - IKWindow.snapPanelsAllowance) / 2
+                                                   < minimumContentWidth
+    readonly property bool halfScreenTooShort: screenAvailableHeight > 0
+                                               && (screenAvailableHeight - IKWindow.snapPanelsAllowance) / 2
+                                                  < minimumContentHeight + reservedHeaderHeight
+    readonly property real effectiveMinimumContentWidth: halfScreenTooNarrow
+                                                          ? Math.min(minimumContentWidth,
+                                                                     IKWindow.minimumSnappedContentWidth)
+                                                          : minimumContentWidth
+    readonly property real effectiveMinimumContentHeight: halfScreenTooShort
+                                                           ? Math.min(minimumContentHeight,
+                                                                      IKWindow.minimumSnappedContentHeight)
+                                                           : minimumContentHeight
     readonly property real surfaceWidth: Math.max(0, width - 2 * effectiveShadowMargin)
     readonly property real surfaceHeight: Math.max(0, height - 2 * effectiveShadowMargin)
     readonly property rect headerMoveArea: Qt.rect(effectiveShadowMargin, effectiveShadowMargin,
@@ -90,8 +108,8 @@ Window {
     color: customShadowActive ? "transparent" : surfaceColor
     width: fitToScreen(contentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
     height: fitToScreen(contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin, screenAvailableHeight)
-    minimumWidth: fitToScreen(minimumContentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
-    minimumHeight: fitToScreen(minimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin,
+    minimumWidth: fitToScreen(effectiveMinimumContentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
+    minimumHeight: fitToScreen(effectiveMinimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin,
                                screenAvailableHeight)
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.

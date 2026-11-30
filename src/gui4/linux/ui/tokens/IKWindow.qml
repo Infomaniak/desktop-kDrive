@@ -25,4 +25,10 @@ QtObject {
     readonly property real controlButtonWidth: 46
     readonly property real controlIconSize: 10
     readonly property real resizeHandleThickness: 8
+    // Minimum window content size when half of the screen is smaller than a window's own minimum, so that half-screen
+    // snapping fits (layout checked at 720x416 content).
+    readonly property real minimumSnappedContentWidth: 720
+    readonly property real minimumSnappedContentHeight: 400
+    // Space left for the desktop panels, which Wayland does not report.
+    readonly property real snapPanelsAllowance: 72
 }
