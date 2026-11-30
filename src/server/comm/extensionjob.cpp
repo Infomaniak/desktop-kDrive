@@ -41,41 +41,9 @@
 
 namespace KDC {
 
-// Finds the sync the requested path belongs to. The original spellings are compared first: every path that already
-// matched keeps matching, without filesystem access. If none matches, both spellings are resolved before a second
-// comparison: they can otherwise be equivalent but different (for example two different Unicode spaces rendered
-// identically). The requested path is resolved without following its final component, so a selected symlink stays in
-// its own sync, and a sync whose root cannot be resolved is skipped rather than compared with mixed spellings.
-// canonicalSyncRootPath must be empty on entry. It stays empty when the match was made with the original spellings,
-// and receives the resolved form of the sync root otherwise, so that the caller can compute a relative path that the
-// original spellings would have made empty.
-bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync, SyncPath &canonicalSyncRootPath) {
+bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync) {
     for (const Sync &tmpSync: syncList) {
         if (CommonUtility::isSubDir(tmpSync.localPath(), path)) {
-            sync = tmpSync;
-            return true;
-        }
-    }
-
-    SyncPath canonicalRequestPath;
-    IoError requestIoError = IoError::Success;
-    if (!IoHelper::getPathWithCanonicalParent(path, canonicalRequestPath, requestIoError)) {
-        LOGW_WARN(Log::instance()->getLogger(),
-                  L"Error in IoHelper::getPathWithCanonicalParent - " << Utility::formatIoError(path, requestIoError));
-        return false;
-    }
-
-    for (const Sync &tmpSync: syncList) {
-        SyncPath resolvedRootPath;
-        if (IoError ioError = IoHelper::getWeakCanonicalPath(tmpSync.localPath(), resolvedRootPath);
-            ioError != IoError::Success) {
-            LOGW_WARN(Log::instance()->getLogger(),
-                      L"Error in IoHelper::getWeakCanonicalPath " << Utility::formatIoError(tmpSync.localPath(), ioError));
-            continue;
-        }
-
-        if (CommonUtility::isSubDir(resolvedRootPath, canonicalRequestPath)) {
-            canonicalSyncRootPath = resolvedRootPath;
             sync = tmpSync;
             return true;
         }
@@ -84,24 +52,14 @@ bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &
     return false;
 }
 
-bool syncForPath(const std::vector<Sync> &syncList, const SyncPath &path, Sync &sync) {
-    SyncPath canonicalSyncRootPath;
-    return syncForPath(syncList, path, sync, canonicalSyncRootPath);
-}
-
-bool syncForPath(const SyncPath &path, Sync &sync, SyncPath &canonicalSyncRootPath) {
+bool syncForPath(const SyncPath &path, Sync &sync) {
     std::vector<Sync> syncList;
     if (!ParmsDb::instance()->selectAllSyncs(syncList)) {
         LOG_WARN(Log::instance()->getLogger(), "Error in ParmsDb::selectAllSyncs");
         return false;
     }
 
-    return syncForPath(syncList, path, sync, canonicalSyncRootPath);
-}
-
-bool syncForPath(const SyncPath &path, Sync &sync) {
-    SyncPath canonicalSyncRootPath;
-    return syncForPath(path, sync, canonicalSyncRootPath);
+    return syncForPath(syncList, path, sync);
 }
 
 bool syncForPaths(const std::vector<SyncPath> &paths, Sync &sync) {
@@ -1388,9 +1346,9 @@ FileData FileData::get(const SyncPath &path) {
 #else
     SyncPath tmpPath(path);
 #endif
+
     Sync sync;
-    SyncPath canonicalSyncRootPath;
-    if (!syncForPath(tmpPath, sync, canonicalSyncRootPath)) {
+    if (!syncForPath(tmpPath, sync)) {
         LOGW_WARN(Log::instance()->getLogger(), L"Sync not found - " << Utility::formatSyncPath(tmpPath));
         return {};
     }
@@ -1399,25 +1357,8 @@ FileData FileData::get(const SyncPath &path) {
     data.syncDbId = sync.dbId();
     data.driveDbId = sync.driveDbId();
     data.virtualFileMode = sync.virtualFileMode();
-    // Keep the original request path: it is sent back as is to the extension.
     data.localPath = tmpPath.native();
-
-    if (canonicalSyncRootPath.empty()) {
-        // The match was made with the original spellings: they are directly comparable.
-        data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
-    } else {
-        // The match was made with the resolved spellings: the stored and requested roots are equivalent but
-        // different, and comparing them directly would produce an empty relative path.
-        SyncPath canonicalRequestPath;
-        IoError requestIoError = IoError::Success;
-        if (IoHelper::getPathWithCanonicalParent(tmpPath, canonicalRequestPath, requestIoError)) {
-            data.relativePath = CommonUtility::relativePath(canonicalSyncRootPath, canonicalRequestPath).native();
-        } else {
-            LOGW_WARN(Log::instance()->getLogger(),
-                      L"Error in IoHelper::getPathWithCanonicalParent - " << Utility::formatIoError(tmpPath, requestIoError));
-            data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
-        }
-    }
+    data.relativePath = CommonUtility::relativePath(sync.localPath(), tmpPath).native();
 
     if (!IoHelper::getNodeId(tmpPath, data.localNodeId)) {
         LOGW_WARN(Log::instance()->getLogger(), L"Error in IoHelper::getNodeId - " << Utility::formatSyncPath(tmpPath));
