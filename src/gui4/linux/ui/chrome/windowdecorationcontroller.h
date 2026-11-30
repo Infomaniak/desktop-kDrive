@@ -34,8 +34,9 @@ namespace KDC {
  *
  * The QML window reserves transparent space around its visible surface for a custom drop shadow. This controller
  * prevents most of that transparent margin from receiving pointer events while preserving the resize handles placed
- * next to the surface. It also reports whether the current windowing environment can display transparent custom
- * shadows safely.
+ * next to the surface, and publishes the margin to the window manager (X11 and Wayland) so that snapping and
+ * maximization align the visible surface. It also reports whether the current windowing environment can display
+ * transparent custom shadows safely.
  */
 class WindowDecorationController final : public QObject {
         Q_OBJECT
@@ -95,6 +96,8 @@ class WindowDecorationController final : public QObject {
         bool _customShadowsSupported = false;
         QString _customShadowsReason;
         bool _customShadowsLogged = false;
+        bool _x11ShapeExtensionMissing = false;
+        bool _waylandInterfaceMissingLogged = false;
         QHash<const QWindow *, DecorationRequest> _decorationRequests;
         QHash<const QWindow *, WaylandFrameMargin> _waylandFrameMargins;
 };
