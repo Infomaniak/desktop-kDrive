@@ -30,5 +30,5 @@ QtObject {
     readonly property real minimumSnappedContentWidth: 720
     readonly property real minimumSnappedContentHeight: 400
     // Space left for the desktop panels, which Wayland does not report.
-    readonly property real snapPanelsAllowance: 72
+    readonly property real panelsAllowance: 72
 }

@@ -19,6 +19,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Native Wayland is the default runtime and XCB/XWayland a compatibility path; window-shell changes cover both.
 - Qt is always bundled with the app, so private Qt APIs (`Qt6::GuiPrivate`) are allowed: keep each use small and
   documented, and recheck it on every Qt upgrade.
+- Wayland does not report the desktop panels, and a window minimum above the work area blocks maximization: window
+  sizes leave `IKWindow.panelsAllowance` free.
 - After a rebase that removes or renames a shared model or header, grep this frontend for stale includes and type names.
 - Link only to versioned `.md` files.
 
