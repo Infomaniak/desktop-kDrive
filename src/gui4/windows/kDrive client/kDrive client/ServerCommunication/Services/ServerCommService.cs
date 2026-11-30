@@ -1827,29 +1827,10 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
         {
             var signalData = args.SignalData;
 
-            if (signalData == null || !signalData.ContainsKey(JsonKeys.SyncDbId))
+            if (signalData == null || !signalData.ContainsKey(JsonKeys.SyncDbId) || !signalData.ContainsKey(JsonKeys.SyncStatus) || !signalData.ContainsKey(JsonKeys.SyncProgress) || !signalData.ContainsKey(JsonKeys.SyncStep) || !signalData.ContainsKey(JsonKeys.NbItems))
             {
-                Logger.LogError($"{JsonKeys.SyncDbId} not found in parameters.",
-                    "ServerCommService: Sync database ID missing from signal");
-                return;
-            }
-            if (signalData == null || !signalData.ContainsKey(JsonKeys.SyncStatus))
-            {
-                Logger.LogError($"{JsonKeys.SyncStatus} not found in parameters.",
-                    "ServerCommService: Sync status missing from signal");
-                return;
-            }
-
-            if (!signalData.ContainsKey(JsonKeys.SyncStep) || !signalData.ContainsKey(JsonKeys.SyncProgress))
-            {
-                Logger.LogError($"SyncProgress data is incomplete: {signalData}",
-                    "SyncProgress data is incomplete");
-                return;
-            }
-            if (!signalData.ContainsKey(JsonKeys.NbItems))
-            {
-                Logger.LogError($"{JsonKeys.NbItems} not found in parameters.",
-                    "SyncProgress data is incomplete");
+                Logger.LogError($"Missing required parameters in signal data: {signalData}",
+                    "ServerCommService: Missing required parameters in SyncProgressInfo signal");
                 return;
             }
 
@@ -1874,20 +1855,23 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                 return;
             }
 
-            Sync? updatedSync = null;
-            await Utility.RunOnUIThread(() => updatedSync = _viewModel.AllSyncs.FirstOrDefault(s => s.DbId == syncDbID));
-            if (updatedSync == null)
+            await Utility.RunOnUIThread(() =>
             {
-                Logger.LogError($"Sync with dbID {syncDbID} not found in the model.",
-                    "ServerCommService: Sync not found in model");
-                return;
-            }
-            updatedSync.SyncStatus = syncStatus ?? SyncStatus.Undefined;
-            updatedSync.SyncStep = syncStep ?? SyncStep.None;
-            updatedSync.NbItems = nbItems ?? 0;
-            if (syncProgressInfo is not null)
-                ConversionHelper.CopyToSyncProgress(syncProgressInfo, updatedSync.SyncProgress);
-            return;
+                var updatedSync = _viewModel.AllSyncs.FirstOrDefault(s => s.DbId == syncDbID);
+                if (updatedSync == null)
+                {
+                    Logger.LogError($"Sync with dbID {syncDbID} not found in the model.",
+                        "ServerCommService: Sync not found in model");
+                    return;
+                }
+
+                updatedSync.SyncStatus = syncStatus ?? SyncStatus.Undefined;
+                updatedSync.SyncStep = syncStep ?? SyncStep.None;
+                updatedSync.NbItems = nbItems ?? 0;
+
+                if (syncProgressInfo is not null)
+                    ConversionHelper.CopyToSyncProgress(syncProgressInfo, updatedSync.SyncProgress);
+            });
         }
 
         public async Task HandleSyncCompletedItem(object? sender, SignalEventArgs args)
