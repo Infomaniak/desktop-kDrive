@@ -54,26 +54,23 @@ Window {
     // screen or a high scale factor (1920x1080 at 200% leaves about 960x512), it is smaller than the default size.
     readonly property real screenAvailableWidth: Math.min(Screen.width, Screen.desktopAvailableWidth)
     readonly property real screenAvailableHeight: Math.min(Screen.height, Screen.desktopAvailableHeight)
-    // The shadow margin is only reserved when the minimum surface still fits the screen with it: the margin then goes
-    // to the content, as when the window is maximized.
-    readonly property bool shadowFitsScreen: fitsScreen(minimumContentWidth + 2 * shadowMargin, screenAvailableWidth)
-                                             && fitsScreen(minimumContentHeight + reservedHeaderHeight + 2 * shadowMargin,
-                                                           screenAvailableHeight)
-    readonly property real reservedShadowMargin: customShadowActive && shadowFitsScreen ? shadowMargin : 0
+    // What the window may use: Wayland does not report the panels, so IKWindow.panelsAllowance is left for them. A
+    // minimum above the real work area would prevent the window manager from maximizing the window.
+    readonly property real screenUsableWidth: usableScreenSize(screenAvailableWidth)
+    readonly property real screenUsableHeight: usableScreenSize(screenAvailableHeight)
+    // The window manager knows the shadow margin (see WindowDecorationController) and only places the surface: the
+    // screen limits below apply to the surface, and the shadow may extend beyond the screen.
+    readonly property real reservedShadowMargin: customShadowActive ? shadowMargin : 0
     readonly property real effectiveShadowMargin: customFrameVisible ? reservedShadowMargin : 0
     readonly property real effectiveHeaderHeight: headerVisible && visibility !== Window.FullScreen
                                                   ? IKWindow.headerHeight
                                                   : 0
     // Snapping to half of the screen must fit the minimum surface, shadow excluded: otherwise the window manager keeps
-    // the minimum and pushes the window out of the screen. When half of the screen is too small, the minimum content
-    // size drops to IKWindow.minimumSnapped*. Wayland does not report the panels, so IKWindow.snapPanelsAllowance is
-    // left out of the screen size.
-    readonly property bool halfScreenTooNarrow: screenAvailableWidth > 0
-                                                && (screenAvailableWidth - IKWindow.snapPanelsAllowance) / 2
-                                                   < minimumContentWidth
-    readonly property bool halfScreenTooShort: screenAvailableHeight > 0
-                                               && (screenAvailableHeight - IKWindow.snapPanelsAllowance) / 2
-                                                  < minimumContentHeight + reservedHeaderHeight
+    // the minimum and pushes the window out of the screen. When half of the usable screen is too small, the minimum
+    // content size drops to IKWindow.minimumSnapped*.
+    readonly property bool halfScreenTooNarrow: screenUsableWidth > 0 && screenUsableWidth / 2 < minimumContentWidth
+    readonly property bool halfScreenTooShort: screenUsableHeight > 0
+                                               && screenUsableHeight / 2 < minimumContentHeight + reservedHeaderHeight
     readonly property real effectiveMinimumContentWidth: halfScreenTooNarrow
                                                           ? Math.min(minimumContentWidth,
                                                                      IKWindow.minimumSnappedContentWidth)
@@ -87,8 +84,8 @@ Window {
     readonly property rect headerMoveArea: Qt.rect(effectiveShadowMargin, effectiveShadowMargin,
                                                    windowHeader.moveAreaWidth, effectiveHeaderHeight)
 
-    function fitsScreen(size: real, available: real): bool {
-        return available <= 0 || size <= available
+    function usableScreenSize(available: real): real {
+        return available > 0 ? Math.max(1, available - IKWindow.panelsAllowance) : 0
     }
 
     // Keeps a size within the screen, so that the window and its bottom buttons stay reachable on a small screen.
@@ -106,11 +103,11 @@ Window {
 
     flags: customShadowActive ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     color: customShadowActive ? "transparent" : surfaceColor
-    width: fitToScreen(contentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
-    height: fitToScreen(contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin, screenAvailableHeight)
-    minimumWidth: fitToScreen(effectiveMinimumContentWidth + 2 * reservedShadowMargin, screenAvailableWidth)
-    minimumHeight: fitToScreen(effectiveMinimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin,
-                               screenAvailableHeight)
+    width: fitToScreen(contentWidth, screenUsableWidth) + 2 * reservedShadowMargin
+    height: fitToScreen(contentHeight + reservedHeaderHeight, screenUsableHeight) + 2 * reservedShadowMargin
+    minimumWidth: fitToScreen(effectiveMinimumContentWidth, screenUsableWidth) + 2 * reservedShadowMargin
+    minimumHeight: fitToScreen(effectiveMinimumContentHeight + reservedHeaderHeight, screenUsableHeight)
+                   + 2 * reservedShadowMargin
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.
     // The native window includes the shadow margin published to the window manager (see WindowDecorationController):

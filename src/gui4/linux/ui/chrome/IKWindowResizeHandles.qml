@@ -28,12 +28,9 @@ Item {
 
     readonly property real surfaceWidth: Math.max(0, width - 2 * surfaceInset)
     readonly property real surfaceHeight: Math.max(0, height - 2 * surfaceInset)
-    // The handles sit in the shadow margin, outside the surface. A window without shadow margin (small screen) has no
-    // room outside: the handles then cover the edge of the surface.
-    readonly property real handleOutset: Math.min(surfaceInset, IKWindow.resizeHandleThickness)
 
     MouseArea {
-        x: root.surfaceInset - root.handleOutset
+        x: root.surfaceInset - width
         y: root.surfaceInset
         width: IKWindow.resizeHandleThickness
         height: root.surfaceHeight
@@ -42,7 +39,7 @@ Item {
     }
 
     MouseArea {
-        x: root.surfaceInset + root.surfaceWidth + root.handleOutset - width
+        x: root.surfaceInset + root.surfaceWidth
         y: root.surfaceInset
         width: IKWindow.resizeHandleThickness
         height: root.surfaceHeight
@@ -52,7 +49,7 @@ Item {
 
     MouseArea {
         x: root.surfaceInset
-        y: root.surfaceInset - root.handleOutset
+        y: root.surfaceInset - height
         width: root.surfaceWidth
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeVerCursor
@@ -61,7 +58,7 @@ Item {
 
     MouseArea {
         x: root.surfaceInset
-        y: root.surfaceInset + root.surfaceHeight + root.handleOutset - height
+        y: root.surfaceInset + root.surfaceHeight
         width: root.surfaceWidth
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeVerCursor
@@ -69,8 +66,8 @@ Item {
     }
 
     MouseArea {
-        x: root.surfaceInset - root.handleOutset
-        y: root.surfaceInset - root.handleOutset
+        x: root.surfaceInset - width
+        y: root.surfaceInset - height
         width: IKWindow.resizeHandleThickness
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeFDiagCursor
@@ -78,8 +75,8 @@ Item {
     }
 
     MouseArea {
-        x: root.surfaceInset + root.surfaceWidth + root.handleOutset - width
-        y: root.surfaceInset - root.handleOutset
+        x: root.surfaceInset + root.surfaceWidth
+        y: root.surfaceInset - height
         width: IKWindow.resizeHandleThickness
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeBDiagCursor
@@ -87,8 +84,8 @@ Item {
     }
 
     MouseArea {
-        x: root.surfaceInset - root.handleOutset
-        y: root.surfaceInset + root.surfaceHeight + root.handleOutset - height
+        x: root.surfaceInset - width
+        y: root.surfaceInset + root.surfaceHeight
         width: IKWindow.resizeHandleThickness
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeBDiagCursor
@@ -96,8 +93,8 @@ Item {
     }
 
     MouseArea {
-        x: root.surfaceInset + root.surfaceWidth + root.handleOutset - width
-        y: root.surfaceInset + root.surfaceHeight + root.handleOutset - height
+        x: root.surfaceInset + root.surfaceWidth
+        y: root.surfaceInset + root.surfaceHeight
         width: IKWindow.resizeHandleThickness
         height: IKWindow.resizeHandleThickness
         cursorShape: Qt.SizeFDiagCursor
