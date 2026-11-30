@@ -7,16 +7,18 @@ project(${APPLICATION_CLIENTV4_EXECUTABLE} LANGUAGES C CXX)
 
 find_package(Qt6 6.12 REQUIRED COMPONENTS
         Core Concurrent DBus Gui Network Qml Quick Sql Widgets QuickControls2 QuickEffects LinguistTools)
-if (QT_FEATURE_wayland)
-    # Private Wayland window interface (custom shadow margins, see ui/chrome/windowdecorationcontroller.cpp). Qt is
-    # always bundled with the application, so the private ABI is the one the client was built against.
-    # The private API warning does not apply: the client never runs with another Qt.
-    set(QT_NO_PRIVATE_MODULE_WARNING ON)
-    find_package(Qt6 6.12 REQUIRED COMPONENTS GuiPrivate)
-endif ()
-if (QT_FEATURE_xcb)
-    find_package(X11 REQUIRED COMPONENTS Xext xcb)
-endif ()
+# The Linux client runs on X11 and Wayland: without one of them, its window integration would silently drop.
+foreach (qt_feature IN ITEMS xcb wayland)
+    if (NOT QT_FEATURE_${qt_feature})
+        message(FATAL_ERROR "The Linux v4 client requires a Qt build with the '${qt_feature}' feature.")
+    endif ()
+endforeach ()
+# Private Wayland window interface (custom shadow margins, see ui/chrome/windowdecorationcontroller.cpp). Qt is always
+# bundled with the application, so the private ABI is the one the client was built against.
+# The private API warning does not apply: the client never runs with another Qt.
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
+find_package(Qt6 6.12 REQUIRED COMPONENTS GuiPrivate)
+find_package(X11 REQUIRED COMPONENTS Xext xcb)
 find_package(keychain REQUIRED) # TLS certificate read by communicationlayer/tlscerthelper.cpp
 find_package(OpenSSL 3.6.2 REQUIRED COMPONENTS Crypto) # OAuth secure random values in app/onboarding/oauthloginservice.cpp
 
@@ -622,17 +624,12 @@ target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
         OpenSSL::Crypto
 )
 
-if (QT_FEATURE_wayland)
-    target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE Qt6::GuiPrivate)
-endif ()
-
-if (QT_FEATURE_xcb)
-    target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
-            X11::X11
-            X11::Xext
-            X11::xcb
-    )
-endif ()
+target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
+        Qt6::GuiPrivate
+        X11::X11
+        X11::Xext
+        X11::xcb
+)
 
 target_include_directories(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
