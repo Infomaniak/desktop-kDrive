@@ -42,7 +42,7 @@ ExponentialBackoff::Duration ExponentialBackoff::increase() {
         _backoff = std::chrono::ceil<Duration>(_backoff * _multiplier);
     }
 
-    if (_backoff >= _maxBackoff) {
+    if (_backoff > _maxBackoff) {
         _backoff = _maxBackoff;
     }
 
