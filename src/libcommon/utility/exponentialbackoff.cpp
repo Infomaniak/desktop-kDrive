@@ -38,11 +38,14 @@ ExponentialBackoff::Duration ExponentialBackoff::increase() {
     const std::scoped_lock lock(_mutex);
     if (_backoff == Duration{0}) {
         _backoff = _initialBackoff;
-    } else if (_backoff >= _maxBackoff / _multiplier) {
-        _backoff = _maxBackoff;
     } else {
         _backoff = std::chrono::ceil<Duration>(_backoff * _multiplier);
     }
+
+    if (_backoff >= _maxBackoff) {
+        _backoff = _maxBackoff;
+    }
+
     _start = Clock::now();
     return _backoff;
 }
