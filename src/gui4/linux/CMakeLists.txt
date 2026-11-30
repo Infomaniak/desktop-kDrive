@@ -7,6 +7,13 @@ project(${APPLICATION_CLIENTV4_EXECUTABLE} LANGUAGES C CXX)
 
 find_package(Qt6 6.12 REQUIRED COMPONENTS
         Core Concurrent DBus Gui Network Qml Quick Sql Widgets QuickControls2 QuickEffects LinguistTools)
+if (QT_FEATURE_wayland)
+    # Private Wayland window interface (custom shadow margins, see ui/chrome/windowdecorationcontroller.cpp). Qt is
+    # always bundled with the application, so the private ABI is the one the client was built against.
+    # The private API warning does not apply: the client never runs with another Qt.
+    set(QT_NO_PRIVATE_MODULE_WARNING ON)
+    find_package(Qt6 6.12 REQUIRED COMPONENTS GuiPrivate)
+endif ()
 if (QT_FEATURE_xcb)
     find_package(X11 REQUIRED COMPONENTS Xext xcb)
 endif ()
@@ -614,6 +621,10 @@ target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
         MatomoQt::Core
         OpenSSL::Crypto
 )
+
+if (QT_FEATURE_wayland)
+    target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE Qt6::GuiPrivate)
+endif ()
 
 if (QT_FEATURE_xcb)
     target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE

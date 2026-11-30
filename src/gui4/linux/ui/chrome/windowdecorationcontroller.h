@@ -20,6 +20,9 @@
 
 #include <QHash>
 #include <QObject>
+#include <QString>
+
+#include <cstdint>
 
 class QEvent;
 class QWindow;
@@ -79,11 +82,21 @@ class WindowDecorationController final : public QObject {
                 qreal resizeHandleThickness = 0;
         };
 
+        /** Margin last published to the Wayland compositor, with the window state it was published in. */
+        struct WaylandFrameMargin {
+                int32_t margin = 0;
+                bool fillsWindowManagerArea = false;
+        };
+
         /** Applies @p request to @p window without touching the stored requests. */
-        static void applyDecoration(QWindow *window, const DecorationRequest &request);
+        void applyDecoration(QWindow *window, const DecorationRequest &request);
+        void applyWaylandFrameMargin(QWindow *window, qreal frameMargin);
 
         bool _customShadowsSupported = false;
+        QString _customShadowsReason;
+        bool _customShadowsLogged = false;
         QHash<const QWindow *, DecorationRequest> _decorationRequests;
+        QHash<const QWindow *, WaylandFrameMargin> _waylandFrameMargins;
 };
 
 } // namespace KDC
