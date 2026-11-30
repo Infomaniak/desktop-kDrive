@@ -24,6 +24,7 @@
 #include "utility/utility.h"
 #include "log/log.h"
 
+#include "libcommon/comm.h"
 #include "libcommon/utility/utility.h"
 
 namespace KDC {
@@ -252,6 +253,8 @@ void TestTypes::testToString() {
     testToStringIntValues<TooManyDeletesNotificationType>();
     testToStringIntValues<TooManyDeletesUserChoice>();
     testToStringIntValues<UpsellTarget>();
+    testToStringIntValues<RequestNum>();
+    testToStringIntValues<SignalNum>();
 }
 
 } // namespace KDC
