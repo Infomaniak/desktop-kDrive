@@ -524,6 +524,24 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
     }
     if (!hydrate) return exitInfo;
 
+    // The size of a dehydrated placeholder, as reported by the file system, is its logical size. The hydration of a
+    // small item completes in about a second: reporting the download progress would flash the progress window — it
+    // would appear and suddenly disappear, leaving the user no time to see it or interact with it. The progress is
+    // therefore deliberately not reported for small items; the item opens when the hydration completes. When the size
+    // cannot be determined, the progress is reported.
+    uint64_t fileSize = 0;
+    IoError fileSizeError = IoError::Unknown;
+    if (!IoHelper::getFileSize(_localPath, fileSize, fileSizeError)) {
+        LOGW_WARN(_logger, L"Failed to read the size of the item: the download progress will be reported - "
+                                   << Utility::formatSyncPath(_localPath) << L": " << Utility::formatIoError(fileSizeError));
+    } else {
+        _hydrationProgressEnabled = hydrationProgressEnabled(static_cast<int64_t>(fileSize));
+        if (!_hydrationProgressEnabled) {
+            LOGW_INFO(_logger, L"Item below the silent hydration threshold: the download progress will not be reported - "
+                                       << Utility::formatSyncPath(_localPath));
+        }
+    }
+
     PinState pinState{PinState::Unknown};
     if (const auto pinStateExitInfo = setHydrationPinState(vfs, pinState); !pinStateExitInfo) {
         LOGW_WARN(_logger,
@@ -549,11 +567,14 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
         _hydration = completion;
     }
 
-    // The download is starting: inform the user, and keep informing as long as the progress evolves.
-    notifyFeedback(FileOpeningPhase::Hydrating, 0);
-    _lastNotifiedProgress = 0;
-    _lastNotifiedReceivedBytes = -1;
-    _lastProgressNotify = std::chrono::steady_clock::now();
+    // The download is starting: inform the user, and keep informing as long as the progress evolves. The hydration of
+    // a small item is not reported (see above): the item opens when the download completes, without a progress window.
+    if (_hydrationProgressEnabled) {
+        notifyFeedback(FileOpeningPhase::Hydrating, 0);
+        _lastNotifiedProgress = 0;
+        _lastNotifiedReceivedBytes = -1;
+        _lastProgressNotify = std::chrono::steady_clock::now();
+    }
 
     if (isAborted()) {
         // The request has been canceled while the download was being enqueued: stop that download and revert the pin
@@ -840,6 +861,9 @@ CommString OpenFileJob::itemPathForDisplay() const {
 }
 
 void OpenFileJob::notifyProgressIfChanged(const std::shared_ptr<HydrationCompletion> &completion) {
+    // The hydration of a small item is not reported (see hydrateResolvedPlaceholder).
+    if (!_hydrationProgressEnabled) return;
+
     // The engine reports the percent throttled (at least 1% and 1 s apart), while the downloaded amount is reported on
     // every update: notify as soon as either changed, and let the minimum notification interval pace the client
     // interface.
@@ -866,6 +890,20 @@ bool OpenFileJob::isWaitNotificationDue(const std::chrono::steady_clock::time_po
     if (lastNotify == std::chrono::steady_clock::time_point{}) return now - waitStart >= kFirstWaitNotifyDelay;
 
     return now - lastNotify >= kWaitNotifyInterval;
+}
+
+int64_t OpenFileJob::silentHydrationMaxFileSize() {
+    // Test hook: override the default threshold, in bytes.
+    if (int64_t overrideValue = 0;
+        parsePositiveId(CommonUtility::envVarValue("KDRIVE_SILENT_HYDRATION_MAX_SIZE"), overrideValue)) {
+        return overrideValue;
+    }
+
+    return kSilentHydrationMaxFileSize;
+}
+
+bool OpenFileJob::hydrationProgressEnabled(const int64_t fileSize) {
+    return fileSize >= silentHydrationMaxFileSize();
 }
 
 ExitInfo OpenFileJob::readyToOpen() {
