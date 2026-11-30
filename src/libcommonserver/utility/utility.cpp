@@ -675,7 +675,9 @@ SyncName Utility::charToHex(unsigned int c) {
     return stm.str();
 }
 
-SyncName Utility::fixUnsafeName(const SyncName &name) {
+void Utility::fixUnsafeName(SyncName &name) {
+    if (CommonUtility::isSafeItemName(name)) return;
+
     bool modified = false;
     SyncName newName;
     newName.reserve(name.size());
@@ -693,24 +695,28 @@ SyncName Utility::fixUnsafeName(const SyncName &name) {
         }
     }
 
-    return modified ? newName : name;
+    if (modified) {
+        name = newName;
+    }
 }
 
-SyncName Utility::fixUnsafeNameFromPath(const SyncName &path) {
+void Utility::fixUnsafeNameFromPath(SyncName &path) {
     SyncName fixedPath;
     fixedPath.reserve(path.size());
 
     SyncName::size_type begin = 0;
     while (true) {
         const auto end = path.find(static_cast<SyncChar>('/'), begin);
-        fixedPath += fixUnsafeName(path.substr(begin, end == SyncName::npos ? SyncName::npos : end - begin));
+        SyncName segment = path.substr(begin, end == SyncName::npos ? SyncName::npos : end - begin);
+        fixUnsafeName(segment);
+        fixedPath += segment;
         if (end == SyncName::npos) break;
 
         fixedPath += static_cast<SyncChar>('/');
         begin = end + 1;
     }
 
-    return fixedPath;
+    path = fixedPath;
 }
 
 void Utility::msleep(const int64_t msec) {

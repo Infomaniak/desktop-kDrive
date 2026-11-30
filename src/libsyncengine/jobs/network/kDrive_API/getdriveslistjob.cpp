@@ -95,7 +95,9 @@ ExitInfo GetDrivesListJob::handleJsonResponse(const std::string &replyBody) {
         if (!JsonParserUtility::extractValue(dataObj, driveNameKey, driveName)) {
             return {ExitCode::BackError, ExitCause::MissingReplyData};
         }
-        driveName = SyncName2Str(Utility::fixUnsafeName(Str2SyncName(driveName)));
+        SyncName syncDriveName = Str2SyncName(driveName);
+        Utility::fixUnsafeName(syncDriveName);
+        driveName = SyncName2Str(syncDriveName);
 
         std::string colorHex;
         if (Poco::JSON::Object::Ptr prefObj = dataObj->getObject(preferenceKey)) {

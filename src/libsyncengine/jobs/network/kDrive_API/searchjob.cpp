@@ -236,7 +236,7 @@ ExitInfo SearchJob::handleResponse(std::istream &is) {
         if (!JsonParserUtility::extractValue(obj, nameKey, name)) {
             return {ExitCode::BackError, ExitCause::MissingReplyData};
         }
-        name = Utility::fixUnsafeName(name);
+        Utility::fixUnsafeName(name);
 
         std::string type;
         if (!JsonParserUtility::extractValue(obj, typeKey, type)) {
@@ -247,7 +247,7 @@ ExitInfo SearchJob::handleResponse(std::istream &is) {
         if (!JsonParserUtility::extractValue(obj, pathKey, pathStr)) {
             return {ExitCode::BackError, ExitCause::MissingReplyData};
         }
-        pathStr = Utility::fixUnsafeNameFromPath(pathStr);
+        Utility::fixUnsafeNameFromPath(pathStr);
 
         SyncTime modifiedTime = 0;
         if (!JsonParserUtility::extractValue(obj, lastModifiedAtKey, modifiedTime, false)) {

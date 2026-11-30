@@ -931,7 +931,9 @@ ExitInfo RemoteFileSystemObserverWorker::createActionInfoList(const Poco::JSON::
         if (const auto exitInfo = handleExcludedItem(actionInfo, excluded); !exitInfo) return exitInfo;
         if (excluded) continue;
 
-        actionInfo.snapshotItem.setName(Utility::fixUnsafeName(actionInfo.snapshotItem.name()));
+        SyncName name = actionInfo.snapshotItem.name();
+        Utility::fixUnsafeName(name);
+        actionInfo.snapshotItem.setName(name);
         actionInfoList.push_back(actionInfo);
     }
 

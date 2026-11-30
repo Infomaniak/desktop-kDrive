@@ -82,7 +82,7 @@ ExitInfo GetFilesInDirectoryJob::extractName(const Poco::JSON::Object::Ptr &obj,
     if (!JsonParserUtility::extractValue(obj, nameKey, rawName)) return {ExitCode::BackError, ExitCause::MissingReplyData};
 
     // Escape before normalizing: the normalization stops at the first NUL character and would truncate the name.
-    rawName = Utility::fixUnsafeName(rawName);
+    Utility::fixUnsafeName(rawName);
     if (!Utility::normalizedSyncName(rawName, name)) {
         LOGW_DEBUG(Log::instance()->getLogger(), L"Error in Utility::normalizedSyncName: " << Utility::formatSyncName(rawName));
     }
@@ -97,7 +97,7 @@ ExitInfo GetFilesInDirectoryJob::extractPath(const Poco::JSON::Object::Ptr &obj,
     if (!JsonParserUtility::extractValue(obj, pathKey, rawPath)) return {ExitCode::BackError, ExitCause::MissingReplyData};
 
     // Escape before normalizing: the normalization stops at the first NUL character and would truncate the path.
-    rawPath = Utility::fixUnsafeNameFromPath(rawPath);
+    Utility::fixUnsafeNameFromPath(rawPath);
     if (!Utility::normalizedSyncName(rawPath, path)) {
         LOGW_DEBUG(Log::instance()->getLogger(), L"Error in Utility::normalizedSyncName: " << Utility::formatSyncName(rawPath));
     }
