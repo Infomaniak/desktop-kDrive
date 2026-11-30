@@ -54,6 +54,37 @@ constexpr int userNameBufLen = 4096;
 
 namespace KDC {
 
+bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    isLikelyExecutable = false;
+
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        ioError = IoError::Unknown;
+
+        return false;
+    }
+
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY) return true; // The shell never executes a directory.
+
+    // Cloud placeholders are never read: inspecting their content would trigger their hydration, possibly of a large
+    // item, to decide how to open it. The shared extension list is the only signal for them.
+    if (attributes & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN)) return true;
+
+    // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
+    // shell-interpreted scripts (e.g. .bat, .ps1) are not binaries and are handled through the shared extension list.
+    UINT binaryType = 0;
+    if (GetBinaryTypeW(path.c_str(), &binaryType)) {
+        isLikelyExecutable = true;
+    } else if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
+                                                   error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED) {
+        ioError = IoError::Unknown;
+
+        return false;
+    }
+
+    return true;
+}
+
 bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
     return true;
 }

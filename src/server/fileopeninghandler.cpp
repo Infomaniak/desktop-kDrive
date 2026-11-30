@@ -31,26 +31,13 @@
 #include <QDesktopServices>
 #include <QObject>
 
-#include <Poco/File.h>
-
 #include <log4cplus/loggingmacros.h>
 
 #include <algorithm>
 #include <functional>
 #include <string_view>
-#include <unordered_set>
 
 namespace KDC {
-
-namespace {
-//! Transparent hasher enabling heterogeneous lookup in associative string containers (e.g. `contains` with a
-//! `std::string_view` argument) without constructing a `std::string` for every lookup.
-struct TransparentStringHash {
-        using is_transparent = void;
-
-        size_t operator()(const std::string_view str) const noexcept { return std::hash<std::string_view>{}(str); }
-};
-} // namespace
 
 FileOpeningHandler::FileOpeningHandler(AppServer *const appServer, std::string url) :
     _appServer(appServer),
@@ -264,17 +251,20 @@ bool FileOpeningHandler::isFileOpeningDeeplink(const std::string &urlStr) {
 }
 
 bool FileOpeningHandler::shouldOpenParentFolder(const SyncPath &path) {
-    static const std::unordered_set<std::string, TransparentStringHash, std::equal_to<>> executableExtensions = {
-            ".exe", ".com",  ".bat", ".cmd", // Poco's list
-            ".ps1", ".psm1", ".msi", ".msix", ".scr", ".sh", // scripts, installers, screensavers
-            ".vbs", ".vbe",  ".js",  ".jse",  ".wsf", ".wsh", ".hta", ".pif", ".lnk", ".jar", ".app", ".apk"};
+    // The item is about to be opened by the system: if the system would run code on it (an application, a script, an
+    // installer, a binary with the executable permission), reveal the parent folder instead, so that the user decides
+    // what to do with it. Any uncertainty counts as risky: an item that cannot be inspected reveals the parent folder.
+    bool isLikelyExecutable = false;
+    IoError ioError = IoError::Success;
+    if (!Utility::isLikelyExecutableFile(path, isLikelyExecutable, ioError)) {
+        LOGW_WARN(Log::instance()->getLogger(), L"Cannot determine whether the item to open is executable - "
+                                                        << Utility::formatSyncPath(path) << L": "
+                                                        << Utility::formatIoError(ioError));
 
-    ItemType itemType;
-    const bool isFile = IoHelper::getItemType(path, itemType) && itemType.ioError == IoError::Success &&
-                        itemType.nodeType == NodeType::File &&
-                        (itemType.linkType == LinkType::None || itemType.targetType != NodeType::Directory);
-    return (isFile && Poco::File(Path2Str(path)).canExecute()) ||
-           executableExtensions.contains(CommonUtility::toLower(path.extension().string()));
+        return true;
+    }
+
+    return isLikelyExecutable;
 }
 
 Count FileOpeningHandler::maxConcurrentFileOpeningJobs(const Count jobPoolCapacity, const Count reservedWorkerCount) {

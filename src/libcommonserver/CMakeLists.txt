@@ -161,6 +161,7 @@ elseif(APPLE)
     find_library(APPKIT_LIBRARY NAMES AppKit)
     find_library(SECURITY_LIBRARY NAMES Security)
     find_library(SERVICE_MANAGEMENT_LIBRARY NAMES ServiceManagement)
+    find_library(UNIFORM_TYPE_IDENTIFIERS_LIBRARY NAMES UniformTypeIdentifiers)
 
     target_link_libraries(${libcommonserver_NAME}
         ${FOUNDATION_LIBRARY}
@@ -168,5 +169,6 @@ elseif(APPLE)
         ${APPKIT_LIBRARY}
         ${SECURITY_LIBRARY}
         ${SERVICE_MANAGEMENT_LIBRARY}
+        ${UNIFORM_TYPE_IDENTIFIERS_LIBRARY}
     )
 endif()

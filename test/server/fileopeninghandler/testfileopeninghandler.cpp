@@ -145,13 +145,19 @@ void TestFileOpeningHandler::testShouldOpenParentFolder() {
     const SyncPath setupExePath = tmpDir.path() / "setup.exe";
     const SyncPath scriptShPath = tmpDir.path() / "script.sh";
     const SyncPath setupExeUpperCasePath = tmpDir.path() / "Setup.EXE"; // Extension check is case-insensitive.
+    const SyncPath setupPkgPath = tmpDir.path() / "setup.pkg"; // Installers are detected through their extension.
+    const SyncPath scriptCommandPath = tmpDir.path() / "script.command"; // Run by Terminal through its type.
     createEmptyFile(setupExePath);
     createEmptyFile(scriptShPath);
     createEmptyFile(setupExeUpperCasePath);
+    createEmptyFile(setupPkgPath);
+    createEmptyFile(scriptCommandPath);
 
     CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(setupExePath));
     CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(scriptShPath));
     CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(setupExeUpperCasePath));
+    CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(setupPkgPath));
+    CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(scriptCommandPath));
 
     // Non-executable files without an executable extension do not open the parent folder.
     const SyncPath reportPath = tmpDir.path() / "report.docx";
@@ -165,9 +171,22 @@ void TestFileOpeningHandler::testShouldOpenParentFolder() {
     CPPUNIT_ASSERT(!FileOpeningHandler::shouldOpenParentFolder(photoPath));
     CPPUNIT_ASSERT(!FileOpeningHandler::shouldOpenParentFolder(noExtensionPath));
 
+    // A directory is opened through its content type only: a plain folder is not executable, whatever its
+    // permissions are (the x bit of a directory merely allows traversing it), while a bundle the system would
+    // launch is.
+    const SyncPath folderPath = tmpDir.path() / "MyFolder";
+    const SyncPath appBundlePath = tmpDir.path() / "MyApp.app";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(folderPath));
+    CPPUNIT_ASSERT(std::filesystem::create_directory(appBundlePath));
+
+    CPPUNIT_ASSERT(!FileOpeningHandler::shouldOpenParentFolder(folderPath));
+    CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(appBundlePath));
+
 #if defined(KD_MACOS) || defined(KD_LINUX)
-    // An executable permission opens the parent folder whatever the extension is. Poco detects executables through
-    // the file permissions on POSIX only: on Windows, it relies on the extension.
+    // An executable permission opens the parent folder whatever the extension is. The permission is checked
+    // through the system APIs (NSURLIsExecutableKey on macOS, access() on Linux): the system runs any file with
+    // it. On Windows, the content of the item is inspected instead (GetBinaryTypeW), and an empty file is not a
+    // binary.
     const SyncPath executablePath = tmpDir.path() / "runnable.bin";
     createEmptyFile(executablePath);
     Poco::File file(executablePath.native());
