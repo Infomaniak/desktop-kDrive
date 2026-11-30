@@ -34,6 +34,12 @@
 // before Xlib, whose None macro would rewrite an enumerator of qplatformwindow_p.h.
 #include <QtGui/private/qhighdpiscaling_p.h>
 #include <QtGui/qpa/qplatformwindow_p.h>
+
+// Private APIs have no compatibility guarantee, even between patch releases.
+#if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
+#error "Qt version changed: check QWaylandWindow::setCustomMargins() and QHighDpi::toNativePixels() in the qtbase sources \
+of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp), then update this check."
+#endif
 #endif
 
 #if QT_CONFIG(xcb)
@@ -354,7 +360,8 @@ void WindowDecorationController::applyDecoration(QWindow *const window, const De
  * Publishes the shadow margin to a native Wayland compositor (xdg window geometry), so snapping and maximization align
  * the visible surface. No-op on X11.
  *
- * Private Qt API, safe because Qt is bundled: recheck QWaylandWindow::setCustomMargins() on every Qt upgrade.
+ * Private Qt API, safe because Qt is bundled. The build fails on another Qt version until it is checked (see the
+ * QT_VERSION guard of the private includes).
  *
  * setCustomMargins() resizes the window by the margin difference. Kept after a maximize or restore, whose configured
  * size still holds the previous margin; undone otherwise, as the QML size already reserves the margin.
