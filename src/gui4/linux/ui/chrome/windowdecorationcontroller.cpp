@@ -24,13 +24,15 @@
 #include <QLoggingCategory>
 #include <QPlatformSurfaceEvent>
 #include <QRegion>
+#include <QScopedPointer>
 #include <QWindow>
 #include <QtGui/qguiapplication_platform.h>
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
-#include <cstdlib>
+#include <span>
 
 #include <dlfcn.h>
 
@@ -45,7 +47,6 @@
 of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp, plugins/shellintegration/xdg-shell), then update this check."
 #endif
 
-#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/shape.h>
 #include <xcb/xcb.h>
@@ -358,55 +359,53 @@ struct WindowMenuRequest {
         QString reason;
 };
 
+/** An xcb reply, allocated by xcb with malloc and released with free, as Qt does for its own replies. */
+template<typename Reply>
+using X11Reply = QScopedPointer<Reply, QScopedPointerPodDeleter>;
+
+/**
+ * Returns the atom named @p name, or XCB_ATOM_NONE when @p onlyIfExists and nobody created it yet.
+ */
+xcb_atom_t x11Atom(xcb_connection_t *const connection, const QByteArray &name, const bool onlyIfExists) {
+    const X11Reply<xcb_intern_atom_reply_t> reply(xcb_intern_atom_reply(
+            connection,
+            xcb_intern_atom(connection, onlyIfExists ? 1 : 0, static_cast<std::uint16_t>(name.size()), name.constData()),
+            nullptr));
+    return reply.isNull() ? static_cast<xcb_atom_t>(XCB_ATOM_NONE) : reply->atom;
+}
+
 /**
  * Returns the root window of @p windowId: with several X screens, it is not always the default one, and the window
  * manager to ask is the one of that root.
  */
 xcb_window_t x11RootWindow(xcb_connection_t *const connection, const xcb_window_t windowId) {
-    xcb_get_geometry_reply_t *const geometry =
-            xcb_get_geometry_reply(connection, xcb_get_geometry(connection, windowId), nullptr);
-    if (geometry == nullptr) {
-        return XCB_NONE;
-    }
-
-    const auto root = geometry->root;
-    // xcb replies are allocated with malloc.
-    std::free(geometry);
-    return root;
+    const X11Reply<xcb_get_geometry_reply_t> geometry(
+            xcb_get_geometry_reply(connection, xcb_get_geometry(connection, windowId), nullptr));
+    return geometry.isNull() ? XCB_NONE : geometry->root;
 }
 
 /**
- * Returns whether the X11 window manager of @p root lists @p atomName in _NET_SUPPORTED, the EWMH hints it implements.
+ * Returns whether the X11 window manager of @p root lists @p atom in _NET_SUPPORTED, the EWMH hints it implements.
  */
-bool x11WindowManagerSupports(Display *const display, const xcb_window_t root, const char *const atomName) {
-    const auto supportedAtom = XInternAtom(display, "_NET_SUPPORTED", True);
-    const auto wantedAtom = XInternAtom(display, atomName, True);
-    if (supportedAtom == None || wantedAtom == None) {
+bool x11WindowManagerSupports(xcb_connection_t *const connection, const xcb_window_t root, const xcb_atom_t atom) {
+    const auto supportedAtom = x11Atom(connection, "_NET_SUPPORTED"_ba, true);
+    if (supportedAtom == XCB_ATOM_NONE) {
         return false;
     }
 
-    // Xlib output parameters. The length is in 32-bit units: far more than the hints any window manager lists.
-    constexpr long maximumAtomCount = 4096;
-    Atom actualType = None;
-    std::int32_t actualFormat = 0;
-    unsigned long atomCount = 0;
-    unsigned long remainingBytes = 0;
-    unsigned char *data = nullptr;
-    if (XGetWindowProperty(display, root, supportedAtom, 0, maximumAtomCount, False, XA_ATOM, &actualType, &actualFormat,
-                           &atomCount, &remainingBytes, &data) != Success) {
+    // The length is in 32-bit units: far more than the hints any window manager lists.
+    constexpr std::uint32_t maximumAtomCount = 4096;
+    const X11Reply<xcb_get_property_reply_t> property(xcb_get_property_reply(
+            connection, xcb_get_property(connection, 0, root, supportedAtom, XCB_ATOM_ATOM, 0, maximumAtomCount), nullptr));
+    constexpr std::uint8_t atomFormatBits = 32;
+    if (property.isNull() || property->type != XCB_ATOM_ATOM || property->format != atomFormatBits) {
         return false;
     }
 
-    if (data == nullptr) {
-        return false;
-    }
-
-    // Format-32 properties are returned by Xlib as an array of Atom (long), whatever their size on the wire.
-    const auto *const atoms = reinterpret_cast<const Atom *>(data);
-    const auto supported =
-            actualType == XA_ATOM && actualFormat == 32 && std::find(atoms, atoms + atomCount, wantedAtom) != atoms + atomCount;
-    (void) XFree(data);
-    return supported;
+    const auto valueSize = static_cast<std::size_t>(qMax(0, xcb_get_property_value_length(property.data())));
+    const std::span<const xcb_atom_t> atoms(static_cast<const xcb_atom_t *>(xcb_get_property_value(property.data())),
+                                            valueSize / sizeof(xcb_atom_t));
+    return std::ranges::find(atoms, atom) != atoms.end();
 }
 
 /**
@@ -426,33 +425,32 @@ WindowMenuRequest showX11WindowMenu(const QWindow *const window, const QPointF &
         return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"no native X11 window"_s};
     }
 
-    if (!x11WindowManagerSupports(display, root, "_GTK_SHOW_WINDOW_MENU")) {
+    const auto showWindowMenuAtom = x11Atom(connection, "_GTK_SHOW_WINDOW_MENU"_ba, true);
+    if (showWindowMenuAtom == XCB_ATOM_NONE || !x11WindowManagerSupports(connection, root, showWindowMenuAtom)) {
         return {.outcome = WindowMenuRequest::Outcome::Unsupported,
                 .reason = u"the X11 window manager does not support _GTK_SHOW_WINDOW_MENU"_s};
     }
 
     // The window manager grabs the pointer for its menu: release the implicit grab of the pressed button first.
-    (void) xcb_ungrab_pointer(connection, XCB_CURRENT_TIME);
+    (void) XUngrabPointer(display, CurrentTime);
 
     // Converted before rounding, so that a fractional scale factor does not shift the menu.
     const auto rootPosition = QHighDpi::toNativeGlobalPosition(window->mapToGlobal(position), window).toPoint();
     // GTK sends the XI2 device of the click; mutter and KWin ignore it. 2 is the virtual core pointer.
     constexpr std::uint32_t virtualCorePointerId = 2;
-    constexpr std::uint8_t clientMessageFormatBits = 32;
-    xcb_client_message_event_t event{};
-    event.response_type = XCB_CLIENT_MESSAGE;
-    event.format = clientMessageFormatBits;
-    event.window = windowId;
-    event.type = static_cast<xcb_atom_t>(XInternAtom(display, "_GTK_SHOW_WINDOW_MENU", False));
-    event.data.data32[0] = virtualCorePointerId;
-    event.data.data32[1] = static_cast<std::uint32_t>(rootPosition.x());
-    event.data.data32[2] = static_cast<std::uint32_t>(rootPosition.y());
-    // xcb_send_event takes the event as a raw 32-byte buffer.
-    (void) xcb_send_event(connection, 0, root, XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY | XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT,
-                          reinterpret_cast<const char *>(&event));
-    // A positive result only confirms that the request left the client.
-    if (xcb_flush(connection) <= 0) {
-        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"the X11 connection failed"_s};
+    constexpr std::int32_t clientMessageFormatBits = 32;
+    XEvent event{};
+    event.xclient.type = ClientMessage;
+    event.xclient.window = windowId;
+    event.xclient.message_type = showWindowMenuAtom;
+    event.xclient.format = clientMessageFormatBits;
+    event.xclient.data.l[0] = virtualCorePointerId;
+    event.xclient.data.l[1] = rootPosition.x();
+    event.xclient.data.l[2] = rootPosition.y();
+    const auto sent = XSendEvent(display, root, False, SubstructureNotifyMask | SubstructureRedirectMask, &event) != 0;
+    flushX11(display);
+    if (!sent || xcb_connection_has_error(connection) != 0) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"the X11 request could not be sent"_s};
     }
 
     return {.outcome = WindowMenuRequest::Outcome::Sent, .reason = {}};
@@ -488,13 +486,13 @@ WindowMenuRequest showWaylandWindowMenu(QWindow *const window, const QPointF &po
 
     // The exact libwayland-client prototype: void wl_proxy_marshal(struct wl_proxy *proxy, uint32_t opcode, ...).
     using ProxyMarshal = void (*)(wl_proxy *, std::uint32_t, ...);
-    const auto marshal = reinterpret_cast<ProxyMarshal>(dlsym(library, "wl_proxy_marshal"));
+    const auto marshal = std::bit_cast<ProxyMarshal>(dlsym(library, "wl_proxy_marshal"));
     if (marshal != nullptr) {
         // Request opcode and arguments (object seat, uint serial, int x, int y), fixed by the stable xdg-shell protocol.
         // An xdg_toplevel is a wl_proxy, and libwayland reads an object argument as a wl_object pointer.
         constexpr std::uint32_t showWindowMenuOpcode = 4;
         const auto surfacePosition = QHighDpi::toNativeLocalPosition(position, window).toPoint();
-        marshal(reinterpret_cast<wl_proxy *>(toplevel), showWindowMenuOpcode, reinterpret_cast<wl_object *>(seat),
+        marshal(std::bit_cast<wl_proxy *>(toplevel), showWindowMenuOpcode, std::bit_cast<wl_object *>(seat),
                 static_cast<std::uint32_t>(waylandApplication->lastInputSerial()), static_cast<std::int32_t>(surfacePosition.x()),
                 static_cast<std::int32_t>(surfacePosition.y()));
     }
