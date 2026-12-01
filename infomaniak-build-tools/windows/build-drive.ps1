@@ -470,6 +470,7 @@ function Set-Up-NSIS {
     $scriptContent = $scriptContent -replace "@{7za}", $7ZaPath
     $scriptContent = $scriptContent -replace "@{version}", $version
     $scriptContent = $scriptContent -replace "@{AUMID}", $aumid
+    $scriptContent = $scriptContent -replace "@{newGuiPayload}", "$newGui"
     Set-Content -Path "$buildPath/NSIS.template.nsi" -Value $scriptContent
 
     Write-Host "NSIS is set up."
