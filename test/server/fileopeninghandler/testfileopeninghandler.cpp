@@ -195,6 +195,20 @@ void TestFileOpeningHandler::testShouldOpenParentFolder() {
 
     CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(executablePath));
 #endif
+
+#if defined(KD_WINDOWS)
+    // A link named innocently is resolved by the shell to its target, whose type is not visible in the name of
+    // the link: reveal its parent folder, whatever the target is. The test requires the symlink privilege; the
+    // assertions are skipped when the link cannot be created.
+    const SyncPath batchTargetPath = tmpDir.path() / "innocent_target.bat";
+    createEmptyFile(batchTargetPath);
+    const SyncPath docxSymlinkPath = tmpDir.path() / "innocent.docx";
+    std::error_code symlinkError;
+    (void) std::filesystem::create_symlink(batchTargetPath, docxSymlinkPath, symlinkError);
+    if (!symlinkError) {
+        CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(docxSymlinkPath));
+    }
+#endif
 }
 
 void TestFileOpeningHandler::testMaxConcurrentFileOpeningJobs() {

@@ -71,6 +71,27 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     // item, to decide how to open it. The shared extension list is the only signal for them.
     if (attributes & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN)) return true;
 
+    // A reparse point is resolved by the shell to its target: the target's type is not visible in the name of the
+    // link, so a link named innocently could run anything. Only the file-system links are risky: the reparse points
+    // of the sync placeholders carry a cloud-file tag and are handled above. Reading the tag does not trigger the
+    // hydration of a placeholder.
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+        WIN32_FIND_DATAW findData;
+        const HANDLE findHandle = FindFirstFileW(path.c_str(), &findData);
+        if (findHandle == INVALID_HANDLE_VALUE) {
+            ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
+
+            return false;
+        }
+        (void) FindClose(findHandle);
+
+        if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK || findData.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) {
+            isLikelyExecutable = true;
+
+            return true;
+        }
+    }
+
     // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
     // shell-interpreted scripts (e.g. .bat, .ps1) are not binaries and are handled through the shared extension list.
     DWORD binaryType = 0;
