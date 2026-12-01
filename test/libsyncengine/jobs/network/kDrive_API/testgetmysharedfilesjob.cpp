@@ -100,7 +100,7 @@ void TestGetFilesSharedWithMeJob::testHandleResponse() {
 void TestGetFilesSharedWithMeJob::testHandleResponseNameWithNul() {
     // Regression test: the name is escaped before its normalization, which stops at the first NUL character. Otherwise
     // "new\0file.txt" would be truncated to "new" instead of matching the "new%0file.txt" name of the remote snapshot.
-    GetFilesSharedWithMeJob job(_driveDbId);
+    GetFilesSharedWithMeJob job(_userDbId, _driveDbId);
 
     std::istringstream is(
             R"({"cursor":"c1","has_more":false,"data":[)"
