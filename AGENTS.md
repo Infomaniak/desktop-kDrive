@@ -46,6 +46,7 @@ clang-format -i <file>
 ## Pull Requests & Commits
 - **Language:** All PR titles, PR descriptions, and commit messages must be written in **English**.
 - **PR Title Format:** PR titles must follow the same Conventional Commits format as commit messages.
+- **PR Description:** Before opening a PR, always use the `pr-description-writer` skill to prepare its title and description.
 - **PR Target Branch:** Use `develop` as the default target branch unless the user explicitly asks for a different base branch.
 - **PR Status:** Create the PR as **Draft** by default.
 - **Branch creation (AI/automation):** If the user requests a PR but has not created a branch, create one with an appropriate name before opening the PR.
