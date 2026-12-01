@@ -62,7 +62,10 @@ struct ErrorInfoListParsingTest {
         #expect(firstError.exitCode == KDC.ExitCode.BackError)
         #expect(firstError.exitCause == KDC.ExitCause.RedirectionError)
         #expect(firstError.localNodeId == "local123")
-        #expect(firstError.remoteNodeId == "remote456")
+        #expect(firstError.remoteNodeId.isEmpty)
+        let firstErrorNodeId = SynchroErrorMetadata(errorInfo: ErrorInfo(errorInfoMetadata: firstError)).nodeId
+        #expect(firstErrorNodeId.local == "local123")
+        #expect(firstErrorNodeId.remote == nil)
         #expect(firstError.nodeType == KDC.NodeType.File)
         #expect(firstError.path == "/test/path")
         #expect(firstError.destinationPath == "")
