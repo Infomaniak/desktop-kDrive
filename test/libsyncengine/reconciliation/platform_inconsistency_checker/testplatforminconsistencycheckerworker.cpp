@@ -348,13 +348,14 @@ void TestPlatformInconsistencyCheckerWorker::testNameSizeLocalTree() {
     _syncPal->_platformInconsistencyCheckerWorker->execute();
     _syncPal->setAddErrorCallback({});
 
-    std::set<NodeId> localNodeIds;
+    using NodeIdSet = std::set<NodeId, std::less<>>;
+    NodeIdSet localNodeIds;
     for (const auto &error: errors) {
         CPPUNIT_ASSERT(error.remoteNodeId().empty());
         CPPUNIT_ASSERT(error.inconsistencyType() == InconsistencyType::NameLength);
-        localNodeIds.insert(error.localNodeId());
+        CPPUNIT_ASSERT(localNodeIds.insert(error.localNodeId()).second);
     }
-    CPPUNIT_ASSERT(localNodeIds == std::set<NodeId>({"longNameANode", "testNode2"}));
+    CPPUNIT_ASSERT(localNodeIds == NodeIdSet({"longNameANode", "testNode2"}));
 
     CPPUNIT_ASSERT(_syncPal->updateTree(ReplicaSide::Local)->exists("testNode"));
     CPPUNIT_ASSERT(_syncPal->updateTree(ReplicaSide::Local)->exists("aNode"));
