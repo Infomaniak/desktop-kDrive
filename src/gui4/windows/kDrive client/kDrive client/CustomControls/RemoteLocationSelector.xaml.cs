@@ -104,7 +104,7 @@ namespace Infomaniak.kDrive.CustomControls
             }
 
             // Logical root node
-            Node rootNode = new Node(App.Constants.Sync.RootNodeId, Drive.Name, -1, "", "", Drive.UserDbId, Drive.DriveId, false);
+            Node rootNode = new Node(App.Constants.Sync.RootNodeId, Drive.Name, 0, "", "", Drive.UserDbId, Drive.DriveId, false);
             _rootLevelItems.Add(new RemoteLocationSelectorTreeItem(rootNode, Drive, null));
             await _rootLevelItems[0].LoadImmediateChildrenAsync(CancellationTokenSource.Token);
         }
