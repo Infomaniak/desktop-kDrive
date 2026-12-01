@@ -73,7 +73,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
 
     // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
     // shell-interpreted scripts (e.g. .bat, .ps1) are not binaries and are handled through the shared extension list.
-    UINT binaryType = 0;
+    DWORD binaryType = 0;
     if (GetBinaryTypeW(path.c_str(), &binaryType)) {
         isLikelyExecutable = true;
     } else if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
