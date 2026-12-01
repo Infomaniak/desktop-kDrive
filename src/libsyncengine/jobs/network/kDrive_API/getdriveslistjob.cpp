@@ -19,6 +19,7 @@
 #include "getdriveslistjob.h"
 
 #include "utility/jsonparserutility.h"
+#include "libcommon/utility/utility.h"
 
 #include <Poco/Net/HTTPRequest.h>
 
@@ -95,10 +96,9 @@ ExitInfo GetDrivesListJob::handleJsonResponse(const std::string &replyBody) {
         if (!JsonParserUtility::extractValue(dataObj, driveNameKey, driveName)) {
             return {ExitCode::BackError, ExitCause::MissingReplyData};
         }
-
-#if defined(KD_WINDOWS)
-        driveName = SyncName2Str(Utility::fixNameWithBackslash(Str2SyncName(driveName)));
-#endif
+        SyncName syncDriveName = Str2SyncName(driveName);
+        CommonUtility::fixUnsafeName(syncDriveName);
+        driveName = SyncName2Str(syncDriveName);
 
         std::string colorHex;
         if (Poco::JSON::Object::Ptr prefObj = dataObj->getObject(preferenceKey)) {

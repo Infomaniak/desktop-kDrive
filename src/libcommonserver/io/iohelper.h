@@ -300,7 +300,7 @@ struct IoHelper {
         /*!
          \param aliasPath is the file system location of the alias file to read.
          \param data is set with the alias data read from the alias file.
-         \param targetPath is set with the file system path of the target item.
+         \param targetPath is set with the file system path of the target item. Empty if the alias target is not resolvable.
          \param ioError holds the error returned when an underlying OS API call fails.
          \return true if no unexpected error occurred, false otherwise.
          */
@@ -707,8 +707,12 @@ struct IoHelper {
         static int _getAndSetRightsMethod;
         static std::unique_ptr<BYTE[]> _psid;
         static TRUSTEE _trustee;
-        static std::mutex _initRightsWindowsApiMutex;
+        static std::recursive_mutex _windowsRightsApiMutex;
         static void initRightsWindowsApi();
+        static bool setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_MODE accessMode, IoError &ioError,
+                                        log4cplus::Logger logger, bool inherit = false) noexcept;
+        static bool getRightsWindowsApi(const SyncPath &path, bool &read, bool &write, bool &exec, IoError &ioError,
+                                        log4cplus::Logger logger) noexcept;
 #endif
 
         friend class TestIo;

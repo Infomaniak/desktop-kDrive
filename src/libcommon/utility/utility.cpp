@@ -21,8 +21,10 @@
 #include "log/sentry/handler.h"
 #include "config.h"
 #include "version.h"
+#include "libcommon/utility/utility.h"
 
 #include <QBuffer>
+#include <algorithm>
 #include <system_error>
 #include <sys/types.h>
 
@@ -562,6 +564,74 @@ bool CommonUtility::isDescendantOrEqual(const SyncPath &potentialDescendant, con
 bool CommonUtility::isStrictDescendant(const SyncPath &potentialDescendant, const SyncPath &path) {
     if (trimTrailingSeparator(path) == trimTrailingSeparator(potentialDescendant)) return false;
     return isDescendantOrEqual(potentialDescendant, path);
+}
+
+bool CommonUtility::isSafeItemName(const SyncName &name) {
+    if (name.empty() || name == Str(".") || name == Str("..")) return false;
+
+    // Security belt: those characters should already have been replaced by now
+    return std::ranges::none_of(name, isUnsafeChar);
+}
+
+bool CommonUtility::isUnsafeChar(const SyncChar c) {
+    if (c == static_cast<SyncChar>('\0') || c == static_cast<SyncChar>('/')) return true;
+#if defined(KD_WINDOWS)
+    if (c == static_cast<SyncChar>('\\') || c == static_cast<SyncChar>(':')) return true;
+#endif
+    return false;
+}
+
+namespace {
+SyncName charToHex(const unsigned int c) {
+    OStringStream stm;
+    stm << '%' << std::hex << c;
+    return stm.str();
+}
+} // namespace
+
+void CommonUtility::fixUnsafeName(SyncName &name) {
+    if (isSafeItemName(name)) return;
+
+    bool modified = false;
+    SyncName newName;
+    newName.reserve(name.size());
+
+    for (const SyncChar c: name) {
+        if (isUnsafeChar(c)) {
+            newName += charToHex(static_cast<unsigned int>(c));
+            modified = true;
+        } else {
+            newName += c;
+        }
+    }
+
+    if (modified) {
+        name = newName;
+    }
+}
+
+void CommonUtility::fixUnsafeNameFromPath(SyncName &path) {
+    // The '/' characters are separators here, so they are not escaped.
+    if (std::ranges::none_of(path, [](const SyncChar c) { return c != static_cast<SyncChar>('/') && isUnsafeChar(c); })) {
+        return;
+    }
+
+    SyncName fixedPath;
+    fixedPath.reserve(path.size());
+
+    SyncName::size_type begin = 0;
+    while (true) {
+        const auto end = path.find(static_cast<SyncChar>('/'), begin);
+        SyncName segment = path.substr(begin, end == SyncName::npos ? SyncName::npos : end - begin);
+        fixUnsafeName(segment);
+        fixedPath += segment;
+        if (end == SyncName::npos) break;
+
+        fixedPath += static_cast<SyncChar>('/');
+        begin = end + 1;
+    }
+
+    path = fixedPath;
 }
 
 std::string CommonUtility::getIconPath(const IconType iconType) {
