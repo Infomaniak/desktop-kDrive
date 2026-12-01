@@ -106,7 +106,6 @@ cmake \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DKDRIVE_THEME_DIR="$kdrive_dir" \
 	-DBUILD_GUI=ON \
-	-DBUILD_GUI_LEGACY=OFF \
 	-DCMAKE_TOOLCHAIN_FILE="$conan_toolchain_file" \
 	"${CMAKE_PARAMS[@]}" \
 	"$src_dir"

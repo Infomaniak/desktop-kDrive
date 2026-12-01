@@ -141,22 +141,9 @@ inline constexpr char msgParamKeepRemoteErrorDbIdList[] = "keepRemoteErrorDbIdLi
 inline constexpr char msgParamErrorDbIdList[] = "errorDbIdList";
 inline constexpr char msgParamStrategy[] = "strategy";
 
-inline constexpr char executeErrorMsg[] = "C/S function call timeout or error!";
-
-/**
- * This enum is used in the old communication layer.
- * Its equivalent in the new communication layer is defined in: src/libcommon/utility/cstypes.h - GuiJobType
- */
-enum class MsgType {
-    REQUEST = 0,
-    REPLY,
-    SIGNAL
-};
-
 enum class RequestNum {
     Unknown = 0,
     LOGIN_REQUESTTOKEN,
-    USER_DBIDLIST,
     USER_INFOLIST,
     USER_DELETE,
     USER_AVAILABLEDRIVES,
@@ -176,33 +163,22 @@ enum class RequestNum {
     SYNC_DELETE,
     SYNC_GETPUBLICLINKURL,
     SYNC_GETPRIVATELINKURL,
-    SYNC_TRIGGER_PROGRESS_UPDATE,
     SYNC_SETSUPPORTSVIRTUALFILES,
     SYNC_ACKNOWLEDGE_MANY_DELETES,
     FILE_OPENING_CANCEL,
     BLACKLISTED_NODE_LIST,
     BLACKLISTED_NODE_SETLIST,
-    NODE_PATH,
     NODE_INFO_REMOTE,
     NODE_SUBFOLDERS,
     NODE_SUBFOLDERS2,
     NODE_FOLDER_SIZE,
     NODE_CREATEMISSINGFOLDERS,
-    NODE_CREATEMISSINGFOLDERS_LEGACY,
     NODE_CONFLICT_INFO,
     ERROR_INFOLIST,
-    ERROR_INFOLIST_LEGACY,
-    ERROR_GET_CONFLICTS_LEGACY,
-    ERROR_DELETE_SERVER,
-    ERROR_DELETE_SYNC,
-    ERROR_DELETE_INVALIDTOKEN,
     ERROR_DELETE,
     ERROR_SYNC_REFRESH,
-    ERROR_RESOLVE_CONFLICTS_LEGACY,
     ERROR_RESOLVE_CONFLICTS,
     ERROR_RESOLVE_CONFLICTS_QUICK,
-    ERROR_RESOLVE_UNSUPPORTED_CHAR_LEGACY,
-    EXCLTEMPL_GETEXCLUDED,
     EXCLTEMPL_GETLIST,
     EXCLTEMPL_SETUSERLIST,
 #if defined(KD_MACOS)
@@ -213,27 +189,18 @@ enum class RequestNum {
     PARAMETERS_INFO,
     PARAMETERS_UPDATE,
     UTILITY_BESTVFSAVAILABLEMODE,
-    UTILITY_BESTVFSAVAILABLEMODE_LEGACY,
     UTILITY_FINDGOODPATHFORNEWSYNC,
     UTILITY_ISPATHVALIDFORNEWSYNC,
     UTILITY_ACTIVATELOADINFO,
-    UTILITY_CHECKCOMMSTATUS,
-    UTILITY_HASSYSTEMLAUNCHONSTARTUP,
-    UTILITY_HASLAUNCHONSTARTUP,
-    UTILITY_SETLAUNCHONSTARTUP,
     UTILITY_SET_APPSTATE,
     UTILITY_GET_APPSTATE,
     UTILITY_SEND_LOG_TO_SUPPORT,
     UTILITY_CANCEL_LOG_TO_SUPPORT,
-    UTILITY_GET_LOG_ESTIMATED_SIZE_LEGACY, // Not used anymore but kept for backward compatibility
-    UTILITY_CRASH,
     UTILITY_QUIT,
-    UTILITY_SEND_APP_START_TRACE, // Sent by the Client process as soon the UI is visible for the user.
 #if defined(KD_MACOS)
     UTILITY_INSTALL_MAC_LITESYNC_EXT,
     UTILITY_CHECK_MACOS_PERMISSIONS, // Ask the Server process for the state of the authorizations required by Lite Sync.
 #endif
-    UPDATER_CHANGE_CHANNEL,
     UPDATER_VERSION_INFO,
     UPDATER_STATE,
     UPDATER_START_INSTALLER,
@@ -247,8 +214,6 @@ inline std::string toString(RequestNum e) {
             return "Unknown";
         case RequestNum::LOGIN_REQUESTTOKEN:
             return "LOGIN_REQUESTTOKEN";
-        case RequestNum::USER_DBIDLIST:
-            return "USER_DBIDLIST";
         case RequestNum::USER_INFOLIST:
             return "USER_INFOLIST";
         case RequestNum::USER_DELETE:
@@ -287,8 +252,6 @@ inline std::string toString(RequestNum e) {
             return "SYNC_GETPUBLICLINKURL";
         case RequestNum::SYNC_GETPRIVATELINKURL:
             return "SYNC_GETPRIVATELINKURL";
-        case RequestNum::SYNC_TRIGGER_PROGRESS_UPDATE:
-            return "SYNC_TRIGGER_PROGRESS_UPDATE";
         case RequestNum::SYNC_SETSUPPORTSVIRTUALFILES:
             return "SYNC_SETSUPPORTSVIRTUALFILES";
         case RequestNum::SYNC_ACKNOWLEDGE_MANY_DELETES:
@@ -299,8 +262,6 @@ inline std::string toString(RequestNum e) {
             return "BLACKLISTED_NODE_LIST";
         case RequestNum::BLACKLISTED_NODE_SETLIST:
             return "BLACKLISTED_NODE_SETLIST";
-        case RequestNum::NODE_PATH:
-            return "NODE_PATH";
         case RequestNum::NODE_INFO_REMOTE:
             return "NODE_INFO_REMOTE";
         case RequestNum::NODE_SUBFOLDERS:
@@ -311,36 +272,18 @@ inline std::string toString(RequestNum e) {
             return "NODE_FOLDER_SIZE";
         case RequestNum::NODE_CREATEMISSINGFOLDERS:
             return "NODE_CREATEMISSINGFOLDERS";
-        case RequestNum::NODE_CREATEMISSINGFOLDERS_LEGACY:
-            return "NODE_CREATEMISSINGFOLDERS_LEGACY";
         case RequestNum::NODE_CONFLICT_INFO:
             return "NODE_CONFLICT_INFO";
         case RequestNum::ERROR_INFOLIST:
             return "ERROR_INFOLIST";
-        case RequestNum::ERROR_INFOLIST_LEGACY:
-            return "ERROR_INFOLIST_LEGACY";
-        case RequestNum::ERROR_GET_CONFLICTS_LEGACY:
-            return "ERROR_GET_CONFLICTS_LEGACY";
-        case RequestNum::ERROR_DELETE_SERVER:
-            return "ERROR_DELETE_SERVER";
-        case RequestNum::ERROR_DELETE_SYNC:
-            return "ERROR_DELETE_SYNC";
-        case RequestNum::ERROR_DELETE_INVALIDTOKEN:
-            return "ERROR_DELETE_INVALIDTOKEN";
         case RequestNum::ERROR_DELETE:
             return "ERROR_DELETE";
         case RequestNum::ERROR_SYNC_REFRESH:
             return "ERROR_SYNC_REFRESH";
-        case RequestNum::ERROR_RESOLVE_CONFLICTS_LEGACY:
-            return "ERROR_RESOLVE_CONFLICTS_LEGACY";
         case RequestNum::ERROR_RESOLVE_CONFLICTS:
             return "ERROR_RESOLVE_CONFLICTS";
         case RequestNum::ERROR_RESOLVE_CONFLICTS_QUICK:
             return "ERROR_RESOLVE_CONFLICTS_QUICK";
-        case RequestNum::ERROR_RESOLVE_UNSUPPORTED_CHAR_LEGACY:
-            return "ERROR_RESOLVE_UNSUPPORTED_CHAR_LEGACY";
-        case RequestNum::EXCLTEMPL_GETEXCLUDED:
-            return "EXCLTEMPL_GETEXCLUDED";
         case RequestNum::EXCLTEMPL_GETLIST:
             return "EXCLTEMPL_GETLIST";
         case RequestNum::EXCLTEMPL_SETUSERLIST:
@@ -359,22 +302,12 @@ inline std::string toString(RequestNum e) {
             return "PARAMETERS_UPDATE";
         case RequestNum::UTILITY_BESTVFSAVAILABLEMODE:
             return "UTILITY_BESTVFSAVAILABLEMODE";
-        case RequestNum::UTILITY_BESTVFSAVAILABLEMODE_LEGACY:
-            return "UTILITY_BESTVFSAVAILABLEMODE_LEGACY";
         case RequestNum::UTILITY_FINDGOODPATHFORNEWSYNC:
             return "UTILITY_FINDGOODPATHFORNEWSYNC";
         case RequestNum::UTILITY_ISPATHVALIDFORNEWSYNC:
             return "UTILITY_ISPATHVALIDFORNEWSYNC";
         case RequestNum::UTILITY_ACTIVATELOADINFO:
             return "UTILITY_ACTIVATELOADINFO";
-        case RequestNum::UTILITY_CHECKCOMMSTATUS:
-            return "UTILITY_CHECKCOMMSTATUS";
-        case RequestNum::UTILITY_HASSYSTEMLAUNCHONSTARTUP:
-            return "UTILITY_HASSYSTEMLAUNCHONSTARTUP";
-        case RequestNum::UTILITY_HASLAUNCHONSTARTUP:
-            return "UTILITY_HASLAUNCHONSTARTUP";
-        case RequestNum::UTILITY_SETLAUNCHONSTARTUP:
-            return "UTILITY_SETLAUNCHONSTARTUP";
         case RequestNum::UTILITY_SET_APPSTATE:
             return "UTILITY_SET_APPSTATE";
         case RequestNum::UTILITY_GET_APPSTATE:
@@ -383,22 +316,15 @@ inline std::string toString(RequestNum e) {
             return "UTILITY_SEND_LOG_TO_SUPPORT";
         case RequestNum::UTILITY_CANCEL_LOG_TO_SUPPORT:
             return "UTILITY_CANCEL_LOG_TO_SUPPORT";
-        case RequestNum::UTILITY_GET_LOG_ESTIMATED_SIZE_LEGACY:
-            return "UTILITY_GET_LOG_ESTIMATED_SIZE_LEGACY";
-        case RequestNum::UTILITY_CRASH:
-            return "UTILITY_CRASH";
         case RequestNum::UTILITY_QUIT:
             return "UTILITY_QUIT";
-        case RequestNum::UTILITY_SEND_APP_START_TRACE:
-            return "UTILITY_SEND_APP_START_TRACE";
+
 #if defined(KD_MACOS)
         case RequestNum::UTILITY_INSTALL_MAC_LITESYNC_EXT:
             return "UTILITY_INSTALL_MAC_LITESYNC_EXT";
         case RequestNum::UTILITY_CHECK_MACOS_PERMISSIONS:
             return "UTILITY_CHECK_MACOS_PERMISSIONS";
 #endif
-        case RequestNum::UPDATER_CHANGE_CHANNEL:
-            return "UPDATER_CHANGE_CHANNEL";
         case RequestNum::UPDATER_VERSION_INFO:
             return "UPDATER_VERSION_INFO";
         case RequestNum::UPDATER_STATE:
@@ -417,7 +343,6 @@ enum class SignalNum {
     // User
     USER_ADDED,
     USER_UPDATED,
-    USER_STATUSCHANGED,
     USER_REMOVED,
     // Account
     ACCOUNT_ADDED,
@@ -426,7 +351,6 @@ enum class SignalNum {
     // Drive
     DRIVE_ADDED,
     DRIVE_UPDATED,
-    DRIVE_QUOTAUPDATED_LEGACY,
     DRIVE_REMOVED,
     DRIVE_DELETE_FAILED,
     // Sync
@@ -435,12 +359,8 @@ enum class SignalNum {
     SYNC_REMOVED,
     SYNC_PROGRESSINFO,
     SYNC_COMPLETEDITEM,
-    SYNC_VFS_CONVERSION_COMPLETED, // Deprecated in v4.x
     SYNC_DELETE_FAILED,
     SYNC_NOTIFY_MANY_DELETES,
-    // Node
-    NODE_FOLDER_SIZE_COMPLETED,
-    NODE_FIX_CONFLICTED_FILES_COMPLETED,
     // Updater
     UPDATER_SHOW_DIALOG,
     UPDATER_STATE_CHANGED,
@@ -448,10 +368,8 @@ enum class SignalNum {
     LOGIN_SEND_AUTHORIZATION_CODE,
     // Utility
     UTILITY_SHOW_NOTIFICATION,
-    UTILITY_ERROR_ADDED_LEGACY,
     UTILITY_ERROR_ADDED,
     UTILITY_ERROR_REMOVED,
-    UTILITY_ERRORS_CLEARED,
     UTILITY_SHOW_SETTINGS,
     UTILITY_SHOW_SYNTHESIS,
     UTILITY_LOG_UPLOAD_STATUS_UPDATED,
@@ -468,8 +386,6 @@ inline std::string toString(SignalNum e) {
             return "USER_ADDED";
         case SignalNum::USER_UPDATED:
             return "USER_UPDATED";
-        case SignalNum::USER_STATUSCHANGED:
-            return "USER_STATUSCHANGED";
         case SignalNum::USER_REMOVED:
             return "USER_REMOVED";
         case SignalNum::ACCOUNT_ADDED:
@@ -482,8 +398,6 @@ inline std::string toString(SignalNum e) {
             return "DRIVE_ADDED";
         case SignalNum::DRIVE_UPDATED:
             return "DRIVE_UPDATED";
-        case SignalNum::DRIVE_QUOTAUPDATED_LEGACY:
-            return "DRIVE_QUOTAUPDATED";
         case SignalNum::DRIVE_REMOVED:
             return "DRIVE_REMOVED";
         case SignalNum::DRIVE_DELETE_FAILED:
@@ -498,16 +412,10 @@ inline std::string toString(SignalNum e) {
             return "SYNC_PROGRESSINFO";
         case SignalNum::SYNC_COMPLETEDITEM:
             return "SYNC_COMPLETEDITEM";
-        case SignalNum::SYNC_VFS_CONVERSION_COMPLETED:
-            return "SYNC_VFS_CONVERSION_COMPLETED";
         case SignalNum::SYNC_DELETE_FAILED:
             return "SYNC_DELETE_FAILED";
         case SignalNum::SYNC_NOTIFY_MANY_DELETES:
             return "SYNC_NOTIFY_MANY_DELETES";
-        case SignalNum::NODE_FOLDER_SIZE_COMPLETED:
-            return "NODE_FOLDER_SIZE_COMPLETED";
-        case SignalNum::NODE_FIX_CONFLICTED_FILES_COMPLETED:
-            return "NODE_FIX_CONFLICTED_FILES_COMPLETED";
         case SignalNum::UPDATER_SHOW_DIALOG:
             return "UPDATER_SHOW_DIALOG";
         case SignalNum::UPDATER_STATE_CHANGED:
@@ -516,14 +424,10 @@ inline std::string toString(SignalNum e) {
             return "LOGIN_SEND_AUTHORIZATION_CODE";
         case SignalNum::UTILITY_SHOW_NOTIFICATION:
             return "UTILITY_SHOW_NOTIFICATION";
-        case SignalNum::UTILITY_ERROR_ADDED_LEGACY:
-            return "UTILITY_ERROR_ADDED_LEGACY";
         case SignalNum::UTILITY_ERROR_ADDED:
             return "UTILITY_ERROR_ADDED";
         case SignalNum::UTILITY_ERROR_REMOVED:
             return "UTILITY_ERROR_REMOVED";
-        case SignalNum::UTILITY_ERRORS_CLEARED:
-            return "UTILITY_ERRORS_CLEARED";
         case SignalNum::UTILITY_SHOW_SETTINGS:
             return "UTILITY_SHOW_SETTINGS";
         case SignalNum::UTILITY_SHOW_SYNTHESIS:
