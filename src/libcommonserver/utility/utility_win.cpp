@@ -76,8 +76,12 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     DWORD binaryType = 0;
     if (GetBinaryTypeW(path.c_str(), &binaryType)) {
         isLikelyExecutable = true;
-    } else if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
-                                                   error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED) {
+
+        return true;
+    }
+
+    if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
+                                            error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED) {
         ioError = IoHelper::stdError2ioError(static_cast<int>(error));
 
         return false;

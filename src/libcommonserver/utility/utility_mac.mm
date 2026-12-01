@@ -66,24 +66,33 @@ bool Utility::preventSleeping(bool enable) {
 }
 
 bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
     isLikelyExecutable = false;
 
-    NSURL *const url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path.native().c_str()]];
+    NSString *filePathStr = [NSString stringWithUTF8String:path.native().c_str()];
+    if (filePathStr == nullptr) {
+        LOGW_WARN(logger(),
+                  L"Error in stringWithUTF8String. Failed to cast std filepath to NSString." << Utility::formatSyncPath(path));
+
+        return false;
+    }
+
+    NSURL *const url = [NSURL fileURLWithPath:filePathStr];
     if (!url) {
-        ioError = IoError::Unknown;
+        ioError = IoError::InvalidFileName;
 
         return false;
     }
 
     NSError *error = nil;
-    NSNumber *isDirectory = nil;
-    if (![url getResourceValue:&isDirectory forKey:NSURLIsDirectoryKey error:&error] || !isDirectory) {
+    NSNumber *isRegularFile = nil;
+    if (![url getResourceValue:&isRegularFile forKey:NSURLIsRegularFileKey error:&error] || !isRegularFile) {
         ioError = nsError2ioError(error);
 
         return false;
     }
 
-    if (!isDirectory.boolValue) {
+    if (isRegularFile.boolValue) {
         // The executable permission: the system runs any file with it, whatever its name and type.
         NSNumber *isExecutable = nil;
         if (![url getResourceValue:&isExecutable forKey:NSURLIsExecutableKey error:&error] || !isExecutable) {
@@ -110,7 +119,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
         return false;
     }
 
-    if (type && ([type conformsToType:UTTypeExecutable] || [type conformsToType:UTTypeScript])) isLikelyExecutable = true;
+    isLikelyExecutable = type && ([type conformsToType:UTTypeExecutable] || [type conformsToType:UTTypeScript]);
 
     return true;
 }
