@@ -23,7 +23,11 @@ import SwiftUI
 
 @propertyWrapper
 struct ObservedSynchroErrors: DynamicProperty {
-    @StateObject private var model = UISynchroErrorsModel()
+    @StateObject private var model: UISynchroErrorsModel
+
+    init(synchroDbId: Int? = nil) {
+        _model = StateObject(wrappedValue: UISynchroErrorsModel(synchroDbId: synchroDbId))
+    }
 
     var wrappedValue: [UISynchroErrorCategory: [SynchroError]] {
         model.synchroErrors
@@ -43,14 +47,21 @@ extension [UISynchroErrorCategory: [SynchroError]] {
     }
 }
 
-private final class UISynchroErrorsModel: ObservableObject {
-    @InjectService private var synchroErrorsObserver: SynchroErrorsObserving
+final class UISynchroErrorsModel: ObservableObject {
+    private let synchroErrorsObserver: SynchroErrorsObserving
 
     @Published private(set) var synchroErrors = [UISynchroErrorCategory: [SynchroError]]()
 
     private var cancellable: AnyCancellable?
 
-    init() {
+    init(synchroDbId: Int? = nil) {
+        if synchroDbId != nil {
+            synchroErrorsObserver = SynchroErrorsObserver()
+        } else {
+            @InjectService var observer: SynchroErrorsObserving
+            synchroErrorsObserver = observer
+        }
+
         synchroErrors = synchroErrorsObserver.synchroErrors
 
         cancellable = synchroErrorsObserver.synchroErrorsPublisher
@@ -60,5 +71,9 @@ private final class UISynchroErrorsModel: ObservableObject {
                     self?.synchroErrors = output
                 }
             }
+
+        if let synchroDbId {
+            synchroErrorsObserver.observeSynchro(synchroDbId)
+        }
     }
 }

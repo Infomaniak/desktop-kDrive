@@ -119,16 +119,21 @@ struct QuickConflictsResolutionView: View {
 
     @State private var selectedStrategy: UIConflictResolutionStrategy = .keepMostRecent
 
-    @State private var errors: [SynchroError]
-
     @ObservedSynchroErrors private var synchroErrors
+
+    let synchroDbId: Int
+
+    private var errors: [SynchroError] {
+        synchroErrors.allConflicts
+    }
 
     private var errorsCount: Int {
         return errors.count
     }
 
-    init(errors: [SynchroError]) {
-        _errors = State(initialValue: errors)
+    init(synchroDbId: Int) {
+        self.synchroDbId = synchroDbId
+        _synchroErrors = ObservedSynchroErrors(synchroDbId: synchroDbId)
     }
 
     var body: some View {
@@ -176,20 +181,15 @@ struct QuickConflictsResolutionView: View {
         }
         .scrollBounceBehaviorBasedOnSize()
         .genericErrorAlert(isPresented: $isShowingGenericError)
-        .onAppear(perform: refreshConflicts)
-        .onChange(of: synchroErrors[.conflicts]) { _ in
-            refreshConflicts()
-        }
-        .onChange(of: synchroErrors[.filesToCheck]) { _ in
-            refreshConflicts()
-        }
-    }
-
-    private func refreshConflicts() {
-        errors = synchroErrors.allConflicts
     }
 
     private func applyQuickChange() {
+        let errorDbIds = errors.map { Int32($0.metadata.dbId) }
+        guard !errorDbIds.isEmpty else {
+            IKLogger.general.warning("[KD] Cannot resolve conflicts: no conflicts remain")
+            return
+        }
+
         matomo.track(eventWithCategory: .batchConflictResolutionPage, name: "apply")
         Task {
             isLoadingButton = true
@@ -204,7 +204,6 @@ struct QuickConflictsResolutionView: View {
                 case .keepRemote:
                     strategy = .KeepRemote
                 }
-                let errorDbIds = errors.map { Int32($0.metadata.dbId) }
                 IKLogger.general.info(
                     "[KD] Batch conflict resolution requested strategy=\(strategy.rawValue) count=\(errorDbIds.count)"
                 )
@@ -214,7 +213,7 @@ struct QuickConflictsResolutionView: View {
                 @InjectService var router: MainViewRouter
                 router.removeLast()
             } catch {
-                IKLogger.general.warning("[KD] Batch conflict resolution failed count=\(errors.count)")
+                IKLogger.general.warning("[KD] Batch conflict resolution failed count=\(errorDbIds.count)")
                 isShowingGenericError = true
                 SentrySDK.capture(error: error)
             }
@@ -226,10 +225,10 @@ struct QuickConflictsResolutionView: View {
     private func navigateToConflictList() {
         matomo.track(eventWithCategory: .batchConflictResolutionPage, name: "openIndividualResolution")
         @InjectService var router: MainViewRouter
-        router.append(.conflictsList)
+        router.append(.conflictsList(synchroDbId: synchroDbId))
     }
 }
 
 #Preview {
-    QuickConflictsResolutionView(errors: Array(repeating: PreviewHelper.synchroError, count: 4))
+    QuickConflictsResolutionView(synchroDbId: PreviewHelper.synchroError.metadata.synchroDbId)
 }

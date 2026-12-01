@@ -109,6 +109,28 @@ extension SharedDITests.MainViewModelTests {
             )
         }
 
+        static func makeConflict(synchroDbId: Int32, dbId: Int32) -> ErrorInfo {
+            ErrorInfo(
+                dbId: dbId,
+                synchroDbId: synchroDbId,
+                time: Date().timeIntervalSince1970,
+                level: .Node,
+                functionName: "",
+                workerName: "",
+                exitCode: .Unknown,
+                exitCause: .Unknown,
+                localNodeId: "",
+                remoteNodeId: "",
+                nodeType: .File,
+                path: "conflict-\(dbId)",
+                conflictType: .CreateCreate,
+                cancelType: .None,
+                inconsistencyType: .None,
+                destinationPath: "",
+                autoResolved: false
+            )
+        }
+
         let cache = ServerCoherentCache()
         let conversions = VFSConversionCache()
         let router = MainViewRouter(defaultTab: .home)
@@ -190,6 +212,78 @@ extension SharedDITests.MainViewModelTests {
             try? await Task.sleep(for: .milliseconds(10))
         }
         #expect(condition(), Comment(stringLiteral: message()))
+    }
+
+    @Test("Conflict categories are combined without unrelated file errors")
+    func combinedConflicts() {
+        let synchroDbId = CacheData.expectedSynchroDbId
+        let first = SynchroError(errorInfo: Fixture.makeConflict(synchroDbId: synchroDbId, dbId: 41001))
+        let second = SynchroError(errorInfo: Fixture.makeConflict(synchroDbId: synchroDbId, dbId: 41002))
+        let other = SynchroError(errorInfo: Fixture.makeErrorInfo(
+            synchroDbId: synchroDbId,
+            dbId: 41003,
+            exitCause: .Unknown
+        ))
+        let errors: [UISynchroErrorCategory: [SynchroError]] = [
+            .conflicts: [first],
+            .filesToCheck: [second, other]
+        ]
+
+        #expect(errors.allConflicts.map(\.id) == [first.id, second.id])
+    }
+
+    @Test("Bulk conflict navigation retains the sync ID and rejects mixed syncs")
+    func bulkConflictRouteUsesOriginalSynchro() async throws {
+        let fixture = try await Fixture()
+        let synchroA = CacheData.expectedSynchroDbId
+        let first = SynchroError(errorInfo: Fixture.makeConflict(synchroDbId: synchroA, dbId: 41001))
+        let second = SynchroError(errorInfo: Fixture.makeConflict(synchroDbId: synchroA, dbId: 41002))
+        let other = SynchroError(errorInfo: Fixture.makeConflict(synchroDbId: Fixture.synchroBDbId, dbId: 41003))
+        let manager = SynchroErrorManager()
+
+        manager.handleConflicts([first, other])
+        #expect(fixture.router.currentPath.details == [.home])
+
+        manager.handleConflicts([first, second])
+        #expect(fixture.router.currentPath.details.last == .quickConflictsResolution(synchroDbId: Int(synchroA)))
+    }
+
+    @Test("Conflict views keep observing their original sync after the selection changes")
+    func conflictObserversStayScopedToOriginalSynchro() async throws {
+        let fixture = try await Fixture()
+        let firstId: Int32 = 41001
+        let secondId: Int32 = 41002
+        let otherId: Int32 = 41003
+        let synchroA = CacheData.expectedSynchroDbId
+        let synchroB = Fixture.synchroBDbId
+        try await fixture.cache.addOrUpdateError(Fixture.makeConflict(synchroDbId: synchroA, dbId: firstId))
+        try await fixture.cache.addOrUpdateError(Fixture.makeConflict(synchroDbId: synchroB, dbId: otherId))
+
+        @InjectService var selectedObserver: SynchroErrorsObserving
+        selectedObserver.observeSynchro(Int(synchroA))
+        let bulkModel = UISynchroErrorsModel(synchroDbId: Int(synchroA))
+        let listModel = UISynchroErrorsModel(synchroDbId: Int(synchroA))
+        await waitFor(
+            bulkModel.synchroErrors.allConflicts.map(\.id) == [Int(firstId)] &&
+                listModel.synchroErrors.allConflicts.map(\.id) == [Int(firstId)]
+        )
+
+        selectedObserver.observeSynchro(Int(synchroB))
+        await waitFor(selectedObserver.synchroErrors.allConflicts.map(\.id) == [Int(otherId)])
+        try await fixture.cache.addOrUpdateError(Fixture.makeConflict(synchroDbId: synchroA, dbId: secondId))
+        await waitFor(
+            Set(bulkModel.synchroErrors.allConflicts.map(\.id)) == [Int(firstId), Int(secondId)] &&
+                Set(listModel.synchroErrors.allConflicts.map(\.id)) == [Int(firstId), Int(secondId)]
+        )
+
+        try await fixture.cache.removeError(firstId)
+        await waitFor(
+            bulkModel.synchroErrors.allConflicts.map(\.id) == [Int(secondId)] &&
+                listModel.synchroErrors.allConflicts.map(\.id) == [Int(secondId)]
+        )
+
+        try await fixture.cache.removeSynchro(synchroDbId: synchroA)
+        await waitFor(bulkModel.synchroErrors.allConflicts.isEmpty && listModel.synchroErrors.allConflicts.isEmpty)
     }
 
     @Test("Selecting a healthy synchro while a blocking error page is shown returns to the home tab")

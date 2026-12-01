@@ -232,12 +232,23 @@ final class SynchroErrorManager: ObservableObject {
     // MARK: - Misc
 
     func handleConflicts(_ errors: [SynchroError]) {
-        if errors.count <= 1, let error = errors.first {
+        guard let error = errors.first else {
+            IKLogger.general.warning("[KD] Cannot manage conflicts without errors")
+            return
+        }
+
+        if errors.count == 1 {
             isShowingVersionSelectorSheet = ConflictsToResolve(errors: [error])
         } else {
+            let synchroDbId = error.metadata.synchroDbId
+            guard errors.allSatisfy({ $0.metadata.synchroDbId == synchroDbId }) else {
+                IKLogger.general.error("[KD] Cannot manage conflicts from multiple syncs")
+                return
+            }
+
             @InjectService var router: MainViewRouter
             router.setCurrentTabIfNecessary(.activities)
-            router.append(.quickConflictsResolution(errors))
+            router.append(.quickConflictsResolution(synchroDbId: synchroDbId))
         }
     }
 
