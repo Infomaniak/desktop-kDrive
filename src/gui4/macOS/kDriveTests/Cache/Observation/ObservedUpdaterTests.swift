@@ -39,6 +39,19 @@ extension ObservedUpdater {
 @MainActor
 struct ObservedUpdaterTests {
     @Test(.timeLimit(.minutes(1)))
+    func immediatelyPublishesUpdateState() async {
+        let cache = UpdaterStateCache()
+        let (values, continuation) = AsyncStream<KDC.UpdateState>.makeStream()
+        let subscription = cache.updateStatePublisher.sink { continuation.yield($0) }
+        defer { subscription.cancel() }
+        var iterator = values.makeAsyncIterator()
+
+        await cache.setUpdateState(.Checking)
+
+        #expect(await iterator.next() == .Checking)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func setObservedUpdateState() async {
         // GIVEN
         let cache = UpdaterStateCache()
