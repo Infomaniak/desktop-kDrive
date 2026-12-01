@@ -1635,9 +1635,9 @@ ExitInfo ExecutorWorker::handleForbiddenMove(SyncOpPtr syncOp, const SyncPath &r
     ExitInfo exitInfo = moveJob.runSynchronously();
     if (exitInfo.code() == ExitCode::Ok) {
         _syncPal->setRestart(true);
-        if (const auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        if (const auto removeDependentOpsExitInfo = removeDependentOps(syncOp); !removeDependentOpsExitInfo) {
             LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
-            return exitInfo;
+            return removeDependentOpsExitInfo;
         }
         if (!deleteOpNodes(syncOp)) {
             LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
