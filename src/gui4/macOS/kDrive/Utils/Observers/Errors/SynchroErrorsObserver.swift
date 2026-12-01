@@ -60,7 +60,7 @@ public final class SynchroErrorsObserver: SynchroErrorsObserving {
 
         synchroErrors = [:]
 
-        Task {
+        Task { [self] in
             @InjectService var cache: CoherentCache
             let synchro = await cache.getSynchro(synchroDbId: Int32(synchroDbId))
             let errors = synchro?.errors ?? [:]
