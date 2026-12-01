@@ -281,6 +281,7 @@ Var kill_failed
 	; installation (locked files, mixed old and new binaries). Abort instead.
 	processes_must_be_ended:
 		MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND $ConfirmEndProcess_ABORT_TEXT /SD IDOK
+		SetErrorLevel 2
 		Abort
 	
 	end_processes_finished:
