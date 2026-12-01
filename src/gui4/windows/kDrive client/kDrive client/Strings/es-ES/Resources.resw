@@ -922,6 +922,7 @@ La sincronización se reanudará automáticamente una vez que se restablezca la 
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>El archivo ya existe</value> 
   </data> 
+  <data name="fileSyncMode" xml:space="preserve"> 
     <value>Descargar desde kDrive</value> 
   </data> 
   <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
