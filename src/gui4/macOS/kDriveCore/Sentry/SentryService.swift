@@ -34,7 +34,7 @@ public final class SentryService {
     }
 
     public func initSentry() {
-        SentrySDK.start { options in
+        SentrySDK.start { [weak self] options in
             options.dsn = "https://8eb11fdf352fd4ea3db7d07ad21c1d6f@sentry-desktop.infomaniak.com/8"
             options.tracePropagationTargets = []
             options.enableNetworkTracking = false
@@ -46,12 +46,10 @@ public final class SentryService {
             }
 
             options.beforeSend = { [weak self] event in
-                guard let self else { return nil }
-
                 #if DEBUG || TEST
                 return nil
                 #else
-                return isSentryAuthorized ? event : nil
+                return self?.isSentryAuthorized == true ? event : nil
                 #endif
             }
         }

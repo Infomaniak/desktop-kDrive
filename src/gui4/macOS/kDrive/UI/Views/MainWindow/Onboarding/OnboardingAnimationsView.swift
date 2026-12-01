@@ -74,10 +74,15 @@ class OnboardingAnimationsView: NSView {
 
     private func loadAndPlayAnimation(_ animation: ThemedAnimation) {
         Task {
-            try await animationView.loadAnimation(themedAnimation: animation)
-
-            animationView.loopMode = .loop
-            animationView.play()
+            do {
+                try await animationView.loadAnimation(themedAnimation: animation)
+                animationView.loopMode = .loop
+                animationView.play()
+            } catch is CancellationError {
+                return
+            } catch {
+                IKLogger.view.error("Failed to load the onboarding animation: \(error)")
+            }
         }
     }
 
