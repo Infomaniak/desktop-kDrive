@@ -873,7 +873,7 @@ ExitInfo ServerRequests::getSubFolders(const UserDbId userDbId, const DriveId dr
 
     std::shared_ptr<FileListJob> job = nullptr;
     try {
-        if (nodeId.empty()) {
+        if (nodeId.empty() || nodeId == ApiTranslator::v2RootFolderRemoteId()) {
             job = std::make_shared<GetFilesInRootDirJob>(userDbId, driveId);
         } else {
             job = std::make_shared<GetAllFilesInDirectoryJob>(userDbId, driveId, nodeId, TranslationMode::V2ToV3);
