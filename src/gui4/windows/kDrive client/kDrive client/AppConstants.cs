@@ -93,7 +93,7 @@ namespace Infomaniak.kDrive
 
     internal sealed class ProductionSync : ISyncConstants
     {
-        public NodeId RootNodeId { get; } = "";
+        public NodeId RootNodeId { get; } = "1";
 
         public string RescueFolderName { get; } = "kDrive Rescue Folder";
     }
