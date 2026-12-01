@@ -11,9 +11,6 @@
 !define APPLICATION_CLIENT_EXECUTABLE "@APPLICATION_EXECUTABLE@_client.exe"
 !define APPLICATION_DOMAIN "@APPLICATION_DOMAIN@"
 !define APPLICATION_LICENSE "@APPLICATION_LICENSE@"
-; Whether the payload contains the WinUI client: "True" when the installer is built with the new GUI
-; (build-drive.ps1 -newGui $true), in which case the client files are extracted into "$INSTDIR\client".
-!define NEW_GUI_PAYLOAD "@{newGuiPayload}"
 
 ;-----------------------------------------------------------------------------
 ; Some installer script options (comment-out options not required)
@@ -219,6 +216,7 @@ FunctionEnd
 !macroend
 
 Var kill_counter
+Var kill_failed
 
 !macro EndProcess processName
 	; Kill the process in loop until it is not found (max 5 times). This is to ensure that the app does not self-restart.
@@ -232,6 +230,7 @@ Var kill_counter
 
 	process_${processName}_failed_to_end:
 	DetailPrint $ConfirmEndProcess_KILL_NOT_FOUND_TEXT
+	StrCpy $kill_failed "Y"
 	
 	process_${processName}_ended:
 !macroend
@@ -271,10 +270,12 @@ Var kill_counter
 	  
 	; Kill the processes
 	kill_processes:
+		StrCpy $kill_failed "N"
 		!insertmacro EndProcess ${process1}
 		!insertmacro EndProcess ${process2}
 		!insertmacro EndProcess ${process3}
-		Goto end_processes_finished
+		StrCmp $kill_failed "Y" 0 end_processes_finished
+		Goto processes_must_be_ended
 	
 	; The user declined to stop the processes: continuing would copy files over a running
 	; installation (locked files, mixed old and new binaries). Abort instead.
@@ -496,10 +497,7 @@ Section "${APPLICATION_NAME}" SEC_APPLICATION
 	; a broken installation behind: verify that the payload was fully extracted before continuing.
 	${IfNot} ${FileExists} "$INSTDIR\${APPLICATION_SERVER_EXECUTABLE}"
 	${OrIfNot} ${FileExists} "$INSTDIR\sync-exclude.lst"
-		Goto payload_incomplete
-	${EndIf}
-	${If} ${NEW_GUI_PAYLOAD} == "True"
-	${AndIfNot} ${FileExists} "$INSTDIR\client\Resources.pri"
+	${OrIfNot} ${FileExists} "$INSTDIR\client\Resources.pri"
 		Goto payload_incomplete
 	${EndIf}
 	Goto payload_extracted
