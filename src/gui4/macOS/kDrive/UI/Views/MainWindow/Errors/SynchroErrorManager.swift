@@ -92,9 +92,7 @@ final class SynchroErrorManager: ObservableObject {
 
         let synchroURL = URL(fileURLWithPath: synchroPath, isDirectory: true)
         let url = NodePathResolver.localURL(for: error.metadata.path, synchroPath: synchroURL)
-        if !NSWorkspace.shared.open(url) {
-            IKLogger.xpc.error("[KD] Failed to open error item: \(url.path)")
-        }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     func openRescueFolder(_ error: SynchroError) async {
