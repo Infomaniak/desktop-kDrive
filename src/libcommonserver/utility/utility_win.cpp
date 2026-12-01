@@ -18,6 +18,7 @@
 
 #include "utility.h"
 
+#include "io/iohelper.h"
 #include "libcommon/utility/utility.h"
 
 #include "log/log.h"
@@ -59,7 +60,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
 
     const DWORD attributes = GetFileAttributesW(path.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
-        ioError = IoError::Unknown;
+        ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
 
         return false;
     }
@@ -77,7 +78,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
         isLikelyExecutable = true;
     } else if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
                                                    error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED) {
-        ioError = IoError::Unknown;
+        ioError = IoHelper::stdError2ioError(static_cast<int>(error));
 
         return false;
     }

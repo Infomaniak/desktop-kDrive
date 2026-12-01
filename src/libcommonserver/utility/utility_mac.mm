@@ -40,6 +40,8 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
 
+#import "io/iohelper_mac.h"
+
 namespace KDC {
 
 NSString *processMatchingName(NSString *const _Nonnull processMatchName);
@@ -76,7 +78,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     NSError *error = nil;
     NSNumber *isDirectory = nil;
     if (![url getResourceValue:&isDirectory forKey:NSURLIsDirectoryKey error:&error] || !isDirectory) {
-        ioError = IoError::Unknown;
+        ioError = nsError2ioError(error);
 
         return false;
     }
@@ -85,7 +87,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
         // The executable permission: the system runs any file with it, whatever its name and type.
         NSNumber *isExecutable = nil;
         if (![url getResourceValue:&isExecutable forKey:NSURLIsExecutableKey error:&error] || !isExecutable) {
-            ioError = IoError::Unknown;
+            ioError = nsError2ioError(error);
 
             return false;
         }
@@ -103,7 +105,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     // and are handled through the shared extension list.
     UTType *type = nil;
     if (![url getResourceValue:&type forKey:NSURLContentTypeKey error:&error]) {
-        ioError = IoError::Unknown;
+        ioError = nsError2ioError(error);
 
         return false;
     }

@@ -23,6 +23,7 @@
 #include "libcommon/utility/utility.h"
 
 #include <config.h>
+#include <cerrno>
 #include <filesystem>
 #include <regex>
 #include <string>
@@ -93,9 +94,14 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     }
     if (itemType.nodeType == NodeType::Directory) return true; // xdg-open never executes a directory.
 
-    // The executable permission: xdg-open runs any file with it, whatever its name and type.
+    // The executable permission: xdg-open runs any file with it, whatever its name and type. The permission denied
+    // error is the normal "not executable" answer; any other error is reported.
     if (access(path.native().c_str(), X_OK) == 0) {
         isLikelyExecutable = true;
+    } else if (const int error = errno; error != EACCES) {
+        ioError = IoHelper::stdError2ioError(error);
+
+        return false;
     }
 
     return true;
