@@ -87,7 +87,7 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 - When importing GUI translations from Loco, only keep keys actually referenced by the GUI code; never add a translation just because the key exists in Loco. Unused Loco keys are removed from the imported files and reappear on every import until the code starts using them.
 <!-- Add project-specific user corrections here -->
 - Keep `AGENTS.md` short and focused on user preferences and non-obvious guidance; do not repeat what can be derived from source code.
-- Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. All other paths retain full validation.
+- Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. Windows GUI4 changes run only the dedicated .NET `build-Windows-GUI` job, since the Windows C++ build compiles the legacy GUI. Linux GUI4 changes run only the Linux build. All other paths retain full validation.
 
 ## JIT Index
 

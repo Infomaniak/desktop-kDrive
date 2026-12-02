@@ -20,8 +20,23 @@ class DesktopCIScopeTests(unittest.TestCase):
         for path in ("src/gui4/macOS/CMakeLists.txt", "src/gui4/macOS/build.cmake"):
             with self.subTest(path=path):
                 self.assertEqual(select_jobs([path]), dict(
-                    build_windows=False, build_linux=False, build_macos=True, server_tests=False,
+                    build_windows=False, build_windows_gui=False, build_linux=False, build_macos=True, server_tests=False,
                 ))
+
+    def test_windows_gui_needs_windows_gui_build_only(self):
+        self.assertEqual(select_jobs([
+            "src/gui4/windows/kDrive client/kDrive client/MainWindow.xaml",
+            "src/gui4/macOS/kDrive/UI/View.swift",
+        ]), dict(build_windows=False, build_windows_gui=True, build_linux=False, build_macos=False, server_tests=False))
+
+    def test_linux_gui_needs_linux_build_only(self):
+        self.assertEqual(select_jobs([
+            "src/gui4/linux/ui/windows/main/home/states/HomeUpToDateState.qml",
+            "src/gui4/linux/CMakeLists.txt",
+            "src/gui4/macOS/kDrive/UI/View.swift",
+        ]), dict(
+            build_windows=False, build_windows_gui=False, build_linux=True, build_macos=False, server_tests=False,
+        ))
 
     def test_shared_or_unknown_changes_keep_full_validation(self):
         for path in (
@@ -29,7 +44,6 @@ class DesktopCIScopeTests(unittest.TestCase):
             "src/server/appserver.cpp",
             "test/libsyncengine/test.cpp",
             "src/gui4/CMakeLists.txt",
-            "src/gui4/windows/kDrive client/kDrive client/MainWindow.xaml",
             "CMakeLists.txt",
             "version.json",
             "infomaniak-build-tools",
@@ -78,7 +92,9 @@ class DesktopCIScopeTests(unittest.TestCase):
             }).decode()
             self.assertEqual(
                 dict(line.split("=", 1) for line in outputs.splitlines()),
-                dict.fromkeys(("build_windows", "build_linux", "build_macos", "server_tests"), "true"),
+                dict.fromkeys(
+                    ("build_windows", "build_windows_gui", "build_linux", "build_macos", "server_tests"), "true",
+                ),
             )
             self.assertEqual(Path(artifacts, "outputs").read_text(encoding="utf-8"), outputs)
             target.unlink()

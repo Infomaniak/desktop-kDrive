@@ -8,12 +8,20 @@ import subprocess
 
 
 def select_jobs(paths):
-    jobs = dict(build_windows=False, build_linux=False, build_macos=False, server_tests=False)
+    jobs = dict(
+        build_windows=False, build_windows_gui=False, build_linux=False, build_macos=False, server_tests=False,
+    )
     for path in paths:
         if path.startswith("src/gui4/macOS/"):
             # Xcode validates the GUI separately; CMake integration still needs a desktop build.
             if PurePosixPath(path).name == "CMakeLists.txt" or path.endswith(".cmake"):
                 jobs["build_macos"] = True
+        elif path.startswith("src/gui4/windows/"):
+            # The Windows C++ build compiles the legacy GUI; the WinUI client has its own .NET build.
+            jobs["build_windows_gui"] = True
+        elif path.startswith("src/gui4/linux/"):
+            # The Linux CI build compiles this GUI, but the server tests do not cover it.
+            jobs["build_linux"] = True
         else:
             # Shared code, tests, build tooling and unknown paths must not lose coverage.
             return dict.fromkeys(jobs, True)
