@@ -35,17 +35,11 @@ Rectangle {
     property url iconSource
     property color iconTileColor: IKColors.informationBlockIconTile
     property string primaryActionText
-    // Appends the external-link glyph to the primary action. Set it whenever the action opens the web browser.
-    property bool primaryActionExternal: false
     // The dismiss button is shown only when a label is set.
     property string dismissText
     // Stable, language-independent id of the primary action in the user action log (see UserActionLog); the dismiss
     // button logs `<actionId>.dismiss`.
     required property string actionId
-
-    readonly property real primaryExternalIconAllowance: primaryActionExternal
-                                                         ? primaryExternalIcon.width + IKMainWindow.informationBlockExternalIconSpacing
-                                                         : 0
 
     signal primaryActionTriggered
     signal dismissRequested
@@ -136,38 +130,14 @@ Rectangle {
                     root.primaryActionTriggered();
                 }
 
-                contentItem: Item {
-                    id: primaryContent
-
-                    implicitWidth: primaryLabel.implicitWidth + root.primaryExternalIconAllowance
-                    implicitHeight: primaryLabel.implicitHeight
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: root.primaryActionExternal ? IKMainWindow.informationBlockExternalIconSpacing : 0
-
-                        Text {
-                            id: primaryLabel
-
-                            // Width is taken from the content Item rather than from the Row, whose implicit width this feeds.
-                            width: Math.min(implicitWidth, Math.max(0, primaryContent.width - root.primaryExternalIconAllowance))
-                            text: primaryButton.text
-                            color: IKColors.actionOnPrimary
-                            font.pixelSize: IKFonts.bodySize
-                            font.weight: IKFonts.emphasized
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                        }
-
-                        IKExternalLinkIcon {
-                            id: primaryExternalIcon
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: root.primaryActionExternal
-                            color: IKColors.actionOnPrimary
-                        }
-                    }
+                contentItem: Text {
+                    text: primaryButton.text
+                    color: IKColors.actionOnPrimary
+                    font.pixelSize: IKFonts.bodySize
+                    font.weight: IKFonts.emphasized
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                 }
 
                 background: Rectangle {

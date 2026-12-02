@@ -87,7 +87,6 @@ ScrollView {
                         }
                         return qsTrId("buttonDownloadManually");
                     }
-                    external: manual
                     actionEnabled: !root.controller.updateDownloading
                     implicitHeight: IKSettings.buttonHeight
                     onClicked: {
@@ -206,7 +205,6 @@ ScrollView {
                     text: qsTrId("buttonHelpdesk")
                     actionId: root.screenId + ".support"
                     role: IKModalButton.Tonal
-                    external: true
                     implicitHeight: IKSettings.buttonHeight
                     onClicked: root.controller.openSupport()
                 }
@@ -218,7 +216,6 @@ ScrollView {
                     text: qsTrId("buttonFeedback")
                     actionId: root.screenId + ".feedback"
                     role: IKModalButton.Tonal
-                    external: true
                     implicitHeight: IKSettings.buttonHeight
                     onClicked: root.controller.openFeedback()
                 }
