@@ -42,3 +42,25 @@ public struct FileTreeItem: Identifiable, Hashable, Sendable {
         self.isEnabled = isEnabled
     }
 }
+
+extension [FileTreeItem] {
+    /// Names of the special folders listed at the drive root by the server, in display order.
+    /// Must stay in sync with `ApiTranslator::v3SpecialFolderNames` (C++ server).
+    static let pinnedSpecialFolderNames = ["Common documents", "Shared"]
+
+    /// Sorts the items alphabetically, like the Finder. When `pinningSpecialFolders` is `true`, the
+    /// special folders ("Common documents" then "Shared") are listed first if present.
+    func sortedForDisplay(pinningSpecialFolders: Bool) -> [FileTreeItem] {
+        return sorted { lhs, rhs in
+            if pinningSpecialFolders {
+                let lhsPinIndex = Self.pinnedSpecialFolderNames.firstIndex(of: lhs.name) ?? Int.max
+                let rhsPinIndex = Self.pinnedSpecialFolderNames.firstIndex(of: rhs.name) ?? Int.max
+                if lhsPinIndex != rhsPinIndex {
+                    return lhsPinIndex < rhsPinIndex
+                }
+            }
+
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+}

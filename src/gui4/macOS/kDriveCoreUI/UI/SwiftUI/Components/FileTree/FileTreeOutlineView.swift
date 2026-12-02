@@ -106,7 +106,7 @@ public final class FileTreeOutlineView: NSView {
     public func setRootItems(_ items: [FileTreeItem], initialBlacklist: Set<String>?) {
         cancelLoadingTasks()
 
-        rootNodes = items.map { FileTreeNode(item: $0, parent: nil) }
+        rootNodes = items.sortedForDisplay(pinningSpecialFolders: true).map { FileTreeNode(item: $0, parent: nil) }
 
         if let initialBlacklist {
             if initialBlacklist == resolvedExcludedNodePathsFor {
@@ -224,7 +224,8 @@ public final class FileTreeOutlineView: NSView {
             guard !Task.isCancelled else { return }
 
             node.isLoading = false
-            let loadedNodes = loadedItems.map { FileTreeNode(item: $0, parent: node) }
+            let loadedNodes = loadedItems.sortedForDisplay(pinningSpecialFolders: false)
+                .map { FileTreeNode(item: $0, parent: node) }
             node.children = loadedNodes
 
             guard !loadedNodes.isEmpty else {
