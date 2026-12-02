@@ -195,7 +195,7 @@ final class FileTreeNameCell: NSTableCellView {
 
     private func folderIcon(for item: FileTreeItem, isRootItem: Bool) -> NSImage {
         guard isRootItem, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
-            return KDriveResources.folderFilled.image
+            return KDriveResources.folderOutline.image
         }
 
         switch specialFolder {

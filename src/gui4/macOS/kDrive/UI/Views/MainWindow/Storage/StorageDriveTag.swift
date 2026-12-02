@@ -31,7 +31,7 @@ struct StorageDriveTag: View {
 
     private var icon: Image {
         guard synchro == nil else {
-            return KDriveResources.folder.swiftUIImage
+            return KDriveResources.folderFill.swiftUIImage
         }
         return KDriveResources.kdriveFoldersStackedFilled.swiftUIImage
     }
