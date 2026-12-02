@@ -20,9 +20,10 @@ def select_jobs(paths):
         elif path.startswith("src/gui4/windows/"):
             # The Windows C++ build compiles the legacy GUI; the WinUI client has its own .NET build.
             jobs["build_windows_gui"] = True
-        elif path.startswith("src/gui4/linux/"):
-            # The GUI only links libcommon, so neither the server nor the server tests are needed.
-            jobs["build_linux_gui"] = True
+        # TODO: Re-enable once linux-v4 is merged: develop's Linux CMake graph does not define kdrive_qml yet.
+        # elif path.startswith("src/gui4/linux/"):
+        #     # The GUI only links libcommon, so neither the server nor the server tests are needed.
+        #     jobs["build_linux_gui"] = True
         else:
             # Shared code, tests, build tooling and unknown paths must not lose coverage.
             jobs = dict.fromkeys(jobs, True)
