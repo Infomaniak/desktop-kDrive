@@ -16,7 +16,10 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import AppKit
+import kDriveCore
 @testable import kDriveCoreUI
+import kDriveResources
 import Testing
 
 @Suite("FileTreeItem sorting Test")
@@ -50,5 +53,53 @@ struct FileTreeItemSortingTests {
         let sortedNames = items.sortedForDisplay(pinningSpecialFolders: false).map(\.name)
 
         #expect(sortedNames == ["apple", "Common documents", "Shared"])
+    }
+
+    @Test("Only drive root children get special folder ordering and icons")
+    @MainActor
+    func specialFoldersDependOnActualDriveRoot() throws {
+        let cases: [(rootNodeId: String?, isDriveRoot: Bool)] = [
+            (nil, true),
+            ("", true),
+            (Constants.kDriveRootNodeId, true),
+            ("projects", false)
+        ]
+        let items = makeItems(["Shared", "Common documents", "apple"])
+
+        for testCase in cases {
+            let fetcher = FileTreeChildrenFetcher(userDbId: 0, driveDbId: 0, rootNodeId: testCase.rootNodeId)
+            let view = FileTreeOutlineView()
+            view.setRootItems(items, initialBlacklist: [], rootIsDriveRoot: fetcher.rootIsDriveRoot)
+
+            let outline = NSOutlineView()
+            let nodes = try (0 ..< items.count).map {
+                try #require(view.outlineView(outline, child: $0, ofItem: nil) as? FileTreeNode)
+            }
+            let expectedNames = testCase.isDriveRoot
+                ? ["Common documents", "Shared", "apple"]
+                : ["apple", "Common documents", "Shared"]
+            #expect(nodes.map(\.item.name) == expectedNames)
+
+            let nameColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("FileTree.name"))
+            for node in nodes {
+                let cell = try #require(view.outlineView(outline, viewFor: nameColumn, item: node) as? NSTableCellView)
+                let expectedImage: NSImage
+                switch (testCase.isDriveRoot, node.item.name) {
+                case (true, "Common documents"):
+                    expectedImage = KDriveResources.folderUsers.image
+                case (true, "Shared"):
+                    expectedImage = KDriveResources.folderShare.image
+                default:
+                    expectedImage = KDriveResources.folderOutline.image
+                }
+                #expect(cell.imageView?.image?.tiffRepresentation == expectedImage.tiffRepresentation)
+            }
+
+            let nestedShared = FileTreeNode(item: items[0], parent: nodes[0])
+            let nestedCell = try #require(
+                view.outlineView(outline, viewFor: nameColumn, item: nestedShared) as? NSTableCellView
+            )
+            #expect(nestedCell.imageView?.image?.tiffRepresentation == KDriveResources.folderOutline.image.tiffRepresentation)
+        }
     }
 }
