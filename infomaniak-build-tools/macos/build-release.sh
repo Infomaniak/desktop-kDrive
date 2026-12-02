@@ -264,6 +264,7 @@ fi
 # Runs last so it archives the signed app and references the freshly built .pkg.
 # Set SKIP_SPARKLE=1 to skip this step (e.g. for local/unsigned builds).
 if [ -z "$SKIP_SPARKLE" ]; then
-	sparkle_bin="${SPARKLE_BIN:-$(find_conan_dependency_path "$conan_build_folder" sparkle)/bin}"
+	# conanbuild.sh sets a Qt-only LD_LIBRARY_PATH; load the full runtime only inside this lookup.
+	sparkle_bin="${SPARKLE_BIN:-$(LD_LIBRARY_PATH= find_conan_dependency_path "$conan_build_folder" sparkle)/bin}"
 	SPARKLE_BIN="$sparkle_bin" INSTALL_DIR="$install_dir" bash "$src_dir/infomaniak-build-tools/macos/generate-sparkle.sh"
 fi
