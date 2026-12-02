@@ -35,7 +35,6 @@
 
 #include <unistd.h>
 
-#include <fstream>
 #include <regex>
 #include <string>
 
@@ -237,8 +236,8 @@ void LinuxUpdater::fetchChecksum(const VersionInfo &info) {
     _downloadInProgress = true;
     setState(UpdateState::Downloading);
 
-    const auto sha256Path = SyncPath(partialDownloadPath(_appImagePath).string() + ".sha256");
-    const auto job = std::make_shared<DirectDownloadJob>(sha256Path, ChecksumVerifier::buildSha256Url(info.downloadUrl));
+    const auto job = std::make_shared<DirectDownloadJob>(ChecksumVerifier::buildSha256Url(info.downloadUrl),
+                                                         ChecksumVerifier::maxSha256FileSize);
     const std::function<void(UniqueId)> callback = [this, info](const UniqueId jobId) { checksumFetched(jobId, info); };
     job->setAdditionalCallback(callback);
     SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
@@ -255,11 +254,8 @@ void LinuxUpdater::checksumFetched(const UniqueId jobId, const VersionInfo &info
 
     std::string checksum;
     if (!job->hasErrorApi() && job->exitInfo() && !job->isAborted()) {
-        std::ifstream file(job->getDestinationFilePath());
-        file >> checksum;
+        checksum = ChecksumVerifier::extractChecksum(job->content());
     }
-    auto ioError = IoError::Success;
-    (void) IoHelper::deleteItem(job->getDestinationFilePath(), ioError);
 
     if (checksum.empty()) {
         LOG_WARN(logger(), "SHA-256 sidecar unavailable or empty, the AppImage is not downloaded: "
