@@ -312,9 +312,13 @@ namespace Infomaniak.kDrive
             app.CloseUpdateWindow();
             var previousWindow = app.CurrentWindow;
             app.CurrentWindow = null;
-            previousWindow?.Close();
+
             app.CreateWindow(CreateWindowOptions.Foreground);
+
+            // Closing the last window terminates the app, so it must only be closed after the new window has been created.
+            previousWindow?.Close();
         }
+
         public static void ExitApplication()
         {
             Logger.LogInfo("Exiting application.");
