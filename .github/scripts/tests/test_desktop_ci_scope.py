@@ -6,6 +6,11 @@ import unittest
 
 from desktop_ci_scope import select_jobs
 
+FULL_VALIDATION = dict(
+    build_windows=True, build_windows_gui=False, build_linux=True, build_linux_gui=True, build_macos=True,
+    server_tests=True,
+)
+
 
 class DesktopCIScopeTests(unittest.TestCase):
     def test_macos_gui_and_swift_tests_need_no_cpp_jobs(self):
@@ -57,7 +62,9 @@ class DesktopCIScopeTests(unittest.TestCase):
             "new-component/file",
         ):
             with self.subTest(path=path):
-                self.assertTrue(all(select_jobs(["src/gui4/macOS/View.swift", path]).values()))
+                self.assertEqual(select_jobs([
+                    "src/gui4/windows/kDrive client/kDrive client/MainWindow.xaml", path,
+                ]), FULL_VALIDATION)
 
     def test_complete_diff_includes_renamed_server_path(self):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as artifacts:
@@ -97,10 +104,7 @@ class DesktopCIScopeTests(unittest.TestCase):
             }).decode()
             self.assertEqual(
                 dict(line.split("=", 1) for line in outputs.splitlines()),
-                dict.fromkeys(
-                    ("build_windows", "build_windows_gui", "build_linux", "build_linux_gui", "build_macos", "server_tests"),
-                    "true",
-                ),
+                {name: str(enabled).lower() for name, enabled in FULL_VALIDATION.items()},
             )
             self.assertEqual(Path(artifacts, "outputs").read_text(encoding="utf-8"), outputs)
             target.unlink()
@@ -108,7 +112,7 @@ class DesktopCIScopeTests(unittest.TestCase):
             git("commit", "--quiet", "-m", "Delete renamed file")
             deleted_paths = git("diff", "--name-only", "--no-renames", f"{base}...HEAD").splitlines()
             self.assertEqual(set(deleted_paths), {"src/server/shared.cpp", "src/gui4/macOS/View.swift"})
-            self.assertTrue(all(select_jobs(deleted_paths).values()))
+            self.assertEqual(select_jobs(deleted_paths), FULL_VALIDATION)
 
 
 if __name__ == "__main__":

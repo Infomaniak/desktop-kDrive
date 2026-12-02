@@ -25,7 +25,11 @@ def select_jobs(paths):
             jobs["build_linux_gui"] = True
         else:
             # Shared code, tests, build tooling and unknown paths must not lose coverage.
-            return dict.fromkeys(jobs, True)
+            jobs = dict.fromkeys(jobs, True)
+            break
+    if jobs["build_windows"]:
+        # build-Windows will build the WinUI client once the legacy GUI is removed; never run both.
+        jobs["build_windows_gui"] = False
     return jobs
 
 
