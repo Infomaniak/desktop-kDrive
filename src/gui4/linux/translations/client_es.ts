@@ -972,12 +972,6 @@ Vuelva a intentarlo en unos minutos.</translation>
             <source>File rescued</source> 
             <translation>Archivo recuperado</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con el soporte para desbloquear el límite.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Archivo demasiado grande</translation> 
@@ -2982,10 +2976,8 @@ Sus cambios se sincronizarán más tarde.</translation>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con tu administrador para aumentar el límite de tamaño de archivo.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Este archivo supera el tamaño máximo permitido (1 TB).</translation> 
         </message> 
     </context> 
     <context>
