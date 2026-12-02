@@ -51,6 +51,12 @@
 #include <sentry.h>
 #include <WinSock2.h>
 
+// IO_REPARSE_TAG_LX_SYMLINK (the tag of a WSL symbolic link) is missing from the user-mode SDK headers: it is only
+// defined in the kernel-mode ntifs.h. The value is documented and stable, so the definition is safe.
+#ifndef IO_REPARSE_TAG_LX_SYMLINK
+#define IO_REPARSE_TAG_LX_SYMLINK (0xA000001DL)
+#endif
+
 constexpr int userNameBufLen = 4096;
 
 namespace KDC {
