@@ -2413,7 +2413,8 @@ ExitInfo ExecutorWorker::handleOpsAlreadyExistError(const SyncOpPtr syncOp, cons
 }
 
 ExitInfo ExecutorWorker::handleOpsFileTooBigError(SyncOpPtr syncOp, const ExitInfo &opsExitInfo) {
-    if (syncOp->type() != OperationType::Create) { // The below handling is only for Create operations.
+    if (syncOp->type() != OperationType::Create &&
+        syncOp->type() != OperationType::Edit) { // The below handling is only for Create and Edit operations.
         return opsExitInfo;
     }
 
