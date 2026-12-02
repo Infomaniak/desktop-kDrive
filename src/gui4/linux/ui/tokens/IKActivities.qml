@@ -82,8 +82,12 @@ QtObject {
     readonly property real errorsDetailsLineSpacing: IKSpacing.s2
     readonly property real errorsDetailsHeaderPadding: IKSpacing.s4
     readonly property real errorsDetailsColumnSpacing: IKSpacing.s16
-    // Below this width, the technical details show one name and value pair per row instead of two.
-    readonly property real errorsDetailsTwoPairsMinWidth: 480
+    readonly property real errorsDetailsPairSpacing: IKSpacing.s4
+    readonly property real errorsDetailsCopySpacing: IKSpacing.s8
+    readonly property real errorsCopyLinkIconSize: IKIconSizes.small
+    readonly property real errorsCopyLinkIconSpacing: IKSpacing.s4
+    // Below this width, the technical details fit in one column instead of two.
+    readonly property real errorsDetailsTwoColumnsMinWidth: 480
     readonly property int errorsDetailsChevronDuration: 150
     // Outline of the row the "Fix errors" action of an activity brought into view.
     readonly property real errorsRevealBorderWidth: 2
@@ -142,6 +146,6 @@ QtObject {
     readonly property real conflictsRowHorizontalPadding: IKSpacing.s8
     readonly property real conflictsRowSpacing: 6
     readonly property real conflictsRowIconSize: 16
-    // How long the copy button of a path shows its confirmation.
+    // How long a copy button of the errors page shows its confirmation.
     readonly property int errorsCopiedFeedbackDuration: 3000
 }

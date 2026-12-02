@@ -340,7 +340,7 @@ Du kan åpne dem når som helst, selv uten internettforbindelse.</translation>
         </message> 
         <message id="buttonCopyTechnicalDetails"> 
             <source>Copy technical details</source> 
-            <extracomment>Icon-only button next to the "Technical details" of an unexpected error (Linux desktop app, "Errors to fix" page): copies them to the clipboard, to send them to the support. Used as tooltip and accessible name.</extracomment> 
+            <extracomment>Link with a copy icon under the expanded "Technical details" of an unexpected error (Linux desktop app, "Errors to fix" page): copies them to the clipboard, to send them to the support.</extracomment> 
             <translation>Kopier tekniske detaljer</translation> 
         </message> 
         <message id="buttonCreateAccount"> 
@@ -1513,6 +1513,11 @@ Nyttig hvis du vet at det viktige arbeidet er på nett på kDrive.</translation>
             <source>Sign in to get started.</source> 
             <translation>Logg inn for å komme i gang.</translation> 
         </message> 
+        <message id="labelCopied"> 
+            <source>Copied</source> 
+            <extracomment>Short standalone confirmation shown for a few seconds after something was copied to the clipboard, next to a check mark (Linux desktop app: "Copy technical details" link of the "Errors to fix" page).</extracomment> 
+            <translation>Copied</translation> 
+        </message> 
         <message id="labelCreateNewSync"> 
             <source>Create a %1.</source> 
             <translation>Opprett en %1.</translation> 
@@ -2625,11 +2630,6 @@ Synkronisering er stoppet midlertidig. Kontroller filene dine og prøv igjen.</t
         <message id="teachingTipInvalidFolderTitle"> 
             <source>This folder cannot be used</source> 
             <translation>Denne mappen kan ikke brukes</translation> 
-        </message> 
-        <message id="technicalDetailsCopiedToClipboard"> 
-            <source>Technical details copied to clipboard</source> 
-            <extracomment>Confirmation shown for a moment in the tooltip of the "Copy technical details" button once the details are in the clipboard (Linux desktop app, "Errors to fix" page).</extracomment> 
-            <translation>Tekniske detaljer kopiert til utklippstavlen</translation> 
         </message> 
         <message id="titleConflictIndividualResolution"> 
             <source>Individual handling</source> 

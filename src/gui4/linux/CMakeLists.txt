@@ -383,7 +383,9 @@ set(GUI_QML_FILES # .qml files for the app
         ui/windows/main/errors/ConflictVersionDialog.qml
         ui/windows/main/errors/ConflictsListPage.qml
         ui/windows/main/errors/ConflictsQuickPage.qml
+        ui/windows/main/errors/ErrorCopiedMark.qml
         ui/windows/main/errors/ErrorCopyButton.qml
+        ui/windows/main/errors/ErrorCopyLinkButton.qml
         ui/windows/main/errors/ErrorCopyablePath.qml
         ui/windows/main/errors/ErrorExplanationDialog.qml
         ui/windows/main/errors/ErrorItemChip.qml
