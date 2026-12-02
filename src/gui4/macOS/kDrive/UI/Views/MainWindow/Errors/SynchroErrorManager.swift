@@ -80,9 +80,19 @@ final class SynchroErrorManager: ObservableObject {
         NSWorkspace.shared.open(URLConstants.kDrive(for: Int(drive.driveId)))
     }
 
-    func openFolder(_ error: SynchroError) {
-        let url = URL(fileURLWithPath: error.metadata.path)
-        NSWorkspace.shared.open(url)
+    func openFolder(_ error: SynchroError) async {
+        @InjectService var cache: CoherentCache
+        guard let synchroPath = await Self.synchroLocalPath(
+            synchroDbId: error.metadata.synchroDbId,
+            cache: cache
+        ) else {
+            IKLogger.xpc.error("[KD] Cannot open error item: sync \(error.metadata.synchroDbId) was not found")
+            return
+        }
+
+        let synchroURL = URL(fileURLWithPath: synchroPath, isDirectory: true)
+        let url = NodePathResolver.localURL(for: error.metadata.path, synchroPath: synchroURL)
+        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     func openRescueFolder(_ error: SynchroError) async {
@@ -245,7 +255,7 @@ final class SynchroErrorManager: ObservableObject {
         if error.metadata.nodeId.remote != nil {
             await openItemRemotely(error)
         } else {
-            openFolder(error)
+            await openFolder(error)
         }
     }
 

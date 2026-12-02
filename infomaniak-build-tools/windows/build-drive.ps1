@@ -628,6 +628,17 @@ function Create-Archive {
     7za a -mx=5 $target $sourceTranslation
     7za a -mx=5 $target $sourceFiles
 
+    # Fail the build if the payload is missing files the installer relies on
+    $requiredFiles = @("kDrive.exe", "sync-exclude.lst")
+    if (Test-Path "$archivePath/client") { $requiredFiles += "client\Resources.pri" }
+    $archiveEntries = & 7za l -ba $target
+    foreach ($requiredFile in $requiredFiles) {
+        if (-not ($archiveEntries | Where-Object { ($_ -split '\s+')[-1] -eq $requiredFile })) {
+            Write-Error "The archive is missing the required file $requiredFile"
+            exit 1
+        }
+    }
+
     Copy-Item -Path "$repositoryRootPath\cmake\modules\NSIS.InstallOptions.ini.in" -Destination "$buildPath/NSIS.InstallOptions.ini"
     Copy-Item -Path "$repositoryRootPath\cmake\modules\NSIS.InstallOptionsWithButtons.ini.in" -Destination "$buildPath/NSIS.InstallOptionsWithButtons.ini"
 

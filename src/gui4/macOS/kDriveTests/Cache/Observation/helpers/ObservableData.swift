@@ -44,7 +44,14 @@ extension Drive {
               notifications: false,
               size: 0,
               usedSize: 0,
-              packInfo: PackInfo(id: 0, name: "", displayName: "", isFree: false, kSuiteId: 0, upsellTarget: .Unknown),
+              packInfo: PackInfo(
+                  id: 0,
+                  name: "",
+                  displayName: "",
+                  isFree: false,
+                  kSuiteId: 0,
+                  upsellTarget: KDC.UpsellTarget.Unknown
+              ),
               synchros: synchros)
     }
 }
@@ -101,7 +108,7 @@ public enum ObservableData {
                                                          displayName: "kDrive Solo",
                                                          isFree: true,
                                                          kSuiteId: 0,
-                                                         upsellTarget: .StandAloneToMykSuitePlus
+                                                         upsellTarget: KDC.UpsellTarget.StandAloneToMykSuitePlus
                                                      ))
 
     static let updatedDrive = Drive.some(driveDbId: expectedDriveDbId,
