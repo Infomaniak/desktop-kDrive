@@ -20,11 +20,7 @@ class SparkleConan(ConanFile):
             raise ConanInvalidConfiguration("Sparkle is only available on macOS")
 
     def source(self):
-        get(
-            self,
-            f"https://github.com/sparkle-project/Sparkle/releases/download/{self.version}/Sparkle-{self.version}.tar.xz",
-            sha256="50612a06038abc931f16011d7903b8326a362c1074dabccb718404ce8e585f0b",
-        )
+        get(self, **self.conan_data["sources"][str(self.version)])
 
     def package(self):
         copy(self, "LICENSE", src=self.source_folder, dst=os.path.join(self.package_folder, "licenses"))
