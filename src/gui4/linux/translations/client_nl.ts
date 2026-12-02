@@ -972,12 +972,6 @@ Probeer het over enkele minuten opnieuw.</translation>
             <source>File rescued</source> 
             <translation>Bestand gered</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).
-Neem contact op met ondersteuning om de limiet op te heffen.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Bestand te groot</translation> 
@@ -2982,10 +2976,8 @@ Uw wijzigingen worden later gesynchroniseerd.</translation>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).
-Neem contact op met uw beheerder om de bestandsgroottelimiet te verhogen.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).</translation> 
         </message> 
     </context> 
     <context>
