@@ -80,7 +80,11 @@ final class SynchroErrorManager: ObservableObject {
         NSWorkspace.shared.open(URLConstants.kDrive(for: Int(drive.driveId)))
     }
 
-    func openFolder(_ error: SynchroError) async {
+    func showParentInFinder(_ error: SynchroError) async {
+        await showInFinder(error, showParent: true)
+    }
+
+    func showInFinder(_ error: SynchroError, showParent: Bool = false) async {
         @InjectService var cache: CoherentCache
         guard let synchroPath = await Self.synchroLocalPath(
             synchroDbId: error.metadata.synchroDbId,
@@ -91,8 +95,16 @@ final class SynchroErrorManager: ObservableObject {
         }
 
         let synchroURL = URL(fileURLWithPath: synchroPath, isDirectory: true)
-        let url = NodePathResolver.localURL(for: error.metadata.path, synchroPath: synchroURL)
-        NSWorkspace.shared.activateFileViewerSelecting([url])
+        var url = NodePathResolver.localURL(for: error.metadata.path, synchroPath: synchroURL)
+        if showParent {
+            url = url.deletingLastPathComponent()
+        }
+
+        if let existingURL = Self.firstExistingURL(from: url, synchroURL: synchroURL) {
+            NSWorkspace.shared.activateFileViewerSelecting([existingURL])
+        } else {
+            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: synchroURL.path)
+        }
     }
 
     func openRescueFolder(_ error: SynchroError) async {
@@ -114,12 +126,6 @@ final class SynchroErrorManager: ObservableObject {
         if !NSWorkspace.shared.open(folderURL) {
             IKLogger.xpc.error("[KD] Failed to open rescue folder: \(folderURL.path)")
         }
-    }
-
-    func openParentFolder(_ error: SynchroError) {
-        let url = URL(fileURLWithPath: error.metadata.path)
-        let parentURL = url.deletingLastPathComponent()
-        NSWorkspace.shared.open(parentURL)
     }
 
     func openSynchroParentFolder(_ error: SynchroError) async {
@@ -262,11 +268,11 @@ final class SynchroErrorManager: ObservableObject {
         }
     }
 
-    func renameItem(_ error: SynchroError) async {
+    func openItem(_ error: SynchroError) async {
         if error.metadata.nodeId.remote != nil {
             await openItemRemotely(error)
         } else {
-            await openFolder(error)
+            await showInFinder(error)
         }
     }
 
@@ -290,6 +296,22 @@ final class SynchroErrorManager: ObservableObject {
         let synchroURL = URL(fileURLWithPath: synchroPath, isDirectory: true)
         let rescuedItemURL = URL(fileURLWithPath: destinationPath, relativeTo: synchroURL).standardizedFileURL
         return rescuedItemURL.deletingLastPathComponent()
+    }
+
+    /// Returns `url` or its closest existing ancestor located strictly inside `synchroURL`.
+    nonisolated static func firstExistingURL(from url: URL, synchroURL: URL) -> URL? {
+        let synchroComponents = synchroURL.standardizedFileURL.pathComponents
+        var candidateURL = url.standardizedFileURL
+
+        while candidateURL.pathComponents.count > synchroComponents.count,
+              candidateURL.pathComponents.starts(with: synchroComponents) {
+            if FileManager.default.fileExists(atPath: candidateURL.path) {
+                return candidateURL
+            }
+            candidateURL = candidateURL.deletingLastPathComponent()
+        }
+
+        return nil
     }
 
     nonisolated static func synchroLocalPath(synchroDbId: Int, cache: CoherentCache) async -> String? {
