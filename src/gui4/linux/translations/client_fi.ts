@@ -972,12 +972,6 @@ Yritä uudelleen muutaman minuutin kuluttua.</translation>
             <source>File rescued</source> 
             <translation>Tiedosto pelastettu</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä tukeen rajan poistamiseksi.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Tiedosto liian suuri</translation> 
@@ -2982,10 +2976,8 @@ Muutoksesi synkronoidaan myöhemmin.</translation>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä järjestelmänvalvojaasi tiedostokokorajan kasvattamiseksi.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).</translation> 
         </message> 
     </context> 
     <context>
