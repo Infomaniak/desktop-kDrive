@@ -84,26 +84,13 @@ final class RemoteFolderNameCell: NSTableCellView {
     ) {
         self.onCreateFolder = onCreateFolder
 
-        icon.image = folderIcon(for: item, isDriveRootChild: isDriveRootChild)
+        icon.image = fileTreeFolderIcon(for: item, isAtDriveRoot: isDriveRootChild)
         label.stringValue = item.name
         label.textColor = item.isEnabled ? .labelColor : .disabledControlTextColor
         alphaValue = item.isEnabled ? 1 : 0.5
 
         createButton.isEnabled = item.isEnabled
         createButton.isHidden = true
-    }
-
-    private func folderIcon(for item: FileTreeItem, isDriveRootChild: Bool) -> NSImage {
-        guard isDriveRootChild, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
-            return KDriveResources.folderOutline.image
-        }
-
-        switch specialFolder {
-        case .commonDocuments:
-            return KDriveResources.folderUsers.image
-        case .shared:
-            return KDriveResources.folderShare.image
-        }
     }
 
     @objc private func createButtonTapped() {

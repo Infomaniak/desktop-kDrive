@@ -19,6 +19,19 @@
 import AppKit
 import kDriveResources
 
+func fileTreeFolderIcon(for item: FileTreeItem, isAtDriveRoot: Bool) -> NSImage {
+    guard isAtDriveRoot, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
+        return KDriveResources.folderOutline.image
+    }
+
+    switch specialFolder {
+    case .commonDocuments:
+        return KDriveResources.folderUsers.image
+    case .shared:
+        return KDriveResources.folderShare.image
+    }
+}
+
 private func configureLoadingIndicator(_ indicator: NSProgressIndicator) {
     indicator.isIndeterminate = true
     indicator.style = .spinning
@@ -180,7 +193,7 @@ final class FileTreeNameCell: NSTableCellView {
     ///   is only used for root items.
     func configure(with item: FileTreeItem, isRootItem: Bool) {
         if item.isFolder {
-            icon.image = folderIcon(for: item, isRootItem: isRootItem)
+            icon.image = fileTreeFolderIcon(for: item, isAtDriveRoot: isRootItem)
         } else {
             let pathExtension = (item.name as NSString).pathExtension
             let fileRepresentation = FileTypeRepresentation(filenameExtension: pathExtension)
@@ -191,19 +204,6 @@ final class FileTreeNameCell: NSTableCellView {
         label.stringValue = item.name
         label.textColor = item.isEnabled ? .labelColor : .disabledControlTextColor
         alphaValue = item.isEnabled ? 1 : 0.5
-    }
-
-    private func folderIcon(for item: FileTreeItem, isRootItem: Bool) -> NSImage {
-        guard isRootItem, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
-            return KDriveResources.folderOutline.image
-        }
-
-        switch specialFolder {
-        case .commonDocuments:
-            return KDriveResources.folderUsers.image
-        case .shared:
-            return KDriveResources.folderShare.image
-        }
     }
 }
 
