@@ -80,7 +80,7 @@ bool PipeClient::readMessage(const LONGLONG msgId, std::wstring &response, const
         if (response.empty()) {
             const auto elapsed = std::chrono::steady_clock::now() - start;
             const auto newTimeout = timeout - std::chrono::duration_cast<std::chrono::seconds>(elapsed);
-            if (_responseMapCV.wait_for(lck, newTimeout) == std::cv_status::timeout) {
+            if (!_responseMapCV.wait_for(lck, newTimeout, [&] { return !_responseMap.at(msgId).empty(); })) {
                 TRACE_ERROR(L"Timeout in Utilities::readMessage");
                 (void) _responseMap.erase(msgId);
                 return false;
