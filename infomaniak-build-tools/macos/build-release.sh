@@ -95,7 +95,6 @@ export PATH="$QTDIR/bin:$PATH"
 
 
 source "$conan_build_folder/conanbuild.sh"
-source "$conan_build_folder/conanrun.sh"
 
 # Configure
 pushd "$build_dir"
@@ -265,5 +264,6 @@ fi
 # Runs last so it archives the signed app and references the freshly built .pkg.
 # Set SKIP_SPARKLE=1 to skip this step (e.g. for local/unsigned builds).
 if [ -z "$SKIP_SPARKLE" ]; then
-	INSTALL_DIR="$install_dir" bash "$src_dir/infomaniak-build-tools/macos/generate-sparkle.sh"
+	sparkle_bin="${SPARKLE_BIN:-$(find_conan_dependency_path "$conan_build_folder" sparkle)/bin}"
+	SPARKLE_BIN="$sparkle_bin" INSTALL_DIR="$install_dir" bash "$src_dir/infomaniak-build-tools/macos/generate-sparkle.sh"
 fi
