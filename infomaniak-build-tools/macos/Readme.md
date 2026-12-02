@@ -2,11 +2,10 @@
 
 - [kDrive files](#kdrive-files)
 - [Installation Requirements](#installation-requirements)
+	- [Rosetta](#rosetta)
 	- [SIP](#sip)
 	- [Xcode](#xcode)
-	- [cppunit](#cppunit)
-	- [libzip](#libzip)
-	- [Sparkle](#sparkle)
+	- [Native dependencies](#native-dependencies)
 	- [Packages](#packages)
 	- [Notarytool](#notarytool)
 	- [Conan](#conan)
@@ -35,7 +34,8 @@ cd desktop-kDrive && git submodule update --init --recursive
 
 # Installation Requirements
 
-We are migrating the dependency management from manually to using conan. See [Conan](#conan) for more information.
+macOS native library packages are managed through [Conan](#conan).
+Swift packages and vendored sources are managed separately.
 
 ## Rosetta
 If you are using an Apple Silicon Mac, make sure Rosetta 2 is installed.  
@@ -76,62 +76,8 @@ universal framework and command-line tools using a SHA-256-verified download.
 Tests link CppUnit statically. No installation under `/usr/local` or `~/Library/Frameworks`
 is required. Linux and Windows retain their existing dependency setup.
 
-The manual installation instructions below are retained for legacy builds only.
-
-### CPPUnit (legacy)
-
-Download and build `CPPUnit`:
-
-You will probably need to install `automake` and `libtool`:
-```
-brew install automake
-brew install libtool
-```
-
-CPPUnit must be build in single architecture. Replace with `x86_64` or `arm64` in the following command:
-```bash
-cd ~/Projects
-git clone git://anongit.freedesktop.org/git/libreoffice/cppunit
-cd cppunit
-./autogen.sh
-./configure CXXFLAGS="-arch <your_arch> -mmacosx-version-min=10.15"
-make
-sudo make install
-```
-
-If the server does not reply to the `git clone` command, you can download the source from https://www.freedesktop.org/wiki/Software/cppunit/.
-
-### libzip (legacy)
-
-> :warning: because the cmake builds in multi-architecture, `libzip` and its dependencies (in this case `zstd` must be installed in multi-architecture as well).
-
-Install `zstd` for multi-architecture:
-```bash
-cd ~/Projects
-curl -o zstd-1.5.6.tar.gz -L https://github.com/facebook/zstd/archive/v1.5.6.tar.gz
-tar xzf zstd-1.5.6.tar.gz
-mkdir -p zstd-1.5.6/build/cmake/build && cd zstd-1.5.6/build/cmake/build
-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15" ..
-cmake --build . --config Release
-sudo cmake --build . --config Release --target install
-```
-
-Clone and install `libzip`:
-```bash
-cd ~/Projects
-git clone https://github.com/nih-at/libzip.git
-cd libzip
-git checkout tags/v1.10.1
-mkdir build && cd build
-cmake -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15" -Dzstd_SHARED_LIBRARY="/usr/local/lib/libzstd.1.5.6.dylib" -Dzstd_INCLUDE_DIR="/usr/local/include" ..
-make
-sudo make install
-```
-
-### Sparkle (legacy)
-
-Download [Sparkle](https://github.com/sparkle-project/Sparkle/releases/tag/2.6.4) version `2.6.4` and copy the `Sparkle` directory in `~` and name it `Sparkle`.  
-Copy and paste `Sparkle.framework` in `~/Library/Frameworks` (create this directory if needed).
+Historical manual installation steps are archived in
+[LegacyReadme.md](../conan/LegacyReadme.md). They are not required for current macOS builds.
 
 ## Packages
 
