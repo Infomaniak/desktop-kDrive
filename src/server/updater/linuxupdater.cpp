@@ -42,7 +42,6 @@ namespace KDC {
 
 namespace {
 
-constexpr auto installedFileName = "kDrive.AppImage";
 constexpr auto partialFileName = ".kDrive.AppImage.part";
 
 // Waits for the old server to exit, then starts the new AppImage with the remaining arguments (`--settings` when the
@@ -192,13 +191,21 @@ bool LinuxUpdater::checkMinOsVersion(const std::string &minOsVersion) const {
     return true;
 }
 
-SyncPath LinuxUpdater::installTargetPath(const SyncPath &appImagePath) {
-    if (static const std::regex publishedName(R"(kDrive-[0-9]+(\.[0-9]+)*-(amd64|arm64)\.AppImage)");
-        !std::regex_match(appImagePath.filename().string(), publishedName)) {
+SyncPath LinuxUpdater::installTargetPath(const SyncPath &appImagePath, const std::string &newVersion) {
+    static const std::regex publishedName(R"(kDrive-[0-9]+(?:\.[0-9]+)*-(amd64|arm64)\.AppImage)");
+    std::smatch match;
+    const auto fileName = appImagePath.filename().string();
+    if (!std::regex_match(fileName, match, publishedName)) {
         return appImagePath;
     }
 
-    return appImagePath.parent_path() / installedFileName;
+    const auto targetName = "kDrive-" + newVersion + "-" + match[1].str() + ".AppImage";
+    if (!std::regex_match(targetName, publishedName)) {
+        LOG_WARN(logger(), "Unexpected version " << newVersion << ", the AppImage is replaced under its current name");
+        return appImagePath;
+    }
+
+    return appImagePath.parent_path() / targetName;
 }
 
 SyncPath LinuxUpdater::partialDownloadPath(const SyncPath &appImagePath) {
@@ -447,7 +454,7 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
         return;
     }
 
-    const auto targetPath = installTargetPath(_appImagePath);
+    const auto targetPath = installTargetPath(_appImagePath, version);
     std::filesystem::rename(partPath, targetPath, ec);
     if (ec) {
         LOGW_WARN(logger(), L"Failed to install the new AppImage: " << Utility::formatStdError(targetPath, ec));
@@ -484,7 +491,7 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
 }
 
 // Points the autostart entry (when enabled) and the login URL scheme to the installed AppImage.
-void LinuxUpdater::updateDesktopEntries(const SyncPath &targetPath) {
+void LinuxUpdater::updateDesktopEntries(const SyncPath &targetPath) const {
     if (ParametersCache::instance()->parameters().autoStart()) {
         const auto &appName = Theme::instance()->appName();
         if (!Utility::setLaunchOnStartup(appName, targetPath)) {
