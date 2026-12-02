@@ -33,8 +33,16 @@ runs:
         with:
           cache: false
 
-      - name: Clean-up XCode DerivedData
-        run : rm -rf /Users/runner/Library/Developer/Xcode/DerivedData
+      - name: Clean kDrive Xcode build
+        run: |
+          xcodebuild \
+            -project "$GITHUB_WORKSPACE/src/gui4/macOS/kDrive.xcodeproj" \
+            -scheme kDrive \
+            -configuration Release \
+            -arch x86_64 -arch arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            SYMROOT="$GITHUB_WORKSPACE/src/gui4/macOS/build" \
+            clean
         shell: bash
 
       - name: Grant empty trash script execute permission

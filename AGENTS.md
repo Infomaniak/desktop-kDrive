@@ -67,6 +67,7 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 > **New Norms:** If the user corrects you (e.g., "Don't use X, use Y"), add that rule to the "Local norms" section immediately so you don't make the same mistake again.
 
 ### Local Norms
+- Shared macOS CI pool owners allow global DerivedData cleanup because SSD space is constrained; prefer project-scoped `xcodebuild clean` when sufficient, rather than assuming global cleanup is prohibited.
 - When Xcode discovery fails, inspect candidate paths and unsuppressed command errors before concluding Xcode is not installed on a runner.
 - macOS UI and server builds use Xcode 27. Keep local scripts on the operator-selected Xcode; use `.github/actions/setup_xcode` in desktop CI jobs. macOS unit test jobs only run prebuilt binaries and need no Xcode setup; redesigned Swift UI tests stay on the iOS runners with `Xcode-Latest.app`.
 - Migrate macOS `desktop-kdrive` jobs (M2-3) to `[self-hosted, iOS, Powerful]` incrementally: migrate Release build warnings and extended tests; defer macOS release builds until explicitly requested. Leave Linux `desktop-kdrive` runners unchanged. Keep Xcode 27 explicit for macOS builds.
