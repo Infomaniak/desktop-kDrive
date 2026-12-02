@@ -41,6 +41,7 @@ set(testsyncengine_SRCS
         jobs/network/testremotesnapshotitemhandler.h jobs/network/testremotesnapshotitemhandler.cpp
         jobs/network/testnetworkjobs.h jobs/network/testnetworkjobs.cpp
         jobs/network/testabstractnetworkjob.h jobs/network/testabstractnetworkjob.cpp
+        jobs/network/testdirectdownloadjob.h jobs/network/testdirectdownloadjob.cpp
         jobs/network/kDrive_API/testapitranslator.h jobs/network/kDrive_API/testapitranslator.cpp
         jobs/network/kDrive_API/testdownloadjob.h jobs/network/kDrive_API/testdownloadjob.cpp
         jobs/network/kDrive_API/testloguploadjob.h jobs/network/kDrive_API/testloguploadjob.cpp
