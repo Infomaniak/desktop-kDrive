@@ -972,12 +972,6 @@ Prøv igjen om noen minutter.</translation>
             <source>File rescued</source> 
             <translation>Fil reddet</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt support for å låse opp grensen.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Fil for stor</translation> 
@@ -2982,10 +2976,8 @@ Endringene dine vil bli synkronisert senere.</translation>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt administratoren din for å øke filstørrelsesgrensen.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Denne filen overskrider maksimal tillatt størrelse (1 TB).</translation> 
         </message> 
     </context> 
     <context>

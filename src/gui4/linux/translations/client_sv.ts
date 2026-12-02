@@ -972,12 +972,6 @@ Försök igen om några minuter.</translation>
             <source>File rescued</source> 
             <translation>Fil räddad</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta support för att låsa upp gränsen.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Filen är för stor</translation> 
@@ -2982,10 +2976,8 @@ Dina ändringar synkroniseras senare.</translation>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta din administratör för att öka filstorleksgränsen.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Den här filen överskrider den maximalt tillåtna storleken (1 TB).</translation> 
         </message> 
     </context> 
     <context>
