@@ -737,12 +737,10 @@
     <value>Αρχείο ανακτήθηκε</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με την υποστήριξη για να αρθεί το όριο.</value> 
+    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με τον διαχειριστή σας για να αυξήσετε το όριο μεγέθους αρχείου.</value> 
+    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Το αρχείο είναι πολύ μεγάλο</value> 

@@ -590,10 +590,10 @@
 "errFileRescuedTitle" = "Fil reddet";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).\nKontakt support for å låse opp grensen.";
+"errFileTooBigAdminDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).\nKontakt administratoren din for å øke filstørrelsesgrensen.";
+"errFileTooBigDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "Fil for stor";
