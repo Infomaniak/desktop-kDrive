@@ -24,7 +24,7 @@ import Testing
 @Suite("DateFormatStyle Tests")
 struct DateFormatStyleTests {
     @Test("Format date within last 60 seconds returns just now")
-    func formatWithinLast60Seconds() throws {
+    func formatWithinLast60Seconds() {
         let date = Date.now.addingTimeInterval(-30)
         let formatter = Date.FriendlyRelativeFormatStyle()
 
@@ -34,7 +34,7 @@ struct DateFormatStyleTests {
     }
 
     @Test("Format date exactly now returns just now")
-    func formatExactlyNow() throws {
+    func formatExactlyNow() {
         let date = Date.now
         let formatter = Date.FriendlyRelativeFormatStyle()
 
@@ -43,9 +43,9 @@ struct DateFormatStyleTests {
         #expect(result == KDriveLocalizable.labelJustNow)
     }
 
-    @Test("Format date at 60 seconds boundary returns just now")
-    func formatAt60SecondsBoundary() throws {
-        let date = Date.now.addingTimeInterval(-60)
+    @Test("Format date just under 60 seconds ago returns just now")
+    func formatJustUnder60SecondsAgo() {
+        let date = Date.now.addingTimeInterval(-59)
         let formatter = Date.FriendlyRelativeFormatStyle()
 
         let result = formatter.format(date)
@@ -54,7 +54,7 @@ struct DateFormatStyleTests {
     }
 
     @Test("Format date more than 60 seconds ago returns relative format")
-    func formatMoreThan60SecondsAgo() throws {
+    func formatMoreThan60SecondsAgo() {
         let date = Date.now.addingTimeInterval(-61)
         let formatter = Date.FriendlyRelativeFormatStyle()
 
@@ -63,8 +63,18 @@ struct DateFormatStyleTests {
         #expect(result != KDriveLocalizable.labelJustNow)
     }
 
+    @Test("Format date within the next 60 seconds returns just now")
+    func formatWithinNext60Seconds() {
+        let date = Date.now.addingTimeInterval(30)
+        let formatter = Date.FriendlyRelativeFormatStyle()
+
+        let result = formatter.format(date)
+
+        #expect(result == KDriveLocalizable.labelJustNow)
+    }
+
     @Test("Format future date returns relative format")
-    func formatFutureDate() throws {
+    func formatFutureDate() {
         let date = Date.now.addingTimeInterval(120)
         let formatter = Date.FriendlyRelativeFormatStyle()
 

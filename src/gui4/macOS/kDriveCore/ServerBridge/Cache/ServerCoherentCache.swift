@@ -38,13 +38,11 @@ public actor ServerCoherentCache: CoherentCache, CoherentCacheObservable {
 
     public nonisolated var usersPublisher: AnyPublisher<IndexedUsers, Never> {
         usersSubject
-            .subscribe(on: DispatchQueue.global(qos: .userInitiated))
             .eraseToAnyPublisher()
     }
 
     public nonisolated var serverErrorsPublisher: AnyPublisher<IndexedErrors, Never> {
         serverErrorsSubject
-            .subscribe(on: DispatchQueue.global(qos: .userInitiated))
             .eraseToAnyPublisher()
     }
 

@@ -153,6 +153,7 @@ struct ObservedAvailableDrivesTests {
         let updatedDrive = try AvailableDrive(
             driveId: CacheData.expectedAvailableDriveId,
             accountId: CacheData.expectedAccountId,
+            accountName: expectedDrive.accountName,
             userDbId: CacheData.expectedUserDbId,
             userId: CacheData.expectedUserAPIId,
             name: "Updated Available Drive",
