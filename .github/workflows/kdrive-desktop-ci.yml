@@ -33,6 +33,7 @@ jobs:
       build_windows: ${{ steps.scope.outputs.build_windows }}
       build_windows_gui: ${{ steps.scope.outputs.build_windows_gui }}
       build_linux: ${{ steps.scope.outputs.build_linux }}
+      build_linux_gui: ${{ steps.scope.outputs.build_linux_gui }}
       build_macos: ${{ steps.scope.outputs.build_macos }}
       server_tests: ${{ steps.scope.outputs.server_tests }}
     steps:
@@ -116,7 +117,7 @@ jobs:
 
   build-Linux:
     needs: changes
-    if: needs.changes.outputs.build_linux == 'true'
+    if: needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'
     runs-on: [ self-hosted, Linux, X64, desktop-kdrive ]
     steps:
       - name: Checkout the PR
@@ -128,6 +129,7 @@ jobs:
         with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
           qt_account_password: ${{ secrets.QT_ACCOUNT_PASSWORD }}
+          gui_only: ${{ needs.changes.outputs.build_linux != 'true' }}
 
   build-MacOS:
     needs: changes
@@ -242,17 +244,17 @@ jobs:
 
          scope = needs["changes"]["outputs"]
          jobs = {
-             "build-Windows": "build_windows",
-             "build-Windows-GUI": "build_windows_gui",
-             "build-Linux": "build_linux",
-             "build-MacOS": "build_macos",
-             "Test-Windows": "server_tests",
-             "Test-Linux": "server_tests",
-             "Test-macOS": "server_tests",
+             "build-Windows": ["build_windows"],
+             "build-Windows-GUI": ["build_windows_gui"],
+             "build-Linux": ["build_linux", "build_linux_gui"],
+             "build-MacOS": ["build_macos"],
+             "Test-Windows": ["server_tests"],
+             "Test-Linux": ["server_tests"],
+             "Test-macOS": ["server_tests"],
          }
          failed = []
-         for job, output in jobs.items():
-             expected = "success" if scope[output] == "true" else "skipped"
+         for job, outputs in jobs.items():
+             expected = "success" if any(scope[output] == "true" for output in outputs) else "skipped"
              result = needs[job]["result"]
              print(f"{job}: {result} (expected {expected})")
              if result != expected:

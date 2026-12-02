@@ -9,7 +9,8 @@ import subprocess
 
 def select_jobs(paths):
     jobs = dict(
-        build_windows=False, build_windows_gui=False, build_linux=False, build_macos=False, server_tests=False,
+        build_windows=False, build_windows_gui=False, build_linux=False, build_linux_gui=False, build_macos=False,
+        server_tests=False,
     )
     for path in paths:
         if path.startswith("src/gui4/macOS/"):
@@ -20,8 +21,8 @@ def select_jobs(paths):
             # The Windows C++ build compiles the legacy GUI; the WinUI client has its own .NET build.
             jobs["build_windows_gui"] = True
         elif path.startswith("src/gui4/linux/"):
-            # The Linux CI build compiles this GUI, but the server tests do not cover it.
-            jobs["build_linux"] = True
+            # The GUI only links libcommon, so neither the server nor the server tests are needed.
+            jobs["build_linux_gui"] = True
         else:
             # Shared code, tests, build tooling and unknown paths must not lose coverage.
             return dict.fromkeys(jobs, True)

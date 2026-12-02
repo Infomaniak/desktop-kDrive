@@ -23,7 +23,7 @@ set -xe
 program_name="$(basename "$0")"
 
 function display_help {
-  echo "$program_name [-h] [-t build-type] [-u] [--test-only] [--ccache] [--extract-debug]"
+  echo "$program_name [-h] [-t build-type] [-u] [--test-only] [--gui-only] [--ccache] [--extract-debug]"
   echo "  Build the desktop-kDrive application for Linux Amd64 with the specified build type ."
   echo "where:"
   echo "-h  Show this help text."
@@ -33,6 +33,8 @@ function display_help {
   echo "  Activate the build of unit tests. Without this flag, unit tests will not be built."
   echo "--test-only"
   echo "  Build only the unit test executables and their dependencies. Intended for local CI-like iterations."
+  echo "--gui-only"
+  echo "  Build only the Linux GUI4 executable (kdrive_qml) and its dependencies, without the server or unit tests."
   echo "--ccache"
   echo "  Use ccache as C/C++ compiler launcher when available. Disabled by default; measure hit rate before enabling in CI."
   echo "--extract-debug"
@@ -43,6 +45,7 @@ function display_help {
 unit_tests=0
 build_type="debug"
 test_only=0
+gui_only=0
 use_ccache=0
 extract_debug_symbols=0
 
@@ -60,6 +63,10 @@ do
       --test-only)
           test_only=1
           unit_tests=1
+          shift 1
+          ;;
+      --gui-only)
+          gui_only=1
           shift 1
           ;;
       --ccache)
@@ -100,6 +107,15 @@ fi
 echo "Build type: $build_type"
 echo "Unit tests build flag: $unit_tests"
 echo "Test-only build flag: $test_only"
+echo "GUI-only build flag: $gui_only"
+
+if [ "$test_only" -eq 1 ] && [ "$gui_only" -eq 1 ]; then
+    echo "Error: --test-only and --gui-only cannot be combined." >&2
+    exit 1
+fi
+if [ "$gui_only" -eq 1 ]; then
+    unit_tests=0
+fi
 echo "ccache build flag: $use_ccache"
 echo "Extract debug symbols flag: $extract_debug_symbols"
 
@@ -203,6 +219,8 @@ if [ "$test_only" -eq 1 ]; then
         kDrive_test_server \
         kDrive_test_syncengine \
         kDrive_test_parms
+elif [ "$gui_only" -eq 1 ]; then
+    cmake --build "$BUILD_DIR" --parallel "$(nproc)" --target kdrive_qml
 else
     cmake --build "$BUILD_DIR" --parallel "$(nproc)"
 
@@ -222,5 +240,7 @@ if [ "$use_ccache" -eq 1 ] && command -v ccache >/dev/null 2>&1; then
     ccache --show-stats || true
 fi
 
-cp "$BASEPATH/sync-exclude-linux.lst" "$BUILD_DIR/bin/sync-exclude.lst"
-cp "$BASEPATH/sync-folder-rules-linux.csv" "$BUILD_DIR/bin/sync-folder-rules.csv"
+if [ "$gui_only" -eq 0 ]; then
+    cp "$BASEPATH/sync-exclude-linux.lst" "$BUILD_DIR/bin/sync-exclude.lst"
+    cp "$BASEPATH/sync-folder-rules-linux.csv" "$BUILD_DIR/bin/sync-folder-rules.csv"
+fi

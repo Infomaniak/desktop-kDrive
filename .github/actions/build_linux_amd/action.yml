@@ -12,6 +12,10 @@ inputs:
     description: 'If true, run the release build script'
     required: false
     default: 'false'
+  gui_only:
+    description: 'If true, build only the Linux GUI4 executable, without the server or unit tests'
+    required: false
+    default: 'false'
 
 runs:
     using: "composite"
@@ -30,7 +34,11 @@ runs:
             SCRIPT="${{ github.workspace }}/infomaniak-build-tools/linux/build-release-amd64.sh"
           else
             SCRIPT="${{ github.workspace }}/infomaniak-build-tools/linux/build-ci-amd64.sh"
-            ARGS="-u -t release"
+            if [[ "${{ inputs.gui_only }}" == "true" ]]; then
+              ARGS="--gui-only -t release"
+            else
+              ARGS="-u -t release"
+            fi
           fi
           
           /usr/bin/env bash "$SCRIPT" $ARGS
@@ -139,7 +147,7 @@ runs:
           cp /usr/lib/x86_64-linux-gnu/libgio* ./dependencies/
           cp /usr/lib/x86_64-linux-gnu/libgobject* ./dependencies/
         shell: bash
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && inputs.gui_only != 'true'
 
       - name: Fetch Conan dependencies
         run: |
@@ -190,7 +198,7 @@ runs:
                 source "$deactivate_script"
               fi
         shell: bash
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && inputs.gui_only != 'true'
 
       - name: Fetch kDrive dependencies (.lst)
         run: | 
@@ -198,7 +206,7 @@ runs:
           cp ${{ github.workspace }}/build-linux/build/bin/sync-exclude.lst ./uncached_dependencies/
           cp ${{ github.workspace }}/build-linux/build/bin/sync-folder-rules.csv ./uncached_dependencies/
         shell: bash
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && inputs.gui_only != 'true'
 
       - name: Upload build common files
         uses: actions/upload-artifact@v7.0.1
@@ -207,7 +215,7 @@ runs:
           path: ./dependencies/
           retention-days: 1
           compression-level: 0
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && inputs.gui_only != 'true'
 
       - name: Upload uncached build common files
         uses: actions/upload-artifact@v7.0.1
@@ -216,7 +224,7 @@ runs:
           path: ./uncached_dependencies/
           retention-days: 1
           compression-level: 0
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && inputs.gui_only != 'true'
 
       - name: Upload build test common executable
         uses: actions/upload-artifact@v7.0.1
@@ -225,7 +233,7 @@ runs:
           path: ${{ github.workspace }}/build-linux/build/bin/kDrive_test_common
           retention-days: 1
           compression-level: 0
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' }}
+        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' && inputs.gui_only != 'true' }}
 
       - name: Upload build test common server executable
         uses: actions/upload-artifact@v7.0.1
@@ -234,7 +242,7 @@ runs:
           path: ${{ github.workspace }}/build-linux/build/bin/kDrive_test_common_server
           retention-days: 1
           compression-level: 0
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' }}
+        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' && inputs.gui_only != 'true' }}
 
       - name: Upload build test server executable
         uses: actions/upload-artifact@v7.0.1
@@ -243,7 +251,7 @@ runs:
           path: ${{ github.workspace }}/build-linux/build/bin/kDrive_test_server
           retention-days: 1
           compression-level: 0
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' }}
+        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' && inputs.gui_only != 'true' }}
 
       - name: Upload build test syncengine executable
         uses: actions/upload-artifact@v7.0.1
@@ -252,7 +260,7 @@ runs:
           path: ${{ github.workspace }}/build-linux/build/bin/kDrive_test_syncengine
           retention-days: 1
           compression-level: 0
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' }}
+        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' && inputs.gui_only != 'true' }}
 
       - name: Upload build test parms executable
         uses: actions/upload-artifact@v7.0.1
@@ -261,7 +269,7 @@ runs:
           path: ${{ github.workspace }}/build-linux/build/bin/kDrive_test_parms
           retention-days: 1
           compression-level: 0
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' }}
+        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'false' && inputs.gui_only != 'true' }}
 
       - name: Clean-up generated code
         run : rm -rf build-linux
