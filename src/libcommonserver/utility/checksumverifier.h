@@ -21,7 +21,9 @@
 #include "libcommon/utility/types.h"
 
 #include <functional>
+#include <ios>
 #include <string>
+#include <string_view>
 
 namespace KDC {
 
@@ -33,7 +35,7 @@ namespace KDC {
  * computed checksum does not match, the installer file is deleted and the update is prevented.
  *
  * The download mechanism is injected as a lambda (`Sha256Fetcher`) so that callers can use their own
- * HTTP client (e.g. `DirectDownloadJob` in the server, `HttpDownloader` in the recovery updater).
+ * HTTP client (e.g. `DirectDownloadJob`, kept in memory, in the server; `HttpDownloader` in the recovery updater).
  */
 class ChecksumVerifier {
     public:
@@ -83,6 +85,15 @@ class ChecksumVerifier {
          * @return The `.sha256` sidecar URL.
          */
         static std::string buildSha256Url(const std::string &downloadUrl);
+
+        /**
+         * @brief First whitespace-delimited token of a `.sha256` sidecar (`<digest>  <file name>`).
+         * @return The token, or an empty string when the content holds only whitespace.
+         */
+        static std::string extractChecksum(std::string_view sidecarContent);
+
+        /** Largest accepted `.sha256` sidecar: a digest and a file name fit well below it. */
+        static constexpr std::streamsize maxSha256FileSize = 1024;
 };
 
 } // namespace KDC
