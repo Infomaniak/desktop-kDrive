@@ -69,7 +69,6 @@ class ErrorListModel final : public QAbstractListModel {
             TechnicalDetailsRole,
             ActionLabelIdRole,
             ActionLabelArgCountRole,
-            ActionExternalRole,
             ActionPendingRole,
             KindIdRole,
         };
@@ -115,7 +114,6 @@ class ErrorListModel final : public QAbstractListModel {
                 std::vector<std::pair<QString, QString>> technicalDetails;
                 QString actionLabelId;
                 uint8_t actionLabelArgCount{0};
-                bool actionExternal{false};
                 bool actionPending{false};
                 // Errors the aggregated conflicts row stands for.
                 std::vector<ErrorDbId> conflictDbIds;

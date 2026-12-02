@@ -51,7 +51,6 @@ Rectangle {
     required property var technicalDetails
     required property string actionLabelId
     required property int actionLabelArgCount
-    required property bool actionExternal
     required property bool actionPending
 
     readonly property string title: ErrorTexts.text(root.titleId, root.titleArgCount, root.nodeLabelId, root.titleCount)
@@ -216,7 +215,6 @@ Rectangle {
                 visible: root.actionLabelId.length > 0
                 role: IKModalButton.Tonal
                 text: ErrorTexts.text(root.actionLabelId, root.actionLabelArgCount, root.nodeLabelId, 0)
-                external: root.actionExternal
                 busy: root.actionPending
                 // Several rows can share a label ("Rename file"): the item tells them apart.
                 Accessible.description: root.itemName.length > 0 ? root.itemName : root.title

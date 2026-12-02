@@ -125,8 +125,6 @@ code. When the user corrects a working rule, add it to the matching section in o
 - A list inside an `IKModal` body shrinks to `availableBodyHeight` instead of scrolling within the scrolled body.
 - The Home page never scrolls.
 - On a card surface, an `IKModalButton` uses the `Tonal` role: the `Secondary` outline is too close to the card.
-- Every labelled `IKLinkButton` or `IKModalButton` that opens the browser sets `external: true`; icon-only controls
-  name the destination in their tooltip.
 - Qt overrides `Accessible.checkable` / `checked` on buttons: a checkbox or switch whose state belongs to its owner
   derives from `T.CheckBox`, returns its bound `checkState` from `nextCheckState` and keeps `Accessible.checked` bound.
 - A modal derives from `T.Dialog`, whose `title` names it for screen readers. Never attach `Accessible` to a `Popup`

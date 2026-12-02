@@ -22,7 +22,7 @@ import QtQuick
 import QtQuick.Controls
 import kDrive.UI
 
-// One search result: file type icon, name, "folder - date - size" subtitle, and a web marker for remote results.
+// One search result: file type icon, name and "folder - date - size" subtitle.
 ItemDelegate {
     id: root
 
@@ -73,8 +73,7 @@ ItemDelegate {
 
             anchors.left: fileIcon.right
             anchors.leftMargin: IKSearch.rowSpacing
-            anchors.right: externalIcon.visible ? externalIcon.left : parent.right
-            anchors.rightMargin: externalIcon.visible ? IKSearch.rowSpacing : 0
+            anchors.right: parent.right
 
             Text {
                 id: nameText
@@ -101,16 +100,6 @@ ItemDelegate {
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
-        }
-
-        IKExternalLinkIcon {
-            id: externalIcon
-
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: (IKSearch.rowTextLineHeight - height) / 2
-            visible: !root.availableLocally && root.hovered
-            color: IKColors.textSecondary
         }
     }
 
