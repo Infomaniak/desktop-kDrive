@@ -125,6 +125,8 @@ struct COMMONSERVER_EXPORT Utility {
         static std::string computeXxHash(const char *in, std::size_t length);
         static std::string xxHashToStr(XXH64_hash_t hash);
 
+        // Throws std::runtime_error if the content is not valid gzip, is truncated, or is followed by unexpected data. `ss`
+        // then holds the content decompressed so far.
         static void unzipStream(std::istream &inputStream, std::stringstream &ss,
                                 const Poco::InflatingStreamBuf::StreamType type = Poco::InflatingStreamBuf::STREAM_GZIP);
 

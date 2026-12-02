@@ -44,6 +44,7 @@
 #include <ctime>
 #include <filesystem>
 #include <sstream>
+#include <stdexcept>
 #include <ctime>
 
 #include <Poco/MD5Engine.h>
@@ -342,8 +343,13 @@ std::string Utility::xxHashToStr(XXH64_hash_t hash) {
 void Utility::unzipStream(std::istream &inputStream, std::stringstream &ss,
                           const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) {
     Poco::InflatingInputStream inflater(inputStream, type);
-    while (inputStream) {
-        (void) Poco::StreamCopier::copyStream(inflater, ss);
+    (void) Poco::StreamCopier::copyStream(inflater, ss);
+
+    // The inflater stops for good at the end of the first gzip member or on invalid data, even if `inputStream` still has
+    // unread data: looping on `inputStream` would then never end. Report these cases instead of returning partial content.
+    if (inflater.bad() || inputStream.bad()) throw std::runtime_error("Invalid or truncated gzip content");
+    if (inputStream.good() && inputStream.peek() != std::char_traits<char>::eof()) {
+        throw std::runtime_error("Unexpected data after the gzip content");
     }
 }
 
