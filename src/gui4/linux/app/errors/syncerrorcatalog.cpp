@@ -360,9 +360,6 @@ SyncErrorPresentation describeSyncError(const SyncErrorKind kind, const bool isA
     }
 
     switch (kind) {
-        case SyncErrorKind::FileTooBig:
-            presentation.description = {"errFileTooBigAdminDescription"};
-            break;
         case SyncErrorKind::QuotaExceeded:
             presentation.action = SyncErrorAction::ManageStorage;
             presentation.actionLabel = {"buttonManageStorage"};
