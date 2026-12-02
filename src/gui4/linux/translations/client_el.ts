@@ -972,12 +972,6 @@ Please try again in a few minutes.</source>
             <source>File rescued</source> 
             <translation>Αρχείο ανακτήθηκε</translation> 
         </message> 
-        <message id="errFileTooBigAdminDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</source> 
-            <translation>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με την υποστήριξη για να αρθεί το όριο.</translation> 
-        </message> 
         <message id="errFileTooBigTitle"> 
             <source>File too large</source> 
             <translation>Το αρχείο είναι πολύ μεγάλο</translation> 
@@ -2982,10 +2976,8 @@ Your changes will be synced later.</source>
     <context>
         <name></name> 
         <message id="errFileTooBigDescription"> 
-            <source>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</source> 
-            <translation>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με τον διαχειριστή σας για να αυξήσετε το όριο μεγέθους αρχείου.</translation> 
+            <source>This file exceeds the maximum allowed size (1 TB).</source> 
+            <translation>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).</translation> 
         </message> 
     </context> 
     <context>
