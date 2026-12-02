@@ -6,7 +6,7 @@
   Locale: fi, Finnish
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
+  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -920,6 +920,27 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</value>
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Tiedosto on jo olemassa</value> 
   </data> 
+  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
+    <value>Lataa kDrive-palvelusta</value> 
+  </data> 
+  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
+    <value>Kohteen lataaminen epäonnistui. Yritä uudelleen.</value> 
+  </data> 
+  <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
+    <value>%@ / %@</value> 
+  </data> 
+  <data name="fileOpeningDownloadTitle" xml:space="preserve"> 
+    <value>Lataa</value> 
+  </data> 
+  <data name="fileOpeningFailureExplanation" xml:space="preserve"> 
+    <value>Voit ladata sen itse selaimesi kDrive-palvelusta.</value> 
+  </data> 
+  <data name="fileOpeningFailureTitle" xml:space="preserve"> 
+    <value>Tiedostoa ei voi avata</value> 
+  </data> 
+  <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
+    <value>Pyydettyä kohdetta ei löytynyt.</value> 
+  </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Tiedostojen synkronointitila</value> 
   </data> 
@@ -1662,7 +1683,7 @@ Internet-yhteys vaaditaan niiden käyttämiseen.</value>
     <value>Muutosten haku</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Synkronoitavien tiedostojen luettelo (%@)</value> 
+    <value>Synkronoitavien tiedostojen luettelo (%@ tiedostoa listattu)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ kohdetta synkronoitu %@:sta</value> 

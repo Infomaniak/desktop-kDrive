@@ -6,7 +6,7 @@
   Locale: pt, Portuguese
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
+  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -920,6 +920,27 @@ A sincronização será retomada automaticamente quando a ligação for restabel
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>O ficheiro já existe</value> 
   </data> 
+  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
+    <value>Descarregar do kDrive</value> 
+  </data> 
+  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
+    <value>O download do item falhou. Por favor, tente novamente.</value> 
+  </data> 
+  <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
+    <value>%@ de %@</value> 
+  </data> 
+  <data name="fileOpeningDownloadTitle" xml:space="preserve"> 
+    <value>Descarregar</value> 
+  </data> 
+  <data name="fileOpeningFailureExplanation" xml:space="preserve"> 
+    <value>Podes descarregá-lo tu mesmo a partir do kDrive no teu navegador.</value> 
+  </data> 
+  <data name="fileOpeningFailureTitle" xml:space="preserve"> 
+    <value>Não é possível abrir o ficheiro</value> 
+  </data> 
+  <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
+    <value>Não foi possível encontrar o item solicitado.</value> 
+  </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Modo de sincronização de ficheiros</value> 
   </data> 
@@ -1662,7 +1683,7 @@ Estes dados permitem à nossa equipa corrigir e otimizar rapidamente a aplicaç�
     <value>Pesquisa de alterações</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Listar ficheiros a sincronizar (%@)</value> 
+    <value>Listar ficheiros a sincronizar (%@ ficheiros percorridos)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ item sincronizado de %@</value> 

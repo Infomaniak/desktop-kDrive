@@ -24,12 +24,12 @@ import kDriveResources
 import SwiftUI
 
 final class QuickConflictsResolutionViewController: TitledViewController<QuickConflictsResolutionView> {
-    init(errors: [SynchroError]) {
+    init(synchroDbId: Int) {
         @InjectService var router: MainViewRouter
         super.init(
             toolbarTitle: KDriveLocalizable.conflictErrorTitle,
             navigableRouter: router,
-            contentView: QuickConflictsResolutionView(errors: errors)
+            contentView: QuickConflictsResolutionView(synchroDbId: synchroDbId)
         )
     }
 }

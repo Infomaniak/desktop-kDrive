@@ -6,7 +6,7 @@
   Locale: el, Greek
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
+  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -920,6 +920,27 @@
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Το αρχείο υπάρχει ήδη</value> 
   </data> 
+  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
+    <value>Λήψη από το kDrive</value> 
+  </data> 
+  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
+    <value>Η λήψη του στοιχείου απέτυχε. Παρακαλώ δοκιμάστε ξανά.</value> 
+  </data> 
+  <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
+    <value>%@ πάνω από %@</value> 
+  </data> 
+  <data name="fileOpeningDownloadTitle" xml:space="preserve"> 
+    <value>Λήψη</value> 
+  </data> 
+  <data name="fileOpeningFailureExplanation" xml:space="preserve"> 
+    <value>Μπορείτε να το κατεβάσετε μόνοι σας από το kDrive μέσω του προγράμματος περιήγησής σας.</value> 
+  </data> 
+  <data name="fileOpeningFailureTitle" xml:space="preserve"> 
+    <value>Δεν είναι δυνατό να ανοίξει το αρχείο</value> 
+  </data> 
+  <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
+    <value>Δεν ήταν δυνατή η εύρεση του στοιχείου που ζητήσατε.</value> 
+  </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Λειτουργία συγχρονισμού αρχείων</value> 
   </data> 
@@ -1662,7 +1683,7 @@
     <value>Αναζήτηση αλλαγών</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Λίστα αρχείων προς συγχρονισμό (%@)</value> 
+    <value>Λίστα αρχείων προς συγχρονισμό (%@ αρχεία εντοπίστηκαν)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ στοιχείο συγχρονίστηκε από τα %@</value> 

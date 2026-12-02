@@ -57,4 +57,20 @@ struct SynchroErrorManagerTests {
 
         #expect(localPath == CacheData.expectedSynchroLocalPath)
     }
+
+    @Test("Falls back to the closest existing ancestor inside the sync root")
+    func firstExistingURL() throws {
+        let synchroURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let existingFolderURL = synchroURL.appendingPathComponent("existing", isDirectory: true)
+        try FileManager.default.createDirectory(at: existingFolderURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: synchroURL) }
+
+        let missingItemURL = existingFolderURL.appendingPathComponent("missing/file.txt")
+        let resolvedURL = SynchroErrorManager.firstExistingURL(from: missingItemURL, synchroURL: synchroURL)
+        #expect(resolvedURL?.path == existingFolderURL.standardizedFileURL.path)
+
+        let missingRootItemURL = synchroURL.appendingPathComponent("missing/file.txt")
+        #expect(SynchroErrorManager.firstExistingURL(from: missingRootItemURL, synchroURL: synchroURL) == nil)
+    }
 }

@@ -29,17 +29,16 @@ struct ErrorsListView: View {
 
     static let maximumConflictsToDisplay = 5
 
-    @State private var computedErrors: [UISynchroErrorCategory: [SynchroError]] = [:]
-    @State private var categories: [UISynchroErrorCategory] = []
-
     var body: some View {
+        let displayedErrors = Self.displayedErrors(from: errors)
+
         IKForm {
-            ForEach(categories) { category in
+            ForEach(displayedErrors.keys.sorted()) { category in
                 IKSection {
                     if category == .conflicts {
-                        ManyConflictsCellView(errors: computedErrors[category, default: []], manager: synchroErrorManager)
+                        ManyConflictsCellView(errors: displayedErrors[category, default: []], manager: synchroErrorManager)
                     } else {
-                        ForEach(computedErrors[category, default: []]) { error in
+                        ForEach(displayedErrors[category, default: []]) { error in
                             ErrorCellFactory().make(error: error, isAdmin: isAdmin, manager: synchroErrorManager)
                         }
                     }
@@ -83,18 +82,14 @@ struct ErrorsListView: View {
         ) {} message: {
             Text(KDriveLocalizable.driveLoggingErrorUserMismatchDescription(synchroErrorManager.userMismatchEmail ?? ""))
         }
-        .onAppear(perform: recomputeErrors)
-        .onChange(of: errors) { _ in
-            recomputeErrors()
-        }
     }
 
-    private func recomputeErrors() {
+    private static func displayedErrors(
+        from errors: [UISynchroErrorCategory: [SynchroError]]
+    ) -> [UISynchroErrorCategory: [SynchroError]] {
         let filesErrors = errors[.filesToCheck, default: []]
         guard !filesErrors.isEmpty else {
-            computedErrors = errors
-            categories = errors.keys.sorted()
-            return
+            return errors
         }
 
         var conflicts: [SynchroError] = []
@@ -112,7 +107,7 @@ struct ErrorsListView: View {
 
         var result = errors
         if conflicts.count >= Self.maximumConflictsToDisplay {
-            result[.conflicts] = conflicts
+            result[.conflicts, default: []].append(contentsOf: conflicts)
             if nonConflicts.isEmpty {
                 result.removeValue(forKey: .filesToCheck)
             } else {
@@ -120,8 +115,7 @@ struct ErrorsListView: View {
             }
         }
 
-        computedErrors = result
-        categories = result.keys.sorted()
+        return result
     }
 }
 

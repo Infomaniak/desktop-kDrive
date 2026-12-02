@@ -64,6 +64,6 @@ enum MainViewDetail: RouterDetail {
 
     case errors
 
-    case quickConflictsResolution([SynchroError])
-    case conflictsList
+    case quickConflictsResolution(synchroDbId: Int)
+    case conflictsList(synchroDbId: Int)
 }
