@@ -164,7 +164,9 @@ void PlatformInconsistencyCheckerWorker::blacklistNode(std::shared_ptr<Node> nod
         _syncPal->blacklistTemporarily(remoteNode->id().value(), remoteNode->getPath(), remoteNode->side());
     }
 
-    Error error(_syncPal->syncDbId(), "", node->id().value(), node->type(), node->getPath(), ConflictType::None,
+    const auto localNodeId = node->side() == ReplicaSide::Local ? node->id().value() : NodeId();
+    const auto remoteNodeId = node->side() == ReplicaSide::Remote ? node->id().value() : NodeId();
+    Error error(_syncPal->syncDbId(), localNodeId, remoteNodeId, node->type(), node->getPath(), ConflictType::None,
                 inconsistencyType);
     _syncPal->addError(error);
 

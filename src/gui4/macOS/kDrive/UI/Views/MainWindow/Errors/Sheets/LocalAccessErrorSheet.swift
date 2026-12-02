@@ -63,8 +63,12 @@ struct LocalAccessErrorSheet: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(KDriveLocalizable.buttonOpenParentFolder, action: openParentFolder)
-                    .buttonStyle(.borderedProminent)
+                Button(KDriveLocalizable.buttonOpenParentFolder) {
+                    Task {
+                        await openParentFolder()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
         .task {
@@ -72,10 +76,10 @@ struct LocalAccessErrorSheet: View {
         }
     }
 
-    private func openParentFolder() {
+    private func openParentFolder() async {
         @InjectService var matomo: MatomoUtils
         matomo.track(eventWithCategory: .errors, name: "fileAccessErrorOpenFolder")
-        synchroErrorManager.openParentFolder(error)
+        await synchroErrorManager.showInFinder(error)
         dismiss()
     }
 

@@ -16,11 +16,40 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import Combine
 @testable import kDriveCore
 import OrderedCollections
 import Testing
 
 struct ObservableCoherentCacheTests {
+    @Test(.timeLimit(.minutes(1)))
+    func publishesUserChangesImmediatelyAfterSubscribing() async {
+        let cache = ServerCoherentCache()
+        let (values, continuation) = AsyncStream<IndexedUsers>.makeStream()
+        let subscription = cache.usersPublisher.sink { continuation.yield($0) }
+        defer { subscription.cancel() }
+        var iterator = values.makeAsyncIterator()
+
+        await cache.addUser(ObservableData.expectedUser)
+
+        let users = await iterator.next()
+        #expect(users?[ObservableData.expectedUserDbId] == ObservableData.expectedUser)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func publishesServerErrorsImmediatelyAfterSubscribing() async throws {
+        let cache = ServerCoherentCache()
+        let (values, continuation) = AsyncStream<IndexedErrors>.makeStream()
+        let subscription = cache.serverErrorsPublisher.sink { continuation.yield($0) }
+        defer { subscription.cancel() }
+        var iterator = values.makeAsyncIterator()
+
+        try await cache.addOrUpdateError(ObservableData.expectedServerError)
+
+        let errors = await iterator.next()
+        #expect(errors?[ObservableData.expectedServerErrorDbId] == ObservableData.expectedServerError)
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func storesServerLevelErrorInServerErrors() async throws {
         // GIVEN

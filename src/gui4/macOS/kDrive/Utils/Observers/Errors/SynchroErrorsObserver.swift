@@ -60,18 +60,18 @@ public final class SynchroErrorsObserver: SynchroErrorsObserving {
 
         synchroErrors = [:]
 
-        Task {
+        Task { [self] in
             @InjectService var cache: CoherentCache
             let synchro = await cache.getSynchro(synchroDbId: Int32(synchroDbId))
             let errors = synchro?.errors ?? [:]
 
-            synchroErrors = categorizeErrors(Array(errors.values))
+            synchroErrors = Self.categorizeErrors(Array(errors.values), categorizer: categorizer)
 
             @InjectService var cacheObservable: CoherentCacheObservable
             cancellable = cacheObservable.usersPublisher.synchroPublisher(dbId: Int32(synchroDbId))
-                .compactMap { $0?.errors.values }
+                .map { synchro in synchro.map { Array($0.errors.values) } ?? [] }
                 .removeDuplicates()
-                .map { self.categorizeErrors(Array($0)) }
+                .map { [categorizer] in Self.categorizeErrors($0, categorizer: categorizer) }
                 .receive(on: RunLoop.main)
                 .sink { [weak self] categorizedErrors in
                     self?.synchroErrors = categorizedErrors
@@ -79,7 +79,10 @@ public final class SynchroErrorsObserver: SynchroErrorsObserving {
         }
     }
 
-    private func categorizeErrors(_ errors: [ErrorInfo]) -> [UISynchroErrorCategory: [SynchroError]] {
+    private static func categorizeErrors(
+        _ errors: [ErrorInfo],
+        categorizer: UISynchroErrorCategorizer
+    ) -> [UISynchroErrorCategory: [SynchroError]] {
         var categorizedErrors = [UISynchroErrorCategory: [SynchroError]]()
         for error in errors {
             let synchroError = SynchroError(errorInfo: error)

@@ -24,7 +24,7 @@ public extension Date {
         public init() {}
 
         public func format(_ value: Date) -> String {
-            if Date.now.addingTimeInterval(-60) > value {
+            if value.timeIntervalSinceNow.magnitude > 60 {
                 return value.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
             } else {
                 return KDriveLocalizable.labelJustNow

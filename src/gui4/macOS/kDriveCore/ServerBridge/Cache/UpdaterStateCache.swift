@@ -42,13 +42,11 @@ public actor UpdaterStateCache: UpdaterCache, UpdaterCacheObservable {
 
     public nonisolated var updateStatePublisher: UpdateStatePublisher {
         updateStateSubject
-            .subscribe(on: DispatchQueue.global(qos: .userInitiated))
             .eraseToAnyPublisher()
     }
 
     public nonisolated var showUpdateDialogPublisher: ShowUpdateDialogPublisher {
         showUpdateDialogSubject
-            .subscribe(on: DispatchQueue.global(qos: .userInitiated))
             .eraseToAnyPublisher()
     }
 

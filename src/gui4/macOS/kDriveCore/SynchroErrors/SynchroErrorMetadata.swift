@@ -43,7 +43,7 @@ public struct ErrorNodeID: Sendable {
     }
 
     init(errorInfo: ErrorInfo) {
-        local = !errorInfo.remoteNodeId.isEmpty ? errorInfo.localNodeId : nil
+        local = !errorInfo.localNodeId.isEmpty ? errorInfo.localNodeId : nil
         remote = !errorInfo.remoteNodeId.isEmpty ? errorInfo.remoteNodeId : nil
     }
 }

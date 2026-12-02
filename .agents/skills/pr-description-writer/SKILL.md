@@ -1,6 +1,6 @@
 ---
 name: pr-description-writer
-description: "Generate a pull request title and a bilingual (French and English) description in a PR.md file, based on the git diff between the current branch and its base branch (develop by default). Use when the user asks to create, write, generate or update a PR description, a PR title or a PR.md file."
+description: "Generate a pull request title and a bilingual (French and English) description in a PR.md file, based on the git diff between the current branch and its base branch (develop by default). Use when the user asks to create or open a pull request, or to create, write, generate or update a PR description, a PR title or a PR.md file."
 ---
 
 # PR description writer
