@@ -6,7 +6,7 @@
   Locale: sv, Swedish
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
+  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -922,6 +922,27 @@ Synkroniseringen återuptas automatiskt när anslutningen har återställts.</va
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Filen finns redan</value> 
   </data> 
+  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
+    <value>Ladda ner från kDrive</value> 
+  </data> 
+  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
+    <value>Nedladdningen av objektet misslyckades. Försök igen.</value> 
+  </data> 
+  <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
+    <value>%@ av %@</value> 
+  </data> 
+  <data name="fileOpeningDownloadTitle" xml:space="preserve"> 
+    <value>Ladda ner</value> 
+  </data> 
+  <data name="fileOpeningFailureExplanation" xml:space="preserve"> 
+    <value>Du kan ladda ner den själv från kDrive i din webbläsare.</value> 
+  </data> 
+  <data name="fileOpeningFailureTitle" xml:space="preserve"> 
+    <value>Det går inte att öppna filen</value> 
+  </data> 
+  <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
+    <value>Det begärda objektet kunde inte hittas.</value> 
+  </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Filsynkroniseringsläge</value> 
   </data> 
@@ -1664,7 +1685,7 @@ Internetanslutning krävs för att komma åt dem.</value>
     <value>Sök efter ändringar</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Lista över filer som ska synkroniseras (%@)</value> 
+    <value>Lista över filer som ska synkroniseras (%@ filer påträffade)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
     <value>%@ objekt har synkroniserats bort från %@</value> 
