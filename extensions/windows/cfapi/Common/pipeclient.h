@@ -43,7 +43,7 @@ class PipeClient {
         std::unordered_map<LONGLONG, std::wstring> _responseMap;
         std::mutex _responseMapMutex;
         std::condition_variable _responseMapCV;
-        bool _endListener;
+        bool _endListener = false;
         std::thread *_listener;
 
         PipeClient();
