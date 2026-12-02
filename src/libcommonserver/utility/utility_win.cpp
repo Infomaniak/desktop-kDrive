@@ -56,6 +56,7 @@ constexpr int userNameBufLen = 4096;
 namespace KDC {
 
 bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
     isLikelyExecutable = false;
 
     const DWORD attributes = GetFileAttributesW(path.c_str());
@@ -83,9 +84,11 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
 
             return false;
         }
+
         (void) FindClose(findHandle);
 
-        if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK || findData.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) {
+        if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK || findData.dwReserved0 == IO_REPARSE_TAG_LX_SYMLINK ||
+            findData.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) {
             isLikelyExecutable = true;
 
             return true;
@@ -93,15 +96,15 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     }
 
     // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
-    // shell-interpreted scripts (e.g. .bat, .ps1) are not binaries and are handled through the shared extension list.
+    // shell-interpreted scripts (e.g., .bat, .ps1) are not binaries and are handled through the shared extension list.
     if (DWORD binaryType = 0; GetBinaryTypeW(path.c_str(), &binaryType)) {
         isLikelyExecutable = true;
 
         return true;
     }
 
-    if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT && error != ERROR_FILE_NOT_FOUND &&
-                                            error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED) {
+    const DWORD error = GetLastError();
+    if (error != ERROR_BAD_EXE_FORMAT) {
         ioError = IoHelper::stdError2ioError(static_cast<int>(error));
 
         return false;

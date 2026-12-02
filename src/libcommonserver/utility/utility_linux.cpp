@@ -84,6 +84,7 @@ std::string executeCommand(const std::string &command) {
 } // namespace
 
 bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
     isLikelyExecutable = false;
 
     ItemType itemType;
