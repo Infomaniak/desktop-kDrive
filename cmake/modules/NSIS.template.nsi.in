@@ -216,6 +216,7 @@ FunctionEnd
 !macroend
 
 Var kill_counter
+Var kill_failed
 
 !macro EndProcess processName
 	; Kill the process in loop until it is not found (max 5 times). This is to ensure that the app does not self-restart.
@@ -229,6 +230,7 @@ Var kill_counter
 
 	process_${processName}_failed_to_end:
 	DetailPrint $ConfirmEndProcess_KILL_NOT_FOUND_TEXT
+	StrCpy $kill_failed "Y"
 	
 	process_${processName}_ended:
 !macroend
@@ -264,13 +266,24 @@ Var kill_counter
 	; Ask user
 	MessageBox MB_YESNO|MB_ICONEXCLAMATION \
 	  $ConfirmEndProcess_MESSAGEBOX_TEXT \
-	  /SD IDYES IDYES kill_processes IDNO end_processes_finished
+	  /SD IDYES IDYES kill_processes IDNO processes_must_be_ended
 	  
 	; Kill the processes
 	kill_processes:
+		StrCpy $kill_failed "N"
 		!insertmacro EndProcess ${process1}
 		!insertmacro EndProcess ${process2}
 		!insertmacro EndProcess ${process3}
+		StrCmp $kill_failed "Y" 0 end_processes_finished
+		Goto processes_must_be_ended
+	
+	; The user declined to stop the processes: continuing would copy files over a running
+	; installation (locked files, mixed old and new binaries). Abort instead.
+	processes_must_be_ended:
+		MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND $ConfirmEndProcess_ABORT_TEXT /SD IDOK
+		SetErrorLevel 2
+		Abort
+	
 	end_processes_finished:
 	
 !macroend
@@ -475,8 +488,32 @@ Section "${APPLICATION_NAME}" SEC_APPLICATION
 	File /a "@{7za}"
 	File /a "@{icon}"
 	nsExec::ExecToLog '"$INSTDIR\7za.exe" x -r -y "$INSTDIR\@{dataName}" -o"$INSTDIR"'
+	Pop $R8
+	StrCmp $R8 "error" payload_extraction_failed
+	IntCmp $R8 0 0 payload_extraction_failed payload_extraction_failed
 	Delete "$INSTDIR\7za.exe"
 	Delete "$INSTDIR\@{dataName}"
+
+	; A partial extraction (disk full, interruption, or a file locked by an antivirus) silently leaves
+	; a broken installation behind: verify that the payload was fully extracted before continuing.
+	${IfNot} ${FileExists} "$INSTDIR\${APPLICATION_SERVER_EXECUTABLE}"
+	${OrIfNot} ${FileExists} "$INSTDIR\sync-exclude.lst"
+	${OrIfNot} ${FileExists} "$INSTDIR\client\Resources.pri"
+		Goto payload_incomplete
+	${EndIf}
+	Goto payload_extracted
+
+	payload_extraction_failed:
+		SetErrorLevel 2
+		MessageBox MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND "$PayloadExtraction_MESSAGEBOX_TEXT$\n$\n$PayloadExtraction_ERROR_CODE_TEXT $R8" /SD IDOK
+		Abort
+
+	payload_incomplete:
+		SetErrorLevel 2
+		MessageBox MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND $PayloadExtraction_MESSAGEBOX_TEXT /SD IDOK
+		Abort
+
+	payload_extracted:
 
 SectionEnd
 
