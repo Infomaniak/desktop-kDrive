@@ -27,6 +27,8 @@
 #include "test_utility/testhelpers.h"
 
 #include <memory>
+#include <set>
+#include <vector>
 
 using namespace CppUnit;
 
@@ -340,8 +342,20 @@ void TestPlatformInconsistencyCheckerWorker::testExecute() {
 
 void TestPlatformInconsistencyCheckerWorker::testNameSizeLocalTree() {
     initUpdateTree(ReplicaSide::Local);
+    std::vector<Error> errors;
+    _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
 
     _syncPal->_platformInconsistencyCheckerWorker->execute();
+    _syncPal->setAddErrorCallback({});
+
+    using NodeIdSet = std::set<NodeId, std::less<>>;
+    NodeIdSet localNodeIds;
+    for (const auto &error: errors) {
+        CPPUNIT_ASSERT(error.remoteNodeId().empty());
+        CPPUNIT_ASSERT(error.inconsistencyType() == InconsistencyType::NameLength);
+        CPPUNIT_ASSERT(localNodeIds.insert(error.localNodeId()).second);
+    }
+    CPPUNIT_ASSERT(localNodeIds == NodeIdSet({"longNameANode", "testNode2"}));
 
     CPPUNIT_ASSERT(_syncPal->updateTree(ReplicaSide::Local)->exists("testNode"));
     CPPUNIT_ASSERT(_syncPal->updateTree(ReplicaSide::Local)->exists("aNode"));

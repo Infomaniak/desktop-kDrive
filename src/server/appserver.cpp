@@ -3705,7 +3705,7 @@ bool AppServer::clientCrashedRecently(int seconds) {
     AppStateValue appStateValue = int64_t(0);
 
     if (bool found = false;
-        !KDC::ParmsDb::instance()->selectAppState(AppStateKey ::LastClientSelfRestartDate, appStateValue, found)) {
+        !KDC::ParmsDb::instance()->selectAppState(AppStateKey::LastClientSelfRestartDate, appStateValue, found)) {
         addError(Error(ERR_ID, ExitCode::DbError, ExitCause::DbAccessError));
         LOG_WARN(_logger, "Error in ParmsDb::selectAppState");
         return false;
@@ -4167,6 +4167,30 @@ ExitInfo AppServer::updateAllUsersInfo(const UpdateFollowUpAction action) {
 ExitInfo AppServer::initSyncPal(const Sync &sync, const NodeSet &blackList, bool start, const std::chrono::seconds &startDelay,
                                 bool resumedByUser, bool firstInit) {
     const std::scoped_lock lock(syncPalMapMutex);
+
+    // The local path stored in the database can be spelled differently from the same folder on the disk (e.g. another
+    // Unicode space). The extensions match syncs by comparing paths byte by byte, so align the stored path with the
+    // one resolved by the file system before creating the SyncPal, which resolves the path the same way.
+    SyncPath canonicalLocalPath;
+    if (IoError ioError = IoHelper::getWeakCanonicalPath(sync.localPath(), canonicalLocalPath); ioError == IoError::Success) {
+        if (canonicalLocalPath != sync.localPath()) {
+            Sync updatedSync = sync;
+            updatedSync.setLocalPath(canonicalLocalPath);
+            bool found = false;
+            if (!ParmsDb::instance()->updateSync(updatedSync, found) || !found) {
+                // Do not prevent the sync from starting if the path cannot be updated: the path resolution is
+                // performed again by the SyncPal.
+                LOG_WARN(_logger, "Error in ParmsDb::updateSync for syncDbId=" << sync.dbId());
+            } else {
+                LOGW_INFO(_logger, L"Sync local path updated to match the on-disk spelling - syncDbId="
+                                           << sync.dbId() << L" old " << Utility::formatSyncPath(sync.localPath()) << L" new "
+                                           << Utility::formatSyncPath(canonicalLocalPath));
+            }
+        }
+    } else {
+        LOGW_WARN(_logger, L"Error in IoHelper::getWeakCanonicalPath - " << Utility::formatIoError(sync.localPath(), ioError));
+    }
+
     auto syncPalMapIt = syncPalMap.find(sync.dbId());
     if (syncPalMapIt == syncPalMap.end()) {
         std::shared_ptr<Vfs> vfs;
@@ -5182,7 +5206,7 @@ void AppServer::sendGetFolderSizeCompleted(const QString &nodeId, const qint64 s
 }
 
 void AppServer::sendSyncProgressInfo(const SyncDbId syncDbId, const SyncStatus status, const SyncStep step,
-                                     const SyncProgress &progress) const {
+                                     const SyncProgress &progress, uint64_t nbItems) const {
     if (useOldCommServer()) {
         int id = 0;
         QByteArray params;
@@ -5198,7 +5222,7 @@ void AppServer::sendSyncProgressInfo(const SyncDbId syncDbId, const SyncStatus s
         (void) OldCommServer::instance()->sendSignal(SignalNum::SYNC_PROGRESSINFO, params, id);
     }
     if (useCommManager()) {
-        _commManager->sendGuiSignal(std::make_shared<SignalSyncProgressInfoJob>(syncDbId, status, step, progress));
+        _commManager->sendGuiSignal(std::make_shared<SignalSyncProgressInfoJob>(syncDbId, status, step, progress, nbItems));
     }
 }
 
@@ -5278,7 +5302,7 @@ void AppServer::onUpdateSyncsProgress() {
         if (const auto syncPalMapIt = syncPalMap.find(sync.dbId()); syncPalMapIt == syncPalMap.end()) {
             // No SyncPal for this sync
             // Show the sync paused anyway. It is most likely that an external drive is not plugged in.
-            sendSyncProgressInfo(sync.dbId(), SyncStatus::Paused, SyncStep::None, SyncProgress());
+            sendSyncProgressInfo(sync.dbId(), SyncStatus::Paused, SyncStep::None, SyncProgress(), 0);
         } else {
             if (!syncPalMapIt->second) {
                 assert(false);
@@ -5293,7 +5317,7 @@ void AppServer::onUpdateSyncsProgress() {
                 syncPal->loadProgress(progress);
             }
 
-            const SyncCache syncCache{syncPal->status(), syncPal->step(), progress};
+            const SyncCache syncCache{syncPal->status(), syncPal->step(), progress, syncPal->nbManagedItems()};
             if (const auto syncCacheMapIt = _syncCacheMap.find(sync.dbId());
                 syncCacheMapIt == _syncCacheMap.end() || syncCacheMapIt->second != syncCache) {
                 // Set/update sync cache
@@ -5303,7 +5327,7 @@ void AppServer::onUpdateSyncsProgress() {
                     syncCacheMapIt->second = syncCache;
 
                 // Send progress to the client
-                sendSyncProgressInfo(sync.dbId(), syncCache._status, syncCache._step, progress);
+                sendSyncProgressInfo(sync.dbId(), syncCache._status, syncCache._step, progress, syncPal->nbManagedItems());
             }
         }
     }

@@ -6,7 +6,7 @@
   Locale: pt, Portuguese
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Tue, 17 Nov 2026 12:10:16 +0100 
+  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -558,7 +558,7 @@ Todos os seus dados permanecerão acessíveis online no kDrive.</value>
   <data name="dialogSyncDeletionWarningContent" xml:space="preserve"> 
     <value>A pasta local permanecerá no seu computador, mas deixará de ser sincronizada com o kDrive.
 Esta ação é permanente.
-Para sincronizar a sua unidade novamente, terá de a reconectar mais tarde.
+Para sincronizar o seu kDrive novamente, terá de o reconectar mais tarde.
 
 Antes de continuar, certifique-se de que todos os seus ficheiros estão atualizados e totalmente sincronizados.</value> 
   </data> 
@@ -1270,7 +1270,7 @@ Para acelerar o envio, recomendamos enviar apenas a última sessão do kDrive.</
     <value>Link copiado para a área de transferência</value> 
   </data> 
   <data name="liteSyncUnavailableDescriptionWin" xml:space="preserve"> 
-    <value>Disco incompatível ou pasta diretamente na raiz do disco (ex: escolha uma pasta como D:/O meu drive em vez de D:/)</value> 
+    <value>Unidade ou pasta incompatível diretamente na raiz da unidade (por exemplo, escolha uma pasta como «D:/A minha unidade» em vez de «D:/»)</value> 
   </data> 
   <data name="localLocation" xml:space="preserve"> 
     <value>Localização no computador</value> 
@@ -1661,16 +1661,16 @@ Estes dados permitem à nossa equipa corrigir e otimizar rapidamente a aplicaç�
     <value>A sincronização está em curso</value> 
   </data> 
   <data name="syncStatusAnalysing" xml:space="preserve"> 
-    <value>Pesquisa de alterações…</value> 
+    <value>Pesquisa de alterações</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Análise dos ficheiros a sincronizar…</value> 
+    <value>Listar ficheiros a sincronizar (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
-    <value>%@ elemento sincronizado de %@…</value> 
+    <value>%@ item sincronizado de %@</value> 
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
-    <value>%@ elementos sincronizados de %@…</value> 
+    <value>%@ itens sincronizados de um total de %@</value> 
   </data> 
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Sincronizado</value> 
