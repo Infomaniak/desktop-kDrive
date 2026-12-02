@@ -36,7 +36,7 @@ class PipeClient {
 
         bool sendMessageWithoutAnswer(const std::wstring &verb, const std::wstring &params);
         bool sendMessageWithAnswer(const std::wstring &verb, const std::wstring &params, LONGLONG &msgId);
-        bool readMessage(LONGLONG msgId, std::wstring &response);
+        bool readMessage(LONGLONG msgId, std::wstring &response, std::chrono::seconds timeout);
 
     private:
         static LONGLONG _msgId;

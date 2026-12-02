@@ -29,8 +29,7 @@
 #include <minwindef.h>
 #include <urlmon.h>
 
-#define THUMBNAIL_MIME_TYPE_LIST \
-    { L"image", L"video" }
+#define THUMBNAIL_MIME_TYPE_LIST {L"image", L"video"}
 
 // IInitializeWithItem
 IFACEMETHODIMP ThumbnailProvider::Initialize(_In_ IShellItem *item, _In_ DWORD mode) {
@@ -95,7 +94,7 @@ IFACEMETHODIMP ThumbnailProvider::GetThumbnail(_In_ UINT width, _Out_ HBITMAP *b
             DWORD bufferLength = 0;
             bool vfsModeCompatible = false;
             std::wstring response = std::wstring();
-            if (!PipeClient::getInstance().readMessage(msgId, response)) {
+            if (!PipeClient::getInstance().readMessage(msgId, response, std::chrono::seconds(10))) {
                 TRACE_ERROR(L"Error in PipeClient::readMessage!");
                 return E_UNEXPECTED;
             }
