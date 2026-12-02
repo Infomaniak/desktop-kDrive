@@ -313,7 +313,7 @@ namespace Infomaniak.kDrive
             var previousWindow = app.CurrentWindow;
             app.CurrentWindow = null;
 
-            app.CreateWindow(CreateWindowOptions.Foreground);
+            app.CreateWindow(CreateWindowOptions.Foreground | CreateWindowOptions.CancelOnboarding);
 
             // Closing the last window terminates the app, so it must only be closed after the new window has been created.
             previousWindow?.Close();
