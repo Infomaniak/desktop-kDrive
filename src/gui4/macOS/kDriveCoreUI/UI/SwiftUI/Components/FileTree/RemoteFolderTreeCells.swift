@@ -77,16 +77,33 @@ final class RemoteFolderNameCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(with item: FileTreeItem, onCreateFolder: @escaping () -> Void) {
+    func configure(
+        with item: FileTreeItem,
+        isDriveRootChild: Bool,
+        onCreateFolder: @escaping () -> Void
+    ) {
         self.onCreateFolder = onCreateFolder
 
-        icon.image = KDriveResources.folderOutline.image
+        icon.image = folderIcon(for: item, isDriveRootChild: isDriveRootChild)
         label.stringValue = item.name
         label.textColor = item.isEnabled ? .labelColor : .disabledControlTextColor
         alphaValue = item.isEnabled ? 1 : 0.5
 
         createButton.isEnabled = item.isEnabled
         createButton.isHidden = true
+    }
+
+    private func folderIcon(for item: FileTreeItem, isDriveRootChild: Bool) -> NSImage {
+        guard isDriveRootChild, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
+            return KDriveResources.folderOutline.image
+        }
+
+        switch specialFolder {
+        case .commonDocuments:
+            return KDriveResources.folderUsers.image
+        case .shared:
+            return KDriveResources.folderShare.image
+        }
     }
 
     @objc private func createButtonTapped() {
