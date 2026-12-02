@@ -20,7 +20,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Shapes
 import kDrive.UI
 
 // Icon-only copy button of the errors page. After a click, a check mark replaces the icon for a moment and the tooltip
@@ -64,37 +63,10 @@ ToolButton {
             color: IKColors.textSecondary
         }
 
-        // Same mark as IKCheckBox.
-        Shape {
-            id: copiedMark
-
-            readonly property real unit: width / IKCheckBoxTokens.markReferenceSize
-
+        ErrorCopiedMark {
             anchors.centerIn: parent
             width: IKActivities.errorsCopyIconSize
-            height: width
             visible: root.copied
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeColor: IKColors.errorsCopiedMark
-                strokeWidth: IKCheckBoxTokens.markStrokeWidth
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                startX: copiedMark.unit * 3.8
-                startY: copiedMark.unit * 8.4
-
-                PathLine {
-                    x: copiedMark.unit * 6.6
-                    y: copiedMark.unit * 11.2
-                }
-
-                PathLine {
-                    x: copiedMark.unit * 12.2
-                    y: copiedMark.unit * 5
-                }
-            }
         }
     }
 
