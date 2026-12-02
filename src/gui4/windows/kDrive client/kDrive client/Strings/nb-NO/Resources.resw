@@ -6,7 +6,7 @@
   Locale: nb, Norwegian Bokmål
   Tagged: windows
   Exported by: Herve Eruam
-  Exported at: Tue, 17 Nov 2026 12:10:16 +0100 
+  Exported at: Mon, 30 Nov 2026 15:53:02 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -558,7 +558,7 @@ Alle dine data forblir tilgjengelige på nett på kDrive.</value>
   <data name="dialogSyncDeletionWarningContent" xml:space="preserve"> 
     <value>Den lokale mappen forblir på datamaskinen, men vil ikke lenger synkroniseres med kDrive.
 Denne handlingen er permanent.
-For å synkronisere stasjonen på nytt må du koble den til igjen senere.
+For å synkronisere kDrive-en på nytt må du koble den til igjen senere.
 
 Før du fortsetter, sørg for at alle filene dine er oppdaterte og fullstendig synkronisert.</value> 
   </data> 
@@ -1270,7 +1270,7 @@ For å fremskynde opplastingen anbefaler vi å sende bare den siste kDrive-sesjo
     <value>Lenke kopiert til utklippstavle</value> 
   </data> 
   <data name="liteSyncUnavailableDescriptionWin" xml:space="preserve"> 
-    <value>Inkompatibel stasjon eller mappe direkte i roten av stasjonen (f.eks. velg en mappe som D:/Min stasjon i stedet for D:/)</value> 
+    <value>Uforenlig stasjon eller mappe som ligger direkte i rotkatalogen på stasjonen (velg for eksempel en mappe som «D:/Min stasjon» i stedet for «D:/»)</value> 
   </data> 
   <data name="localLocation" xml:space="preserve"> 
     <value>Plassering på datamaskinen</value> 
@@ -1661,16 +1661,16 @@ Internettforbindelse kreves for å åpne dem.</value>
     <value>Synkronisering pågår</value> 
   </data> 
   <data name="syncStatusAnalysing" xml:space="preserve"> 
-    <value>Søk etter endringer…</value> 
+    <value>Søk etter endringer</value> 
   </data> 
   <data name="syncStatusExploring" xml:space="preserve"> 
-    <value>Går gjennom filer som skal synkroniseres…</value> 
+    <value>Viser filer som skal synkroniseres (%@)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
-    <value>%@ av %@ elementer synkronisert…</value> 
+    <value>%@ elementer synkronisert av %@</value> 
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
-    <value>%@ av %@ elementer synkronisert…</value> 
+    <value>%@ elementer synkronisert av totalt %@</value> 
   </data> 
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synkronisert</value> 
