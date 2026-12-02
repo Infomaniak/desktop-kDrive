@@ -36,9 +36,11 @@ struct ConflictsListView: View {
     @State private var search = ""
     @State private var isShowingVersionSelectorSheet: ConflictsToResolve?
 
-    @State private var errors: [SynchroError] = []
-
     @ObservedSynchroErrors private var synchroErrors
+
+    private var errors: [SynchroError] {
+        synchroErrors.allConflicts
+    }
 
     private var filteredErrors: [SynchroError] {
         guard !search.isEmpty else {
@@ -46,6 +48,10 @@ struct ConflictsListView: View {
         }
 
         return errors.filter { $0.metadata.path.localizedCaseInsensitiveContains(search) }
+    }
+
+    init(synchroDbId: Int) {
+        _synchroErrors = ObservedSynchroErrors(synchroDbId: synchroDbId)
     }
 
     var body: some View {
@@ -83,20 +89,13 @@ struct ConflictsListView: View {
 
                     Button(KDriveLocalizable.buttonStartConflictsResolution, action: startConflictsResolution)
                         .buttonStyle(.borderedProminent)
+                        .disabled(errors.isEmpty)
                 }
             }
         }
         .sheet(item: $isShowingVersionSelectorSheet) { conflictsToResolve in
             ConflictVersionSelectorView(errors: conflictsToResolve.errors)
         }
-        .onAppear(perform: refreshConflicts)
-        .onChange(of: synchroErrors[.filesToCheck]) { _ in
-            refreshConflicts()
-        }
-    }
-
-    private func refreshConflicts() {
-        errors = (synchroErrors[.filesToCheck] ?? []).filter { $0.kind == .conflict }
     }
 
     private func startConflictsResolution() {
@@ -110,5 +109,5 @@ struct ConflictsListView: View {
 }
 
 #Preview {
-    ConflictsListView()
+    ConflictsListView(synchroDbId: PreviewHelper.synchroError.metadata.synchroDbId)
 }

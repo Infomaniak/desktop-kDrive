@@ -133,10 +133,10 @@ final class MainViewController: IKSplitViewController {
             }
         case .errors:
             contentViewController = ErrorsViewController(mainViewModel: viewModel)
-        case .quickConflictsResolution(let errors):
-            contentViewController = QuickConflictsResolutionViewController(errors: errors)
-        case .conflictsList:
-            contentViewController = ConflictsListViewController()
+        case .quickConflictsResolution(let synchroDbId):
+            contentViewController = QuickConflictsResolutionViewController(synchroDbId: synchroDbId)
+        case .conflictsList(let synchroDbId):
+            contentViewController = ConflictsListViewController(synchroDbId: synchroDbId)
         default:
             contentViewController = HomeViewController(mainViewModel: viewModel)
         }

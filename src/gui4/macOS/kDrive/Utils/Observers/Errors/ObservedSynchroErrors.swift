@@ -23,21 +23,45 @@ import SwiftUI
 
 @propertyWrapper
 struct ObservedSynchroErrors: DynamicProperty {
-    @StateObject private var model = UISynchroErrorsModel()
+    @StateObject private var model: UISynchroErrorsModel
 
-    var wrappedValue: [UISynchroErrorCategory: [SynchroError]] { model.synchroErrors }
+    init(synchroDbId: Int? = nil) {
+        _model = StateObject(wrappedValue: UISynchroErrorsModel(synchroDbId: synchroDbId))
+    }
 
-    var projectedValue: ObservedSynchroErrors { self }
+    var wrappedValue: [UISynchroErrorCategory: [SynchroError]] {
+        model.synchroErrors
+    }
+
+    var projectedValue: ObservedSynchroErrors {
+        self
+    }
 }
 
-private final class UISynchroErrorsModel: ObservableObject {
-    @InjectService private var synchroErrorsObserver: SynchroErrorsObserving
+extension [UISynchroErrorCategory: [SynchroError]] {
+    /// User-resolvable conflicts are categorized as `.conflicts`, other conflicts stay in `.filesToCheck`.
+    var allConflicts: [SynchroError] {
+        let resolvableConflicts = self[.conflicts] ?? []
+        let otherConflicts = (self[.filesToCheck] ?? []).filter { $0.kind == .conflict }
+        return resolvableConflicts + otherConflicts
+    }
+}
+
+final class UISynchroErrorsModel: ObservableObject {
+    private let synchroErrorsObserver: SynchroErrorsObserving
 
     @Published private(set) var synchroErrors = [UISynchroErrorCategory: [SynchroError]]()
 
     private var cancellable: AnyCancellable?
 
-    init() {
+    init(synchroDbId: Int? = nil) {
+        if synchroDbId != nil {
+            synchroErrorsObserver = SynchroErrorsObserver()
+        } else {
+            @InjectService var observer: SynchroErrorsObserving
+            synchroErrorsObserver = observer
+        }
+
         synchroErrors = synchroErrorsObserver.synchroErrors
 
         cancellable = synchroErrorsObserver.synchroErrorsPublisher
@@ -47,5 +71,9 @@ private final class UISynchroErrorsModel: ObservableObject {
                     self?.synchroErrors = output
                 }
             }
+
+        if let synchroDbId {
+            synchroErrorsObserver.observeSynchro(synchroDbId)
+        }
     }
 }
