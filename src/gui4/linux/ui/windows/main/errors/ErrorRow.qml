@@ -64,23 +64,6 @@ Rectangle {
     property bool detailsExpanded: false
     property bool revealed: false
 
-    // One cell per name, then one per value: the details grid fills its rows in that order. The details arrive as a Qt
-    // sequence, which has no `flatMap`.
-    function detailCells(details) {
-        const cells = [];
-        for (let index = 0; index < details.length; ++index) {
-            cells.push({
-                "text": details[index].label,
-                "isValue": false
-            });
-            cells.push({
-                "text": details[index].value,
-                "isValue": true
-            });
-        }
-        return cells;
-    }
-
     // Brings the attention to this row: the keyboard focus goes to its action, or to the card itself when it has none or
     // the action is running, and the card is outlined for a moment, since a focus ring alone is hard to notice after a
     // mouse click.
@@ -97,6 +80,36 @@ Rectangle {
     signal actionTriggered(string rowId)
     signal copyRequested(string rowId)
     signal technicalDetailsCopyRequested(string rowId)
+
+    // One technical detail: its name, then its value right after it. Names are field names for the support, not
+    // translated.
+    component DetailLine: RowLayout {
+        id: detailLine
+
+        required property var modelData
+
+        Layout.fillWidth: true
+        spacing: IKActivities.errorsDetailsPairSpacing
+
+        Text {
+            text: detailLine.modelData.label + ":"
+            textFormat: Text.PlainText
+            color: IKColors.errorsDetailsLabel
+            font.pixelSize: IKFonts.subheadlineSize
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: detailLine.modelData.value
+            textFormat: Text.PlainText
+            color: IKColors.textPrimary
+            font.pixelSize: IKFonts.subheadlineSize
+            font.weight: IKFonts.medium
+            // A long value keeps one line and its end, which tells most (file name, function): the copy button still
+            // sends it whole.
+            elide: Text.ElideLeft
+        }
+    }
 
     implicitHeight: card.implicitHeight + 2 * IKActivities.errorsCardVerticalPadding
     radius: IKActivities.errorsCardRadius
@@ -239,105 +252,115 @@ Rectangle {
             visible: root.variant === SyncErrors.Technical && root.technicalDetails.length > 0
             spacing: IKActivities.errorsDetailsLineSpacing
 
-            RowLayout {
+            // A full-width disclosure row: the hover surface and the hand cursor tell that it unfolds.
+            ToolButton {
+                id: detailsButton
+
                 Layout.fillWidth: true
-                spacing: IKSpacing.s4
+                text: qsTrId("defaultErrorDetailsLabel")
+                focusPolicy: Qt.StrongFocus
+                hoverEnabled: true
+                checkable: true
+                checked: root.detailsExpanded
+                padding: IKActivities.errorsDetailsHeaderPadding
+                Accessible.name: text
+                Accessible.role: Accessible.Button
+                onToggled: {
+                    UserActionLog.action(root.actionIdPrefix + ".technicalDetails", { rowId: root.rowId, expanded: checked });
+                    root.detailsExpanded = checked;
+                }
 
-                // A full-width disclosure row: the hover surface and the hand cursor tell that it unfolds.
-                ToolButton {
-                    id: detailsButton
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
 
-                    Layout.fillWidth: true
-                    text: qsTrId("defaultErrorDetailsLabel")
-                    focusPolicy: Qt.StrongFocus
-                    hoverEnabled: true
-                    checkable: true
-                    checked: root.detailsExpanded
-                    padding: IKActivities.errorsDetailsHeaderPadding
-                    Accessible.name: text
-                    Accessible.role: Accessible.Button
-                    onToggled: {
-                        UserActionLog.action(root.actionIdPrefix + ".technicalDetails",
-                                             { rowId: root.rowId, expanded: checked });
-                        root.detailsExpanded = checked;
+                contentItem: RowLayout {
+                    spacing: IKSpacing.s4
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: detailsButton.text
+                        textFormat: Text.PlainText
+                        color: IKColors.textSecondary
+                        font.pixelSize: IKFonts.subheadlineSize
+                        font.weight: IKFonts.emphasized
                     }
 
-                    HoverHandler {
-                        cursorShape: Qt.PointingHandCursor
-                    }
+                    IKTintedIcon {
+                        Layout.preferredWidth: IKActivities.errorsChipIconSize
+                        Layout.preferredHeight: IKActivities.errorsChipIconSize
+                        source: "qrc:/assets/main/chevron-down.svg"
+                        color: IKColors.textSecondary
+                        // Right when folded, down when unfolded, as on the mockup.
+                        rotation: root.detailsExpanded ? 0 : -90
 
-                    contentItem: RowLayout {
-                        spacing: IKSpacing.s4
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: detailsButton.text
-                            textFormat: Text.PlainText
-                            color: IKColors.textSecondary
-                            font.pixelSize: IKFonts.subheadlineSize
-                            font.weight: IKFonts.emphasized
-                        }
-
-                        IKTintedIcon {
-                            Layout.preferredWidth: IKActivities.errorsChipIconSize
-                            Layout.preferredHeight: IKActivities.errorsChipIconSize
-                            source: "qrc:/assets/main/chevron-down.svg"
-                            color: IKColors.textSecondary
-                            // Right when folded, down when unfolded, as on the mockup.
-                            rotation: root.detailsExpanded ? 0 : -90
-
-                            Behavior on rotation {
-                                NumberAnimation {
-                                    duration: IKActivities.errorsDetailsChevronDuration
-                                }
+                        Behavior on rotation {
+                            NumberAnimation {
+                                duration: IKActivities.errorsDetailsChevronDuration
                             }
                         }
                     }
-
-                    background: Rectangle {
-                        radius: IKRadius.r4
-                        color: detailsButton.hovered || detailsButton.down ? IKColors.errorsDetailsHover : "transparent"
-                        border.width: detailsButton.visualFocus ? 2 : 0
-                        border.color: IKColors.accentPrimary
-                    }
                 }
 
-                ErrorCopyButton {
-                    text: qsTrId("buttonCopyTechnicalDetails")
-                    copiedText: qsTrId("technicalDetailsCopiedToClipboard")
-                    onCopyRequested: {
-                        UserActionLog.action(root.actionIdPrefix + ".copyTechnicalDetails", { rowId: root.rowId });
-                        root.technicalDetailsCopyRequested(root.rowId);
-                    }
+                background: Rectangle {
+                    radius: IKRadius.r4
+                    color: detailsButton.hovered || detailsButton.down ? IKColors.errorsDetailsHover : "transparent"
+                    border.width: detailsButton.visualFocus ? 2 : 0
+                    border.color: IKColors.accentPrimary
                 }
             }
 
-            // Field names and values in aligned columns, two pairs per row when the card is wide enough, so that every
-            // value starts at the same place. The copy button next to the title sends them to the support.
-            GridLayout {
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: IKActivities.errorsDetailsHeaderPadding
                 visible: root.detailsExpanded
-                columns: width >= IKActivities.errorsDetailsTwoPairsMinWidth ? 4 : 2
-                columnSpacing: IKActivities.errorsDetailsColumnSpacing
-                rowSpacing: IKActivities.errorsDetailsLineSpacing
+                spacing: IKActivities.errorsDetailsCopySpacing
 
-                Repeater {
-                    model: root.detailsExpanded ? root.detailCells(root.technicalDetails) : []
+                // One "name: value" line per field, in two columns filled from top to bottom when the card is wide
+                // enough; the first column takes the extra field of an odd count.
+                RowLayout {
+                    id: detailColumns
 
-                    Text {
-                        required property var modelData
+                    readonly property bool twoColumns: width >= IKActivities.errorsDetailsTwoColumnsMinWidth
+                    readonly property int firstColumnCount: twoColumns ? Math.ceil(root.technicalDetails.length / 2)
+                                                                       : root.technicalDetails.length
+                    readonly property real columnWidth: twoColumns ? (width - spacing) / 2 : width
 
-                        Layout.fillWidth: modelData.isValue
+                    Layout.fillWidth: true
+                    spacing: IKActivities.errorsDetailsColumnSpacing
+
+                    ColumnLayout {
+                        Layout.preferredWidth: detailColumns.columnWidth
                         Layout.alignment: Qt.AlignTop
-                        text: modelData.text
-                        textFormat: Text.PlainText
-                        color: modelData.isValue ? IKColors.textPrimary : IKColors.errorsDetailsLabel
-                        font.pixelSize: IKFonts.subheadlineSize
-                        font.weight: modelData.isValue ? IKFonts.medium : IKFonts.regular
-                        // A long value keeps one line and its end, which tells most (file name, function): the copy
-                        // button still sends it whole.
-                        elide: modelData.isValue ? Text.ElideLeft : Text.ElideNone
+                        spacing: IKActivities.errorsDetailsLineSpacing
+
+                        Repeater {
+                            model: root.detailsExpanded ? root.technicalDetails.slice(0, detailColumns.firstColumnCount) : []
+
+                            DetailLine {}
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.preferredWidth: detailColumns.columnWidth
+                        Layout.alignment: Qt.AlignTop
+                        visible: detailColumns.twoColumns
+                        spacing: IKActivities.errorsDetailsLineSpacing
+
+                        Repeater {
+                            model: root.detailsExpanded ? root.technicalDetails.slice(detailColumns.firstColumnCount) : []
+
+                            DetailLine {}
+                        }
+                    }
+                }
+
+                ErrorCopyLinkButton {
+                    text: qsTrId("buttonCopyTechnicalDetails")
+                    copiedText: qsTrId("labelCopied")
+                    onCopyRequested: {
+                        UserActionLog.action(root.actionIdPrefix + ".copyTechnicalDetails", { rowId: root.rowId });
+                        root.technicalDetailsCopyRequested(root.rowId);
                     }
                 }
             }
