@@ -74,10 +74,13 @@ bool PipeClient::readMessage(const LONGLONG msgId, std::wstring &response, const
     std::unique_lock<std::mutex> lck(_responseMapMutex);
     if (!_responseMap.contains(msgId)) return false;
 
+    const auto start = std::chrono::steady_clock::now();
     do {
         response = _responseMap[msgId];
         if (response.empty()) {
-            if (_responseMapCV.wait_for(lck, timeout) == std::cv_status::timeout) {
+            const auto elapsed = std::chrono::steady_clock::now() - start;
+            const auto newTimeout = timeout - std::chrono::duration_cast<std::chrono::seconds>(elapsed);
+            if (_responseMapCV.wait_for(lck, newTimeout) == std::cv_status::timeout) {
                 TRACE_ERROR(L"Timeout in Utilities::readMessage");
                 (void) _responseMap.erase(msgId);
                 return false;
