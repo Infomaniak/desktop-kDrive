@@ -26,7 +26,9 @@
 #include "server/comm/guijobmanager.h"
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
+#include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/log/log.h"
+#include "libcommonserver/utility/utility.h"
 
 // Input parameters keys
 static const auto inParamsLocalFolderPath = "localFolderPath";
@@ -49,6 +51,18 @@ ExitInfo AbstractSyncAddJob::deserializeInputParms() {
         CommString localFolderPath;
         readParamValue(inParamsLocalFolderPath, localFolderPath);
         _localFolderPath = SyncPath(localFolderPath);
+
+        // The path stored in the database is compared byte by byte with the paths sent by the file system extensions,
+        // which reflect the on-disk spelling of the folders. Resolve the requested path through the file system, so
+        // that an existing folder with a different but equivalent spelling is stored as it is named on the disk.
+        SyncPath canonicalLocalFolderPath;
+        if (IoError ioError = IoHelper::getWeakCanonicalPath(_localFolderPath, canonicalLocalFolderPath);
+            ioError == IoError::Success) {
+            _localFolderPath = canonicalLocalFolderPath;
+        } else {
+            LOGW_WARN(_logger,
+                      L"Error in IoHelper::getWeakCanonicalPath - " << Utility::formatIoError(_localFolderPath, ioError));
+        }
 
         CommString serverFolderPath;
         readParamValue(inParamsServerFolderPath, serverFolderPath);

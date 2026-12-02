@@ -274,9 +274,33 @@ struct COMMON_EXPORT CommonUtility {
         static SyncName trim(const SyncName &s);
 #endif
 
+        /*!
+         * @brief Trims the trailing separator from the specified path, e.g. "/sync_root/".
+         * @param path is the file system path to trim.
+         * @return The path without the trailing separator.
+         */
+        static SyncPath trimTrailingSeparator(const SyncPath &path);
+
         static bool isDescendantOrEqual(const SyncPath &potentialDescendant, const SyncPath &path);
         static bool isStrictDescendant(const SyncPath &potentialDescendant, const SyncPath &path);
 
+        /**
+         * @brief Check that a single item name can be safely appended to a directory path.
+         * Native APIs truncate paths at the first NUL character, so a name such as "..\0x" would resolve to the parent directory.
+         * @return false if the name is empty, "." or "..", or contains a NUL character or a path separator.
+         */
+        static bool isSafeItemName(const SyncName &name);
+        /**
+         * @brief Check whether a character must not appear in an item name: NUL, '/', and on Windows '\' and ':'.
+         */
+        static bool isUnsafeChar(SyncChar c);
+        /**
+         * @brief Escape the unsafe characters of a single item name (see `isUnsafeChar`) with their hexadecimal value.
+         */
+        static void fixUnsafeName(SyncName &name);
+        // Applies `fixUnsafeName` to each component of a '/'-separated remote path. The '/' separators are kept as is,
+        // including on Windows, where a '\' is part of a name and is escaped.
+        static void fixUnsafeNameFromPath(SyncName &path);
 
         static bool normalizedSyncName(const SyncName &name, SyncName &normalizedName,
                                        UnicodeNormalization normalization = UnicodeNormalization::NFC) noexcept;

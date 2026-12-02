@@ -1339,7 +1339,7 @@ ExitCode SyncPal::fixCorruptedFile(const std::unordered_map<NodeId, SyncPath> &l
     for (const auto &localFileInfo: localFileMap) {
         SyncPath destPath;
         if (ExitCode exitCode = PlatformInconsistencyCheckerUtility::renameLocalFile(
-                    localFileInfo.second, PlatformInconsistencyCheckerUtility::SuffixType::Conflict, &destPath);
+                    localPath(), localFileInfo.second, PlatformInconsistencyCheckerUtility::SuffixType::Conflict, &destPath);
             exitCode != ExitCode::Ok) {
             LOGW_SYNCPAL_WARN(_logger, L"Fail to rename " << Utility::formatSyncPath(localFileInfo.second) << L" into "
                                                           << Utility::formatSyncPath(destPath));
@@ -1631,9 +1631,9 @@ void SyncPal::fixInconsistentFileNames() {
             }
 
             GenericLocalDeleteJob deleteJob(
-                    oldLocalPath, _cacheDirectory,
-                    GenericLocalDeleteJob::ForceHardDelete::Yes); // Hard delete to make sure we do not put
-                                                                  // dehydrated placeholder in the trash.
+                    localPath(), oldLocalPath, _cacheDirectory,
+                    GenericLocalDeleteJob::ForceHardDelete::Yes); // Hard delete to make sure we do not put dehydrated placeholder
+                                                                  // in the trash.
             deleteJob.runSynchronously();
         }
     }
@@ -2013,10 +2013,15 @@ void SyncPal::copySnapshots() {
     LOG_IF_FAIL(_localFSObserverWorker)
     LOG_IF_FAIL(_remoteFSObserverWorker)
 
-    _localSnapshot = std::make_shared<ConstSnapshot>(liveSnapshot(ReplicaSide::Local));
-    _remoteSnapshot = std::make_shared<ConstSnapshot>(liveSnapshot(ReplicaSide::Remote));
-    liveSnapshot(ReplicaSide::Local).startRead();
-    liveSnapshot(ReplicaSide::Remote).startRead();
+    auto &localSnapshot = liveSnapshot(ReplicaSide::Local);
+    auto &remoteSnapshot = liveSnapshot(ReplicaSide::Remote);
+
+    const auto lock = std::scoped_lock(localSnapshot.mutex(), remoteSnapshot.mutex());
+
+    _localSnapshot = std::make_shared<ConstSnapshot>(localSnapshot);
+    _remoteSnapshot = std::make_shared<ConstSnapshot>(remoteSnapshot);
+    localSnapshot.startRead();
+    remoteSnapshot.startRead();
 }
 
 void SyncPal::freeSnapshotsCopies() {

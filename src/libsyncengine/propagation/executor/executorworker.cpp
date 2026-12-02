@@ -542,7 +542,7 @@ ExitInfo ExecutorWorker::generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<Syn
 
         } else {
             if (syncOp->affectedNode()->type() == NodeType::Directory) {
-                job = std::make_shared<LocalCreateDirJob>(absoluteLocalFilePath);
+                job = std::make_shared<LocalCreateDirJob>(_syncPal->localPath(), absoluteLocalFilePath);
             } else {
                 bool exists = false;
                 IoError ioError = IoError::Success;
@@ -616,6 +616,18 @@ ExitInfo ExecutorWorker::generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<Syn
                 return ExitCode::DataError;
             }
         } else {
+            // Refuse to process an item that is not located under the sync root or whose path traverses a symbolic link:
+            // the content of an item located outside of the sync root could otherwise be uploaded. This check must be done
+            // before any modification of the item or of its metadata, e.g. by convertToPlaceholder or forceStatus.
+            if (const auto checkIfPathTraversesLinkError =
+                        IoHelper::checkIfPathTraversesLink(absoluteLocalFilePath, _syncPal->localPath());
+                checkIfPathTraversesLinkError != IoError::Success &&
+                checkIfPathTraversesLinkError != IoError::NoSuchFileOrDirectory) {
+                LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: " << Utility::formatIoError(
+                                                   absoluteLocalFilePath, checkIfPathTraversesLinkError));
+                return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
+            }
+
 #if defined(KD_WINDOWS)
             // Don't do this on macOS as status and pin state are set at the end of the upload
             if (ExitInfo exitInfo = convertToPlaceholder(relativeLocalFilePath, true); !exitInfo) {
@@ -848,6 +860,17 @@ ExitInfo ExecutorWorker::generateEditJob(SyncOpPtr syncOp, std::shared_ptr<SyncJ
         relativeLocalFilePath = syncOp->nodePath(ReplicaSide::Local);
         absoluteLocalFilePath = _syncPal->localPath() / relativeLocalFilePath;
 
+        // Refuse to process an item that is not located under the sync root or whose path traverses a symbolic link: the
+        // content of an item located outside of the sync root could otherwise be uploaded.
+        if (const auto checkIfPathTraversesLinkError =
+                    IoHelper::checkIfPathTraversesLink(absoluteLocalFilePath, _syncPal->localPath());
+            checkIfPathTraversesLinkError != IoError::Success &&
+            checkIfPathTraversesLinkError != IoError::NoSuchFileOrDirectory) {
+            LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: "
+                                               << Utility::formatIoError(absoluteLocalFilePath, checkIfPathTraversesLinkError));
+            return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
+        }
+
         uint64_t filesize;
         if (ExitInfo exitInfo = getFileSize(absoluteLocalFilePath, filesize); !exitInfo) {
             LOGW_WARN(_logger, L"Error in ExecutorWorker::getFileSize for " << Utility::formatSyncPath(absoluteLocalFilePath)
@@ -1068,7 +1091,7 @@ ExitInfo ExecutorWorker::generateMoveJob(SyncOpPtr syncOp, bool &ignored, bool &
         }
         absoluteDestLocalFilePath = _syncPal->localPath() / relativeDestLocalFilePath;
 
-        job = std::make_shared<LocalMoveJob>(absoluteOriginLocalFilePath, absoluteDestLocalFilePath);
+        job = std::make_shared<LocalMoveJob>(_syncPal->localPath(), absoluteOriginLocalFilePath, absoluteDestLocalFilePath);
     } else {
         // Target side is remote, so affected node is on local side.
         std::shared_ptr<Node> correspondingNode = syncOp->correspondingNode();
@@ -1573,7 +1596,8 @@ ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath 
             // Rename the file so as not to lose any information
             SyncPath newSyncPath;
             if (const auto exitInfo = PlatformInconsistencyCheckerUtility::renameLocalFile(
-                        absoluteLocalFilePath, PlatformInconsistencyCheckerUtility::SuffixType::Conflict, &newSyncPath);
+                        _syncPal->localPath(), absoluteLocalFilePath, PlatformInconsistencyCheckerUtility::SuffixType::Conflict,
+                        &newSyncPath);
                 !exitInfo) {
                 return exitInfo;
             }
@@ -2234,7 +2258,7 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
     switch (static_cast<int32_t>(opsExitInfo)) {
         case static_cast<int32_t>(ExitInfo(ExitCode::BackError, ExitCause::FileLocked)):
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::FileSystemNotSupported)):
-        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::MoveThroughSymlink)): {
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::PathContainsSymlink)): {
             return handleOpsBlacklistRemoteFile(syncOp, opsExitInfo);
         }
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::InvalidName)):
@@ -2451,7 +2475,7 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
 ExitInfo ExecutorWorker::excludeFileFromSync(const SyncOpPtr syncOp, const SyncPath &absoluteLocalFilepath) {
     // Blacklist placeholder
     if (const auto exitInfo = PlatformInconsistencyCheckerUtility::renameLocalFile(
-                absoluteLocalFilepath, PlatformInconsistencyCheckerUtility::SuffixType::Blacklisted);
+                _syncPal->localPath(), absoluteLocalFilepath, PlatformInconsistencyCheckerUtility::SuffixType::Blacklisted);
         !exitInfo) {
         return exitInfo;
     }

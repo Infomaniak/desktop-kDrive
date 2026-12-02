@@ -170,7 +170,7 @@ int IoHelper::_getAndSetRightsMethod = -1; // -1: not initialized, 0: Windows AP
 bool IoHelper::_setRightsWindowsApiInheritance = false;
 std::unique_ptr<BYTE[]> IoHelper::_psid = nullptr;
 TRUSTEE IoHelper::_trustee = {nullptr};
-std::mutex IoHelper::_initRightsWindowsApiMutex;
+std::recursive_mutex IoHelper::_windowsRightsApiMutex;
 
 IoError IoHelper::stdError2ioError(int error) noexcept {
     return dWordError2ioError(static_cast<DWORD>(error), logger());
@@ -434,7 +434,7 @@ TRUSTEE &IoHelper::getTrustee() {
 }
 
 void IoHelper::initRightsWindowsApi() {
-    std::lock_guard lock(_initRightsWindowsApiMutex);
+    const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     if (_getAndSetRightsMethod != -1) {
         return;
     }
@@ -517,8 +517,8 @@ void IoHelper::initRightsWindowsApi() {
 
     auto start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < 10; i++) {
-        if (auto ioError = IoError::Unknown; !IoHelper::getRights(tmpDir, read, write, execute, ioError)) {
-            LOGW_WARN(logger(), L"Error in IoHelper::getRights: " << Utility::formatIoError(tmpDir, ioError));
+        if (auto ioError = IoError::Unknown; !IoHelper::getRightsWindowsApi(tmpDir, read, write, execute, ioError, logger())) {
+            LOGW_WARN(logger(), L"Error in IoHelper::getRightsWindowsApi: " << Utility::formatIoError(tmpDir, ioError));
             _getAndSetRightsMethod = 1; // Fallback method
             return;
         }
@@ -540,8 +540,9 @@ void IoHelper::initRightsWindowsApi() {
 }
 
 // Always return false if ioError != IoError::Success, caller should call _isExpectedError
-static bool setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_MODE accessMode, IoError &ioError,
-                                log4cplus::Logger logger, bool inherit = false) noexcept {
+bool IoHelper::setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_MODE accessMode, IoError &ioError,
+                                log4cplus::Logger logger, bool inherit) noexcept {
+    const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     PACL pACLold = nullptr; // Current ACL
     PACL pACLnew = nullptr; // New ACL
     PSECURITY_DESCRIPTOR pSecurityDescriptor = nullptr;
@@ -623,8 +624,9 @@ static bool setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_M
     return true;
 }
 
-static bool getRightsWindowsApi(const SyncPath &path, bool &read, bool &write, bool &exec, IoError &ioError,
+bool IoHelper::getRightsWindowsApi(const SyncPath &path, bool &read, bool &write, bool &exec, IoError &ioError,
                                 log4cplus::Logger logger) noexcept {
+    const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     ioError = IoError::Success;
     read = false;
     write = false;
@@ -844,8 +846,10 @@ bool IoHelper::checkIfIsJunction(const SyncPath &path, bool &isJunction, IoError
     return true;
 }
 
-bool IoHelper::createJunction(const std::string &data, const SyncPath &path, IoError &ioError) noexcept {
-    ioError = IoError::Success;
+bool IoHelper::createJunction(const std::string &data, const SyncPath &path, IoError &ioError,
+                              const SyncPath &syncRootPath /*= {}*/) noexcept {
+    ioError = IoHelper::checkIfPathTraversesLink(path, syncRootPath);
+    if (ioError != IoError::Success) return false;
 
     // Create the junction directory
     if (!CreateDirectoryW(Path2WStr(path).c_str(), nullptr)) {
@@ -913,8 +917,10 @@ bool IoHelper::readJunction(const SyncPath &path, std::string &data, SyncPath &t
     return true;
 }
 
-bool IoHelper::createJunctionFromPath(const SyncPath &targetPath, const SyncPath &path, IoError &ioError) noexcept {
-    ioError = IoError::Success;
+bool IoHelper::createJunctionFromPath(const SyncPath &targetPath, const SyncPath &path, IoError &ioError,
+                                      const SyncPath &syncRootPath /*= {}*/) noexcept {
+    ioError = IoHelper::checkIfPathTraversesLink(path, syncRootPath);
+    if (ioError != IoError::Success) return false;
 
     // Create the junction directory
     if (!CreateDirectoryW(Path2WStr(path).c_str(), nullptr)) {
@@ -969,32 +975,34 @@ bool IoHelper::createJunctionFromPath(const SyncPath &targetPath, const SyncPath
     return success;
 }
 
-#define CSYNC_SECONDS_SINCE_1601 11644473600LL
-#define CSYNC_USEC_IN_SEC 1000000LL
+// Number of seconds between Windows FILETIME (January 1, 1601) and the Unix epoch (January 1, 1970).
+static constexpr auto secondsBetween1601And1970 = 11644473600LL;
+// Number of 100-nsec intervals in 1 second.
+static constexpr auto nbrOf100NSecPerSec = 10000000LL;
 
-static void UnixTimevalToFileTime(timeval t, LPFILETIME pft) {
-    LONGLONG ll;
-    ll = Int32x32To64(t.tv_sec, CSYNC_USEC_IN_SEC * 10) + t.tv_usec * 10 + CSYNC_SECONDS_SINCE_1601 * CSYNC_USEC_IN_SEC * 10;
+//! Convert a Unix time value to a Windows FILETIME.
+/*!
+ \param date is the Unix time value to be converted (64b int representing the number of seconds since 1970-01-01).
+ \param pft is a ptr to a FILETIME to be calculated (64b int representing the number of 100-nsec intervals since 1601-01-01).
+ \return tue if the process succeeds, false otherwise.
+ */
+static bool unixTimeToFileTime(const SyncTime date, const LPFILETIME pft) {
+    pft->dwLowDateTime = 0;
+    pft->dwHighDateTime = 0;
+
+    const LONGLONG ll = (secondsBetween1601And1970 + date) * nbrOf100NSecPerSec;
+    if (ll < 0) {
+        // Out of bounds.
+        return false;
+    }
+
     pft->dwLowDateTime = (DWORD) ll;
     pft->dwHighDateTime = ll >> 32;
+    return true;
 }
 
 IoError IoHelper::setFileDates(const SyncPath &filePath, const SyncTime creationDate, const SyncTime modificationDate,
                                const bool) noexcept {
-    FILETIME creationTime;
-
-    // Set creation time
-    timeval times[1];
-    times[0].tv_sec = creationDate;
-    times[0].tv_usec = 0;
-    UnixTimevalToFileTime(times[0], &creationTime);
-
-    FILETIME modificationTime;
-    // Set modification time
-    times[0].tv_sec = modificationDate;
-    times[0].tv_usec = 0;
-    UnixTimevalToFileTime(times[0], &modificationTime);
-
     HANDLE hFile = INVALID_HANDLE_VALUE;
     for (bool isDirectory: {false, true}) {
         hFile = CreateFileW(filePath.native().c_str(), FILE_WRITE_ATTRIBUTES,
@@ -1023,7 +1031,31 @@ IoError IoHelper::setFileDates(const SyncPath &filePath, const SyncTime creation
         return IoError::Unknown;
     }
 
-    if (!SetFileTime(hFile, &creationTime, nullptr, &modificationTime)) {
+
+    // Set creation time
+    FILETIME creationFileTime{};
+    if (!unixTimeToFileTime(creationDate, &creationFileTime)) {
+        LOGW_WARN(logger(), L"Out of bounds creation date " << creationDate << L" has been adjusted for "
+                                                            << Utility::formatSyncPath(filePath));
+    }
+
+    // Set modification time
+    FILETIME modificationFileTime{};
+    if (!unixTimeToFileTime(modificationDate, &modificationFileTime)) {
+        LOGW_WARN(logger(), L"Out of bounds modification date " << modificationDate << L" has been adjusted for "
+                                                                << Utility::formatSyncPath(filePath));
+    }
+
+    // SetFileTime will not update a FILETIME if the value is {0, 0}.
+    if (creationFileTime.dwLowDateTime == 0 && creationFileTime.dwHighDateTime == 0) {
+        creationFileTime = {1, 0};
+    }
+    if (modificationFileTime.dwLowDateTime == 0 && modificationFileTime.dwHighDateTime == 0) {
+        modificationFileTime = {1, 0};
+    }
+
+    // !!! If the date falls outside the file system's limits, it will be adjusted to the value of the nearest boundary.
+    if (!SetFileTime(hFile, &creationFileTime, nullptr, &modificationFileTime)) {
         auto ioError = IoError::Unknown;
         DWORD dwError = GetLastError();
         if (utility_base::isLikeFileNotFoundError(dwError)) {
@@ -1095,7 +1127,9 @@ bool IoHelper::getShortPathName(const SyncPath &path, SyncPath &shortPathName, I
     return true;
 }
 
-bool IoHelper::moveItemToTrash(const SyncPath &itemPath) {
+bool IoHelper::moveItemToTrash(const SyncPath &itemPath, const SyncPath &syncRootPath /*= {}*/) {
+    if (IoHelper::checkIfPathTraversesLink(itemPath, syncRootPath) != IoError::Success) return false;
+
     if (CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED) != S_OK) {
         LOGW_INFO(logger(),
                   L"Error in CoInitializeEx in moveItemToTrash. Might be already initialized. Check if next call to "
