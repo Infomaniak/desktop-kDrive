@@ -176,9 +176,11 @@ final class FileTreeNameCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(with item: FileTreeItem) {
+    /// - Parameter isRootItem: special folders only exist at the drive root, so their dedicated icon
+    ///   is only used for root items.
+    func configure(with item: FileTreeItem, isRootItem: Bool) {
         if item.isFolder {
-            icon.image = KDriveResources.folderFilled.image
+            icon.image = folderIcon(for: item, isRootItem: isRootItem)
         } else {
             let pathExtension = (item.name as NSString).pathExtension
             let fileRepresentation = FileTypeRepresentation(filenameExtension: pathExtension)
@@ -189,6 +191,19 @@ final class FileTreeNameCell: NSTableCellView {
         label.stringValue = item.name
         label.textColor = item.isEnabled ? .labelColor : .disabledControlTextColor
         alphaValue = item.isEnabled ? 1 : 0.5
+    }
+
+    private func folderIcon(for item: FileTreeItem, isRootItem: Bool) -> NSImage {
+        guard isRootItem, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
+            return KDriveResources.folderFilled.image
+        }
+
+        switch specialFolder {
+        case .commonDocuments:
+            return KDriveResources.folderUsers.image
+        case .shared:
+            return KDriveResources.folderShare.image
+        }
     }
 }
 

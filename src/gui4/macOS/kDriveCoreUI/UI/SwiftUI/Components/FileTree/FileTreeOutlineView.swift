@@ -383,7 +383,7 @@ public final class FileTreeOutlineView: NSView {
     private func makeNameCell(for node: FileTreeNode) -> NSView {
         let cell = outlineView.makeView(withIdentifier: Column.name, owner: self) as? FileTreeNameCell ?? FileTreeNameCell()
         cell.identifier = Column.name
-        cell.configure(with: node.item)
+        cell.configure(with: node.item, isRootItem: node.parent == nil)
 
         return cell
     }

@@ -43,18 +43,35 @@ public struct FileTreeItem: Identifiable, Hashable, Sendable {
     }
 }
 
-extension [FileTreeItem] {
-    /// Names of the special folders listed at the drive root by the server, in display order.
-    /// Must stay in sync with `ApiTranslator::v3SpecialFolderNames` (C++ server).
-    static let pinnedSpecialFolderNames = ["Common documents", "Shared"]
+/// Special folders listed at the drive root by the server, in display order.
+enum FileTreeSpecialFolder: CaseIterable {
+    case commonDocuments
+    case shared
 
+    /// Must stay in sync with `ApiTranslator::v3SpecialFolderNames` (C++ server).
+    var name: String {
+        switch self {
+        case .commonDocuments:
+            return "Common documents"
+        case .shared:
+            return "Shared"
+        }
+    }
+
+    init?(name: String) {
+        guard let specialFolder = Self.allCases.first(where: { $0.name == name }) else { return nil }
+        self = specialFolder
+    }
+}
+
+extension [FileTreeItem] {
     /// Sorts the items alphabetically, like the Finder. When `pinningSpecialFolders` is `true`, the
     /// special folders ("Common documents" then "Shared") are listed first if present.
     func sortedForDisplay(pinningSpecialFolders: Bool) -> [FileTreeItem] {
         return sorted { lhs, rhs in
             if pinningSpecialFolders {
-                let lhsPinIndex = Self.pinnedSpecialFolderNames.firstIndex(of: lhs.name) ?? Int.max
-                let rhsPinIndex = Self.pinnedSpecialFolderNames.firstIndex(of: rhs.name) ?? Int.max
+                let lhsPinIndex = Self.pinIndex(of: lhs)
+                let rhsPinIndex = Self.pinIndex(of: rhs)
                 if lhsPinIndex != rhsPinIndex {
                     return lhsPinIndex < rhsPinIndex
                 }
@@ -62,5 +79,10 @@ extension [FileTreeItem] {
 
             return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
+    }
+
+    private static func pinIndex(of item: FileTreeItem) -> Int {
+        guard let specialFolder = FileTreeSpecialFolder(name: item.name) else { return Int.max }
+        return FileTreeSpecialFolder.allCases.firstIndex(of: specialFolder) ?? Int.max
     }
 }
