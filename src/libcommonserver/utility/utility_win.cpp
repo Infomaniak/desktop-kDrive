@@ -109,8 +109,7 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
         return true;
     }
 
-    const DWORD error = GetLastError();
-    if (error != ERROR_BAD_EXE_FORMAT) {
+    if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT) {
         ioError = IoHelper::stdError2ioError(static_cast<int>(error));
 
         return false;
