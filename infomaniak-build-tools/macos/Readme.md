@@ -274,7 +274,7 @@ The project requires additional CMake variables for a correct build. To inject t
 ./infomaniak-build-tools/conan/build_dependencies.sh [Debug|Release] [--output-dir=<output_dir>] [--make-release] [--help] 
 ```
 
-> **Note:** macOS dependencies, including **libzip**, **CppUnit** and **Sparkle**, are managed through Conan.
+> **Note:** macOS native library packages are managed through Conan; Swift packages and vendored sources are managed separately.
 
 ---
 # Build in Debug
