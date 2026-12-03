@@ -93,7 +93,9 @@ void TestLinuxUpdater::testInstallReplacesPublishedName() {
     const auto partPath = LinuxUpdater::partialDownloadPath(updater._appImagePath);
     std::ofstream(partPath) << "new AppImage";
     updater._restartWhenInstalled = true;
-    updater.setQuitCallback([] {});
+    updater.setQuitCallback([] {
+        // The server must not quit during the test.
+    });
 
     updater.installUpdate(updater.announcedVersion);
 
@@ -106,6 +108,34 @@ void TestLinuxUpdater::testInstallReplacesPublishedName() {
     CPPUNIT_ASSERT_EQUAL(targetPath, updater.relaunchedPath);
     CPPUNIT_ASSERT_EQUAL(targetPath, updater.desktopEntriesPath);
     CPPUNIT_ASSERT_EQUAL(targetPath, CommonUtility::appImagePath());
+
+    CommonUtility::setAppImagePath(previousAppImagePath);
+}
+
+void TestLinuxUpdater::testConsecutiveInstallsKeepOneAppImage() {
+    const LocalTemporaryDirectory directory("TestLinuxUpdater");
+    const auto previousAppImagePath = CommonUtility::appImagePath();
+    LinuxUpdaterMock updater;
+    updater.announcedVersion.tag = "4.0.0";
+    updater._appImagePath = directory.path() / "kDrive-4.0.0.99-amd64.AppImage";
+    std::ofstream(updater._appImagePath) << "old AppImage";
+    const auto partPath = LinuxUpdater::partialDownloadPath(updater._appImagePath);
+
+    // Two automatic updates are installed while 4.0.0.99 is still running.
+    for (const auto buildVersion: {100U, 101U}) {
+        updater.announcedVersion.buildVersion = buildVersion;
+        std::ofstream(partPath) << "new AppImage";
+        updater.installUpdate(updater.announcedVersion);
+        CPPUNIT_ASSERT_EQUAL(UpdateState::Ready, updater.state());
+    }
+
+    const auto targetPath = directory.path() / "kDrive-4.0.0.101-amd64.AppImage";
+    CPPUNIT_ASSERT(std::filesystem::exists(targetPath));
+    CPPUNIT_ASSERT(!std::filesystem::exists(directory.path() / "kDrive-4.0.0.100-amd64.AppImage"));
+    CPPUNIT_ASSERT(!std::filesystem::exists(updater._appImagePath));
+    CPPUNIT_ASSERT_EQUAL(targetPath, updater.desktopEntriesPath);
+    CPPUNIT_ASSERT_EQUAL(targetPath, CommonUtility::appImagePath());
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, updater.relaunchCount);
 
     CommonUtility::setAppImagePath(previousAppImagePath);
 }
