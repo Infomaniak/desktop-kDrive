@@ -323,7 +323,7 @@ final class PermissionsViewController: OnboardingStepViewController {
         primaryButton.isEnabled = state == .done || hasValidationTimedOut
         let isPermissionUnverified = hasValidationTimedOut && state != .done
         primaryButton.bezelColor = isPermissionUnverified
-            ? ColorToken.Status.Medium.warning.asNSColor
+            ? ColorToken.Status.Strong.warning.asNSColor
             : ColorToken.Action.primary.asNSColor
         primaryButton.toolTip = isPermissionUnverified
             ? KDriveLocalizable.onboardingAuthorizationUnverifiedTooltip
