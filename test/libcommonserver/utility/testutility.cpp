@@ -678,7 +678,6 @@ void TestUtility::testTryCreateTmpItemWithUnsafeName() {
     }
 }
 
-#if defined(KD_MACOS) || defined(KD_LINUX)
 void TestUtility::testExtractChecksum() {
     const std::string digest = "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df";
 
@@ -691,6 +690,7 @@ void TestUtility::testExtractChecksum() {
     CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(" \r\n\t"));
 }
 
+#if defined(KD_MACOS) || defined(KD_LINUX)
 void TestUtility::testEscapePath() {
     // Test simple path without special characters
     CPPUNIT_ASSERT_EQUAL(std::string("/tmp/test"), Utility::escapePath(SyncPath("/tmp/test")));
