@@ -132,7 +132,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errEndWithSpaceDescription(error.nodeLabel, error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonRenameItem(error.nodeLabel)) {
                     matomo.track(eventWithCategory: .errors, name: "manageEndsWithSpace")
-                    await manager.renameItem(error)
+                    await manager.openItem(error)
                 }
             )
         case .forbiddenChar:
@@ -142,7 +142,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errForbiddenCharDescription(error.nodeLabel, error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonRenameItem(error.nodeLabel)) {
                     matomo.track(eventWithCategory: .errors, name: "manageUnsupportedChar")
-                    await manager.renameItem(error)
+                    await manager.openItem(error)
                 }
             )
         case .forbiddenCharOnlySpaces:
@@ -152,7 +152,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errForbiddenCharOnlySpacesDescription(error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonRenameItem(error.nodeLabel)) {
                     matomo.track(eventWithCategory: .errors, name: "manageSpaceOnly")
-                    await manager.renameItem(error)
+                    await manager.openItem(error)
                 }
             )
         case .nameLength:
@@ -162,7 +162,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errNameLengthDescription(error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonRenameItem(error.nodeLabel)) {
                     matomo.track(eventWithCategory: .errors, name: "manageFileNameTooLong")
-                    await manager.renameItem(error)
+                    await manager.openItem(error)
                 }
             )
         case .pathLength:
@@ -172,7 +172,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errPathLengthDescription(error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonOpenParentFolder) {
                     matomo.track(eventWithCategory: .errors, name: "managePathTooLong")
-                    manager.openParentFolder(error)
+                    await manager.showParentInFinder(error)
                 }
             )
         case .notEnoughDiskSpace:
@@ -202,7 +202,7 @@ struct ErrorCellFactory {
                 description: KDriveLocalizable.errReservedNameDescription(error.nodeLabel),
                 action: .init(title: KDriveLocalizable.buttonRenameItem(error.nodeLabel)) {
                     matomo.track(eventWithCategory: .errors, name: "manageFileNameReserved")
-                    await manager.renameItem(error)
+                    await manager.openItem(error)
                 }
             )
         case .temporaryBlacklisted:

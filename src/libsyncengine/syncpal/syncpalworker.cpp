@@ -936,7 +936,8 @@ void SyncPalWorker::resetVfsFilesStatus() {
 
         if (isDirectory) {
 #ifdef KD_WINDOWS
-            if (std::optional<NodeId> localNodeId; _syncPal->isLocalItemInSyncWithDb(entry.path(), localNodeId)) {
+            if (std::optional<NodeId> localNodeId;
+                _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId)) {
                 // Fix directories sync status if needed to avoid having directories in incorrect Syncing status.
                 VfsStatus status;
                 status.isSyncing = false;
@@ -986,7 +987,7 @@ void SyncPalWorker::resetVfsFilesStatus() {
         }
 
         std::optional<NodeId> localNodeId;
-        bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), localNodeId);
+        bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId);
         if (!vfsStatus.isPlaceholder) {
 #if defined(KD_WINDOWS)
             // Due to a bug introduced in kDrive 3.8.2.5, some files may have been reverted to regular files

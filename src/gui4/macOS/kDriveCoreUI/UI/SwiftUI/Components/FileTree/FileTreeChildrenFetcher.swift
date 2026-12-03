@@ -28,6 +28,11 @@ public final class FileTreeChildrenFetcher {
     private let driveDbId: Int32
     private let rootNodeId: String?
 
+    var rootIsDriveRoot: Bool {
+        guard let rootNodeId, !rootNodeId.isEmpty else { return true }
+        return rootNodeId == Constants.kDriveRootNodeId
+    }
+
     public init(userDbId: Int, driveDbId: Int, rootNodeId: String?) {
         self.userDbId = Int32(userDbId)
         self.driveDbId = Int32(driveDbId)
