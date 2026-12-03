@@ -2970,8 +2970,23 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
     // would, until it does not collide with any existing item of the folder. The comparison is insensitive to the
     // case of the file names, as the file systems of the supported platforms may be insensitive to it.
     const auto itemName = itemPath.filename();
-    const auto itemStem = itemPath.stem();
-    const auto itemSuffix = itemPath.extension();
+    // The double extensions (e.g. ".tar.gz") shift as a whole, like a web browser would name a second download of
+    // the same item: the occurrence counter goes before the whole extension chain ("archive (1).tar.gz").
+    static const std::array<std::string, 4> doubleExtensions = {".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"};
+    const auto name = SyncName2Str(itemName.native());
+    const auto doubleExtension = std::find_if(doubleExtensions.begin(), doubleExtensions.end(), [&name](const std::string &de) {
+        return CommonUtility::endsWithInsensitive(name, de);
+    });
+    SyncName itemStem;
+    SyncName itemSuffix;
+    if (doubleExtension != doubleExtensions.end()) {
+        const auto cut = itemName.native().size() - doubleExtension->size();
+        itemStem = itemName.native().substr(0, cut);
+        itemSuffix = itemName.native().substr(cut);
+    } else {
+        itemStem = itemPath.stem().native();
+        itemSuffix = itemPath.extension().native();
+    }
 
     auto pathExists = [](const SyncPath &path) {
         bool exists = false;
@@ -2982,8 +2997,7 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
 
     SyncPath candidatePath(folder / itemName);
     for (int occurrence = 1; pathExists(candidatePath); ++occurrence) {
-        candidatePath =
-                folder / (itemStem.native() + Str2SyncName(" (" + std::to_string(occurrence) + ")") + itemSuffix.native());
+        candidatePath = folder / (itemStem + Str2SyncName(" (" + std::to_string(occurrence) + ")") + itemSuffix);
     }
 
     return candidatePath;
