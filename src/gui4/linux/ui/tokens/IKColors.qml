@@ -49,6 +49,8 @@ QtObject {
         readonly property color neutralBlue200: "#DCE3F0"
         readonly property color neutralBlue300: "#C5CDDB"
         readonly property color neutralBlue500: "#424752"
+        readonly property color neutralBlue550: "#363C49"
+        readonly property color neutralBlue575: "#2A303C"
         readonly property color neutralBlue600: "#1F242E"
         readonly property color neutralBlue700: "#191D24"
         readonly property color neutralBlue800: "#101419"
@@ -273,6 +275,8 @@ QtObject {
     readonly property color upsellGradientOrange: _p.kSuiteOrange
     readonly property color upsellMyKSuiteText: textPrimary
     readonly property color upsellMyKSuiteButtonSurface: darkMode ? surfaceTertiary : _p.white
+    readonly property color upsellMyKSuiteButtonHover: darkMode ? _p.neutralBlue575 : surfaceTertiary
+    readonly property color upsellMyKSuiteButtonPressed: darkMode ? _p.neutralBlue550 : _p.neutralBlue300
     readonly property color upsellMyKSuiteButtonBorder: darkMode ? surfaceTertiary : _p.gray200
     readonly property color upsellKSuiteProSurface: _p.kSuiteProSurface
     readonly property color upsellKSuiteProText: _p.white
