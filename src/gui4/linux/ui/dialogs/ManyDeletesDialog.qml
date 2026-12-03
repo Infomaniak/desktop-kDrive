@@ -74,6 +74,8 @@ IKModal {
 
     bodyData: [
         Text {
+            id: contentText
+
             color: IKColors.textSecondary
             font.pixelSize: IKFonts.bodySize
             lineHeight: IKFonts.title2Size
@@ -86,6 +88,9 @@ IKModal {
             hiddenCount: root.controller.hiddenItemCount
             itemCount: root.controller.itemCount
             items: root.controller.deletedItems
+            maximumHeight: root.availableBodyHeight - contentText.height - IKModalTokens.bodySpacing
+                           - (root.softLimit ? doNotShowAgainCheckBox.height + IKModalTokens.bodySpacing : 0)
+                           - (submissionError.shown ? submissionError.height + IKModalTokens.bodySpacing : 0)
             visible: root.controller.deletedItems.length > 0
             width: parent.width
         },
@@ -130,10 +135,14 @@ IKModal {
             }
         },
         Rectangle {
+            id: submissionError
+
+            readonly property bool shown: root.hardLimit && root.controller.submissionFailed
+
             color: IKColors.statusLightWarning
             implicitHeight: visible ? errorContent.implicitHeight + 2 * IKModalTokens.errorPadding : 0
             radius: IKRadius.r8
-            visible: root.hardLimit && root.controller.submissionFailed
+            visible: shown
             width: parent.width
 
             Row {
