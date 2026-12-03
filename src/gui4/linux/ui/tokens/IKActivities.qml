@@ -90,6 +90,7 @@ QtObject {
     readonly property int errorsRevealDuration: 2000
     // Explanation dialog ("Understand the problem").
     readonly property real errorsExplanationWidth: 532
+    readonly property real errorsExplanationChromeHeight: 160
     readonly property real errorsExplanationReasonSpacing: IKSpacing.s16
     readonly property real errorsExplanationReasonPadding: IKSpacing.s8
     readonly property real errorsExplanationReasonRadius: IKRadius.r8
