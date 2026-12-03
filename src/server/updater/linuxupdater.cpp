@@ -454,7 +454,13 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
         return;
     }
 
-    const auto targetPath = installTargetPath(_appImagePath, version);
+    // Not `_appImagePath` when an update was already installed without restarting since.
+    SyncPath currentPath;
+    {
+        const std::scoped_lock lock(_stateMutex);
+        currentPath = _installedPath.empty() ? _appImagePath : _installedPath;
+    }
+    const auto targetPath = installTargetPath(currentPath, version);
     std::filesystem::rename(partPath, targetPath, ec);
     if (ec) {
         LOGW_WARN(logger(), L"Failed to install the new AppImage: " << Utility::formatStdError(targetPath, ec));
@@ -463,12 +469,12 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
     }
     LOGW_INFO(logger(), L"New AppImage installed at " << Utility::formatSyncPath(targetPath));
 
-    if (targetPath != _appImagePath) {
+    if (targetPath != currentPath) {
         // Launchers pointing to the old name (symlinks, user desktop entries) break. Rewrite ours before restarting.
-        if (std::filesystem::remove(_appImagePath, ec)) {
-            LOGW_INFO(logger(), L"Previous AppImage removed: " << Utility::formatSyncPath(_appImagePath));
+        if (std::filesystem::remove(currentPath, ec)) {
+            LOGW_INFO(logger(), L"Previous AppImage removed: " << Utility::formatSyncPath(currentPath));
         } else if (ec) {
-            LOGW_WARN(logger(), L"Failed to remove the previous AppImage: " << Utility::formatStdError(_appImagePath, ec));
+            LOGW_WARN(logger(), L"Failed to remove the previous AppImage: " << Utility::formatStdError(currentPath, ec));
         }
         // Keep launchers valid until shutdown, including when starting the relauncher fails.
         CommonUtility::setAppImagePath(targetPath);

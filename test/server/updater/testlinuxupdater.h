@@ -26,6 +26,7 @@ class TestLinuxUpdater final : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST_SUITE(TestLinuxUpdater);
         CPPUNIT_TEST(testInstallTargetPath);
         CPPUNIT_TEST(testInstallReplacesPublishedName);
+        CPPUNIT_TEST(testConsecutiveInstallsKeepOneAppImage);
         CPPUNIT_TEST(testHasEnoughSpace);
         CPPUNIT_TEST(testCheckMinOsVersion);
         CPPUNIT_TEST(testInstallUpdateRestarts);
@@ -39,6 +40,7 @@ class TestLinuxUpdater final : public CppUnit::TestFixture, public TestBase {
     private:
         void testInstallTargetPath();
         void testInstallReplacesPublishedName();
+        void testConsecutiveInstallsKeepOneAppImage();
         void testHasEnoughSpace();
         void testCheckMinOsVersion();
         void testInstallUpdateRestarts();
