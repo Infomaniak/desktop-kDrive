@@ -166,8 +166,11 @@ struct COMMONSERVER_EXPORT Utility {
         static std::string computeXxHash(const char *in, std::size_t length);
         static std::string xxHashToStr(XXH64_hash_t hash);
 
-        static void unzipStream(std::istream &inputStream, std::stringstream &ss,
-                                const Poco::InflatingStreamBuf::StreamType type = Poco::InflatingStreamBuf::STREAM_GZIP);
+        // Returns an error if the content is not valid gzip or is truncated. `outputStream` then holds the content decompressed
+        // so far. Data after the first gzip member is ignored.
+        [[nodiscard]] static ExitInfo unzipStream(
+                std::istream &inputStream, std::stringstream &outputStream,
+                const Poco::InflatingStreamBuf::StreamType type = Poco::InflatingStreamBuf::STREAM_GZIP) noexcept;
 
 #if defined(KD_MACOS)
         static SyncPath getExcludedAppFilePath(bool test = false);

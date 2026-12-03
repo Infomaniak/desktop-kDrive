@@ -43,6 +43,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testJoinStr);
         CPPUNIT_TEST(testComputeMd5Hash);
         CPPUNIT_TEST(testXxHash);
+        CPPUNIT_TEST(testUnzipStream);
         CPPUNIT_TEST(testErrId);
         CPPUNIT_TEST(testCheckIfDirEntryIsManaged);
         CPPUNIT_TEST(testIsSubDir);
@@ -82,6 +83,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testJoinStr();
         void testComputeMd5Hash();
         void testXxHash();
+        void testUnzipStream();
         void testErrId();
         void testIsSubDir();
         void testIsDiskRootFolder();

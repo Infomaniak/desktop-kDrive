@@ -52,12 +52,12 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         std::string acceptHeader() override;
         void setQueryParameters(Poco::URI &uri) override;
 
-        ExitInfo handleResponse(std::istream &is) override;
+        ExitInfo handleResponse(std::istream &inputStream) override;
 
         RemoteNodeId _remoteDirId;
         Zip _zip = Zip::On;
 
-        std::stringstream _ss;
+        std::stringstream _csvStream;
         RemoteSnapshotItemHandler _snapshotItemHandler;
         bool _fileSharedWatcherIsSet{false};
 };
