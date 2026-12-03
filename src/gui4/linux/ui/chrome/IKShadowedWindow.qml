@@ -65,22 +65,11 @@ Window {
     readonly property real effectiveHeaderHeight: headerVisible && visibility !== Window.FullScreen
                                                   ? IKWindow.headerHeight
                                                   : 0
-    // Snapping to half of the screen must fit the minimum surface, shadow excluded: otherwise the window manager keeps
-    // the minimum and pushes the window out of the screen. When half of the usable screen is too small, the minimum
-    // content size drops to IKWindow.minimumSnapped*.
-    readonly property bool halfScreenTooNarrow: screenUsableWidth > 0 && screenUsableWidth / 2 < minimumContentWidth
-    readonly property bool halfScreenTooShort: screenUsableHeight > 0
-                                               && screenUsableHeight / 2 < minimumContentHeight + reservedHeaderHeight
-    readonly property real effectiveMinimumContentWidth: halfScreenTooNarrow
-                                                          ? Math.min(minimumContentWidth,
-                                                                     IKWindow.minimumSnappedContentWidth)
-                                                          : minimumContentWidth
-    readonly property real effectiveMinimumContentHeight: halfScreenTooShort
-                                                           ? Math.min(minimumContentHeight,
-                                                                      IKWindow.minimumSnappedContentHeight)
-                                                           : minimumContentHeight
     readonly property real surfaceWidth: Math.max(0, width - 2 * effectiveShadowMargin)
     readonly property real surfaceHeight: Math.max(0, height - 2 * effectiveShadowMargin)
+    // The minimum surface height does not fit the screen: the window is shorter than its layouts are designed for.
+    readonly property bool shorterThanDesigned: screenUsableHeight > 0
+                                                && minimumContentHeight + reservedHeaderHeight > screenUsableHeight
     readonly property rect headerMoveArea: Qt.rect(effectiveShadowMargin, effectiveShadowMargin,
                                                    windowHeader.moveAreaWidth, effectiveHeaderHeight)
 
@@ -93,6 +82,21 @@ Window {
         return available > 0 ? Math.min(size, available) : size
     }
 
+    // Reduces a window whose default size does not fit its screen. Any other window keeps its size, which the user may
+    // have chosen, when it moves to another screen.
+    function fitToSmallScreen() {
+        if (visibility === Window.Maximized || visibility === Window.FullScreen) {
+            return
+        }
+        if (contentWidth > fitToScreen(contentWidth, screenUsableWidth) && surfaceWidth > screenUsableWidth) {
+            width = screenUsableWidth + 2 * reservedShadowMargin
+        }
+        const defaultHeight = contentHeight + reservedHeaderHeight
+        if (defaultHeight > fitToScreen(defaultHeight, screenUsableHeight) && surfaceHeight > screenUsableHeight) {
+            height = screenUsableHeight + 2 * reservedShadowMargin
+        }
+    }
+
     function updateWindowDecoration() {
         if (!windowDecorationReady) {
             return
@@ -103,12 +107,12 @@ Window {
 
     flags: customShadowActive ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     color: customShadowActive ? "transparent" : surfaceColor
-    width: fitToScreen(contentWidth, screenUsableWidth) + 2 * reservedShadowMargin
-    height: fitToScreen(contentHeight + reservedHeaderHeight, screenUsableHeight) + 2 * reservedShadowMargin
+    width: contentWidth + 2 * reservedShadowMargin
+    height: contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
     // The effective margin, not the reserved one: maximized, the published margin is 0 and the window manager would
     // receive the shadow as part of the minimum, which can exceed the work area.
-    minimumWidth: fitToScreen(effectiveMinimumContentWidth, screenUsableWidth) + 2 * effectiveShadowMargin
-    minimumHeight: fitToScreen(effectiveMinimumContentHeight + reservedHeaderHeight, screenUsableHeight)
+    minimumWidth: fitToScreen(minimumContentWidth, screenUsableWidth) + 2 * effectiveShadowMargin
+    minimumHeight: fitToScreen(minimumContentHeight + reservedHeaderHeight, screenUsableHeight)
                    + 2 * effectiveShadowMargin
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.
@@ -120,11 +124,14 @@ Window {
 
     onWidthChanged: updateWindowDecoration()
     onHeightChanged: updateWindowDecoration()
+    onScreenUsableWidthChanged: fitToSmallScreen()
+    onScreenUsableHeightChanged: fitToSmallScreen()
     onDevicePixelRatioChanged: updateWindowDecoration()
     onCustomShadowActiveChanged: updateWindowDecoration()
     onEffectiveShadowMarginChanged: updateWindowDecoration()
 
     Component.onCompleted: {
+        fitToSmallScreen()
         windowDecorationReady = true
         updateWindowDecoration()
     }
