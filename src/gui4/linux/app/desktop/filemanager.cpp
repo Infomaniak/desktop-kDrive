@@ -70,8 +70,7 @@ void revealInFileManager(const SyncPath &path, const QObject *const context, std
                                     return;
                                 }
 
-                                const bool contextDestroyed = hasContext && !guard;
-                                if (!contextDestroyed) {
+                                if (const bool contextDestroyed = hasContext && !guard; !contextDestroyed) {
                                     onFailure();
                                 }
                             });
