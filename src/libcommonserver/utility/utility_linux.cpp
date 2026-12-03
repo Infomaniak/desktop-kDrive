@@ -25,6 +25,7 @@
 #include <config.h>
 #include <cerrno>
 #include <QFile>
+#include <array>
 #include <filesystem>
 #include <regex>
 #include <string>
@@ -46,17 +47,24 @@ namespace KDC {
 static const auto mimeType = "x-scheme-handler/kdrive";
 
 namespace {
-constexpr auto applicationIconResourcePath = ":/assets/taskbar/logo_kdrive.svg";
 constexpr auto applicationIconName = "logo_kdrive";
-constexpr auto applicationIconFileName = "logo_kdrive.svg";
 
-SyncPath applicationIconPath(const SyncPath &homePath) {
-    return homePath / ".local/share/icons/hicolor/scalable/apps" / applicationIconFileName;
-}
+// An icon of the server resources, with its path in the user's hicolor icon theme.
+struct ApplicationIcon {
+        const char *resourcePath;
+        const char *themePath;
+};
 
-bool installApplicationIcon(const SyncPath &homePath) {
+constexpr std::array applicationIcons{
+        ApplicationIcon{":/assets/taskbar/logo_kdrive.svg", "scalable/apps/logo_kdrive.svg"},
+        // Monochrome variant of the same icon: desktops look for it by the "-symbolic" suffix and recolor it.
+        ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
+};
+
+bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
     const auto utilityLogger = Log::instance()->getLogger();
-    const SyncPath iconDir = homePath / ".local/share/icons/hicolor/scalable/apps";
+    const SyncPath destinationIconPath = homePath / ".local/share/icons/hicolor" / icon.themePath;
+    const SyncPath iconDir = destinationIconPath.parent_path();
 
     IoError ioError = IoError::Unknown;
     bool exists = false;
@@ -69,12 +77,11 @@ bool installApplicationIcon(const SyncPath &homePath) {
         return false;
     }
 
-    const QString sourceIconPath = QString::fromLatin1(applicationIconResourcePath);
-    const SyncPath destinationIconPath = applicationIconPath(homePath);
+    const QString sourceIconPath = QString::fromLatin1(icon.resourcePath);
     const QString destinationIconQPath = QFile::decodeName(destinationIconPath.c_str());
 
     if (!QFile::exists(sourceIconPath)) {
-        LOG_WARN(utilityLogger, "Could not find bundled application icon resource");
+        LOG_WARN(utilityLogger, "Could not find bundled application icon resource: " << icon.resourcePath);
         return false;
     }
     if (QFile::exists(destinationIconQPath) && !QFile::remove(destinationIconQPath)) {
@@ -260,7 +267,9 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     urlSchemeFile << "MimeType=" << mimeType << ";" << '\n';
     urlSchemeFile.close();
 
-    (void) installApplicationIcon(SyncPath(homePathEnv));
+    for (const auto &icon: applicationIcons) {
+        (void) installApplicationIcon(SyncPath(homePathEnv), icon);
+    }
 
     // Update database
     bool res = true;

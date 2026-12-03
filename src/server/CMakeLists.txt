@@ -269,6 +269,7 @@ if(NOT BUILD_KDRIVE_OSX_BUNDLE)
             "${CMAKE_SOURCE_DIR}/src/gui4/linux/ui/assets"
             FILES
             "${CMAKE_SOURCE_DIR}/src/gui4/linux/ui/assets/taskbar/logo_kdrive.svg"
+            "${CMAKE_SOURCE_DIR}/src/gui4/linux/ui/assets/tray/black/neutral.svg"
         )
     endif()
 else()
