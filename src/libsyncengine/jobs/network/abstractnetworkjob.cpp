@@ -650,9 +650,9 @@ void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &input
     res = {};
     try {
         if (const std::string encoding = httpResponse.get("content-encoding", ""); encoding == "gzip") {
-            std::stringstream ss;
-            unzipExitInfo = Utility::unzipStream(inputStream, ss);
-            if (unzipExitInfo) res = ss.str();
+            std::stringstream unzippedStream;
+            unzipExitInfo = Utility::unzipStream(inputStream, unzippedStream);
+            if (unzipExitInfo) res = unzippedStream.str();
         } else {
             std::string tmp(std::istreambuf_iterator<char>(inputStream), (std::istreambuf_iterator<char>()));
             res = std::move(tmp);

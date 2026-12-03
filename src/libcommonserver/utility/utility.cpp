@@ -340,11 +340,11 @@ std::string Utility::xxHashToStr(XXH64_hash_t hash) {
 }
 
 ExitInfo Utility::unzipStream(
-        std::istream &inputStream, std::stringstream &ss,
+        std::istream &inputStream, std::stringstream &outputStream,
         const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) noexcept {
     try {
         Poco::InflatingInputStream inflater(inputStream, type);
-        (void) Poco::StreamCopier::copyStream(inflater, ss);
+        (void) Poco::StreamCopier::copyStream(inflater, outputStream);
 
         // A truncated stream may look like a normal end: read again, as only a complete gzip content then stays in EOF.
         if (!inflater.bad()) {
