@@ -156,7 +156,7 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
     Sync sync;
     if (bool found = false; !ParmsDb::instance()->selectSync(syncDbId, sync, found) || !found) {
         LOGW_WARN(Log::instance()->getLogger(), L"Cannot fetch the sync of an item to open - syncDbId=" << syncDbId);
-        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return {ExitCode::SystemError, ExitCause::Unknown};
     }
@@ -170,7 +170,7 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
                                                         << Utility::formatSyncPath(pathToOpen) << L", linkPath="
                                                         << Utility::formatSyncPath(linkPath) << L": "
                                                         << Utility::formatIoError(securityIoError));
-        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
     }
