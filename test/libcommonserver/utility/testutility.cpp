@@ -32,7 +32,6 @@
 #include <climits>
 #include <iostream>
 #include <filesystem>
-#include <random>
 #include <sstream>
 #include <stdexcept>
 
@@ -54,16 +53,20 @@ std::string gzip(const std::string &data) {
     std::ostringstream compressed;
     Poco::DeflatingOutputStream deflater(compressed, Poco::DeflatingStreamBuf::STREAM_GZIP);
     deflater << data;
-    deflater.close();
+    (void) deflater.close();
     return compressed.str();
 }
 
-// Incompressible data, so that the gzip content spans several reads of the inflater.
-std::string randomData(const std::size_t size) {
-    std::mt19937 generator(42);
-    std::uniform_int_distribution<int32_t> distribution(0, 255);
+// Deterministic incompressible data (xorshift32), so that the gzip content spans several reads of the inflater.
+std::string pseudoRandomData(const std::size_t size) {
+    uint32_t state = 42;
     std::string data(size, '\0');
-    for (auto &c: data) c = static_cast<char>(distribution(generator));
+    for (auto &c: data) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        c = static_cast<char>(state & 0xFF);
+    }
     return data;
 }
 
@@ -71,8 +74,8 @@ std::string randomData(const std::size_t size) {
 std::string dataWithGzipSize(const std::size_t targetSize) {
     std::size_t dataSize = targetSize - 200;
     for (int32_t attempt = 0; attempt < 20; ++attempt) {
-        const auto compressedSize = gzip(randomData(dataSize)).size();
-        if (compressedSize == targetSize) return randomData(dataSize);
+        const auto compressedSize = gzip(pseudoRandomData(dataSize)).size();
+        if (compressedSize == targetSize) return pseudoRandomData(dataSize);
         dataSize = compressedSize < targetSize ? dataSize + (targetSize - compressedSize) : dataSize - 1;
     }
     return {};
@@ -246,7 +249,7 @@ void TestUtility::testXxHash() {
 void TestUtility::testUnzipStream() {
     // Valid gzip content spanning several reads of the inflater.
     {
-        const auto data = randomData(3 * inflaterReadSize + 123);
+        const auto data = pseudoRandomData(3 * inflaterReadSize + 123);
         CPPUNIT_ASSERT(unzip(gzip(data)) == data);
     }
 
@@ -263,7 +266,7 @@ void TestUtility::testUnzipStream() {
 
     // Truncated gzip content.
     {
-        const auto compressed = gzip(randomData(2 * inflaterReadSize));
+        const auto compressed = gzip(pseudoRandomData(2 * inflaterReadSize));
         CPPUNIT_ASSERT_THROW(unzip(compressed.substr(0, compressed.size() / 2)), std::runtime_error);
     }
 
