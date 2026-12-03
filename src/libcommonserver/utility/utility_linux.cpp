@@ -23,6 +23,7 @@
 #include "libcommon/utility/utility.h"
 
 #include <config.h>
+#include <cerrno>
 #include <filesystem>
 #include <regex>
 #include <string>
@@ -30,6 +31,7 @@
 #include <spawn.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 #include <sys/sysinfo.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -80,6 +82,31 @@ std::string executeCommand(const std::string &command) {
     return result;
 }
 } // namespace
+
+bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
+    isLikelyExecutable = false;
+
+    ItemType itemType;
+    if (!IoHelper::getItemType(path, itemType) || itemType.ioError != IoError::Success) {
+        ioError = itemType.ioError;
+
+        return false;
+    }
+    if (itemType.nodeType == NodeType::Directory) return true; // xdg-open never executes a directory.
+
+    // The executable permission: xdg-open runs any file with it, whatever its name and type. The permission denied
+    // error is the normal "not executable" answer; any other error is reported.
+    if (access(path.native().c_str(), X_OK) == 0) {
+        isLikelyExecutable = true;
+    } else if (const int error = errno; error != EACCES) {
+        ioError = IoHelper::stdError2ioError(error);
+
+        return false;
+    }
+
+    return true;
+}
 
 bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
     struct sysinfo memInfo;
@@ -229,7 +256,8 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const std::string &
         autoStartFile << "[Desktop Entry]" << std::endl;
         autoStartFile << "Name=" << guiName << std::endl;
         autoStartFile << "GenericName=File Synchronizer" << std::endl;
-        autoStartFile << "Exec=" << "'" << appimageDir.native() << "'" << std::endl;
+        autoStartFile << "Exec="
+                      << "'" << appimageDir.native() << "'" << std::endl;
         autoStartFile << "Terminal=false" << std::endl;
         autoStartFile << "Icon=" << CommonUtility::toLower(appName) << std::endl;
         autoStartFile << "Categories=Network" << std::endl;
@@ -305,7 +333,9 @@ bool Utility::registerLoginRedirection() {
     }
     urlSchemeFile << "[Desktop Entry]" << std::endl;
     urlSchemeFile << "Name=" << APPLICATION_EXECUTABLE << std::endl;
-    urlSchemeFile << "Exec=" << "\"" << execPath.string() << "\"" << " %u" << std::endl;
+    urlSchemeFile << "Exec="
+                  << "\"" << execPath.string() << "\""
+                  << " %u" << std::endl;
     urlSchemeFile << "Type=Application" << std::endl;
     urlSchemeFile << "Terminal=false" << std::endl;
     urlSchemeFile << "MimeType=" << mimeType << ";" << std::endl;

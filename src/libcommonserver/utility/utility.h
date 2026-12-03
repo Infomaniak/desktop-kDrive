@@ -94,6 +94,47 @@ struct COMMONSERVER_EXPORT Utility {
          */
         static bool checkIfSameNormalization(const SyncPath &a, const SyncPath &b, bool &areSame);
 
+        /**
+         * Determines whether opening the item through the system would run code on it: an application, a script, an
+         * installer, a binary with the executable permission, or an item with an extension the system runs through an
+         * association. The file opening flow reveals the parent folder of such items instead of opening them, and any
+         * uncertainty (the item cannot be inspected) must be treated as risky by the caller.
+         * @param path SyncPath of the item to inspect.
+         * @param isLikelyExecutable true if the system would run code on the item.
+         * @param ioError set if the item could not be inspected.
+         * @return true if no unexpected error occurred (the item may still be undeterminable, e.g. unknown type),
+         * false otherwise.
+         */
+        static bool isLikelyExecutableFile(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+        /**
+         * The extensions the system runs through an association rather than through a file type or the executable
+         * permission: the association runs them whatever their content and permissions are. Shared by every platform
+         * implementation of isLikelyExecutableFile().
+         */
+        static bool hasRiskyExtension(const SyncPath &path);
+
+#if defined(KD_MACOS)
+        /**
+         * The macOS part of isLikelyExecutableFile(): the executable permission (NSURLIsExecutableKey) and the content
+         * type of the item (NSURLContentTypeKey), which decides for directories too (a bundle the system would
+         * launch). Implemented in utility_mac.mm.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#elif defined(KD_WINDOWS)
+        /**
+         * The Windows part of isLikelyExecutableFile(): GetBinaryTypeW inspects the content of the item, so a renamed
+         * binary is detected whatever its extension is. Cloud placeholders are never read: inspecting their content
+         * would trigger their hydration. Implemented in utility_win.cpp.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#elif defined(KD_LINUX)
+        /**
+         * The POSIX part of isLikelyExecutableFile(): the executable permission, through which xdg-open runs any file
+         * whatever its name and type. Implemented in utility_linux.cpp.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#endif
+
 #if defined(KD_MACOS)
         static bool preventSleeping(bool enable);
         static void restartFinderExtension();

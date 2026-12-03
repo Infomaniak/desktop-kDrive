@@ -62,7 +62,7 @@ struct SynchroSelectorItem: Identifiable {
     static func advancedSynchro(_ info: UISynchroInfo) -> SynchroSelectorItem {
         return SynchroSelectorItem(
             synchro: info.context.synchro,
-            icon: KDriveResources.folder.swiftUIImage,
+            icon: KDriveResources.folderFill.swiftUIImage,
             iconColor: ColorToken.Accent.primary.asColor,
             title: info.context.synchro.localPath.lastPathComponent,
             subtitle: info.context.drive.name,
