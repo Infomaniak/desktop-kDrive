@@ -112,6 +112,8 @@ cmake \
 	"$src_dir"
 
 # Build
+# Always rebuild the GUI with the version.json settings passed to Xcode by CMake.
+rm -f "$build_dir/client_build.stamp"
 make -j6 all install
 
 # Generate Debug Symbol files
