@@ -224,9 +224,23 @@ Item {
 
             background: Rectangle {
                 radius: IKMainWindow.upsellButtonRadius
-                color: root.kSuitePro ? IKColors.upsellKSuiteProButtonSurface : IKColors.upsellMyKSuiteButtonSurface
-                opacity: upgradeButton.down ? IKModalTokens.pressedOpacity
-                                            : upgradeButton.hovered ? IKModalTokens.hoverOpacity : 1
+                color: {
+                    if (root.kSuitePro) {
+                        return IKColors.upsellKSuiteProButtonSurface;
+                    }
+                    if (upgradeButton.down) {
+                        return IKColors.upsellMyKSuiteButtonPressed;
+                    }
+                    return upgradeButton.hovered ? IKColors.upsellMyKSuiteButtonHover : IKColors.upsellMyKSuiteButtonSurface;
+                }
+                // The my kSuite+ button is too close to the sidebar color for an opacity to show.
+                opacity: {
+                    if (!root.kSuitePro) {
+                        return 1;
+                    }
+                    return upgradeButton.down ? IKModalTokens.pressedOpacity
+                                              : upgradeButton.hovered ? IKModalTokens.hoverOpacity : 1;
+                }
                 border.width: upgradeButton.visualFocus ? IKLinkTokens.focusRingWidth
                                                         : root.kSuitePro ? 0 : IKMainWindow.upsellButtonBorderWidth
                 border.color: upgradeButton.visualFocus ? IKColors.accentPrimary : IKColors.upsellMyKSuiteButtonBorder
