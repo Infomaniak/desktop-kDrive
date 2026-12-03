@@ -26,9 +26,7 @@
 #include <Poco/SHA2Engine.h>
 #include <Poco/DigestEngine.h>
 
-#include <algorithm>
 #include <array>
-#include <cctype>
 #include <fstream>
 
 namespace KDC {
@@ -40,10 +38,11 @@ std::string ChecksumVerifier::buildSha256Url(const std::string &downloadUrl) {
 }
 
 std::string ChecksumVerifier::extractChecksum(const std::string_view sidecarContent) {
-    const auto isSpace = [](const char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; };
-    const auto begin = std::ranges::find_if_not(sidecarContent, isSpace);
-    const auto end = std::find_if(begin, sidecarContent.end(), isSpace);
-    return {begin, end};
+    static constexpr std::string_view whitespaces = " \t\n\v\f\r";
+    const auto begin = sidecarContent.find_first_not_of(whitespaces);
+    if (begin == std::string_view::npos) return {};
+    const auto token = sidecarContent.substr(begin);
+    return std::string(token.substr(0, token.find_first_of(whitespaces)));
 }
 
 bool ChecksumVerifier::verifyFileChecksum(const SyncPath &filepath, const std::string &downloadUrl,
