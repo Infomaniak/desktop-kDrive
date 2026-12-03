@@ -76,13 +76,13 @@ jobs:
 # Build apps
   build-Windows:
     needs: changes
-    if: needs.changes.outputs.build_windows == 'true'
+    if: needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'
     runs-on: [ self-hosted, Windows, vs2026 ]
     steps:
       - name: Checkout the PR
         uses: actions/checkout@v6.0.2
         with:
-          submodules: recursive
+          submodules: ${{ needs.changes.outputs.build_windows == 'true' && 'recursive' || 'false' }}
       - name: Build Windows
         uses: ./.github/actions/build_windows
         with:
@@ -91,19 +91,7 @@ jobs:
           debug_cert: ${{ secrets.WINDOWS_DEBUG_CERT_FILE_B64 }}
           debug_cert_pass: ${{ secrets.WINDOWS_DEBUG_CERT_PASSWORD }}
           debug_cert_thumbprint: ${{ secrets.WINDOWS_DEBUG_CERT_THUMBPRINT }}
-
-  build-Windows-GUI:
-    needs: changes
-    if: needs.changes.outputs.build_windows_gui == 'true'
-    runs-on: [ self-hosted, Windows, vs2026 ]
-    steps:
-      - name: Checkout the PR
-        uses: actions/checkout@v6.0.2
-      - name: Build Windows GUI
-        shell: powershell
-        run: |
-          & "./infomaniak-build-tools/windows/build-drive.ps1" -guiOnly -buildType Release
-          exit $LASTEXITCODE
+          gui_only: ${{ needs.changes.outputs.build_windows != 'true' }}
 
   build-Linux:
     needs: changes
