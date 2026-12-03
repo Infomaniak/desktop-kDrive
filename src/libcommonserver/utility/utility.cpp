@@ -40,6 +40,7 @@
 #include <locale>
 #include <algorithm>
 #include <thread>
+#include <unordered_set>
 #include <variant>
 #include <ctime>
 #include <filesystem>
@@ -244,6 +245,41 @@ bool Utility::checkIfSameNormalization(const SyncPath &a, const SyncPath &b, boo
     }
     areSame = (aNormalized == bNormalized);
     return true;
+}
+
+bool Utility::hasRiskyExtension(const SyncPath &path) {
+    // The hasher enables heterogeneous lookup without constructing a `std::string` for every lookup.
+    struct TransparentStringHash {
+            using is_transparent = void;
+
+            size_t operator()(const std::string_view str) const noexcept { return std::hash<std::string_view>{}(str); }
+    };
+
+    // The system runs these extensions through an association, whatever the content and the permissions of the item
+    // are. The list is shared by every platform: an extension the local system would not run may be riskier on
+    // another one, and blocking it only reveals the parent folder instead of the item.
+    static const std::unordered_set<std::string, TransparentStringHash, std::equal_to<>> extensions = {
+            ".exe", ".com",     ".bat",     ".cmd",   ".ps1",         ".psm1", ".hta",
+            ".pif", ".scr", // Windows binaries and scripts
+            ".msi", ".msp",     ".mst",     ".appx",  ".application", ".cpl",  ".reg",
+            ".url", ".lnk", // Windows installers and launchers
+            ".sh",  ".command", ".desktop", ".js",    ".jse",         ".vbs",  ".vbe",
+            ".wsf", ".wsh", // Shell and interpreter scripts
+            ".app", ".pkg",     ".mpkg",    ".saver", ".workflow",    ".jar",  ".apk"}; // Application bundles and installers
+    return extensions.contains(CommonUtility::toLower(path.extension().string()));
+}
+
+bool Utility::isLikelyExecutableFile(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    isLikelyExecutable = false;
+    ioError = IoError::Success;
+
+    if (hasRiskyExtension(path)) {
+        isLikelyExecutable = true;
+
+        return true;
+    }
+
+    return isLikelyExecutableFileBySystem(path, isLikelyExecutable, ioError);
 }
 
 void Utility::str2hexstr(const std::string &str, std::string &hexstr, bool capital) {

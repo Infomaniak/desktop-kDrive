@@ -18,6 +18,7 @@
 
 #include "utility.h"
 
+#include "io/iohelper.h"
 #include "libcommon/utility/utility.h"
 
 #include "log/log.h"
@@ -50,9 +51,72 @@
 #include <sentry.h>
 #include <WinSock2.h>
 
+// IO_REPARSE_TAG_LX_SYMLINK (the tag of a WSL symbolic link) is missing from the user-mode SDK headers: it is only
+// defined in the kernel-mode ntifs.h. The value is documented and stable, so the definition is safe.
+#ifndef IO_REPARSE_TAG_LX_SYMLINK
+#define IO_REPARSE_TAG_LX_SYMLINK (0xA000001DL)
+#endif
+
 constexpr int userNameBufLen = 4096;
 
 namespace KDC {
+
+bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
+    isLikelyExecutable = false;
+
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
+
+        return false;
+    }
+
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY) return true; // The shell never executes a directory.
+
+    // Cloud placeholders are never read: inspecting their content would trigger their hydration, possibly of a large
+    // item, to decide how to open it. The shared extension list is the only signal for them.
+    if (attributes & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN)) return true;
+
+    // A reparse point is resolved by the shell to its target: the target's type is not visible in the name of the
+    // link, so a link named innocently could run anything. Only the file-system links are risky: the reparse points
+    // of the sync placeholders carry a cloud-file tag and are handled above. Reading the tag does not trigger the
+    // hydration of a placeholder.
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+        WIN32_FIND_DATAW findData;
+        const HANDLE findHandle = FindFirstFileW(path.c_str(), &findData);
+        if (findHandle == INVALID_HANDLE_VALUE) {
+            ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
+
+            return false;
+        }
+
+        (void) FindClose(findHandle);
+
+        if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK || findData.dwReserved0 == IO_REPARSE_TAG_LX_SYMLINK ||
+            findData.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) {
+            isLikelyExecutable = true;
+
+            return true;
+        }
+    }
+
+    // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
+    // shell-interpreted scripts (e.g., .bat, .ps1) are not binaries and are handled through the shared extension list.
+    if (DWORD binaryType = 0; GetBinaryTypeW(path.c_str(), &binaryType)) {
+        isLikelyExecutable = true;
+
+        return true;
+    }
+
+    if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT) {
+        ioError = IoHelper::stdError2ioError(static_cast<int>(error));
+
+        return false;
+    }
+
+    return true;
+}
 
 bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
     return true;

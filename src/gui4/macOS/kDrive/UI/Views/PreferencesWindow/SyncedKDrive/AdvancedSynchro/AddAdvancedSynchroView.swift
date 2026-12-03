@@ -29,7 +29,7 @@ struct FolderChipView: View {
 
     var body: some View {
         HStack(spacing: AppPadding.padding4) {
-            KDriveResources.folderFilled.swiftUIImage
+            KDriveResources.folderFill.swiftUIImage
                 .resizable(at: AppIconSize.iconSize16)
                 .foregroundStyle(ColorToken.Action.primary.asColor)
 

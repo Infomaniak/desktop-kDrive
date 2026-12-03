@@ -53,7 +53,7 @@ struct AdvancedSynchroCellView: View {
     var body: some View {
         IKSection {
             HStack(spacing: AppPadding.padding8) {
-                BadgeView(image: KDriveResources.folder.swiftUIImage, color: .accentColor)
+                BadgeView(image: KDriveResources.folderFill.swiftUIImage, color: .accentColor)
 
                 Text(synchro.localPath.lastPathComponent)
                     .font(.Tokens.bodyEmphasized)
