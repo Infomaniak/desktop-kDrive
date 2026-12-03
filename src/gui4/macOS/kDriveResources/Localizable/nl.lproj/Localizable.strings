@@ -1727,3 +1727,6 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "Broncode bekijken";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Het gevraagde item kon niet worden gevonden.";

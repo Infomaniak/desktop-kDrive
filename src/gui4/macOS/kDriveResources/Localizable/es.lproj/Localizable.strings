@@ -1727,3 +1727,6 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "Ver código fuente";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "No se ha encontrado el elemento solicitado.";

@@ -1727,3 +1727,6 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "Vis kildekode";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Det forespurte elementet ble ikke funnet.";
