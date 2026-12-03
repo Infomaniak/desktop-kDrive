@@ -39,6 +39,8 @@ Button {
 
     enabled: actionEnabled
     padding: 0
+    // The Basic style adds 2 px to the padding: the width, computed from the label alone, would elide it.
+    horizontalPadding: 0
     implicitWidth: Math.ceil(labelMetrics.advanceWidth) + externalIconAllowance
     implicitHeight: Math.max(linkText.implicitHeight, IKLinkTokens.minimumHeight)
     focusPolicy: Qt.StrongFocus
