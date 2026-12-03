@@ -79,8 +79,15 @@ void CsvFullFileListWithCursorJob::setQueryParameters(Poco::URI &uri) {
 }
 
 ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &is) {
+    // Drop the content of a previous failed attempt.
+    _ss.str("");
+    _ss.clear();
+
     if (_zip == Zip::On) {
-        Utility::unzipStream(is, _ss);
+        if (const auto exitInfo = Utility::unzipStream(is, _ss); !exitInfo) {
+            LOG_WARN(_logger, "Failed to unzip the reply of job " << jobId() << ": " << exitInfo);
+            return exitInfo;
+        }
     } else {
         _ss << is.rdbuf();
     }

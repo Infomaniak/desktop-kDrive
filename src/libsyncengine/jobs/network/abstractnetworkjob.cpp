@@ -646,13 +646,13 @@ ExitInfo AbstractNetworkJob::handleError(std::istream &inputStream, const Poco::
 }
 
 void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &inputStream, std::string &res,
-                std::atomic_bool &finished, std::exception_ptr &threadException) {
+                std::atomic_bool &finished, std::exception_ptr &threadException, ExitInfo &unzipExitInfo) {
     res = {};
     try {
         if (const std::string encoding = httpResponse.get("content-encoding", ""); encoding == "gzip") {
             std::stringstream ss;
-            Utility::unzipStream(inputStream, ss);
-            res = ss.str();
+            unzipExitInfo = Utility::unzipStream(inputStream, ss);
+            if (unzipExitInfo) res = ss.str();
         } else {
             std::string tmp(std::istreambuf_iterator<char>(inputStream), (std::istreambuf_iterator<char>()));
             res = std::move(tmp);
@@ -667,8 +667,9 @@ void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &input
 void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::string &res) {
     std::atomic_bool finished = false;
     std::exception_ptr threadException = nullptr;
-    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished),
-                  std::ref(threadException));
+    ExitInfo unzipExitInfo = ExitCode::Ok;
+    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(threadException),
+                  std::ref(unzipExitInfo));
 
     // Wait
     TimerUtility timer;
@@ -683,6 +684,10 @@ void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::str
 
     if (t.joinable()) {
         t.join();
+    }
+
+    if (!unzipExitInfo) {
+        LOG_WARN(_logger, "Failed to unzip the response stream of job " << jobId() << ": " << unzipExitInfo);
     }
 
     if (threadException) {

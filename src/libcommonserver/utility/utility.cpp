@@ -44,7 +44,6 @@
 #include <ctime>
 #include <filesystem>
 #include <sstream>
-#include <stdexcept>
 #include <ctime>
 
 #include <Poco/MD5Engine.h>
@@ -340,23 +339,31 @@ std::string Utility::xxHashToStr(XXH64_hash_t hash) {
     return output;
 }
 
-void Utility::unzipStream(std::istream &inputStream, std::stringstream &ss,
-                          const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) {
-    Poco::InflatingInputStream inflater(inputStream, type);
-    (void) Poco::StreamCopier::copyStream(inflater, ss);
+ExitInfo Utility::unzipStream(
+        std::istream &inputStream, std::stringstream &ss,
+        const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) noexcept {
+    try {
+        Poco::InflatingInputStream inflater(inputStream, type);
+        (void) Poco::StreamCopier::copyStream(inflater, ss);
 
-    // A truncated stream may look like a normal end: read again, as only a complete gzip content then stays in EOF.
-    if (!inflater.bad()) {
-        inflater.clear();
-        (void) inflater.peek();
+        // A truncated stream may look like a normal end: read again, as only a complete gzip content then stays in EOF.
+        if (!inflater.bad()) {
+            inflater.clear();
+            (void) inflater.peek();
+        }
+
+        // The inflater stops for good at the end of the first gzip member or on invalid data, even if `inputStream` still has
+        // unread data: looping on `inputStream` would then never end. Report these cases instead of returning partial content.
+        if (inputStream.bad()) return ExitCode::NetworkError;
+        if (inflater.bad()) return {ExitCode::BackError, ExitCause::MissingReplyData}; // Invalid or truncated gzip content.
+        if (inputStream.good() && inputStream.peek() != std::char_traits<char>::eof()) {
+            return {ExitCode::BackError, ExitCause::MissingReplyData}; // Unexpected data after the gzip content.
+        }
+    } catch (...) {
+        return ExitCode::SystemError;
     }
 
-    // The inflater stops for good at the end of the first gzip member or on invalid data, even if `inputStream` still has
-    // unread data: looping on `inputStream` would then never end. Report these cases instead of returning partial content.
-    if (inflater.bad() || inputStream.bad()) throw std::runtime_error("Invalid or truncated gzip content");
-    if (inputStream.good() && inputStream.peek() != std::char_traits<char>::eof()) {
-        throw std::runtime_error("Unexpected data after the gzip content");
-    }
+    return ExitCode::Ok;
 }
 
 #if defined(KD_MACOS)
