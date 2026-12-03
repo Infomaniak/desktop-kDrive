@@ -59,6 +59,7 @@ class DirectDownloadJob final : public AbstractNetworkJob {
         ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
         ExitInfo handleResponseInMemory(std::istream &is);
         ExitInfo readFromStream(std::istream &is, std::ostream &output);
+        ExitInfo writeChunk(std::ostream &output, const std::string &buffer, std::streamsize size);
 
         const SyncPath _destinationFilePath;
         const std::string _url;
