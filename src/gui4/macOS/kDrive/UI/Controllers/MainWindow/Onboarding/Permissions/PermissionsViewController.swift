@@ -203,6 +203,8 @@ final class PermissionsViewController: OnboardingStepViewController {
 
     private var bindStore = Set<AnyCancellable>()
     private var didBecomeActiveObserver: NSObjectProtocol?
+    private var validationTimeoutTask: Task<Void, Never>?
+    private var hasValidationTimedOut = false
 
     private lazy var instructionsStack: NSStackView = {
         let stackView = NSStackView()
@@ -224,6 +226,7 @@ final class PermissionsViewController: OnboardingStepViewController {
     }
 
     deinit {
+        validationTimeoutTask?.cancel()
         if let didBecomeActiveObserver {
             NotificationCenter.default.removeObserver(didBecomeActiveObserver)
         }
@@ -246,16 +249,40 @@ final class PermissionsViewController: OnboardingStepViewController {
                 }
         }
 
+        startValidationTimeout()
         viewModel.startRefreshing()
     }
 
     override func viewWillDisappear() {
         super.viewWillDisappear()
 
+        validationTimeoutTask?.cancel()
+        validationTimeoutTask = nil
+        hasValidationTimedOut = false
         viewModel.stopRefreshing()
         if let didBecomeActiveObserver {
             NotificationCenter.default.removeObserver(didBecomeActiveObserver)
             self.didBecomeActiveObserver = nil
+        }
+    }
+
+    private func startValidationTimeout() {
+        validationTimeoutTask?.cancel()
+        hasValidationTimedOut = false
+        updateUIForState(viewModel.currentState)
+
+        guard #unavailable(macOS 14) else { return }
+
+        // Permission checks can fail on macOS 12/13; allow continuing without marking them as granted.
+        validationTimeoutTask = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self else { return }
+            hasValidationTimedOut = true
+            updateUIForState(viewModel.currentState)
         }
     }
 
@@ -291,20 +318,18 @@ final class PermissionsViewController: OnboardingStepViewController {
         }
 
         secondaryButton.isHidden = state == .done
+        primaryButton.isEnabled = state == .done || hasValidationTimedOut
 
         switch state {
         case .neutral:
             cell.state = .neutral
             cell.hintLabel.isHidden = true
-            primaryButton.isEnabled = false
         case .warning:
             cell.state = .warning
             cell.hintLabel.isHidden = false
-            primaryButton.isEnabled = false
         case .done:
             cell.state = .done
             cell.hintLabel.isHidden = true
-            primaryButton.isEnabled = true
         }
     }
 
@@ -347,7 +372,9 @@ final class PermissionsViewController: OnboardingStepViewController {
     }
 
     @objc private func didClickValidate() {
-        viewModel.navigateIfPossible()
+        Task {
+            await viewModel.navigateIfPossible(allowUncheckedPermission: hasValidationTimedOut)
+        }
     }
 
     @objc private func didClickNeedHelp() {

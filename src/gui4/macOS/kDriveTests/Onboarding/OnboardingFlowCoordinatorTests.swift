@@ -24,6 +24,26 @@ import Testing
 
 @MainActor
 struct OnboardingFlowCoordinatorTests {
+    @Test(
+        "Unchecked permissions only allow navigation after the validation timeout",
+        arguments: [MacOSPermissionState.neutral, .warning, .done], [false, true]
+    )
+    func permissionValidationNavigation(state: MacOSPermissionState, hasTimedOut: Bool) async {
+        let coordinator = OnboardingFlowCoordinator(
+            user: nil,
+            steps: [.permissions(.fullDiskAccess), .login],
+            initialStep: .permissions(.fullDiskAccess)
+        )
+        let viewModel = PermissionsViewModel(flowCoordinator: coordinator)
+        viewModel.currentState = state
+
+        await viewModel.navigateIfPossible(allowUncheckedPermission: hasTimedOut)
+
+        let expectedStep: OnboardingStep = state == .done || hasTimedOut ? .login : .permissions(.fullDiskAccess)
+        #expect(coordinator.currentStep == expectedStep)
+        #expect(viewModel.currentState == state)
+    }
+
     @Test()
     func permissionsFirstStepsWithoutLoggedInUserProposesLoginAfterPermissions() {
         // WHEN
