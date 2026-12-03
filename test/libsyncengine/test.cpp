@@ -42,6 +42,7 @@
 #include "propagation/executor/testexecutorworker.h"
 #include "jobs/network/testnetworkjobs.h"
 #include "jobs/network/testabstractnetworkjob.h"
+#include "jobs/network/testdirectdownloadjob.h"
 #include "jobs/network/kDrive_API/testapitranslator.h"
 #include "jobs/network/kDrive_API/testdownloadjob.h"
 #include "jobs/network/kDrive_API/testloguploadjob.h"
@@ -70,6 +71,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestOperationProcessor);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestExclusionTemplateCache);
 
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractNetworkJob);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestDirectDownloadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestApiTranslator);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestNetworkJobs);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestLogUploadJob);

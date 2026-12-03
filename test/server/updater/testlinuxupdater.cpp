@@ -45,8 +45,12 @@ class LinuxUpdaterMock final : public LinuxUpdater {
         mutable SyncPath relaunchedPath;
         mutable std::atomic_bool relaunchedOnSettings{false};
         mutable uint32_t relaunchCount{0};
+        mutable SyncPath desktopEntriesPath;
 
     private:
+        // Keeps the autostart entry and the login URL scheme of the test machine untouched.
+        void updateDesktopEntries(const SyncPath &targetPath) const override { desktopEntriesPath = targetPath; }
+
         bool launchRelauncher(const SyncPath &targetPath, const RelaunchWindow relaunchWindow) const override {
             relaunchedPath = targetPath;
             relaunchedOnSettings = relaunchWindow == RelaunchWindow::Settings;
@@ -60,20 +64,80 @@ class LinuxUpdaterMock final : public LinuxUpdater {
 void TestLinuxUpdater::testInstallTargetPath() {
     const SyncPath directory = "/home/user/Applications";
 
-    // Published file names are normalized, whatever the version and architecture.
-    CPPUNIT_ASSERT_EQUAL(directory / "kDrive.AppImage",
-                         LinuxUpdater::installTargetPath(directory / "kDrive-4.0.0.99-amd64.AppImage"));
-    CPPUNIT_ASSERT_EQUAL(directory / "kDrive.AppImage",
-                         LinuxUpdater::installTargetPath(directory / "kDrive-4.1.12.3-arm64.AppImage"));
+    // Published file names take the published name of the new version, keeping their architecture.
+    CPPUNIT_ASSERT_EQUAL(directory / "kDrive-4.0.0.100-amd64.AppImage",
+                         LinuxUpdater::installTargetPath(directory / "kDrive-4.0.0.99-amd64.AppImage", "4.0.0.100"));
+    CPPUNIT_ASSERT_EQUAL(directory / "kDrive-4.2.0.1-arm64.AppImage",
+                         LinuxUpdater::installTargetPath(directory / "kDrive-4.1.12.3-arm64.AppImage", "4.2.0.1"));
 
-    // The stable name is replaced in place.
-    CPPUNIT_ASSERT_EQUAL(directory / "kDrive.AppImage", LinuxUpdater::installTargetPath(directory / "kDrive.AppImage"));
+    // An unexpected version keeps the current name rather than producing an unpublished one.
+    CPPUNIT_ASSERT_EQUAL(directory / "kDrive-4.0.0.99-amd64.AppImage",
+                         LinuxUpdater::installTargetPath(directory / "kDrive-4.0.0.99-amd64.AppImage", "4.0.0-beta.1"));
 
     // Names chosen by the user, or by an AppImage manager, are kept.
-    for (const auto *name: {"kdrive", "kDrive-latest.AppImage", "kDrive-4.0.0.99-amd64.AppImage.old", "kDrive_4.0.0.99.AppImage",
-                            "kdrive-4.0.0.99-amd64.AppImage", "kDriveRecoveryUpdater-4.0.0.99-amd64.AppImage"}) {
-        CPPUNIT_ASSERT_EQUAL(directory / name, LinuxUpdater::installTargetPath(directory / name));
+    for (const auto *name:
+         {"kDrive.AppImage", "kdrive", "kDrive-latest.AppImage", "kDrive-4.0.0.99-amd64.AppImage.old", "kDrive_4.0.0.99.AppImage",
+          "kdrive-4.0.0.99-amd64.AppImage", "kDriveRecoveryUpdater-4.0.0.99-amd64.AppImage"}) {
+        CPPUNIT_ASSERT_EQUAL(directory / name, LinuxUpdater::installTargetPath(directory / name, "4.0.0.100"));
     }
+}
+
+void TestLinuxUpdater::testInstallReplacesPublishedName() {
+    const LocalTemporaryDirectory directory("TestLinuxUpdater");
+    const auto previousAppImagePath = CommonUtility::appImagePath();
+    LinuxUpdaterMock updater;
+    updater.announcedVersion.tag = "4.0.0";
+    updater.announcedVersion.buildVersion = 100;
+    updater._appImagePath = directory.path() / "kDrive-4.0.0.99-amd64.AppImage";
+    std::ofstream(updater._appImagePath) << "old AppImage";
+    const auto partPath = LinuxUpdater::partialDownloadPath(updater._appImagePath);
+    std::ofstream(partPath) << "new AppImage";
+    updater._restartWhenInstalled = true;
+    updater.setQuitCallback([] {
+        // The server must not quit during the test.
+    });
+
+    updater.installUpdate(updater.announcedVersion);
+
+    // Only the new version is left in the directory, and launchers follow its name.
+    const auto targetPath = directory.path() / "kDrive-4.0.0.100-amd64.AppImage";
+    CPPUNIT_ASSERT_EQUAL(UpdateState::Ready, updater.state());
+    CPPUNIT_ASSERT(std::filesystem::exists(targetPath));
+    CPPUNIT_ASSERT(!std::filesystem::exists(updater._appImagePath));
+    CPPUNIT_ASSERT(!std::filesystem::exists(partPath));
+    CPPUNIT_ASSERT_EQUAL(targetPath, updater.relaunchedPath);
+    CPPUNIT_ASSERT_EQUAL(targetPath, updater.desktopEntriesPath);
+    CPPUNIT_ASSERT_EQUAL(targetPath, CommonUtility::appImagePath());
+
+    CommonUtility::setAppImagePath(previousAppImagePath);
+}
+
+void TestLinuxUpdater::testConsecutiveInstallsKeepOneAppImage() {
+    const LocalTemporaryDirectory directory("TestLinuxUpdater");
+    const auto previousAppImagePath = CommonUtility::appImagePath();
+    LinuxUpdaterMock updater;
+    updater.announcedVersion.tag = "4.0.0";
+    updater._appImagePath = directory.path() / "kDrive-4.0.0.99-amd64.AppImage";
+    std::ofstream(updater._appImagePath) << "old AppImage";
+    const auto partPath = LinuxUpdater::partialDownloadPath(updater._appImagePath);
+
+    // Two automatic updates are installed while 4.0.0.99 is still running.
+    for (const auto buildVersion: {100U, 101U}) {
+        updater.announcedVersion.buildVersion = buildVersion;
+        std::ofstream(partPath) << "new AppImage";
+        updater.installUpdate(updater.announcedVersion);
+        CPPUNIT_ASSERT_EQUAL(UpdateState::Ready, updater.state());
+    }
+
+    const auto targetPath = directory.path() / "kDrive-4.0.0.101-amd64.AppImage";
+    CPPUNIT_ASSERT(std::filesystem::exists(targetPath));
+    CPPUNIT_ASSERT(!std::filesystem::exists(directory.path() / "kDrive-4.0.0.100-amd64.AppImage"));
+    CPPUNIT_ASSERT(!std::filesystem::exists(updater._appImagePath));
+    CPPUNIT_ASSERT_EQUAL(targetPath, updater.desktopEntriesPath);
+    CPPUNIT_ASSERT_EQUAL(targetPath, CommonUtility::appImagePath());
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, updater.relaunchCount);
+
+    CommonUtility::setAppImagePath(previousAppImagePath);
 }
 
 void TestLinuxUpdater::testHasEnoughSpace() {

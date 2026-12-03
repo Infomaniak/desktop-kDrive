@@ -25,6 +25,7 @@
 
 #include "log/log.h"
 #include "io/iohelper.h"
+#include "libcommonserver/utility/checksumverifier.h"
 
 #include <Poco/DeflatingStream.h>
 #include <Poco/URI.h>
@@ -675,6 +676,18 @@ void TestUtility::testTryCreateTmpItemWithUnsafeName() {
 #endif
         CPPUNIT_ASSERT(std::filesystem::exists(canaryPath));
     }
+}
+
+void TestUtility::testExtractChecksum() {
+    const std::string digest = "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df";
+
+    // `sha256sum` output, as published next to the installers.
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest + "  kDrive-3.8.9.2-amd64.AppImage\n"));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum("\r\n\t " + digest + "\r\n"));
+
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(""));
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(" \r\n\t"));
 }
 
 #if defined(KD_MACOS) || defined(KD_LINUX)
