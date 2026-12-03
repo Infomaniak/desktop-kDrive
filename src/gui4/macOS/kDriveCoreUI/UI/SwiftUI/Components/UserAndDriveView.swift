@@ -22,9 +22,9 @@ import SwiftUI
 public struct UserAndDriveView: View {
     let avatar: Image?
     let driveColor: Color?
-    
-    var onAvatarTap: (() -> Void)? = nil
-    var onDriveTap: (() -> Void)? = nil
+
+    var onAvatarTap: (() -> Void)?
+    var onDriveTap: (() -> Void)?
 
     @State private var isAvatarHovered = false
     @State private var isDriveHovered = false
@@ -59,8 +59,8 @@ public struct UserAndDriveView: View {
                     .onHover { hovering in
                         isAvatarHovered = hovering
                     }
-                }
-                .buttonStyle(.plain)
+            }
+            .buttonStyle(.plain)
 
             Button {
                 onDriveTap?()

@@ -52,7 +52,7 @@ public struct UISynchro: Sendable, Equatable, Hashable, Identifiable {
         self.supportsVirtualFileSystem = supportsVirtualFileSystem
         self.useVirtualFileSystem = useVirtualFileSystem
     }
-    
+
     public func isAdvancedSynchro() -> Bool {
         return targetNodeId != nil
     }
