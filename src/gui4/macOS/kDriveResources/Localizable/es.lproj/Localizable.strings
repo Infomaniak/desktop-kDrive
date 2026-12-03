@@ -1338,6 +1338,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autorizar el acceso a los expedientes";
 
+"onboardingAuthorizationUnverifiedTooltip" = "No hemos podido comprobar si se han concedido los permisos necesarios. Revísalos en los ajustes de macOS antes de continuar.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Comienza gratis con my kSuite,\no elige un plan que se adapte a tus necesidades.";
 
