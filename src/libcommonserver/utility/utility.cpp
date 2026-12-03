@@ -352,18 +352,15 @@ ExitInfo Utility::unzipStream(
             (void) inflater.peek();
         }
 
-        // The inflater stops for good at the end of the first gzip member or on invalid data, even if `inputStream` still has
-        // unread data: looping on `inputStream` would then never end. Report these cases instead of returning partial content.
+        // Do not loop on `inputStream`: the inflater stops for good at the end of the first gzip member or on invalid data, even
+        // if `inputStream` still has unread data.
         if (inputStream.bad()) return ExitCode::NetworkError;
-        if (inflater.bad()) return {ExitCode::BackError, ExitCause::MissingReplyData}; // Invalid or truncated gzip content.
-        if (inputStream.good() && inputStream.peek() != std::char_traits<char>::eof()) {
-            return {ExitCode::BackError, ExitCause::MissingReplyData}; // Unexpected data after the gzip content.
-        }
-    } catch (...) {
-        return ExitCode::SystemError;
-    }
+        if (!inflater.bad() && inflater.eof() && outputStream.good()) return ExitCode::Ok;
 
-    return ExitCode::Ok;
+        return {ExitCode::BackError, ExitCause::ApiErr};
+    } catch (...) {
+        return {ExitCode::BackError, ExitCause::ApiErr};
+    }
 }
 
 #if defined(KD_MACOS)

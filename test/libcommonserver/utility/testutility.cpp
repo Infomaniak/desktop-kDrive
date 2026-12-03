@@ -95,7 +95,7 @@ bool unzipsTo(const std::string &compressed, const std::string &expectedData) {
 
 bool isRejected(const std::string &compressed) {
     std::string data;
-    return unzip(compressed, data) == ExitInfo(ExitCode::BackError, ExitCause::MissingReplyData);
+    return unzip(compressed, data) == ExitInfo(ExitCode::BackError, ExitCause::ApiErr);
 }
 
 } // namespace
@@ -295,8 +295,8 @@ void TestUtility::testUnzipStream() {
         }
     }
 
-    // Data after the gzip content, beyond what the inflater has already read.
-    CPPUNIT_ASSERT(isRejected(gzip("id,name\n") + std::string(2 * inflaterReadSize, 'a')));
+    // Data after the gzip content, beyond what the inflater has already read, is ignored.
+    CPPUNIT_ASSERT(unzipsTo(gzip("id,name\n") + std::string(2 * inflaterReadSize, 'a'), "id,name\n"));
 }
 
 void TestUtility::testErrId() {
