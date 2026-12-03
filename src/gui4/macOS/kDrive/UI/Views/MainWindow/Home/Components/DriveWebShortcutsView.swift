@@ -80,7 +80,9 @@ struct DriveWebShortcutsView: View {
                     avatar: avatar,
                     driveColor: drive?.color,
                     onAvatarTap: { navigateToAccountSettings() },
-                    onDriveTap: { navigateToDriveSettings() }
+                    onDriveTap: { navigateToDriveSettings() },
+                    avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
+                    driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(drive?.name ?? "")
                 )
                 .help(KDriveLocalizable.helpKDriveName(drive?.name ?? ""))
                 .padding(.top, AppPadding.padding8)

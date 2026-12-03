@@ -22,6 +22,8 @@ import SwiftUI
 public struct UserAndDriveView: View {
     let avatar: Image?
     let driveColor: Color?
+    let avatarAccessibilityLabel: String
+    let driveAccessibilityLabel: String
 
     var onAvatarTap: (() -> Void)?
     var onDriveTap: (() -> Void)?
@@ -29,11 +31,20 @@ public struct UserAndDriveView: View {
     @State private var isAvatarHovered = false
     @State private var isDriveHovered = false
 
-    public init(avatar: Image?, driveColor: Color?, onAvatarTap: (() -> Void)?, onDriveTap: (() -> Void)?) {
+    public init(
+        avatar: Image?,
+        driveColor: Color?,
+        onAvatarTap: (() -> Void)?,
+        onDriveTap: (() -> Void)?,
+        avatarAccessibilityLabel: String,
+        driveAccessibilityLabel: String
+    ) {
         self.avatar = avatar
         self.driveColor = driveColor
         self.onAvatarTap = onAvatarTap
         self.onDriveTap = onDriveTap
+        self.avatarAccessibilityLabel = avatarAccessibilityLabel
+        self.driveAccessibilityLabel = driveAccessibilityLabel
     }
 
     public var body: some View {
@@ -52,6 +63,7 @@ public struct UserAndDriveView: View {
                             .overlay {
                                 KDriveResources.cog.swiftUIImage
                                     .opacity(isAvatarHovered ? 1 : 0)
+                                    .accessibilityHidden(true)
                             }
                     }
                     .clipShape(Circle())
@@ -61,6 +73,7 @@ public struct UserAndDriveView: View {
                     }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(avatarAccessibilityLabel)
 
             Button {
                 onDriveTap?()
@@ -83,6 +96,7 @@ public struct UserAndDriveView: View {
                                     .padding(AppPadding.padding4)
                                     .scaledToFit()
                                     .opacity(isDriveHovered ? 1 : 0)
+                                    .accessibilityHidden(true)
                             }
                     }
                     .clipShape(Circle())
@@ -91,6 +105,7 @@ public struct UserAndDriveView: View {
                     }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(driveAccessibilityLabel)
         }
     }
 
@@ -107,9 +122,23 @@ public struct UserAndDriveView: View {
 }
 
 #Preview("Default") {
-    UserAndDriveView(avatar: Image(nsImage: PreviewHelper.userImage), driveColor: .yellow, onAvatarTap: nil, onDriveTap: nil)
+    UserAndDriveView(
+        avatar: Image(nsImage: PreviewHelper.userImage),
+        driveColor: .yellow,
+        onAvatarTap: nil,
+        onDriveTap: nil,
+        avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
+        driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(PreviewHelper.drive1.name)
+    )
 }
 
 #Preview("No Data") {
-    UserAndDriveView(avatar: nil, driveColor: nil, onAvatarTap: nil, onDriveTap: nil)
+    UserAndDriveView(
+        avatar: nil,
+        driveColor: nil,
+        onAvatarTap: nil,
+        onDriveTap: nil,
+        avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
+        driveAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts
+    )
 }
