@@ -78,6 +78,14 @@ struct COMMONSERVER_EXPORT Utility {
                                           const std::string &replyBody, const Poco::Net::HTTPResponse &httpResponse);
 
         /**
+         * Check if two paths coincide up to case and encoding of file names.
+         * @param a SyncPath value to be compared.
+         * @param b Other SyncPath value to be compared.
+         * @param isEqual true if a is equal to b up to case and NFC-normalization.
+         * @return true if no normalization issue occurs when comparing.
+         */
+        static bool checkIfEqualUpToCaseAndEncoding(const SyncPath &a, const SyncPath &b, bool &isEqual);
+        /**
          * Normalize the SyncName parameters before comparing them.
          * @param a SyncName value to be compared.
          * @param b Other SyncName value to be compared.
