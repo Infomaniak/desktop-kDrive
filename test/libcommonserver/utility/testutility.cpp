@@ -270,6 +270,21 @@ void TestUtility::testUnzipStream() {
         CPPUNIT_ASSERT_THROW(unzip(compressed.substr(0, compressed.size() / 2)), std::runtime_error);
     }
 
+    // Valid gzip content without data. Hardcoded because Poco::DeflatingOutputStream writes nothing in this case.
+    {
+        const std::string compressed("\x1f\x8b\x08\0\0\0\0\0\0\x03\x03\0\0\0\0\0\0\0\0\0", 20);
+        CPPUNIT_ASSERT(unzip(compressed).empty());
+    }
+
+    // Gzip content truncated at every position: some of them end the inflater without error.
+    for (const auto &data: {std::string("id,name\n"), pseudoRandomData(2000), std::string(100000, 'a')}) {
+        const auto compressed = gzip(data);
+        CPPUNIT_ASSERT(unzip(compressed) == data);
+        for (std::size_t size = 0; size < compressed.size(); ++size) {
+            CPPUNIT_ASSERT_THROW(unzip(compressed.substr(0, size)), std::runtime_error);
+        }
+    }
+
     // Data after the gzip content, beyond what the inflater has already read.
     CPPUNIT_ASSERT_THROW(unzip(gzip("id,name\n") + std::string(2 * inflaterReadSize, 'a')), std::runtime_error);
 }

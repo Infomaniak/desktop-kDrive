@@ -345,6 +345,12 @@ void Utility::unzipStream(std::istream &inputStream, std::stringstream &ss,
     Poco::InflatingInputStream inflater(inputStream, type);
     (void) Poco::StreamCopier::copyStream(inflater, ss);
 
+    // A truncated stream may look like a normal end: read again, as only a complete gzip content then stays in EOF.
+    if (!inflater.bad()) {
+        inflater.clear();
+        (void) inflater.peek();
+    }
+
     // The inflater stops for good at the end of the first gzip member or on invalid data, even if `inputStream` still has
     // unread data: looping on `inputStream` would then never end. Report these cases instead of returning partial content.
     if (inflater.bad() || inputStream.bad()) throw std::runtime_error("Invalid or truncated gzip content");
