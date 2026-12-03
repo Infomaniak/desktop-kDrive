@@ -43,6 +43,14 @@ Popup {
     property real scrimInset: 0
     property real scrimRadius: 0
     property real preferredWidth: IKModalTokens.width
+    // Height of the visible surface of the window, shadow margin excluded, that the modal may take.
+    readonly property real maximumHeight: parent ? Math.max(0, parent.height - 2 * scrimInset - 2 * IKModalTokens.surfaceMargin)
+                                                 : Infinity
+    // Height left to the body between the title and the actions. A taller body scrolls: a body with its own list shrinks
+    // this list instead.
+    readonly property real availableBodyHeight: Math.max(0, maximumHeight - topPadding - bottomPadding
+                                                            - headerArea.implicitHeight - footerArea.implicitHeight
+                                                            - 2 * IKModalTokens.contentSpacing)
     property alias bodyData: bodyColumn.data
     // Shown at the right of the title, for instance a counter.
     property alias headerAccessoryData: headerAccessory.data
@@ -73,6 +81,7 @@ Popup {
         }
     }
 
+    onAboutToShow: bodyViewport.contentY = 0
     onOpened: {
         UserActionLog.dialog(root.dialogId, true, root.dialogDetails);
         Qt.callLater(function() {
@@ -139,6 +148,8 @@ Popup {
         Accessible.name: root.title
 
         Item {
+            id: headerArea
+
             width: parent.width
             implicitHeight: Math.max(headerIcon.height, titleText.implicitHeight, headerAccessory.implicitHeight)
 
@@ -177,14 +188,68 @@ Popup {
             }
         }
 
-        Column {
-            id: bodyColumn
+        Item {
+            id: bodyArea
 
             width: parent.width
-            spacing: IKModalTokens.bodySpacing
+            implicitHeight: bodyViewport.height
+
+            Flickable {
+                id: bodyViewport
+
+                readonly property Item focusedItem: Window.activeFocusItem
+
+                // Tabbing to a control outside the visible part of a scrolled body brings it into view.
+                function showFocusedItem(): void {
+                    let ancestor = focusedItem;
+                    while (ancestor && ancestor !== bodyColumn) {
+                        ancestor = ancestor.parent;
+                    }
+                    if (!ancestor || !interactive || focusedItem.height > height) {
+                        return;
+                    }
+
+                    // Bounded: a row scrolled out of a list of the body lies outside this list.
+                    const itemTop = focusedItem.mapToItem(bodyColumn, 0, 0).y;
+                    const itemBottom = itemTop + focusedItem.height;
+                    if (itemTop < contentY) {
+                        contentY = Math.max(0, itemTop);
+                    } else if (itemBottom > contentY + height) {
+                        contentY = Math.min(itemBottom, contentHeight) - height;
+                    }
+                }
+
+                width: parent.width
+                height: Math.min(bodyColumn.implicitHeight, root.availableBodyHeight)
+                contentWidth: width
+                contentHeight: bodyColumn.implicitHeight
+                interactive: contentHeight > height
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+                acceptedButtons: Qt.NoButton // the wheel and the scroll bar scroll, a click goes to the controls
+                onFocusedItemChanged: showFocusedItem()
+
+                // In the padding of the modal, never over the controls.
+                ScrollBar.vertical: ScrollBar {
+                    parent: bodyArea
+                    anchors.left: bodyViewport.right
+                    anchors.top: bodyViewport.top
+                    anchors.bottom: bodyViewport.bottom
+                    policy: bodyViewport.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                }
+
+                Column {
+                    id: bodyColumn
+
+                    width: bodyViewport.width
+                    spacing: IKModalTokens.bodySpacing
+                }
+            }
         }
 
         Item {
+            id: footerArea
+
             width: parent.width
             implicitHeight: footerLayout.implicitHeight
 

@@ -247,6 +247,8 @@ IKModal {
             }
         },
         Column {
+            id: pickerPage
+
             width: parent ? parent.width : implicitWidth
             visible: root.controller.locationPickerOpen
             spacing: IKSyncConfiguration.sectionSpacing
@@ -261,6 +263,8 @@ IKModal {
             }
 
             Text {
+                id: pickerDescription
+
                 width: parent.width
                 text: qsTrId("onboardingAdvancedSettingsDriveCustomizeLocationTip")
                 color: IKColors.textSecondary
@@ -271,7 +275,14 @@ IKModal {
             RemoteFolderPicker {
                 id: folderPicker
 
+                // The picker shrinks in a small window, so that the page fits in the dialog.
+                readonly property real availableHeight: root.availableBodyHeight
+                                                        - pickerDescription.height - pickerPage.spacing
+                                                        - (pickerError.errorText.length > 0
+                                                           ? pickerError.height + pickerPage.spacing : 0)
+
                 width: parent.width
+                height: Math.max(IKSyncConfiguration.treeMinimumHeight, Math.min(implicitHeight, availableHeight))
                 controller: root.controller
                 treeModel: root.controller.pickerModel
                 driveColor: root.driveColor
@@ -279,6 +290,8 @@ IKModal {
             }
 
             SyncConfigurationErrorBlock {
+                id: pickerError
+
                 width: parent.width
                 errorText: root.controller.folderCreationFailed
                            ? qsTrId("unableToCreateRemoteFolderTeachingTipTitle") + "\n"
