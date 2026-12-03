@@ -41,13 +41,26 @@ ExitInfo LocalMoveJob::canRun() {
 
     NodeId sourceNodeId;
     if (!IoHelper::getNodeId(_source, sourceNodeId)) {
-        LOGW_DEBUG(_logger, L"Source item does not exist anymore: " << Utility::formatSyncPath(_source));
+        bool exists = false;
+        IoError ioError = IoError::Success;
+        if (!IoHelper::checkIfPathExists(_source, exists, ioError, IoHelper::PathCheckOption::Insensitive) ||
+            ioError != IoError::Success) {
+            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_source, ioError));
+            return IoHelper::toExitInfo(ioError, {ExitCode::SystemError, ExitCause::FileAccessError});
+        }
+
+        if (exists) {
+            LOGW_WARN(_logger, L"Access denied to item: " << Utility::formatSyncPath(_source));
+            return {ExitCode::SystemError, ExitCause::FileAccessError};
+        }
+
+        LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_source));
         return {ExitCode::SystemError, ExitCause::NotFound};
     }
 
     NodeId destNodeId;
     if (IoHelper::getNodeId(_dest, destNodeId) && destNodeId != sourceNodeId) {
-        LOGW_DEBUG(_logger, L"Destination item already exists: " << Utility::formatSyncPath(_dest));
+        LOGW_WARN(_logger, L"Destination item already exists: " << Utility::formatSyncPath(_dest));
         return {ExitCode::DataError, ExitCause::FileExists};
     }
 
