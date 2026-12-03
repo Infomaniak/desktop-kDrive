@@ -96,24 +96,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.build_windows_gui == 'true'
     runs-on: [ self-hosted, Windows, vs2026 ]
-    defaults:
-      run:
-        shell: powershell
-        working-directory: src/gui4/windows/kDrive client
     steps:
       - name: Checkout the PR
         uses: actions/checkout@v6.0.2
       - name: Build Windows GUI
+        shell: powershell
         run: |
-          # Same commands as the kdriveclient target in src/gui4/CMakeLists.txt.
-          function Invoke-Dotnet {
-            & dotnet @args
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          Invoke-Dotnet tool restore
-          Invoke-Dotnet restore "kDrive client/kDrive client.csproj" -p:Platform=x64
-          Invoke-Dotnet build "Bootstrapper/Bootstrapper.csproj"
-          Invoke-Dotnet build "kDrive client/kDrive client.csproj" -c Release -r win-x64 -p:Platform=x64 --self-contained true
+          & "./infomaniak-build-tools/windows/build-drive.ps1" -guiOnly -buildType Release
+          exit $LASTEXITCODE
 
   build-Linux:
     needs: changes
