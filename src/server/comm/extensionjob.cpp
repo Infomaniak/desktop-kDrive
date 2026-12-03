@@ -572,21 +572,24 @@ void ExtensionJob::commandGetThumbnail(const CommString &argument, std::shared_p
         return;
     }
 
-    const std::scoped_lock lock(_commManager->appServer().syncPalMapMutex);
-    const auto syncPalMapIt = retrieveSyncPalMapIt(fileData.syncDbId);
-    if (syncPalMapIt == _commManager->appServer().syncPalMap.end() || !syncPalMapIt->second) return;
-
     // Get NodeId
     NodeId nodeId;
-    ExitCode exitCode = syncPalMapIt->second->fileRemoteIdFromLocalPath(fileData.relativePath, nodeId);
-    if (exitCode != ExitCode::Ok) {
-        LOGW_WARN(Log::instance()->getLogger(), L"Error in SyncPal::itemId - " << Utility::formatSyncPath(filePath));
-        return;
+    {
+        const std::scoped_lock lock(_commManager->appServer().syncPalMapMutex);
+        const auto syncPalMapIt = retrieveSyncPalMapIt(fileData.syncDbId);
+        if (syncPalMapIt == _commManager->appServer().syncPalMap.end() || !syncPalMapIt->second) return;
+
+        ExitCode exitCode = syncPalMapIt->second->fileRemoteIdFromLocalPath(fileData.relativePath, nodeId);
+        if (exitCode != ExitCode::Ok) {
+            LOGW_WARN(Log::instance()->getLogger(), L"Error in SyncPal::itemId - " << Utility::formatSyncPath(filePath));
+            return;
+        }
     }
 
+    LOG_DEBUG(Log::instance()->getLogger(), "Fetching thumbnail for " << nodeId);
     // Get thumbnail
     std::string thumbnail;
-    exitCode = _commManager->appServer().getThumbnail(fileData.driveDbId, nodeId, 256, thumbnail);
+    ExitCode exitCode = _commManager->appServer().getThumbnail(fileData.driveDbId, nodeId, width, thumbnail);
     if (exitCode != ExitCode::Ok) {
         LOGW_WARN(Log::instance()->getLogger(), L"Error in getThumbnail - " << Utility::formatSyncPath(filePath));
         return;
@@ -601,7 +604,7 @@ void ExtensionJob::commandGetThumbnail(const CommString &argument, std::shared_p
 
     // Resize pixmap
     LOG_DEBUG(Log::instance()->getLogger(), "Thumbnail fetched - size=" << pixmap.width() << "x" << pixmap.height());
-    if (width) {
+    if (width && pixmap.width() != width) {
         if (pixmap.width() > pixmap.height()) {
             pixmap = pixmap.scaledToWidth(width, Qt::SmoothTransformation);
         } else {
@@ -619,6 +622,7 @@ void ExtensionJob::commandGetThumbnail(const CommString &argument, std::shared_p
     response.append(responseToFinderArgSeparator);
     response.append(CommonUtility::qStr2CommString(QString(pixmapBuffer.data().toBase64())));
     channel->sendMessage(response);
+    LOG_DEBUG(Log::instance()->getLogger(), "Thumbnail fetched for " << nodeId);
 }
 #endif
 

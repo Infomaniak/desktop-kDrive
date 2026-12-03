@@ -20,7 +20,7 @@
 
 LONGLONG PipeClient::_msgId = 0;
 
-PipeClient::PipeClient() : _endListener(false) {
+PipeClient::PipeClient(){
     if (!Utilities::connectToPipeServer()) {
         TRACE_ERROR(L"Error in connectToPipeServer!");
     }
@@ -54,34 +54,43 @@ bool PipeClient::sendMessageWithoutAnswer(const std::wstring &verb, const std::w
 }
 
 bool PipeClient::sendMessageWithAnswer(const std::wstring &verb, const std::wstring &params, LONGLONG &msgId) {
-    std::unique_lock<std::mutex> lck(_responseMapMutex);
-    msgId = ++_msgId;
-    _responseMap[msgId] = std::wstring();
-    lck.unlock();
+    {
+        const std::scoped_lock lck(_responseMapMutex);
+        msgId = ++_msgId;
+        _responseMap[msgId] = std::wstring();
+    }
 
     if (!Utilities::writeMessage(verb.c_str(), params.c_str(), msgId)) {
         TRACE_ERROR(L"Error in Utilities::writeMessage!");
+        const std::scoped_lock lck(_responseMapMutex);
+        (void) _responseMap.erase(msgId);
         return false;
     }
 
     return true;
 }
 
-bool PipeClient::readMessage(LONGLONG msgId, std::wstring &response) {
+bool PipeClient::readMessage(const LONGLONG msgId, std::wstring &response, const std::chrono::seconds timeout) {
     std::unique_lock<std::mutex> lck(_responseMapMutex);
-    if (_responseMap.contains(msgId)) {
-        do {
-            response = _responseMap[msgId];
-            if (response.empty()) {
-                _responseMapCV.wait(lck);
-                continue;
-            } else {
-                _responseMap.erase(msgId);
+    if (!_responseMap.contains(msgId)) return false;
+
+    const auto start = std::chrono::steady_clock::now();
+    do {
+        response = _responseMap[msgId];
+        if (response.empty()) {
+            const auto elapsed = std::chrono::steady_clock::now() - start;
+            const auto newTimeout = timeout - std::chrono::duration_cast<std::chrono::seconds>(elapsed);
+            if (!_responseMapCV.wait_for(lck, newTimeout, [&] { return !_responseMap.at(msgId).empty(); })) {
+                TRACE_ERROR(L"Timeout in Utilities::readMessage");
+                (void) _responseMap.erase(msgId);
+                return false;
             }
-        } while (response.empty());
-    } else {
-        return false;
-    }
+            continue;
+        }
+
+        _responseMap.erase(msgId);
+    } while (response.empty());
+
 
     return true;
 }
@@ -120,13 +129,12 @@ void PipeClient::pipeListener(PipeClient *pipeClient) {
             continue;
         }
 
-        std::unique_lock<std::mutex> lck(pipeClient->_responseMapMutex);
+        const std::scoped_lock lck(pipeClient->_responseMapMutex);
         if (pipeClient->_responseMap.contains(msgId)) {
             pipeClient->_responseMap[msgId] = response.substr(sep + 1);
             pipeClient->_responseMapCV.notify_all();
         } else {
             TRACE_ERROR(L"Bad message received!");
         }
-        lck.unlock();
     }
 }
