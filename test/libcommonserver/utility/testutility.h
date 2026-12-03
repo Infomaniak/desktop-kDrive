@@ -53,9 +53,9 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testTryCreateTmpDir);
         CPPUNIT_TEST(testTryCreateTmpFile);
         CPPUNIT_TEST(testTryCreateTmpItemWithUnsafeName);
+        CPPUNIT_TEST(testExtractChecksum);
 #if defined(KD_MACOS) || defined(KD_LINUX)
         CPPUNIT_TEST(testEscapePath);
-        CPPUNIT_TEST(testExtractChecksum);
 #endif
         CPPUNIT_TEST_SUITE_END();
 
@@ -93,9 +93,9 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testTryCreateTmpDir();
         void testTryCreateTmpFile();
         void testTryCreateTmpItemWithUnsafeName();
+        void testExtractChecksum();
 #if defined(KD_MACOS) || defined(KD_LINUX)
         void testEscapePath();
-        void testExtractChecksum();
 #endif
 
     private:
