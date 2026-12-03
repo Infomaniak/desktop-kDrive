@@ -161,7 +161,7 @@ void ExplorerCommandHandler::loadCommandItems(IShellItemArray *psiItemArray) {
         }
 
         std::wstring response = std::wstring();
-        if (!PipeClient::getInstance().readMessage(itemsMsgId, response)) {
+        if (!PipeClient::getInstance().readMessage(itemsMsgId, response, std::chrono::seconds(10))) {
             TRACE_ERROR(L"Error in PipeClient::readMessage!");
             return;
         }
