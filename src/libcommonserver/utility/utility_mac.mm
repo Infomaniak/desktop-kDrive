@@ -37,7 +37,10 @@
 #import <AppKit/NSApplication.h>
 #import <AppKit/NSRunningApplication.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
+
+#import "io/iohelper_mac.h"
 
 namespace KDC {
 
@@ -60,6 +63,65 @@ bool Utility::preventSleeping(bool enable) {
         ret = IOPMAssertionRelease(assertionID);
     }
     return (ret == kIOReturnSuccess);
+}
+
+bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
+    isLikelyExecutable = false;
+
+    NSString *filePathStr = [NSString stringWithUTF8String:path.native().c_str()];
+    if (filePathStr == nullptr) {
+        LOGW_WARN(logger(),
+                  L"Error in stringWithUTF8String. Failed to cast std filepath to NSString." << Utility::formatSyncPath(path));
+
+        return false;
+    }
+
+    NSURL *const url = [NSURL fileURLWithPath:filePathStr];
+    if (!url) {
+        ioError = IoError::InvalidFileName;
+
+        return false;
+    }
+
+    NSError *error = nil;
+    NSNumber *isRegularFile = nil;
+    if (![url getResourceValue:&isRegularFile forKey:NSURLIsRegularFileKey error:&error] || !isRegularFile) {
+        ioError = nsError2ioError(error);
+
+        return false;
+    }
+
+    if (isRegularFile.boolValue) {
+        // The executable permission: the system runs any file with it, whatever its name and type.
+        NSNumber *isExecutable = nil;
+        if (![url getResourceValue:&isExecutable forKey:NSURLIsExecutableKey error:&error] || !isExecutable) {
+            ioError = nsError2ioError(error);
+
+            return false;
+        }
+
+        if (isExecutable.boolValue) {
+            isLikelyExecutable = true;
+
+            return true;
+        }
+    }
+
+    // The content type: the system runs applications and scripts, whatever the executable permission says (scripts
+    // and packages rarely carry it). A directory runs only as a bundle (e.g. an application): the executable
+    // permission of a directory merely allows traversing it. Installers (e.g. .pkg) conform to nothing distinctive
+    // and are handled through the shared extension list.
+    UTType *type = nil;
+    if (![url getResourceValue:&type forKey:NSURLContentTypeKey error:&error]) {
+        ioError = nsError2ioError(error);
+
+        return false;
+    }
+
+    isLikelyExecutable = type && ([type conformsToType:UTTypeExecutable] || [type conformsToType:UTTypeScript]);
+
+    return true;
 }
 
 void runKillCommand(pid_t pid) {

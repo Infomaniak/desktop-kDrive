@@ -59,7 +59,7 @@ set(libcommonserver_SRCS
 )
 
 if(APPLE)
-    list(APPEND libcommonserver_SRCS io/iohelper_mac.mm io/iohelper_mac.cpp)
+    list(APPEND libcommonserver_SRCS io/iohelper_mac.h io/iohelper_mac.mm io/iohelper_mac.cpp)
     set_property(SOURCE io/iohelper_mac.mm APPEND_STRING PROPERTY COMPILE_FLAGS "-fobjc-arc")
 
     list(APPEND libcommonserver_SRCS utility/utility_mac.cpp utility/utility_mac.mm)
@@ -161,6 +161,7 @@ elseif(APPLE)
     find_library(APPKIT_LIBRARY NAMES AppKit)
     find_library(SECURITY_LIBRARY NAMES Security)
     find_library(SERVICE_MANAGEMENT_LIBRARY NAMES ServiceManagement)
+    find_library(UNIFORM_TYPE_IDENTIFIERS_LIBRARY NAMES UniformTypeIdentifiers)
 
     target_link_libraries(${libcommonserver_NAME}
         ${FOUNDATION_LIBRARY}
@@ -168,5 +169,6 @@ elseif(APPLE)
         ${APPKIT_LIBRARY}
         ${SECURITY_LIBRARY}
         ${SERVICE_MANAGEMENT_LIBRARY}
+        ${UNIFORM_TYPE_IDENTIFIERS_LIBRARY}
     )
 endif()
