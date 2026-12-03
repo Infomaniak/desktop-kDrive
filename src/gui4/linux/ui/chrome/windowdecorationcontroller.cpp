@@ -22,6 +22,7 @@
 #include <QEvent>
 #include <QGuiApplication>
 #include <QLoggingCategory>
+#include <QPlatformSurfaceEvent>
 #include <QRegion>
 #include <QWindow>
 #include <QtGui/qguiapplication_platform.h>
@@ -389,9 +390,11 @@ void WindowDecorationController::applyWaylandFrameMargin(QWindow *const window, 
     }
 
     const auto margin = static_cast<int32_t>(qMax(0, qRound(frameMargin)));
+    // Compared in native pixels: the native margin of a same logical margin changes with the scale factor of the screen.
+    const auto nativeMargins = QHighDpi::toNativePixels(QMargins(margin, margin, margin, margin), window);
     const auto previous = _waylandFrameMargins.constFind(window);
     const auto published = previous != _waylandFrameMargins.cend();
-    if (published && previous->margin == margin) {
+    if (published && previous->nativeMargins == nativeMargins) {
         return;
     }
 
@@ -400,14 +403,8 @@ void WindowDecorationController::applyWaylandFrameMargin(QWindow *const window, 
     const auto previousSize = window->size();
 
     // Stored first: setCustomMargins() resizes the window, and QML reapplies the decoration from its size handlers.
-    if (!published) {
-        // The hash keeps a raw pointer, so drop the entry with the window.
-        (void) connect(window, &QObject::destroyed, this, [this, window] { (void) _waylandFrameMargins.remove(window); });
-    }
-    (void) _waylandFrameMargins.insert(window, {.margin = margin, .fillsWindowManagerArea = fillsArea});
-
-    const QMargins logicalMargins(margin, margin, margin, margin);
-    waylandWindow->setCustomMargins(QHighDpi::toNativePixels(logicalMargins, window));
+    (void) _waylandFrameMargins.insert(window, {.nativeMargins = nativeMargins, .fillsWindowManagerArea = fillsArea});
+    waylandWindow->setCustomMargins(nativeMargins);
 
     if (!resizedByCompositor) {
         window->resize(previousSize);
@@ -441,9 +438,12 @@ void WindowDecorationController::updateWindowDecoration(QWindow *const window, c
 
     if (!_decorationRequests.contains(window)) {
         window->installEventFilter(this);
-        // The hash keeps a raw pointer, so drop the entry with the window rather than leaving a dangling key that a
+        // The hashes keep a raw pointer, so drop the entries with the window rather than leaving a dangling key that a
         // later window could reuse.
-        (void) connect(window, &QObject::destroyed, this, [this, window] { (void) _decorationRequests.remove(window); });
+        (void) connect(window, &QObject::destroyed, this, [this, window] {
+            (void) _decorationRequests.remove(window);
+            (void) _waylandFrameMargins.remove(window);
+        });
     }
 
     const DecorationRequest request{
@@ -458,6 +458,11 @@ bool WindowDecorationController::eventFilter(QObject *const watched, QEvent *con
             if (const auto request = _decorationRequests.constFind(window); request != _decorationRequests.cend()) {
                 applyDecoration(window, *request);
             }
+        }
+    } else if (event->type() == QEvent::PlatformSurface) {
+        const auto *const surfaceEvent = static_cast<QPlatformSurfaceEvent *>(event);
+        if (surfaceEvent->surfaceEventType() == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed) {
+            (void) _waylandFrameMargins.remove(qobject_cast<QWindow *>(watched));
         }
     }
     return QObject::eventFilter(watched, event);
