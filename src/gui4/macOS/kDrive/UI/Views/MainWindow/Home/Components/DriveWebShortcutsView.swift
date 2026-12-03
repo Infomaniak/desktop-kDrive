@@ -136,8 +136,8 @@ struct DriveWebShortcutsView: View {
 
         @InjectService var router: PreferencesViewRouter
         router.setCurrentTab(.accounts)
+        router.popToRoot()
         guard let drive, let userDbId else {
-            router.append(.accounts)
             return
         }
 
