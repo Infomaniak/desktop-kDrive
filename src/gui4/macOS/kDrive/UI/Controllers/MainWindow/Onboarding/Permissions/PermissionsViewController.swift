@@ -271,7 +271,9 @@ final class PermissionsViewController: OnboardingStepViewController {
         hasValidationTimedOut = false
         updateUIForState(viewModel.currentState)
 
+        #if !DEBUG
         guard #unavailable(macOS 14) else { return }
+        #endif
 
         // Permission checks can fail on macOS 12/13; allow continuing without marking them as granted.
         validationTimeoutTask = Task { [weak self] in
