@@ -27,21 +27,29 @@ namespace KDC {
 const SyncPath FileRescuer::_rescueFolderName = "kDrive Rescue Folder";
 
 ExitInfo FileRescuer::executeRescueMoveJob(const SyncOpPtr syncOp) {
+    const auto relativeOriginPath = syncOp->relativeOriginPath();
+    return rescueItem(relativeOriginPath, syncOp->conflict().localNode()->type());
+}
+
+ExitInfo FileRescuer::rescueItem(SyncPath relativeItemPath, NodeType type) {
     if (const auto exitInfo = createRescueFolderIfNeeded(); !exitInfo) {
         return exitInfo;
     }
 
-    const auto relativeOriginPath = syncOp->relativeOriginPath();
+    NodeId localNodeId;
+    if (!IoHelper::getNodeId(_syncPal->localPath() / relativeItemPath, localNodeId)) {
+        LOGW_WARN(Log::instance()->getLogger(),
+                  L"Failed to get node ID for " << Utility::formatSyncPath(_syncPal->localPath() / relativeItemPath));
+    }
+
     SyncPath relativeDestinationPath;
-    if (const auto exitInfo = moveToRescueFolder(relativeOriginPath, relativeDestinationPath); !exitInfo) {
+    if (const auto exitInfo = moveToRescueFolder(relativeItemPath, relativeDestinationPath); !exitInfo) {
         return exitInfo;
     }
 
-    LOG_IF_FAIL_2(Log::instance()->getLogger(),
-                  syncOp->conflict().localNode() && syncOp->conflict().localNode()->id().has_value())
-    const auto localNodeId = syncOp->conflict().localNode()->id().value();
-    const Error error(_syncPal->syncDbId(), localNodeId, {}, syncOp->conflict().localNode()->type(), syncOp->relativeOriginPath(),
-                      ConflictType::None, InconsistencyType::None, CancelType::FileRescued, relativeDestinationPath);
+
+    const Error error(_syncPal->syncDbId(), localNodeId, {}, type, relativeItemPath, ConflictType::None, InconsistencyType::None,
+                      CancelType::FileRescued, relativeDestinationPath);
     _syncPal->addError(error);
 
     return ExitCode::Ok;
