@@ -43,10 +43,10 @@ class LinuxUpdater : public AbstractUpdater {
 
         /**
          * @brief Path where the new AppImage is installed.
-         * A published file name (`kDrive-<version>-<arch>.AppImage`) is normalized to `kDrive.AppImage` in the same
+         * A published file name (`kDrive-<version>-<arch>.AppImage`) takes the published name of `newVersion` in the same
          * directory; any other name chosen by the user is kept.
          */
-        [[nodiscard]] static SyncPath installTargetPath(const SyncPath &appImagePath);
+        [[nodiscard]] static SyncPath installTargetPath(const SyncPath &appImagePath, const std::string &newVersion);
 
         /**
          * @brief Hidden download path, next to the running AppImage so that the final rename stays atomic.
@@ -91,7 +91,7 @@ class LinuxUpdater : public AbstractUpdater {
         void finishPreparation(UpdateState state);
         void installUpdate(const VersionInfo &info);
         void restartApp(const SyncPath &installedPath, RelaunchWindow relaunchWindow);
-        static void updateDesktopEntries(const SyncPath &targetPath);
+        virtual void updateDesktopEntries(const SyncPath &targetPath) const;
         [[nodiscard]] std::string expectedChecksum(std::string_view version) const;
         [[nodiscard]] bool verifyChecksum(const SyncPath &filepath, const VersionInfo &info);
         [[nodiscard]] virtual bool launchRelauncher(const SyncPath &targetPath, RelaunchWindow relaunchWindow) const;

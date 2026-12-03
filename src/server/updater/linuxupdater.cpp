@@ -35,7 +35,6 @@
 
 #include <unistd.h>
 
-#include <fstream>
 #include <regex>
 #include <string>
 
@@ -43,7 +42,6 @@ namespace KDC {
 
 namespace {
 
-constexpr auto installedFileName = "kDrive.AppImage";
 constexpr auto partialFileName = ".kDrive.AppImage.part";
 
 // Waits for the old server to exit, then starts the new AppImage with the remaining arguments (`--settings` when the
@@ -193,13 +191,21 @@ bool LinuxUpdater::checkMinOsVersion(const std::string &minOsVersion) const {
     return true;
 }
 
-SyncPath LinuxUpdater::installTargetPath(const SyncPath &appImagePath) {
-    if (static const std::regex publishedName(R"(kDrive-[0-9]+(\.[0-9]+)*-(amd64|arm64)\.AppImage)");
-        !std::regex_match(appImagePath.filename().string(), publishedName)) {
+SyncPath LinuxUpdater::installTargetPath(const SyncPath &appImagePath, const std::string &newVersion) {
+    static const std::regex publishedName(R"(kDrive-[0-9]+(?:\.[0-9]+)*-(amd64|arm64)\.AppImage)");
+    std::smatch match;
+    const auto fileName = appImagePath.filename().string();
+    if (!std::regex_match(fileName, match, publishedName)) {
         return appImagePath;
     }
 
-    return appImagePath.parent_path() / installedFileName;
+    const auto targetName = "kDrive-" + newVersion + "-" + match[1].str() + ".AppImage";
+    if (!std::regex_match(targetName, publishedName)) {
+        LOG_WARN(logger(), "Unexpected version " << newVersion << ", the AppImage is replaced under its current name");
+        return appImagePath;
+    }
+
+    return appImagePath.parent_path() / targetName;
 }
 
 SyncPath LinuxUpdater::partialDownloadPath(const SyncPath &appImagePath) {
@@ -237,8 +243,8 @@ void LinuxUpdater::fetchChecksum(const VersionInfo &info) {
     _downloadInProgress = true;
     setState(UpdateState::Downloading);
 
-    const auto sha256Path = SyncPath(partialDownloadPath(_appImagePath).string() + ".sha256");
-    const auto job = std::make_shared<DirectDownloadJob>(sha256Path, ChecksumVerifier::buildSha256Url(info.downloadUrl));
+    const auto job = std::make_shared<DirectDownloadJob>(ChecksumVerifier::buildSha256Url(info.downloadUrl),
+                                                         ChecksumVerifier::maxSha256FileSize);
     const std::function<void(UniqueId)> callback = [this, info](const UniqueId jobId) { checksumFetched(jobId, info); };
     job->setAdditionalCallback(callback);
     SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
@@ -255,11 +261,8 @@ void LinuxUpdater::checksumFetched(const UniqueId jobId, const VersionInfo &info
 
     std::string checksum;
     if (!job->hasErrorApi() && job->exitInfo() && !job->isAborted()) {
-        std::ifstream file(job->getDestinationFilePath());
-        file >> checksum;
+        checksum = ChecksumVerifier::extractChecksum(job->content());
     }
-    auto ioError = IoError::Success;
-    (void) IoHelper::deleteItem(job->getDestinationFilePath(), ioError);
 
     if (checksum.empty()) {
         LOG_WARN(logger(), "SHA-256 sidecar unavailable or empty, the AppImage is not downloaded: "
@@ -451,7 +454,13 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
         return;
     }
 
-    const auto targetPath = installTargetPath(_appImagePath);
+    // Not `_appImagePath` when an update was already installed without restarting since.
+    SyncPath currentPath;
+    {
+        const std::scoped_lock lock(_stateMutex);
+        currentPath = _installedPath.empty() ? _appImagePath : _installedPath;
+    }
+    const auto targetPath = installTargetPath(currentPath, version);
     std::filesystem::rename(partPath, targetPath, ec);
     if (ec) {
         LOGW_WARN(logger(), L"Failed to install the new AppImage: " << Utility::formatStdError(targetPath, ec));
@@ -460,12 +469,12 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
     }
     LOGW_INFO(logger(), L"New AppImage installed at " << Utility::formatSyncPath(targetPath));
 
-    if (targetPath != _appImagePath) {
+    if (targetPath != currentPath) {
         // Launchers pointing to the old name (symlinks, user desktop entries) break. Rewrite ours before restarting.
-        if (std::filesystem::remove(_appImagePath, ec)) {
-            LOGW_INFO(logger(), L"Previous AppImage removed: " << Utility::formatSyncPath(_appImagePath));
+        if (std::filesystem::remove(currentPath, ec)) {
+            LOGW_INFO(logger(), L"Previous AppImage removed: " << Utility::formatSyncPath(currentPath));
         } else if (ec) {
-            LOGW_WARN(logger(), L"Failed to remove the previous AppImage: " << Utility::formatStdError(_appImagePath, ec));
+            LOGW_WARN(logger(), L"Failed to remove the previous AppImage: " << Utility::formatStdError(currentPath, ec));
         }
         // Keep launchers valid until shutdown, including when starting the relauncher fails.
         CommonUtility::setAppImagePath(targetPath);
@@ -488,7 +497,7 @@ void LinuxUpdater::installUpdate(const VersionInfo &info) {
 }
 
 // Points the autostart entry (when enabled) and the login URL scheme to the installed AppImage.
-void LinuxUpdater::updateDesktopEntries(const SyncPath &targetPath) {
+void LinuxUpdater::updateDesktopEntries(const SyncPath &targetPath) const {
     if (ParametersCache::instance()->parameters().autoStart()) {
         const auto &appName = Theme::instance()->appName();
         if (!Utility::setLaunchOnStartup(appName, targetPath)) {
