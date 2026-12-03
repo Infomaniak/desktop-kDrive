@@ -23,6 +23,9 @@ public struct UserAndDriveView: View {
     let avatar: Image?
     let driveColor: Color?
 
+    @State private var isAvatarHovered = false
+    @State private var isDriveHovered = false
+
     public init(avatar: Image?, driveColor: Color?) {
         self.avatar = avatar
         self.driveColor = driveColor
@@ -32,22 +35,46 @@ public struct UserAndDriveView: View {
         ZStack(alignment: .bottomTrailing) {
             avatarView
                 .frame(width: 44, height: 44)
-                .clipShape(Circle())
                 .overlay {
                     Circle()
-                        .stroke(ColorToken.Action.primary.asColor, lineWidth: 1)
+                        .stroke(ColorToken.Accent.primary.asColor, lineWidth: 1)
+                        .background(
+                            isAvatarHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear
+                        )
+                        .overlay {
+                            KDriveResources.cog.swiftUIImage
+                                .opacity(isAvatarHovered ? 1 : 0)
+                        }
                 }
+                .clipShape(Circle())
                 .padding(AppPadding.padding4)
+                .onHover { hovering in
+                    isAvatarHovered = hovering
+                }
 
             Circle()
                 .fill(Color(nsColor: .windowBackgroundColor))
                 .frame(width: 20, height: 20)
                 .overlay {
                     KDriveResources.kdriveFoldersStackedFilled.swiftUIImage
-                        .resizable()
+                        .resizable(at: AppIconSize.iconSize12)
                         .scaledToFit()
-                        .frame(width: 12, height: 12)
                         .foregroundStyle(driveColor ?? ColorToken.Drive.defaultColor.asColor)
+                }
+                .overlay {
+                    Circle()
+                        .fill(isDriveHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear)
+                        .overlay {
+                            KDriveResources.cog.swiftUIImage
+                                .resizable()
+                                .padding(AppPadding.padding4)
+                                .scaledToFit()
+                                .opacity(isDriveHovered ? 1 : 0)
+                        }
+                }
+                .clipShape(Circle())
+                .onHover { hovering in
+                    isDriveHovered = hovering
                 }
         }
     }
