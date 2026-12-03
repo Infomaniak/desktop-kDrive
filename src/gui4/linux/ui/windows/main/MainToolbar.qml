@@ -171,6 +171,8 @@ Rectangle {
         required property url iconSource
         // Stable, language-independent id of the action in the user action log (see UserActionLog).
         required property string actionId
+        // Context appended to the log line: ids, booleans or enum values only, never displayed or typed text.
+        property var actionDetails: ({})
         property real iconSize: IKIconSizes.medium
         property string tooltipText: text
 
@@ -179,7 +181,7 @@ Rectangle {
         focusPolicy: Qt.StrongFocus
         hoverEnabled: true
         display: AbstractButton.IconOnly
-        onClicked: UserActionLog.action(actionId)
+        onClicked: UserActionLog.action(actionId, actionDetails)
 
         contentItem: Item {
             IKTintedIcon {
