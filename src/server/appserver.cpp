@@ -139,8 +139,11 @@ static const char optionsC[] =
         "  -v --version         : show the application version.\n"
         "  --settings           : show the Settings window (if the application is running).\n"
         "  --synthesis          : show the Synthesis window (if the application is running).\n"
+#if !defined(KD_LINUX)
         "  kdrive://open/user/<user id>/drive/<drive id>/file/<file id> : open an item of your kDrive\n"
-        "                                                                 (downloading or synchronizing it first if needed).\n";
+        "                                                                 (downloading or synchronizing it first if needed).\n"
+#endif
+        ;
 
 } // namespace
 
@@ -1285,12 +1288,17 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 }
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
+#if defined(KD_LINUX)
+    // TODO: When this feature is implemented on Linux, show the kdrive://open lines of optionsC (--help) there again.
+    LOG_ERROR(_logger, "Opening a file from a link is not supported on Linux: '" << urlStr.toStdString() << "'");
+#else
     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
     // processed, which releases the last owning reference and destroys it.
     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
     handler->queueOpenFileJob();
+#endif
 }
 
 void AppServer::onAuthorizationCodeReceived(const QString &code, const QString &state) {
