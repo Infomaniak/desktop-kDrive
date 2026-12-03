@@ -195,8 +195,7 @@ IKModal {
         id: bodyScroll
 
         width: parent.width
-        implicitHeight: Math.min(bodyColumn.implicitHeight, Math.max(0, (root.parent ? root.parent.height : bodyColumn.implicitHeight)
-                                                                         - IKActivities.errorsExplanationChromeHeight))
+        implicitHeight: Math.min(bodyColumn.implicitHeight, root.availableBodyHeight)
         contentWidth: availableWidth
         clip: true
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff

@@ -22,6 +22,8 @@ import QtQuick
 QtObject {
     readonly property real width: 480
     readonly property real screenMargin: IKSpacing.s32
+    // Minimum distance between a modal and the top and bottom edges of the visible window surface.
+    readonly property real surfaceMargin: IKSpacing.s16
     readonly property real contentPadding: IKSpacing.s24
     readonly property real contentSpacing: IKSpacing.s24
     readonly property real bodySpacing: IKSpacing.s16
