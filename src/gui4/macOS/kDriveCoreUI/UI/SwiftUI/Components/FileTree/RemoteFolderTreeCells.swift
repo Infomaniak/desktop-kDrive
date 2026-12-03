@@ -77,10 +77,14 @@ final class RemoteFolderNameCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(with item: FileTreeItem, onCreateFolder: @escaping () -> Void) {
+    func configure(
+        with item: FileTreeItem,
+        isDriveRootChild: Bool,
+        onCreateFolder: @escaping () -> Void
+    ) {
         self.onCreateFolder = onCreateFolder
 
-        icon.image = KDriveResources.folderFilled.image
+        icon.image = fileTreeFolderIcon(for: item, isAtDriveRoot: isDriveRootChild)
         label.stringValue = item.name
         label.textColor = item.isEnabled ? .labelColor : .disabledControlTextColor
         alphaValue = item.isEnabled ? 1 : 0.5
@@ -133,7 +137,7 @@ final class RemoteFolderEditCell: NSTableCellView, NSTextFieldDelegate {
 
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.image = KDriveResources.folderFilled.image
+        icon.image = KDriveResources.folderOutline.image
 
         nameField.translatesAutoresizingMaskIntoConstraints = false
         nameField.font = .systemFont(ofSize: NSFont.systemFontSize)

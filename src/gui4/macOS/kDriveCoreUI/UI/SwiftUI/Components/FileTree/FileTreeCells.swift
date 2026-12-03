@@ -19,6 +19,19 @@
 import AppKit
 import kDriveResources
 
+func fileTreeFolderIcon(for item: FileTreeItem, isAtDriveRoot: Bool) -> NSImage {
+    guard isAtDriveRoot, let specialFolder = FileTreeSpecialFolder(name: item.name) else {
+        return KDriveResources.folderOutline.image
+    }
+
+    switch specialFolder {
+    case .commonDocuments:
+        return KDriveResources.folderUsers.image
+    case .shared:
+        return KDriveResources.folderShare.image
+    }
+}
+
 private func configureLoadingIndicator(_ indicator: NSProgressIndicator) {
     indicator.isIndeterminate = true
     indicator.style = .spinning
@@ -176,9 +189,11 @@ final class FileTreeNameCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(with item: FileTreeItem) {
+    /// - Parameter isRootItem: special folders only exist at the drive root, so their dedicated icon
+    ///   is only used for root items.
+    func configure(with item: FileTreeItem, isRootItem: Bool) {
         if item.isFolder {
-            icon.image = KDriveResources.folderFilled.image
+            icon.image = fileTreeFolderIcon(for: item, isAtDriveRoot: isRootItem)
         } else {
             let pathExtension = (item.name as NSString).pathExtension
             let fileRepresentation = FileTypeRepresentation(filenameExtension: pathExtension)

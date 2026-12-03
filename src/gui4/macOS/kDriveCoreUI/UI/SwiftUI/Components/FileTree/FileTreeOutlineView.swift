@@ -72,6 +72,7 @@ public final class FileTreeOutlineView: NSView {
     private let tableHeaderView = FileTreeHeaderView()
 
     private var rootNodes: [FileTreeNode] = []
+    private var rootIsDriveRoot = false
     private var selectionState = FileTreeSelectionState(initialBlacklist: [])
 
     private var loadTasks: [String: Task<Void, Never>] = [:]
@@ -103,10 +104,11 @@ public final class FileTreeOutlineView: NSView {
     /// - Parameter initialBlacklist: `nil` while the blacklist has not been provided by the caller
     ///   yet (e.g. still being fetched): every checkbox state is then unknown and displayed as
     ///   pending. An empty set means that nothing is excluded and states are definitive.
-    public func setRootItems(_ items: [FileTreeItem], initialBlacklist: Set<String>?) {
+    public func setRootItems(_ items: [FileTreeItem], initialBlacklist: Set<String>?, rootIsDriveRoot: Bool) {
         cancelLoadingTasks()
 
-        rootNodes = items.map { FileTreeNode(item: $0, parent: nil) }
+        self.rootIsDriveRoot = rootIsDriveRoot
+        rootNodes = items.sortedForDisplay(pinningSpecialFolders: rootIsDriveRoot).map { FileTreeNode(item: $0, parent: nil) }
 
         if let initialBlacklist {
             if initialBlacklist == resolvedExcludedNodePathsFor {
@@ -224,7 +226,8 @@ public final class FileTreeOutlineView: NSView {
             guard !Task.isCancelled else { return }
 
             node.isLoading = false
-            let loadedNodes = loadedItems.map { FileTreeNode(item: $0, parent: node) }
+            let loadedNodes = loadedItems.sortedForDisplay(pinningSpecialFolders: false)
+                .map { FileTreeNode(item: $0, parent: node) }
             node.children = loadedNodes
 
             guard !loadedNodes.isEmpty else {
@@ -382,7 +385,7 @@ public final class FileTreeOutlineView: NSView {
     private func makeNameCell(for node: FileTreeNode) -> NSView {
         let cell = outlineView.makeView(withIdentifier: Column.name, owner: self) as? FileTreeNameCell ?? FileTreeNameCell()
         cell.identifier = Column.name
-        cell.configure(with: node.item)
+        cell.configure(with: node.item, isRootItem: rootIsDriveRoot && node.parent == nil)
 
         return cell
     }
