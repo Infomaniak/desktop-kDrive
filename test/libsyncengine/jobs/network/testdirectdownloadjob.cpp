@@ -25,13 +25,16 @@
 #include "version.h"
 
 #include <sstream>
+#include <string>
+#include <string_view>
 
 namespace KDC {
 
 namespace {
 
 constexpr auto url = "https://example.com/kDrive-4.0.0.100-amd64.AppImage.sha256";
-const std::string sidecar = "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df  kDrive-4.0.0.100-amd64.AppImage\n";
+constexpr std::string_view sidecar =
+        "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df  kDrive-4.0.0.100-amd64.AppImage\n";
 
 } // namespace
 
@@ -48,17 +51,17 @@ void TestDirectDownloadJob::tearDown() {
 
 void TestDirectDownloadJob::testDownloadInMemory() {
     DirectDownloadJob job(url, static_cast<std::streamsize>(sidecar.size()));
-    std::istringstream reply(sidecar);
+    std::istringstream reply{std::string(sidecar)};
 
     CPPUNIT_ASSERT(job.handleResponse(reply));
-    CPPUNIT_ASSERT_EQUAL(sidecar, job.content());
+    CPPUNIT_ASSERT_EQUAL(std::string(sidecar), job.content());
     CPPUNIT_ASSERT(job.getDestinationFilePath().empty());
 }
 
 void TestDirectDownloadJob::testDownloadInMemoryTooLarge() {
     // A reply larger than the limit is rejected, not truncated.
     DirectDownloadJob job(url, static_cast<std::streamsize>(sidecar.size()) - 1);
-    std::istringstream reply(sidecar);
+    std::istringstream reply{std::string(sidecar)};
 
     const auto exitInfo = job.handleResponse(reply);
     CPPUNIT_ASSERT_EQUAL(ExitCode::BackError, exitInfo.code());
