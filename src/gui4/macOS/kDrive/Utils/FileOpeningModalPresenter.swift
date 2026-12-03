@@ -85,7 +85,9 @@ final class FileOpeningModalPresenter {
         // it would present a pop-up window that would never close. The failure phases are delivered after the
         // Finished one and must not be dropped: they open the failure window.
         if status.phase != .finished && status.phase != .failed && status.phase != .notFound &&
-            dismissedJobIds.contains(status.jobId) { return }
+            dismissedJobIds.contains(status.jobId) {
+            return
+        }
 
         switch status.phase {
         case .finished:
@@ -184,7 +186,9 @@ final class FileOpeningModalPresenter {
     /// button with the progress of the download, or with an error message followed by the fallback button.
     private func failureWindowHeight(phase: FileOpeningStatusPhase, itemName: String,
                                      downloadPhase: FileOpeningFailureView.DownloadPhase = .idle) -> CGFloat {
-        if phase == .notFound { return itemName.isEmpty ? 150 : 210 }
+        if phase == .notFound {
+            return itemName.isEmpty ? 150 : 210
+        }
         switch downloadPhase {
         case .idle, .downloading:
             return 348
@@ -314,7 +318,9 @@ final class FileOpeningModalPresenter {
     /// view. The waiting-sync window grows when the item card appears (once the identity of the item has been fetched
     /// from the server).
     private func contentHeight(for status: FileOpeningStatus) -> CGFloat {
-        if status.phase == .hydrating { return 244 }
+        if status.phase == .hydrating {
+            return 244
+        }
         return status.itemName.isEmpty ? 116 : 220
     }
 
