@@ -41,6 +41,7 @@ DirectDownloadJob::DirectDownloadJob(std::string url) :
 DirectDownloadJob::DirectDownloadJob(SyncPath destinationFilePath, std::string url) :
     _destinationFilePath(std::move(destinationFilePath)),
     _url(std::move(url)) {
+    assert(!_destinationFilePath.empty());
     _httpMethod = Poco::Net::HTTPRequest::HTTP_GET;
     _apiVersion = 2;
 }
@@ -56,7 +57,7 @@ DirectDownloadJob::DirectDownloadJob(std::string url, const std::streamsize maxC
 
 ExitInfo DirectDownloadJob::handleResponse(std::istream &is) {
     if (_httpMethod == Poco::Net::HTTPRequest::HTTP_HEAD) return ExitCode::Ok;
-    if (_maxContentSize > 0) return handleResponseInMemory(is);
+    if (_destinationFilePath.empty()) return handleResponseInMemory(is);
 
     std::ofstream output(_destinationFilePath.native().c_str(), std::ios::binary);
     if (!output) {
@@ -114,14 +115,16 @@ ExitInfo DirectDownloadJob::readFromStream(std::istream &is, std::ostream &outpu
     // In memory mode, one byte more than the limit is enough to detect a larger reply.
     const auto chunkSize = sizeLimited ? std::min(static_cast<std::streamsize>(bufferSize), _maxContentSize + 1)
                                        : static_cast<std::streamsize>(bufferSize);
-    const std::unique_ptr<char[]> buffer(new char[static_cast<std::size_t>(chunkSize)]);
+    std::string buffer(static_cast<std::size_t>(chunkSize), '\0');
     while (true) {
         if (isAborted()) {
             LOG_DEBUG(_logger, "Request " << jobId() << ": aborted");
             return ExitCode::Ok;
         }
 
-        (void) is.read(buffer.get(), chunkSize);
+        const auto readLimit =
+                sizeLimited ? std::min<std::streamsize>(chunkSize, _maxContentSize + 1 - getProgress()) : chunkSize;
+        (void) is.read(buffer.data(), readLimit);
         if (is.bad() && !is.fail()) {
             // Read/writing error and not logical error
             LOG_WARN(_logger, "Request " << jobId() << ": error after reading " << getProgress() << " bytes from input stream");
@@ -136,18 +139,7 @@ ExitInfo DirectDownloadJob::readFromStream(std::istream &is, std::ostream &outpu
         }
         LOG_DEBUG(_logger, "Request " << jobId() << ": " << getProgress() << " bytes read");
         if (readSize > 0) {
-            (void) output.write(buffer.get(), readSize);
-            if (output.bad()) {
-                // Read/writing error or logical error
-                LOG_WARN(_logger, "Request " << jobId() << ": error after writing " << getProgress() << " bytes to tmp file");
-                return ExitCode::SystemError;
-            }
-            (void) output.flush();
-            if (output.bad()) {
-                // Read/writing error or logical error
-                LOG_WARN(_logger, "Request " << jobId() << ": error after flushing " << getProgress() << " bytes to tmp file");
-                return ExitCode::SystemError;
-            }
+            if (const auto exitInfo = writeChunk(output, buffer, readSize); !exitInfo) return exitInfo;
         }
 
         if (is.eof()) {
@@ -163,6 +155,22 @@ ExitInfo DirectDownloadJob::readFromStream(std::istream &is, std::ostream &outpu
         }
     }
 
+    return ExitCode::Ok;
+}
+
+ExitInfo DirectDownloadJob::writeChunk(std::ostream &output, const std::string &buffer, const std::streamsize size) {
+    (void) output.write(buffer.data(), size);
+    if (output.bad()) {
+        // Read/writing error or logical error
+        LOG_WARN(_logger, "Request " << jobId() << ": error after writing " << getProgress() << " bytes to tmp file");
+        return ExitCode::SystemError;
+    }
+    (void) output.flush();
+    if (output.bad()) {
+        // Read/writing error or logical error
+        LOG_WARN(_logger, "Request " << jobId() << ": error after flushing " << getProgress() << " bytes to tmp file");
+        return ExitCode::SystemError;
+    }
     return ExitCode::Ok;
 }
 
