@@ -66,6 +66,8 @@ struct WebFolder: Identifiable, Equatable {
 struct DriveWebShortcutsView: View {
     let avatar: Image?
     let drive: UIDrive?
+    let userDbId: Int?
+    let isAdvancedSynchro: Bool
 
     private var topFolders: [WebFolder] {
         return [.favorites, .sharedWithMe, .kDriveHome]
@@ -74,9 +76,14 @@ struct DriveWebShortcutsView: View {
     var body: some View {
         VStack(spacing: AppPadding.padding24) {
             VStack(spacing: AppPadding.padding8) {
-                UserAndDriveView(avatar: avatar, driveColor: drive?.color)
-                    .help(KDriveLocalizable.helpKDriveName(drive?.name ?? ""))
-                    .padding(.top, AppPadding.padding8)
+                UserAndDriveView(
+                    avatar: avatar,
+                    driveColor: drive?.color,
+                    onAvatarTap: { navigateToAccountSettings() },
+                    onDriveTap: { navigateToDriveSettings() }
+                )
+                .help(KDriveLocalizable.helpKDriveName(drive?.name ?? ""))
+                .padding(.top, AppPadding.padding8)
 
                 if let driveName = drive?.name {
                     Text(driveName)
@@ -115,8 +122,33 @@ struct DriveWebShortcutsView: View {
         let url = folder.url(driveID: drive.driveId)
         NSWorkspace.shared.open(url)
     }
+
+    private func navigateToAccountSettings() {
+        navigateToSettings()
+    }
+
+    private func navigateToDriveSettings() {
+        navigateToSettings(drive: drive, userDbId: userDbId)
+    }
+
+    private func navigateToSettings(drive: UIDrive? = nil, userDbId: Int? = nil) {
+        (NSApp.delegate as? AppDelegate)?.openPreferencesWindow()
+
+        @InjectService var router: PreferencesViewRouter
+        router.setCurrentTab(.accounts)
+        guard let drive, let userDbId else {
+            router.append(.accounts)
+            return
+        }
+
+        if isAdvancedSynchro {
+            router.append(.advancedSynchros(drive))
+        } else {
+            router.append(.syncedKDrive(drive, userDbId: userDbId))
+        }
+    }
 }
 
 #Preview {
-    DriveWebShortcutsView(avatar: PreviewHelper.user.avatar, drive: PreviewHelper.drive1)
+    DriveWebShortcutsView(avatar: PreviewHelper.user.avatar, drive: PreviewHelper.drive1, userDbId: 1, isAdvancedSynchro: false)
 }

@@ -22,60 +22,75 @@ import SwiftUI
 public struct UserAndDriveView: View {
     let avatar: Image?
     let driveColor: Color?
+    
+    var onAvatarTap: (() -> Void)? = nil
+    var onDriveTap: (() -> Void)? = nil
 
     @State private var isAvatarHovered = false
     @State private var isDriveHovered = false
 
-    public init(avatar: Image?, driveColor: Color?) {
+    public init(avatar: Image?, driveColor: Color?, onAvatarTap: (() -> Void)?, onDriveTap: (() -> Void)?) {
         self.avatar = avatar
         self.driveColor = driveColor
+        self.onAvatarTap = onAvatarTap
+        self.onDriveTap = onDriveTap
     }
 
     public var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            avatarView
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Circle()
-                        .stroke(ColorToken.Accent.primary.asColor, lineWidth: 1)
-                        .background(
-                            isAvatarHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear
-                        )
-                        .overlay {
-                            KDriveResources.cog.swiftUIImage
-                                .opacity(isAvatarHovered ? 1 : 0)
-                        }
+            Button {
+                onAvatarTap?()
+            } label: {
+                avatarView
+                    .frame(width: 44, height: 44)
+                    .overlay {
+                        Circle()
+                            .stroke(ColorToken.Accent.primary.asColor, lineWidth: 1)
+                            .background(
+                                isAvatarHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear
+                            )
+                            .overlay {
+                                KDriveResources.cog.swiftUIImage
+                                    .opacity(isAvatarHovered ? 1 : 0)
+                            }
+                    }
+                    .clipShape(Circle())
+                    .padding(AppPadding.padding4)
+                    .onHover { hovering in
+                        isAvatarHovered = hovering
+                    }
                 }
-                .clipShape(Circle())
-                .padding(AppPadding.padding4)
-                .onHover { hovering in
-                    isAvatarHovered = hovering
-                }
+                .buttonStyle(.plain)
 
-            Circle()
-                .fill(Color(nsColor: .windowBackgroundColor))
-                .frame(width: 20, height: 20)
-                .overlay {
-                    KDriveResources.kdriveFoldersStackedFilled.swiftUIImage
-                        .resizable(at: AppIconSize.iconSize12)
-                        .scaledToFit()
-                        .foregroundStyle(driveColor ?? ColorToken.Drive.defaultColor.asColor)
-                }
-                .overlay {
-                    Circle()
-                        .fill(isDriveHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear)
-                        .overlay {
-                            KDriveResources.cog.swiftUIImage
-                                .resizable()
-                                .padding(AppPadding.padding4)
-                                .scaledToFit()
-                                .opacity(isDriveHovered ? 1 : 0)
-                        }
-                }
-                .clipShape(Circle())
-                .onHover { hovering in
-                    isDriveHovered = hovering
-                }
+            Button {
+                onDriveTap?()
+            } label: {
+                Circle()
+                    .fill(Color(nsColor: .windowBackgroundColor))
+                    .frame(width: 20, height: 20)
+                    .overlay {
+                        KDriveResources.kdriveFoldersStackedFilled.swiftUIImage
+                            .resizable(at: AppIconSize.iconSize12)
+                            .scaledToFit()
+                            .foregroundStyle(driveColor ?? ColorToken.Drive.defaultColor.asColor)
+                    }
+                    .overlay {
+                        Circle()
+                            .fill(isDriveHovered ? ColorToken.Accent.secondary.asColor.opacity(0.6) : Color.clear)
+                            .overlay {
+                                KDriveResources.cog.swiftUIImage
+                                    .resizable()
+                                    .padding(AppPadding.padding4)
+                                    .scaledToFit()
+                                    .opacity(isDriveHovered ? 1 : 0)
+                            }
+                    }
+                    .clipShape(Circle())
+                    .onHover { hovering in
+                        isDriveHovered = hovering
+                    }
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -92,9 +107,9 @@ public struct UserAndDriveView: View {
 }
 
 #Preview("Default") {
-    UserAndDriveView(avatar: Image(nsImage: PreviewHelper.userImage), driveColor: .yellow)
+    UserAndDriveView(avatar: Image(nsImage: PreviewHelper.userImage), driveColor: .yellow, onAvatarTap: nil, onDriveTap: nil)
 }
 
 #Preview("No Data") {
-    UserAndDriveView(avatar: nil, driveColor: nil)
+    UserAndDriveView(avatar: nil, driveColor: nil, onAvatarTap: nil, onDriveTap: nil)
 }
