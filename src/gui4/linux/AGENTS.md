@@ -114,8 +114,9 @@ code. When the user corrects a working rule, add it to the matching section in o
   force an SVG `sourceSize` to sharpen it: Qt already rasterizes at the device pixel ratio.
 - `Rectangle.clip` is rectangular: mask a rounded composite with one shape.
 - In-app modals take their window's `effectiveShadowMargin` and `surfaceRadius` as `scrimInset` and `scrimRadius`;
-  otherwise the scrim dims the transparent shadow margin and a tall modal extends into it, out of reach of clicks.
+  otherwise the scrim dims the transparent shadow margin.
 - A list inside an `IKModal` body shrinks to `availableBodyHeight` instead of scrolling within the scrolled body.
+- The Home page never scrolls.
 - On a card surface, an `IKModalButton` uses the `Tonal` role: the `Secondary` outline is too close to the card.
 - Every labelled `IKLinkButton` or `IKModalButton` that opens the browser sets `external: true`; icon-only controls
   name the destination in their tooltip.

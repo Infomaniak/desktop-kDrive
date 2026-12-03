@@ -43,9 +43,12 @@ Popup {
     property real scrimInset: 0
     property real scrimRadius: 0
     property real preferredWidth: IKModalTokens.width
-    // Height of the visible surface of the window, shadow margin excluded, that the modal may take.
-    readonly property real maximumHeight: parent ? Math.max(0, parent.height - 2 * scrimInset - 2 * IKModalTokens.surfaceMargin)
-                                                 : Infinity
+    readonly property IKShadowedWindow hostWindow: parent?.Window.window as IKShadowedWindow
+    // On a screen too small for the minimum height of the window, the modal stays within the visible surface, so that its
+    // buttons stay within reach. Elsewhere, it keeps its natural height.
+    readonly property real maximumHeight: hostWindow?.shorterThanDesigned
+                                          ? Math.max(0, hostWindow.surfaceHeight - 2 * IKModalTokens.surfaceMargin)
+                                          : Infinity
     // Height left to the body between the title and the actions. A taller body scrolls: a body with its own list shrinks
     // this list instead.
     readonly property real availableBodyHeight: Math.max(0, maximumHeight - topPadding - bottomPadding
@@ -61,7 +64,8 @@ Popup {
     parent: Overlay.overlay
     x: parent ? Math.round((parent.width - width) / 2) : 0
     y: parent ? Math.round((parent.height - height) / 2) : 0
-    width: parent ? Math.min(root.preferredWidth, Math.max(0, parent.width - 2 * IKModalTokens.screenMargin))
+    width: parent ? Math.min(root.preferredWidth,
+                             Math.max(0, parent.width - 2 * root.scrimInset - 2 * IKModalTokens.screenMargin))
                   : root.preferredWidth
     implicitHeight: modalContent.implicitHeight + topPadding + bottomPadding
     padding: IKModalTokens.contentPadding

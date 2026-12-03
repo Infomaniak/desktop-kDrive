@@ -275,7 +275,7 @@ IKModal {
             RemoteFolderPicker {
                 id: folderPicker
 
-                // The picker shrinks in a small window, so that the page fits in the dialog.
+                // The picker shrinks on a small screen, so that the page fits in the dialog.
                 readonly property real availableHeight: root.availableBodyHeight
                                                         - pickerDescription.height - pickerPage.spacing
                                                         - (pickerError.errorText.length > 0
