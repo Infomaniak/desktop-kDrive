@@ -67,7 +67,7 @@
             <ComponentGroupRef Id="InstallerComponents" />
         </Feature>
 
-        <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM kDrive.exe /IM kDrive_client.exe" Before="TaskKill" Sequence="execute" />
+        <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM kDrive.exe /IM kDrive_client.exe /IM FileExplorerExtension.exe" Before="TaskKill" Sequence="execute" />
         <CustomAction Id="TaskKill"
                       BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
                       DllEntry="WixQuietExec"
