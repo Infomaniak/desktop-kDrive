@@ -2862,6 +2862,15 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
+    if (useOldCommServer()) {
+        // The legacy Linux GUI has no file opening support: the deep links are served to the redesigned clients
+        // through the CommManager channel only. Ignore the request gracefully instead of opening the item without
+        // any user feedback.
+        LOG_INFO(_logger, "File opening deeplink ignored: the feature is not implemented for the legacy Linux GUI - '"
+                                  << urlStr.toStdString() << "'");
+        return;
+    }
+
     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
     // processed, which releases the last owning reference and destroys it.
     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
