@@ -131,6 +131,8 @@ Window {
     onHeightChanged: updateWindowDecoration()
     onScreenUsableWidthChanged: fitToSmallScreen()
     onScreenUsableHeightChanged: fitToSmallScreen()
+    // The header appears at the end of onboarding and makes the default height grow.
+    onReservedHeaderHeightChanged: Qt.callLater(fitToSmallScreen)
     onDevicePixelRatioChanged: updateWindowDecoration()
     onCustomShadowActiveChanged: updateWindowDecoration()
     onEffectiveShadowMarginChanged: updateWindowDecoration()
