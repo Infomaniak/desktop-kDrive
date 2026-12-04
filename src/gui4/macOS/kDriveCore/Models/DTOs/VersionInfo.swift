@@ -24,7 +24,6 @@ public struct VersionInfo: Codable, Sendable {
         tag: String,
         buildVersion: UInt64,
         downloadUrl: String,
-        checksum: String,
         minOsVersion: String,
         minAppVersion: String
     ) {
@@ -32,7 +31,6 @@ public struct VersionInfo: Codable, Sendable {
         self.tag = tag
         self.buildVersion = buildVersion
         self.downloadUrl = downloadUrl
-        self.checksum = checksum
         self.minOsVersion = minOsVersion
         self.minAppVersion = minAppVersion
     }
@@ -41,7 +39,6 @@ public struct VersionInfo: Codable, Sendable {
     public let tag: String
     public let buildVersion: UInt64
     public let downloadUrl: String
-    public let checksum: String
     public let minOsVersion: String
     public let minAppVersion: String
 }
