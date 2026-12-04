@@ -2899,17 +2899,6 @@ void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPha
                                       const CommString &itemName) const {
     // Inform the client interface of the state of the file opening request, so that a pop-up window can be displayed,
     // updated, or closed.
-    if (useOldCommServer()) {
-        int id = 0;
-
-        QByteArray params;
-        QDataStream paramsStream(&params, QIODevice::WriteOnly);
-        paramsStream << static_cast<qint64>(jobId);
-        paramsStream << phase;
-        paramsStream << static_cast<qint8>(percent);
-        paramsStream << CommonUtility::commString2QStr(itemName);
-        (void) OldCommServer::instance()->sendSignal(SignalNum::FILE_OPENING_STATUS, params, id);
-    }
     if (useCommManager()) {
         _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName));
     }
@@ -3127,11 +3116,11 @@ ExitCode AppServer::migrateConfiguration(bool &proxyNotSupported) {
 
     MigrationParams mp = MigrationParams();
     std::vector<std::pair<migrateptr, std::string>> migrateArr = {
-            {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
-            {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
-            {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
+        {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
+        {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
+        {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
 #if defined(KD_MACOS)
-            {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
+        {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
 #endif
     };
 
