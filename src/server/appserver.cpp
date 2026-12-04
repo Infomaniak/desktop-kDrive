@@ -2862,6 +2862,15 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
+    if (useOldCommServer()) {
+        // The legacy Linux GUI has no file opening support: the deep links are served to the redesigned clients
+        // through the CommManager channel only. Ignore the request gracefully instead of opening the item without
+        // any user feedback.
+        LOG_INFO(_logger, "File opening deeplink ignored: the feature is not implemented for the legacy Linux GUI - '"
+                                  << urlStr.toStdString() << "'");
+        return;
+    }
+
     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
     // processed, which releases the last owning reference and destroys it.
     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
@@ -2899,17 +2908,6 @@ void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPha
                                       const CommString &itemName) const {
     // Inform the client interface of the state of the file opening request, so that a pop-up window can be displayed,
     // updated, or closed.
-    if (useOldCommServer()) {
-        int id = 0;
-
-        QByteArray params;
-        QDataStream paramsStream(&params, QIODevice::WriteOnly);
-        paramsStream << static_cast<qint64>(jobId);
-        paramsStream << phase;
-        paramsStream << static_cast<qint8>(percent);
-        paramsStream << CommonUtility::commString2QStr(itemName);
-        (void) OldCommServer::instance()->sendSignal(SignalNum::FILE_OPENING_STATUS, params, id);
-    }
     if (useCommManager()) {
         _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName));
     }
@@ -3127,11 +3125,11 @@ ExitCode AppServer::migrateConfiguration(bool &proxyNotSupported) {
 
     MigrationParams mp = MigrationParams();
     std::vector<std::pair<migrateptr, std::string>> migrateArr = {
-            {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
-            {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
-            {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
+        {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
+        {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
+        {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
 #if defined(KD_MACOS)
-            {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
+        {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
 #endif
     };
 
