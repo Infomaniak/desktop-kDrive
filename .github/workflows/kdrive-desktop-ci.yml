@@ -133,7 +133,8 @@ jobs:
 # Tests Windows
   Test-Windows:
     needs: [changes, build-Windows]
-    if: needs.changes.outputs.server_tests == 'true'
+    # Expand the matrix even when tests are unnecessary so required checks exist.
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -143,12 +144,23 @@ jobs:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
       KDRIVE_SENTRY_ENVIRONMENT: "windows_ci_runner"
     steps:
+       - name: Check prerequisites
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-Windows.result != 'success'))
+         shell: bash
+         run: echo "CI selection or required build failed." && exit 1
+
+       - name: Explain skipped tests
+         if: needs.changes.outputs.server_tests == 'false'
+         run: echo "Server tests are not required for these changes."
+
        - name: Checkout the PR
+         if: needs.changes.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
+         if: needs.changes.outputs.server_tests == 'true'
          uses: ./.github/actions/test_windows
          with:
             test_name: ${{ matrix.test_name }}
@@ -157,7 +169,7 @@ jobs:
 # Tests Linux
   Test-Linux:
     needs: [changes, build-Linux]
-    if: needs.changes.outputs.server_tests == 'true'
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -167,12 +179,23 @@ jobs:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
       KDRIVE_SENTRY_ENVIRONMENT: "linux_ci_runner"
     steps:
+       - name: Check prerequisites
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-Linux.result != 'success'))
+         shell: bash
+         run: echo "CI selection or required build failed." && exit 1
+
+       - name: Explain skipped tests
+         if: needs.changes.outputs.server_tests == 'false'
+         run: echo "Server tests are not required for these changes."
+
        - name: Checkout the PR
+         if: needs.changes.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
+         if: needs.changes.outputs.server_tests == 'true'
          uses: ./.github/actions/test_linux
          with:
             test_name: ${{ matrix.test_name }}
@@ -181,7 +204,7 @@ jobs:
 # Tests macOS
   Test-macOS:
     needs: [changes, build-MacOS]
-    if: needs.changes.outputs.server_tests == 'true'
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -191,12 +214,23 @@ jobs:
       KDRIVE_TEST_CI_LOCAL_PATH: "${{ github.workspace }}/test/test_ci"
       KDRIVE_SENTRY_ENVIRONMENT: "macos_ci_runner"
     steps:
+       - name: Check prerequisites
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-MacOS.result != 'success'))
+         shell: bash
+         run: echo "CI selection or required build failed." && exit 1
+
+       - name: Explain skipped tests
+         if: needs.changes.outputs.server_tests == 'false'
+         run: echo "Server tests are not required for these changes."
+
        - name: Checkout the PR
+         if: needs.changes.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
+         if: needs.changes.outputs.server_tests == 'true'
          uses: ./.github/actions/test_macos
          with:
             test_name: ${{ matrix.test_name }}
