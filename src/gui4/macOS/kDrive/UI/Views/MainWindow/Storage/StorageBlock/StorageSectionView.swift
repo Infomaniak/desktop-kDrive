@@ -29,7 +29,7 @@ struct StorageSectionView: View {
     let title: String
     let storageData: StorageData
     let items: [StorageItem]
-    let byteCountFormatStyle: ByteCountFormatStyle.Style
+    let isLocalStorage: Bool
 
     var body: some View {
         IKSection {
@@ -46,18 +46,18 @@ struct StorageSectionView: View {
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
                         Text(KDriveLocalizable.storageUsageLabel(
-                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormatStyle)),
-                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormatStyle))
+                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: isLocalStorage ? .file : .memory)),
+                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: isLocalStorage ? .file : .memory))
                         ))
                         .foregroundStyle(.secondary)
                     }
                 }
 
-                StorageBarView(items: items, byteCountFormatStyle: byteCountFormatStyle)
+                StorageBarView(items: items, byteCountFormatStyle: isLocalStorage ? .file : .memory)
             }
 
             ForEach(items) { item in
-                StorageItemCell(item: item, byteCountFormatStyle: byteCountFormatStyle)
+                StorageItemCell(item: item, byteCountFormatStyle: isLocalStorage ? .file : .memory)
             }
         }
     }
@@ -72,7 +72,7 @@ struct StorageSectionView: View {
                 StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 50_000_000_000)
             ],
-            byteCountFormatStyle: .file
+            isLocalStorage: true
         )
     }
 }
