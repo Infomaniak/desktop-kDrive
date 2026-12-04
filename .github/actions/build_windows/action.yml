@@ -44,16 +44,34 @@ inputs:
     description: 'If true, build the Windows app with the new client'
     required: false
     default: 'false'
+  gui_only:
+    description: 'If true, build only the Windows GUI4 client, without the server or unit tests'
+    required: false
+    default: 'false'
 
 runs:
     using: "composite"
     steps:
 
+      - name: Check build mode
+        if: ${{ inputs.gui_only == 'true' && inputs.release_build == 'true' }}
+        shell: powershell
+        run: throw "gui_only cannot be combined with release_build."
+
+      - name: Build Windows GUI
+        if: ${{ inputs.gui_only == 'true' }}
+        shell: powershell
+        run: |
+          & "./infomaniak-build-tools/windows/build-drive.ps1" -guiOnly -buildType Release
+          exit $LASTEXITCODE
+
       - name: Load system Path into Github environment
+        if: ${{ inputs.gui_only != 'true' }}
         run : echo Path=%Path%>> %GITHUB_ENV%
         shell: cmd
 
       - name: Import Windows certificate
+        if: ${{ inputs.gui_only != 'true' }}
         env:
           WINDOWS_KSP_CLIENT_CERT: ${{ inputs.ksp_client_cert }}
           WINDOWS_DEBUG_CERT: ${{ inputs.debug_cert }}
@@ -77,7 +95,7 @@ runs:
 
       - name: Digicert KSP - Set variables
         id: variables
-        if: ${{ inputs.use_ksp_cert == 'true' }}
+        if: ${{ inputs.gui_only != 'true' && inputs.use_ksp_cert == 'true' }}
         shell: cmd
         run: |
           >>"%GITHUB_OUTPUT%" echo version=%GITHUB_REF:refs/tags/v=%
@@ -94,6 +112,7 @@ runs:
           >>"%GITHUB_PATH%" echo C:\Program Files\DigiCert\DigiCert Keylocker Tools
 
       - name: Digicert KSP - Setup SSM KSP on Windows latest
+        if: ${{ inputs.gui_only != 'true' }}
         run: |
           IF "${{ inputs.use_ksp_cert }}"=="true" (
             curl -X GET  https://one.digicert.com/signingmanager/api-ui/v1/releases/Keylockertools-windows-x64.msi/download -H "x-api-key:%SM_API_KEY%" -o Keylockertools-windows-x64.msi
@@ -103,6 +122,7 @@ runs:
         continue-on-error: true
 
       - name: Digicert KSP - Synchronize signature certificate
+        if: ${{ inputs.gui_only != 'true' }}
         run: |
           IF "${{ inputs.use_ksp_cert }}"=="true" (
             REM Verify the KSP
@@ -114,6 +134,7 @@ runs:
 
       - name: Build kDrive desktop
         id: build
+        if: ${{ inputs.gui_only != 'true' }}
         shell: powershell
         env:
           QT_ACCOUNT_EMAIL: ${{ inputs.qt_account_email }}
@@ -153,7 +174,7 @@ runs:
           }
 
       - name: Remove Windows certificate
-        if: always() 
+        if: ${{ always() && inputs.gui_only != 'true' }}
         env:
           WINDOWS_KSP_CERT_THUMBPRINT: ${{ inputs.ksp_client_cert_thumbprint }}
           WINDOWS_DEBUG_CERT_THUMBPRINT: ${{ inputs.debug_cert_thumbprint }}
@@ -432,6 +453,6 @@ runs:
         if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'true' }}
 
       - name: Clean-up generated code
-        if: always() 
+        if: ${{ always() && inputs.gui_only != 'true' }}
         run : powershell ./infomaniak-build-tools/windows/build-drive.ps1 -clean all
         shell: powershell
