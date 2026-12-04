@@ -1012,7 +1012,7 @@ void SyncPalWorker::resetVfsFilesStatus() {
             continue;
         }
 
-         if (vfsStatus.isSyncing && inSync) {
+        if (inSync) {
             vfsStatus.isSyncing = false;
             if (ExitInfo exitInfo = _syncPal->vfs()->forceStatus(entry.path(), vfsStatus); !exitInfo) {
                 LOGW_SYNCPAL_WARN(_logger,
