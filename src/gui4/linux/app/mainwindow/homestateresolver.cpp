@@ -54,11 +54,7 @@ HomeStatus resolveHomeStatus(const bool hasSync, const bool offline, const std::
     return HomeStatus::Loading;
 }
 
-SyncControlState resolveSyncControlState(const std::optional<SyncStatus> runtimeStatus, const bool actionPending,
-                                         const bool blocked) {
-    if (blocked) {
-        return SyncControlState::Disabled;
-    }
+SyncControlState resolveSyncControlState(const std::optional<SyncStatus> runtimeStatus, const bool actionPending) {
     if (actionPending) {
         return SyncControlState::Pending;
     }

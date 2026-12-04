@@ -20,7 +20,6 @@
 
 #include "app/cache/appcache.h"
 #include "app/cache/mainselectionstore.h"
-#include "app/cache/syncerrorsprojection.h"
 #include "app/mainwindow/homestateresolver.h"
 #include "app/mainwindow/networkstatusobserver.h"
 #include "app/services/syncservice.h"
@@ -39,19 +38,16 @@ Q_LOGGING_CATEGORY(lcSyncControlController, "gui.v4.synccontrol", QtInfoMsg)
 } // namespace
 
 SyncControlController::SyncControlController(const AppCache &appCache, const MainSelectionStore &selectionStore,
-                                             const SyncErrorsProjection &projection, SyncService &syncService,
-                                             const NetworkStatusObserver &networkStatusObserver, QObject *const parent) :
+                                             SyncService &syncService, const NetworkStatusObserver &networkStatusObserver,
+                                             QObject *const parent) :
     QObject(parent),
     _appCache(appCache),
     _selectionStore(selectionStore),
-    _projection(projection),
     _syncService(syncService),
     _networkStatusObserver(networkStatusObserver) {
     (void) connect(&_appCache, &AppCache::syncsChanged, this, &SyncControlController::refresh);
     (void) connect(&_appCache, &AppCache::usersChanged, this, &SyncControlController::refresh);
     (void) connect(&_appCache, &AppCache::syncStatusChanged, this, &SyncControlController::refresh);
-    (void) connect(&_projection, &SyncErrorsProjection::blockedSyncsChanged, this, &SyncControlController::refresh);
-    (void) connect(&_projection, &SyncErrorsProjection::currentBlockingErrorChanged, this, &SyncControlController::refresh);
     (void) connect(&_syncService, &SyncService::syncActionPendingChanged, this, &SyncControlController::refresh);
     (void) connect(&_selectionStore, &MainSelectionStore::currentSyncDbIdChanged, this, &SyncControlController::refresh);
     (void) connect(&_selectionStore, &MainSelectionStore::currentSyncStatusChanged, this, &SyncControlController::refresh);
@@ -124,7 +120,7 @@ SyncControlController::Snapshot SyncControlController::computeSnapshot() const {
 
     for (const auto &context: contexts) {
         const SyncDbId syncDbId = context.syncInfo.dbId();
-        switch (syncControlStateOf(syncDbId, _projection.isSyncBlocked(syncDbId))) {
+        switch (syncControlStateOf(syncDbId)) {
             case SyncControlState::Pause:
                 snapshot.pauseTargets.push_back(syncDbId);
                 break;
@@ -137,20 +133,19 @@ SyncControlController::Snapshot SyncControlController::computeSnapshot() const {
         }
     }
 
-    // The selected synchronization follows the blocking error applied at once on a selection change.
     const auto selectedSyncDbId = static_cast<SyncDbId>(_selectionStore.currentSyncDbId());
     if (selectedSyncDbId != 0) {
-        snapshot.selectedState = syncControlStateOf(selectedSyncDbId, _projection.currentBlockingError().has_value());
+        snapshot.selectedState = syncControlStateOf(selectedSyncDbId);
     }
 
     return snapshot;
 }
 
-SyncControlState SyncControlController::syncControlStateOf(const SyncDbId syncDbId, const bool blocked) const {
+SyncControlState SyncControlController::syncControlStateOf(const SyncDbId syncDbId) const {
     const auto runtimeInfo = _appCache.syncRuntimeInfo(syncDbId);
     const auto runtimeStatus = runtimeInfo.has_value() ? std::make_optional(runtimeInfo->status) : std::nullopt;
     const bool actionPending = _syncService.isStartSyncPending(syncDbId) || _syncService.isStopSyncPending(syncDbId);
-    return resolveSyncControlState(runtimeStatus, actionPending, blocked);
+    return resolveSyncControlState(runtimeStatus, actionPending);
 }
 
 void SyncControlController::refresh() {
