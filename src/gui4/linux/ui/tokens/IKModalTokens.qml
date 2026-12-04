@@ -22,6 +22,8 @@ import QtQuick
 QtObject {
     readonly property real width: 480
     readonly property real screenMargin: IKSpacing.s32
+    // Minimum distance between a modal and the top and bottom edges of the visible window surface, on a small screen.
+    readonly property real surfaceMargin: IKSpacing.s16
     readonly property real contentPadding: IKSpacing.s24
     readonly property real contentSpacing: IKSpacing.s24
     readonly property real bodySpacing: IKSpacing.s16
@@ -40,6 +42,8 @@ QtObject {
     readonly property real errorPadding: IKSpacing.s12
     // Card listing items inside a modal, such as the deleted items of a mass deletion warning.
     readonly property real fileListMaxHeight: 200
+    // Height the list shrinks to on a small screen.
+    readonly property real fileListMinHeight: 72
     readonly property real fileListRowHeight: 24
     readonly property real fileListCaptionHeight: 36
     readonly property real fileListPadding: IKSpacing.s12

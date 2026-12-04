@@ -49,16 +49,58 @@ Window {
     readonly property bool customFrameVisible: customShadowActive
                                                 && visibility !== Window.Maximized
                                                 && visibility !== Window.FullScreen
-    readonly property real reservedShadowMargin: customShadowActive ? shadowMargin : 0
-    readonly property real effectiveShadowMargin: customFrameVisible ? shadowMargin : 0
     readonly property real reservedHeaderHeight: headerVisible && !headerOverlaysContent ? IKWindow.headerHeight : 0
+    // Space of the window's screen left by the panels, in logical pixels: 0 while the screen is unknown. On a small
+    // screen or a high scale factor (1920x1080 at 200% leaves about 960x512), it is smaller than the default size.
+    readonly property real screenAvailableWidth: Math.min(Screen.width, Screen.desktopAvailableWidth)
+    readonly property real screenAvailableHeight: Math.min(Screen.height, Screen.desktopAvailableHeight)
+    // X11 reports the panels in the available space, Wayland does not.
+    readonly property bool panelsReported: screenAvailableWidth < Screen.width || screenAvailableHeight < Screen.height
+    // What the window may use: when the panels are not reported, IKWindow.panelsAllowance is left for them. A minimum
+    // above the real work area would prevent the window manager from maximizing the window.
+    readonly property real screenUsableWidth: usableScreenSize(screenAvailableWidth)
+    readonly property real screenUsableHeight: usableScreenSize(screenAvailableHeight)
+    // The window manager knows the shadow margin (see WindowDecorationController) and only places the surface: the
+    // screen limits below apply to the surface, and the shadow may extend beyond the screen.
+    readonly property real reservedShadowMargin: customShadowActive ? shadowMargin : 0
+    readonly property real effectiveShadowMargin: customFrameVisible ? reservedShadowMargin : 0
     readonly property real effectiveHeaderHeight: headerVisible && visibility !== Window.FullScreen
                                                   ? IKWindow.headerHeight
                                                   : 0
     readonly property real surfaceWidth: Math.max(0, width - 2 * effectiveShadowMargin)
     readonly property real surfaceHeight: Math.max(0, height - 2 * effectiveShadowMargin)
+    // The minimum surface height does not fit the screen: the window is shorter than its layouts are designed for.
+    readonly property bool shorterThanDesigned: screenUsableHeight > 0
+                                                && minimumContentHeight + reservedHeaderHeight > screenUsableHeight
     readonly property rect headerMoveArea: Qt.rect(effectiveShadowMargin, effectiveShadowMargin,
                                                    windowHeader.moveAreaWidth, effectiveHeaderHeight)
+
+    function usableScreenSize(available: real): real {
+        if (available <= 0) {
+            return 0
+        }
+        return panelsReported ? available : Math.max(1, available - IKWindow.panelsAllowance)
+    }
+
+    // Keeps a size within the screen, so that the window and its bottom buttons stay reachable on a small screen.
+    function fitToScreen(size: real, available: real): real {
+        return available > 0 ? Math.min(size, available) : size
+    }
+
+    // Reduces a window whose default size does not fit its screen. Any other window keeps its size, which the user may
+    // have chosen, when it moves to another screen.
+    function fitToSmallScreen() {
+        if (visibility === Window.Maximized || visibility === Window.FullScreen) {
+            return
+        }
+        if (contentWidth > fitToScreen(contentWidth, screenUsableWidth) && surfaceWidth > screenUsableWidth) {
+            width = screenUsableWidth + 2 * reservedShadowMargin
+        }
+        const defaultHeight = contentHeight + reservedHeaderHeight
+        if (defaultHeight > fitToScreen(defaultHeight, screenUsableHeight) && surfaceHeight > screenUsableHeight) {
+            height = screenUsableHeight + 2 * reservedShadowMargin
+        }
+    }
 
     function updateWindowDecoration() {
         if (!windowDecorationReady) {
@@ -72,20 +114,31 @@ Window {
     color: customShadowActive ? "transparent" : surfaceColor
     width: contentWidth + 2 * reservedShadowMargin
     height: contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
-    minimumWidth: minimumContentWidth + 2 * reservedShadowMargin
-    minimumHeight: minimumContentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
+    // The effective margin, not the reserved one: maximized, the published margin is 0 and the window manager would
+    // receive the shadow as part of the minimum, which can exceed the work area.
+    minimumWidth: fitToScreen(minimumContentWidth, screenUsableWidth) + 2 * effectiveShadowMargin
+    minimumHeight: fitToScreen(minimumContentHeight + reservedHeaderHeight, screenUsableHeight)
+                   + 2 * effectiveShadowMargin
     // Keep native Wayland surface allocations within the virtual desktop. Mesa can otherwise receive a null image
     // after an excessively large interactive resize and crash while swapping the window's EGL buffers.
-    maximumWidth: Math.max(minimumWidth, Screen.desktopAvailableWidth)
-    maximumHeight: Math.max(minimumHeight, Screen.desktopAvailableHeight)
+    // The native window includes the shadow margin published to the window manager (see WindowDecorationController):
+    // a maximized or tiled window gets the available area plus that margin, which a bound on the area alone would
+    // shrink by twice the margin.
+    maximumWidth: Math.max(minimumWidth, Screen.desktopAvailableWidth + 2 * reservedShadowMargin)
+    maximumHeight: Math.max(minimumHeight, Screen.desktopAvailableHeight + 2 * reservedShadowMargin)
 
     onWidthChanged: updateWindowDecoration()
     onHeightChanged: updateWindowDecoration()
+    onScreenUsableWidthChanged: fitToSmallScreen()
+    onScreenUsableHeightChanged: fitToSmallScreen()
+    // The header appears at the end of onboarding and makes the default height grow.
+    onReservedHeaderHeightChanged: Qt.callLater(fitToSmallScreen)
     onDevicePixelRatioChanged: updateWindowDecoration()
     onCustomShadowActiveChanged: updateWindowDecoration()
     onEffectiveShadowMarginChanged: updateWindowDecoration()
 
     Component.onCompleted: {
+        fitToSmallScreen()
         windowDecorationReady = true
         updateWindowDecoration()
     }
@@ -101,7 +154,7 @@ Window {
             id: windowShadow
 
             anchors.fill: parent
-            visible: root.customFrameVisible
+            visible: root.effectiveShadowMargin > 0
             source: Item {
                 width: windowShadow.width
                 height: windowShadow.height

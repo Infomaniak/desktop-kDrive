@@ -28,6 +28,8 @@ QtObject {
     // Selected-drive summary
     readonly property real summaryDescriptionWidth: 430
     readonly property real summaryListMaximumHeight: 276
+    // Height the list shrinks to on a small screen.
+    readonly property real summaryListMinimumHeight: 120
     readonly property real summaryListSpacing: IKSpacing.s8
     readonly property real summaryRowRadius: IKRadius.r8
     readonly property real summaryRowPadding: IKSpacing.s16
@@ -54,6 +56,8 @@ QtObject {
 
     // Remote folder tree
     readonly property real treeHeight: 330
+    // Height a tree shrinks to on a small screen: its header and a few rows.
+    readonly property real treeMinimumHeight: 120
     readonly property real treeRadius: IKRadius.r8
     readonly property real treeBorderWidth: 1
     readonly property real treeHeaderHeight: 32
