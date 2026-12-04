@@ -123,6 +123,11 @@ Item {
                     }
                 }
             }
+
+            IKWindowMenuHandler {
+                targetWindow: root.targetWindow
+                windowId: root.targetWindow.windowId
+            }
         }
 
         IKWindowResizeHandles {

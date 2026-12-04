@@ -21,6 +21,7 @@
 #include <QHash>
 #include <QMargins>
 #include <QObject>
+#include <QPointF>
 #include <QString>
 
 #include <cstdint>
@@ -63,6 +64,12 @@ class WindowDecorationController final : public QObject {
          */
         Q_INVOKABLE void updateWindowDecoration(QWindow *window, bool customFrameEnabled, qreal frameMargin,
                                                 qreal resizeHandleThickness);
+
+        /**
+         * Asks the window manager to show its window menu (always on top, workspaces, close, ...) at @p position, in
+         * logical coordinates of @p window. Called on a right click of the custom header, as for native title bars.
+         */
+        Q_INVOKABLE void showWindowMenu(QWindow *window, QPointF position);
 
     private:
         /**

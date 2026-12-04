@@ -24,11 +24,17 @@
 #include <QLoggingCategory>
 #include <QPlatformSurfaceEvent>
 #include <QRegion>
+#include <QScopedPointer>
 #include <QWindow>
 #include <QtGui/qguiapplication_platform.h>
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
+#include <span>
+
+#include <dlfcn.h>
 
 // Private Qt API. Qt is always bundled with the application, so these headers match the Qt it runs with. They come before
 // Xlib, whose None macro would rewrite an enumerator of qplatformwindow_p.h.
@@ -37,8 +43,8 @@
 
 // Private APIs have no compatibility guarantee, even between patch releases.
 #if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
-#error "Qt version changed: check QWaylandWindow::setCustomMargins() and QHighDpi::toNativePixels() in the qtbase sources \
-of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp), then update this check."
+#error "Qt version changed: check QWaylandWindow::setCustomMargins() and surfaceRole() and QHighDpi in the qtbase sources \
+of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp, plugins/shellintegration/xdg-shell), then update this check."
 #endif
 
 #include <X11/Xlib.h>
@@ -49,6 +55,11 @@ of this version (src/plugins/platforms/wayland/qwaylandwindow.cpp), then update 
 #undef Expose
 
 using namespace Qt::StringLiterals;
+
+// libwayland-client types, only handled through pointers: the client needs no Wayland development package.
+struct wl_object;
+struct wl_proxy;
+struct xdg_toplevel;
 
 namespace KDC {
 
@@ -334,6 +345,171 @@ bool fillsWindowManagerArea(const QWindow *const window) {
     return window->windowStates().testAnyFlags(Qt::WindowMaximized | Qt::WindowFullScreen);
 }
 
+/** Outcome of a window menu request, with the reason when it was not sent, for a single diagnostic. */
+struct WindowMenuRequest {
+        // Not named Status: Xlib defines a Status macro.
+        enum class Outcome : std::uint8_t {
+            Sent,
+            // The window manager does not offer a window menu: an optional capability, not an error.
+            Unsupported,
+            Failed,
+        };
+
+        Outcome outcome = Outcome::Failed;
+        QString reason;
+};
+
+/** An xcb reply, allocated by xcb with malloc and released with free, as Qt does for its own replies. */
+template<typename Reply>
+using X11Reply = QScopedPointer<Reply, QScopedPointerPodDeleter>;
+
+/**
+ * Returns the atom named @p name, or XCB_ATOM_NONE when @p onlyIfExists and nobody created it yet.
+ */
+xcb_atom_t x11Atom(xcb_connection_t *const connection, const QByteArray &name, const bool onlyIfExists) {
+    const X11Reply<xcb_intern_atom_reply_t> reply(xcb_intern_atom_reply(
+            connection,
+            xcb_intern_atom(connection, onlyIfExists ? 1 : 0, static_cast<std::uint16_t>(name.size()), name.constData()),
+            nullptr));
+    return reply.isNull() ? static_cast<xcb_atom_t>(XCB_ATOM_NONE) : reply->atom;
+}
+
+/**
+ * Returns the root window of @p windowId: with several X screens, it is not always the default one, and the window
+ * manager to ask is the one of that root.
+ */
+xcb_window_t x11RootWindow(xcb_connection_t *const connection, const xcb_window_t windowId) {
+    const X11Reply<xcb_get_geometry_reply_t> geometry(
+            xcb_get_geometry_reply(connection, xcb_get_geometry(connection, windowId), nullptr));
+    return geometry.isNull() ? XCB_NONE : geometry->root;
+}
+
+/**
+ * Returns whether the X11 window manager of @p root lists @p atom in _NET_SUPPORTED, the EWMH hints it implements.
+ */
+bool x11WindowManagerSupports(xcb_connection_t *const connection, const xcb_window_t root, const xcb_atom_t atom) {
+    const auto supportedAtom = x11Atom(connection, "_NET_SUPPORTED"_ba, true);
+    if (supportedAtom == XCB_ATOM_NONE) {
+        return false;
+    }
+
+    // The length is in 32-bit units: far more than the hints any window manager lists.
+    constexpr std::uint32_t maximumAtomCount = 4096;
+    const X11Reply<xcb_get_property_reply_t> property(xcb_get_property_reply(
+            connection, xcb_get_property(connection, 0, root, supportedAtom, XCB_ATOM_ATOM, 0, maximumAtomCount), nullptr));
+    if (constexpr std::uint8_t atomFormatBits = 32;
+        property.isNull() || property->type != XCB_ATOM_ATOM || property->format != atomFormatBits) {
+        return false;
+    }
+
+    const auto valueSize = static_cast<std::size_t>(qMax(0, xcb_get_property_value_length(property.data())));
+    const std::span<const xcb_atom_t> atoms(static_cast<const xcb_atom_t *>(xcb_get_property_value(property.data())),
+                                            valueSize / sizeof(xcb_atom_t));
+    return std::ranges::find(atoms, atom) != atoms.end();
+}
+
+/**
+ * Asks the X11 window manager to show its window menu at @p position (logical window coordinates), as GTK does for its
+ * client-side decorated windows: a _GTK_SHOW_WINDOW_MENU client message, implemented by mutter and KWin.
+ */
+WindowMenuRequest showX11WindowMenu(const QWindow *const window, const QPointF &position) {
+    auto *const display = x11Display();
+    auto *const connection = x11Connection();
+    if (display == nullptr || connection == nullptr) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"no X11 connection"_s};
+    }
+
+    const auto windowId = static_cast<xcb_window_t>(window->winId());
+    const auto root = windowId == 0 ? XCB_NONE : x11RootWindow(connection, windowId);
+    if (root == XCB_NONE) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"no native X11 window"_s};
+    }
+
+    const auto showWindowMenuAtom = x11Atom(connection, "_GTK_SHOW_WINDOW_MENU"_ba, true);
+    if (showWindowMenuAtom == XCB_ATOM_NONE || !x11WindowManagerSupports(connection, root, showWindowMenuAtom)) {
+        return {.outcome = WindowMenuRequest::Outcome::Unsupported,
+                .reason = u"the X11 window manager does not support _GTK_SHOW_WINDOW_MENU"_s};
+    }
+
+    // The window manager grabs the pointer for its menu: release the implicit grab of the pressed button first.
+    (void) XUngrabPointer(display, CurrentTime);
+
+    // Converted before rounding, so that a fractional scale factor does not shift the menu.
+    const auto rootPosition = QHighDpi::toNativeGlobalPosition(window->mapToGlobal(position), window).toPoint();
+    // GTK sends the XI2 device of the click; mutter and KWin ignore it. 2 is the virtual core pointer.
+    constexpr std::uint32_t virtualCorePointerId = 2;
+    constexpr std::int32_t clientMessageFormatBits = 32;
+    // Designated initializers make xclient, then data.l, the active members of the XEvent unions.
+    const XClientMessageEvent message{
+            .type = ClientMessage,
+            // Set by the X server and by XSendEvent.
+            .serial = 0,
+            .send_event = False,
+            .display = display,
+            .window = windowId,
+            .message_type = showWindowMenuAtom,
+            .format = clientMessageFormatBits,
+            .data = {.l = {virtualCorePointerId, rootPosition.x(), rootPosition.y(), 0, 0}},
+    };
+    XEvent event{.xclient = message};
+    const auto sent = XSendEvent(display, root, False, SubstructureNotifyMask | SubstructureRedirectMask, &event) != 0;
+    flushX11(display);
+    if (!sent || xcb_connection_has_error(connection) != 0) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"the X11 request could not be sent"_s};
+    }
+
+    return {.outcome = WindowMenuRequest::Outcome::Sent, .reason = {}};
+}
+
+/**
+ * Asks the Wayland compositor to show its window menu at @p position (logical surface coordinates): the
+ * xdg_toplevel.show_window_menu request.
+ *
+ * The xdg_toplevel comes from the private Qt window interface, the seat and serial of the click from the public
+ * application one. The request is marshalled by wl_proxy_marshal(), looked up at runtime in the libwayland-client
+ * already loaded by Qt's Wayland plugin, so the client needs no Wayland development package.
+ */
+WindowMenuRequest showWaylandWindowMenu(QWindow *const window, const QPointF &position) {
+    auto *const waylandWindow = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>();
+    auto *const waylandApplication = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+    if (waylandWindow == nullptr || waylandApplication == nullptr) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"Wayland interfaces unavailable"_s};
+    }
+
+    // Null unless the window is a mapped toplevel (and not a popup).
+    auto *const toplevel = waylandWindow->surfaceRole<xdg_toplevel>();
+    auto *const seat = waylandApplication->lastInputSeat();
+    if (toplevel == nullptr || seat == nullptr) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"no Wayland toplevel or seat"_s};
+    }
+
+    // RTLD_NOLOAD: only reuse the library Qt loaded, never load another one.
+    void *const library = dlopen("libwayland-client.so.0", RTLD_LAZY | RTLD_NOLOAD);
+    if (library == nullptr) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"libwayland-client not loaded"_s};
+    }
+
+    // The exact libwayland-client prototype: void wl_proxy_marshal(struct wl_proxy *proxy, uint32_t opcode, ...).
+    using ProxyMarshal = void (*)(wl_proxy *, std::uint32_t, ...);
+    const auto marshal = std::bit_cast<ProxyMarshal>(dlsym(library, "wl_proxy_marshal"));
+    if (marshal != nullptr) {
+        // Request opcode and arguments (object seat, uint serial, int x, int y), fixed by the stable xdg-shell protocol.
+        // An xdg_toplevel is a wl_proxy, and libwayland reads an object argument as a wl_object pointer.
+        constexpr std::uint32_t showWindowMenuOpcode = 4;
+        const auto surfacePosition = QHighDpi::toNativeLocalPosition(position, window).toPoint();
+        marshal(std::bit_cast<wl_proxy *>(toplevel), showWindowMenuOpcode, std::bit_cast<wl_object *>(seat),
+                static_cast<std::uint32_t>(waylandApplication->lastInputSerial()), static_cast<std::int32_t>(surfacePosition.x()),
+                static_cast<std::int32_t>(surfacePosition.y()));
+    }
+
+    (void) dlclose(library);
+    if (marshal == nullptr) {
+        return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"wl_proxy_marshal not found"_s};
+    }
+
+    return {.outcome = WindowMenuRequest::Outcome::Sent, .reason = {}};
+}
+
 } // namespace
 
 WindowDecorationController::WindowDecorationController(QObject *const parent) :
@@ -346,6 +522,26 @@ WindowDecorationController::WindowDecorationController(QObject *const parent) :
 
 bool WindowDecorationController::customShadowsSupported() const {
     return _customShadowsSupported;
+}
+
+void WindowDecorationController::showWindowMenu(QWindow *const window, const QPointF position) {
+    if (window == nullptr) {
+        qCWarning(lcWindowDecoration) << "Window menu requested without a window";
+        return;
+    }
+
+    const auto request = runsOnWayland() ? showWaylandWindowMenu(window, position) : showX11WindowMenu(window, position);
+    switch (request.outcome) {
+        case WindowMenuRequest::Outcome::Sent:
+            qCDebug(lcWindowDecoration) << "Window menu requested at" << position;
+            break;
+        case WindowMenuRequest::Outcome::Unsupported:
+            qCDebug(lcWindowDecoration).noquote() << u"No window menu: %1"_s.arg(request.reason);
+            break;
+        case WindowMenuRequest::Outcome::Failed:
+            qCWarning(lcWindowDecoration).noquote() << u"Window menu request failed: %1"_s.arg(request.reason);
+            break;
+    }
 }
 
 void WindowDecorationController::applyDecoration(QWindow *const window, const DecorationRequest &request) {
