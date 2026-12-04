@@ -27,6 +27,8 @@ Column {
     required property var controller
     // Prefix of the user action log ids of this page: the id of its dialog.
     required property string dialogId
+    // Height the page may take: the tree shrinks to fit in it.
+    required property real availableHeight
 
     width: parent ? parent.width : implicitWidth
     spacing: IKSyncConfiguration.sectionSpacing
@@ -37,6 +39,8 @@ Column {
     })
 
     Text {
+        id: descriptionText
+
         width: parent.width
         text: qsTrId("selectFoldersToSyncDescription")
         color: IKColors.textSecondary
@@ -48,6 +52,8 @@ Column {
         id: folderTree
 
         width: parent.width
+        height: Math.max(IKSyncConfiguration.treeMinimumHeight,
+                         Math.min(implicitHeight, root.availableHeight - descriptionText.height - root.spacing))
         treeModel: root.controller.folderTreeModel
         actionIdPrefix: root.dialogId + ".folders"
     }

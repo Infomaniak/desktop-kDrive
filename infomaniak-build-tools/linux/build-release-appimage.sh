@@ -251,12 +251,20 @@ build_type="RelWithDebInfo"
 conan_dependencies_folder="/build/conan/dependencies"
 check_linux_v4_version /src || exit 1
 
-# The sentry recipe requires libc-ares-dev, which the build image does not provide.
-# TODO: Remove once the build image ships libc-ares-dev.
-if ! dpkg-query -W -f='${Status}' libc-ares-dev 2>/dev/null | grep -q "install ok installed"; then
-    echo "Installing libc-ares-dev..."
-    if ! { apt-get update -qq && apt-get install -y -qq libc-ares-dev; }; then
-        echo "Unable to install libc-ares-dev." >&2
+# Development packages the build image does not provide: libc-ares-dev for the sentry recipe, and libxkbcommon-dev for
+# the XKB dependency of Qt6::GuiPrivate, used by the Linux v4 client.
+# TODO: Remove once the build image ships them.
+missing_build_packages=()
+for build_package in libc-ares-dev libxkbcommon-dev; do
+    if ! dpkg-query -W -f='${Status}' "$build_package" 2>/dev/null | grep -q "install ok installed"; then
+        missing_build_packages+=("$build_package")
+    fi
+done
+
+if [ "${#missing_build_packages[@]}" -gt 0 ]; then
+    echo "Installing ${missing_build_packages[*]}..."
+    if ! { apt-get update -qq && apt-get install -y -qq "${missing_build_packages[@]}"; }; then
+        echo "Unable to install ${missing_build_packages[*]}." >&2
         exit 1
     fi
 fi
