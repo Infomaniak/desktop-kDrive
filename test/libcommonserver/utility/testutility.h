@@ -36,7 +36,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFormatPath);
         CPPUNIT_TEST(testFormatSyncPath);
         CPPUNIT_TEST(testFormatRequest);
-        CPPUNIT_TEST(testIsEqualUpToCaseAndEnc);
         CPPUNIT_TEST(testStr2HexStr);
         CPPUNIT_TEST(testStrHex2Str);
         CPPUNIT_TEST(testSplitStr);
@@ -74,7 +73,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFormatSyncName();
         void testFormatSyncPath();
         void testFormatRequest();
-        void testIsEqualUpToCaseAndEnc();
         void testGetLinuxDesktopType();
         void testGetAppSupportDir();
         void testStr2HexStr();

@@ -39,40 +39,29 @@ ExitInfo LocalMoveJob::canRun() {
 
     LOGW_DEBUG(_logger, L"Move from: " << Utility::formatSyncPath(_source) << L" to: " << Utility::formatSyncPath(_dest));
 
-    // If the paths are not identical except for case and encoding, check that the destination doesn't already exist
-    bool isEqual = false;
-    if (!Utility::checkIfEqualUpToCaseAndEncoding(_source, _dest, isEqual)) {
-        LOG_WARN(_logger, "Error in Utility::checkIfEqualUpToCaseAndEncoding");
-        return {ExitCode::SystemError, ExitCause::Unknown};
-    }
-
-    IoError ioError = IoError::Success;
-    if (!isEqual) {
-        // Check that we can move the file in destination
+    NodeId sourceNodeId;
+    if (!IoHelper::getNodeId(_source, sourceNodeId)) {
         bool exists = false;
-        if (!IoHelper::checkIfPathExists(_dest, exists, ioError, IoHelper::PathCheckOption::Insensitive) ||
+        IoError ioError = IoError::Success;
+        if (!IoHelper::checkIfPathExists(_source, exists, ioError, IoHelper::PathCheckOption::Insensitive) ||
             ioError != IoError::Success) {
-            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_dest, ioError));
+            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_source, ioError));
             return IoHelper::toExitInfo(ioError, {ExitCode::SystemError, ExitCause::FileAccessError});
         }
 
         if (exists) {
-            LOGW_DEBUG(_logger, L"Item already exists: " << Utility::formatSyncPath(_dest));
-            return {ExitCode::DataError, ExitCause::FileExists};
+            LOGW_WARN(_logger, L"Access denied to item: " << Utility::formatSyncPath(_source));
+            return {ExitCode::SystemError, ExitCause::FileAccessError};
         }
-    }
 
-    // Check that the source file still exists.
-    bool exists = false;
-    if (!IoHelper::checkIfPathExists(_source, exists, ioError, IoHelper::PathCheckOption::Insensitive) ||
-        ioError != IoError::Success) {
-        LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_source, ioError));
-        return IoHelper::toExitInfo(ioError, {ExitCode::SystemError, ExitCause::FileAccessError});
-    }
-
-    if (!exists) {
-        LOGW_DEBUG(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_source));
+        LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_source));
         return {ExitCode::SystemError, ExitCause::NotFound};
+    }
+
+    NodeId destNodeId;
+    if (IoHelper::getNodeId(_dest, destNodeId) && destNodeId != sourceNodeId) {
+        LOGW_WARN(_logger, L"Destination item already exists: " << Utility::formatSyncPath(_dest));
+        return {ExitCode::DataError, ExitCause::FileExists};
     }
 
     return ExitCode::Ok;
