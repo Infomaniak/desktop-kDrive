@@ -274,6 +274,7 @@
 				UI/SynchroErrorManagerTests.swift,
 				UI/UISearchResponseTests.swift,
 				UI/UISynchroNodeTests.swift,
+				UI/UISynchroStateTests.swift,
 				UI/Utils/DateFormatStyleTests.swift,
 				UI/Utils/URLFormatStyleTests.swift,
 				Utils/FinderSidebarFavoritesTests.swift,
