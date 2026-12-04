@@ -185,6 +185,11 @@ Column {
                     actionEnabled: !root.controller.busy
                     actionId: root.dialogId + ".summary.configureDrive"
                     actionDetails: ({ row: driveRow.index })
+                    onActiveFocusChanged: {
+                        if (activeFocus) {
+                            drivesList.positionViewAtIndex(driveRow.index, ListView.Contain)
+                        }
+                    }
                     onClicked: {
                         root.contentYUpdated(drivesList.contentY)
                         root.controller.configureDrive(driveRow.index)
