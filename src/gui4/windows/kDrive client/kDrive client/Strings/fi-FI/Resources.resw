@@ -737,12 +737,10 @@ Muutoksesi synkronoidaan myöhemmin.</value>
     <value>Tiedosto pelastettu</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä tukeen rajan poistamiseksi.</value> 
+    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä järjestelmänvalvojaasi tiedostokokorajan kasvattamiseksi.</value> 
+    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Tiedosto liian suuri</value> 

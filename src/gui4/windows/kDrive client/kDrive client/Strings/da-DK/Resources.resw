@@ -737,12 +737,10 @@ Dine ændringer synkroniseres senere.</value>
     <value>Fil gendannet</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Denne fil overskrider den maksimalt tilladte størrelse (1 TB).
-Kontakt support for at ophæve grænsen.</value> 
+    <value>Denne fil overskrider den maksimalt tilladte størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Denne fil overskrider den maksimalt tilladte størrelse (1 TB).
-Kontakt din administrator for at øge filstørrelsesgrænsen.</value> 
+    <value>Denne fil overskrider den maksimalt tilladte størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Fil for stor</value> 

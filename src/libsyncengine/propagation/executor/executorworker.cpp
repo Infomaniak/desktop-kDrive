@@ -2319,6 +2319,9 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::DataError, ExitCause::FileExists)): {
             return handleOpsAlreadyExistError(syncOp, opsExitInfo);
         }
+        case static_cast<int32_t>(ExitInfo(ExitCode::OperationCanceled, ExitCause::FileTooBig)): {
+            return handleOpsFileTooBigError(syncOp, opsExitInfo);
+        }
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::OperationCanceled)): {
             return ExitCode::Ok;
         }
@@ -2450,6 +2453,35 @@ ExitInfo ExecutorWorker::handleOpsAlreadyExistError(const SyncOpPtr syncOp, cons
     }
 
     _syncPal->setRestart(true);
+
+    return ExitCode::Ok;
+}
+
+ExitInfo ExecutorWorker::handleOpsFileTooBigError(SyncOpPtr syncOp, const ExitInfo &opsExitInfo) {
+    if (syncOp->type() != OperationType::Create &&
+        syncOp->type() != OperationType::Edit) { // The below handling is only for Create and Edit operations.
+        return opsExitInfo;
+    }
+
+    // Blacklist the item
+    const auto affectedPath = syncOp->affectedNode()->getPath();
+    LOGW_SYNCPAL_DEBUG(_logger, L"blacklisting item " << Utility::formatSyncPath(affectedPath));
+    _syncPal->blacklistTemporarily(syncOp->affectedNode()->id().value(), affectedPath, syncOp->affectedNode()->side());
+
+    // Add error
+    NodeId localNodeId;
+    NodeId remoteNodeId;
+    getNodeIdsFromOp(syncOp, localNodeId, remoteNodeId);
+    const auto error = Error(_syncPal->syncDbId(), localNodeId, remoteNodeId, syncOp->affectedNode()->type(), affectedPath,
+                             ConflictType::None, InconsistencyType::None, CancelType::None, "", ExitCode::OperationCanceled,
+                             ExitCause::FileTooBig);
+    _syncPal->addError(error);
+
+    // Clear update tree
+    if (!deleteOpNodes(syncOp)) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
+        return ExitCode::DataError;
+    }
 
     return ExitCode::Ok;
 }

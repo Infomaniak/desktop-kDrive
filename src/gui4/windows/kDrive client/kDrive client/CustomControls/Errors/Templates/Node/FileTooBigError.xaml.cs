@@ -24,7 +24,7 @@ namespace Infomaniak.kDrive.CustomControls.Errors.Templates.Node
     [ErrorMetadata(
         Levels = new[] { ErrorLevel.Node },
         NodeTypes = new[] { NodeType.File, NodeType.Directory },
-        ExitCodes = new[] { ExitCode.BackError },
+        ExitCodes = new[] { ExitCode.BackError, ExitCode.OperationCanceled },
         ExitCauses = new[] { ExitCause.FileTooBig },
         ShowInSystemTray = true
     )]
@@ -34,7 +34,7 @@ namespace Infomaniak.kDrive.CustomControls.Errors.Templates.Node
 
         private string DescriptionLabel
         {
-            get => (Error.Sync?.Drive?.IsAdmin ?? false) ? Localizer.Instance.GetString("errFileTooBigAdminDescription") : Localizer.Instance.GetString("errFileTooBigDescription");
+            get => Localizer.Instance.GetString("errFileTooBigDescription");
         }
         public FileTooBigError(Error error)
         {
