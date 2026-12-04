@@ -27,15 +27,47 @@ inputs:
 runs:
     using: "composite"
     steps:
-      - name: Prepare Python environment
-        shell: bash
+      - name: Prepare isolated Mise directories
+        if: inputs.release_build == 'false'
         run: |
-          python3 -m venv .venv
-          source .venv/bin/activate
-          python -m pip install 'conan==2.25.2'
+          tools_root="$(mktemp -d "$RUNNER_TEMP/kdrive-mise.XXXXXX")"
+          mkdir -p "$tools_root/tmp"
+          {
+            echo "MISE_DATA_DIR=$tools_root/data"
+            echo "MISE_CACHE_DIR=$tools_root/cache"
+            echo "TMPDIR=$tools_root/tmp"
+          } >> "$GITHUB_ENV"
+        shell: bash
 
-      - name: Clean-up XCode DerivedData
-        run : rm -rf /Users/runner/Library/Developer/Xcode/DerivedData
+      - name: Set up Mise
+        # jdx/mise-action@v3.6.1
+        uses: jdx/mise-action@6d1e696aa24c1aa1bcc1adea0212707c71ab78a8
+        with:
+          cache: false
+
+      - name: Verify isolated build tools
+        if: inputs.release_build == 'false'
+        run: |
+          cmake_bin="$(mise which cmake)"
+          case "$cmake_bin" in
+            "$MISE_DATA_DIR"/*) ;;
+            *) echo "::error::CMake resolved outside the job-local Mise directory: $cmake_bin"; exit 1 ;;
+          esac
+          "$cmake_bin" --version
+          cmake --version
+          conan --version
+        shell: bash
+
+      - name: Clean kDrive Xcode build
+        run: |
+          xcodebuild \
+            -project "$GITHUB_WORKSPACE/src/gui4/macOS/kDrive.xcodeproj" \
+            -scheme kDrive \
+            -configuration Release \
+            -arch x86_64 -arch arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            SYMROOT="$GITHUB_WORKSPACE/src/gui4/macOS/build" \
+            clean
         shell: bash
 
       - name: Grant empty trash script execute permission
@@ -85,9 +117,6 @@ runs:
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/QtSvg.framework ./dependencies/
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/QtDBus.framework ./dependencies/
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/Sparkle.framework ./dependencies/
-          cp /usr/local/lib/libzip.5.dylib ./dependencies/
-          cp /usr/local/lib/libzstd.1.dylib ./dependencies/
-          cp /usr/local/lib/libcppunit-1.15.2.dylib ./dependencies/
           cp ${{ github.workspace }}/build-macos/client/bin/crashpad_handler ./dependencies/
           # kDrive_vfs_mac lib is not cached and therefore is uploaded as a separate artifact
           find "${{ github.workspace }}/build-macos/client/bin" -name "*.dylib" \
@@ -115,6 +144,7 @@ runs:
                    -o -iname 'libssl*.dylib' \
                    -o -iname 'libcrypto*.dylib' \
                    -o -iname 'libz.*.dylib' \
+                   -o -iname 'libzip*.dylib' \
                    -o -iname 'libPocoNetSSL*.dylib' \
                    -o -iname 'libPocoUtil*.dylib' \
                    -o -iname 'libPocoJSON*.dylib' \
@@ -189,9 +219,10 @@ runs:
 
       - name: Generate Sparkle artifacts
         run: |
+          source "$(find "${{ github.workspace }}/build-macos/client/conan" -name conanrun.sh -print -quit)"
           mkdir -p ${{ github.workspace }}/build-macos/client/install/sparkle
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "${{ github.workspace }}/build-macos/client/install/kDrive.app" ${{ github.workspace }}/build-macos/client/install/sparkle/kDrive-${{ steps.get-version.outputs.kDrive_version }}.zip
-          $HOME/Sparkle/bin/generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
+          generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
           sed -e 's/www.infomaniak.com\/drive\/update/download.storage.infomaniak.com\/drive\/desktopclient/' \
               -e 's/sparkle:releaseNotesLink/sparkle:releaseNotesLink xml:lang="en"/' \
               "${{ github.workspace }}/build-macos/client/install/sparkle/desktopclient" > "${{ github.workspace }}/build-macos/client/install/sparkle/update-macos-${{ steps.get-version.outputs.kDrive_version }}.xml"

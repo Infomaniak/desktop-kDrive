@@ -14,5 +14,5 @@ concurrency:
 
 jobs:
   check-commit-message:
-    uses: Infomaniak/.github/.github/workflows/semantic-commit.yml@v2.3.2
+    uses: Infomaniak/.github/.github/workflows/semantic-commit.yml@v2.8.8
     secrets: inherit

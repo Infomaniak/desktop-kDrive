@@ -1,6 +1,7 @@
 # Old Dependencies Compilation Instructions
 
 > **Note:** This file contains the old instructions used to compile and use the dependencies that are now managed by Conan.
+> These historical instructions are not requirements for current builds on the indicated platforms.
 
 <details>
 <summary>xxHash - 0.8.2</summary>
@@ -376,5 +377,75 @@ While still in the `build` directory, issue the following commands:
 cmake --build . --target install --config Debug
 cmake --build . --target install --config Release
 ```
+
+</details>
+
+<details>
+<summary>CppUnit (macOS)</summary>
+
+### macOS
+
+Download and build `CPPUnit`:
+
+You will probably need to install `automake` and `libtool`:
+```
+brew install automake
+brew install libtool
+```
+
+CPPUnit must be build in single architecture. Replace with `x86_64` or `arm64` in the following command:
+```bash
+cd ~/Projects
+git clone git://anongit.freedesktop.org/git/libreoffice/cppunit
+cd cppunit
+./autogen.sh
+./configure CXXFLAGS="-arch <your_arch> -mmacosx-version-min=10.15"
+make
+sudo make install
+```
+
+If the server does not reply to the `git clone` command, you can download the source from https://www.freedesktop.org/wiki/Software/cppunit/.
+
+</details>
+
+<details>
+<summary>libzip - 1.10.1 and zstd - 1.5.6 (macOS)</summary>
+
+### macOS
+
+> :warning: because the cmake builds in multi-architecture, `libzip` and its dependencies (in this case `zstd` must be installed in multi-architecture as well).
+
+Install `zstd` for multi-architecture:
+```bash
+cd ~/Projects
+curl -o zstd-1.5.6.tar.gz -L https://github.com/facebook/zstd/archive/v1.5.6.tar.gz
+tar xzf zstd-1.5.6.tar.gz
+mkdir -p zstd-1.5.6/build/cmake/build && cd zstd-1.5.6/build/cmake/build
+cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15" ..
+cmake --build . --config Release
+sudo cmake --build . --config Release --target install
+```
+
+Clone and install `libzip`:
+```bash
+cd ~/Projects
+git clone https://github.com/nih-at/libzip.git
+cd libzip
+git checkout tags/v1.10.1
+mkdir build && cd build
+cmake -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15" -Dzstd_SHARED_LIBRARY="/usr/local/lib/libzstd.1.5.6.dylib" -Dzstd_INCLUDE_DIR="/usr/local/include" ..
+make
+sudo make install
+```
+
+</details>
+
+<details>
+<summary>Sparkle - 2.6.4 (macOS)</summary>
+
+### macOS
+
+Download [Sparkle](https://github.com/sparkle-project/Sparkle/releases/tag/2.6.4) version `2.6.4` and copy the `Sparkle` directory in `~` and name it `Sparkle`.
+Copy and paste `Sparkle.framework` in `~/Library/Frameworks` (create this directory if needed).
 
 </details>

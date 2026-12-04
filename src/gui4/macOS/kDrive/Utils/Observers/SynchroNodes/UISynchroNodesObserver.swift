@@ -57,13 +57,13 @@ public final class UISynchroNodesObserver: UISynchroNodesObserving {
 
         synchroNodes = []
 
-        Task {
+        Task { [weak self] in
             @InjectService var cache: CoherentCache
             let nodeContexts = await cache.getSynchroNodeContexts(Int32(synchroDbId))
-            synchroNodes = nodeContexts.map(UISynchroNodeContext.init)
+            self?.synchroNodes = nodeContexts.map(UISynchroNodeContext.init)
 
             @InjectService var cacheObservable: CoherentCacheObservable
-            cancellable = cacheObservable.usersPublisher.synchroNodesPublisher(for: Int32(synchroDbId))
+            self?.cancellable = cacheObservable.usersPublisher.synchroNodesPublisher(for: Int32(synchroDbId))
                 .throttle(for: 1, scheduler: RunLoop.main, latest: true)
                 .map { $0.map(UISynchroNodeContext.init) }
                 .removeDuplicates()

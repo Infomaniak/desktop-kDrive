@@ -1,0 +1,4 @@
+sources:
+  "2.6.4":
+    url: "https://github.com/sparkle-project/Sparkle/releases/download/2.6.4/Sparkle-2.6.4.tar.xz"
+    sha256: "50612a06038abc931f16011d7903b8326a362c1074dabccb718404ce8e585f0b"
