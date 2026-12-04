@@ -17,28 +17,31 @@ FULL_VALIDATION = dict(
 class DesktopCIScopeTests(unittest.TestCase):
     def test_selected_build_failures_block_each_platform(self):
         workflow = (Path(__file__).resolve().parents[2] / "workflows/kdrive-desktop-ci.yml").read_text(encoding="utf-8")
-        for platform, build_flags in (
-            ("Windows", ("build_windows", "build_windows_gui")),
-            ("Linux", ("build_linux", "build_linux_gui")),
-            ("macOS", ("build_macos",)),
-        ):
+        for platform in ("Windows", "Linux", "macOS"):
             build = "MacOS" if platform == "macOS" else platform
-            section = workflow.split(f"  Test-{platform}:", 1)[1].split("\n  Test-", 1)[0]
-            condition = re.search(r"- name: Check prerequisites\n\s+if: ([^\n]+)", section).group(1)
+            build_section = workflow.split(f"  build-{build}:", 1)[1].split("\n  build-", 1)[0]
+            test_section = workflow.split(f"  Test-{platform}:", 1)[1].split("\n  Test-", 1)[0]
+            build_needs = re.search(r"    needs: ([^\n]+)", build_section).group(1)
+            test_needs = re.search(r"    needs: ([^\n]+)", test_section).group(1)
+            self.assertEqual(build_needs, "changes")
+            self.assertEqual(test_needs, f"build-{build}")
+            self.assertIn("needs.changes.outputs.server_tests", build_section)
+            self.assertIn("needs.changes.result != 'success'", build_section)
+            self.assertIn("if: ${{ !cancelled() && needs.changes.result != 'success' }}", build_section)
+            condition = re.search(r"- name: Check prerequisites\n\s+if: ([^\n]+)", test_section).group(1)
 
-            def fails(selection, build_result, changes_result="success"):
+            def fails(build_result, server_tests=""):
                 values = {
-                    "needs.changes.result": changes_result,
-                    "needs.changes.outputs.server_tests": selection.get("server_tests", "false"),
                     f"needs.build-{build}.result": build_result,
-                    **{f"needs.changes.outputs.{flag}": selection.get(flag, "false") for flag in build_flags},
+                    f"needs.build-{build}.outputs.server_tests": server_tests,
                 }
 
                 def compare(match):
                     left = values[match.group(1)]
                     return str((left == match.group(3)) == (match.group(2) == "=="))
 
-                expression = re.sub(r"(needs\.[\w.-]+) (==|!=) '([^']*)'", compare, condition)
+                expression = condition.removeprefix("${{ ").removesuffix(" }}").replace("!cancelled()", "True")
+                expression = re.sub(r"(needs\.[\w.-]+) (==|!=) '([^']*)'", compare, expression)
                 tree = ast.parse(expression.replace("&&", "and").replace("||", "or"), mode="eval")
 
                 def evaluate(node):
@@ -51,19 +54,15 @@ class DesktopCIScopeTests(unittest.TestCase):
 
                 return evaluate(tree.body)
 
-            for flag in build_flags:
-                for result in ("failure", "cancelled", "skipped"):
-                    with self.subTest(platform=platform, flag=flag, build_result=result):
-                        self.assertTrue(fails({flag: "true"}, result))
-                self.assertFalse(fails({flag: "true"}, "success"))
+            for result in ("failure", "cancelled"):
+                with self.subTest(platform=platform, build_result=result):
+                    self.assertTrue(fails(result))
             with self.subTest(platform=platform):
-                self.assertFalse(fails({}, "skipped"))
-                self.assertTrue(fails({}, "failure"))
-                self.assertTrue(fails({"server_tests": "true"}, "skipped"))
-                self.assertTrue(fails({"server_tests": "true"}, "failure"))
-                self.assertFalse(fails({"server_tests": "true"}, "success"))
-                self.assertTrue(fails({"server_tests": ""}, "skipped"))
-                self.assertTrue(fails({}, "skipped", changes_result="failure"))
+                self.assertTrue(fails("success"))
+                self.assertTrue(fails("success", ""))
+                self.assertFalse(fails("skipped"))
+                self.assertFalse(fails("success", "true"))
+                self.assertFalse(fails("success", "false"))
 
     def test_macos_gui_and_swift_tests_need_no_cpp_jobs(self):
         self.assertFalse(any(select_jobs([

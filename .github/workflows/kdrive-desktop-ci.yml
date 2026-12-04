@@ -76,14 +76,21 @@ jobs:
 # Build apps
   build-Windows:
     needs: changes
-    if: needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'
+    outputs:
+      server_tests: ${{ needs.changes.outputs.server_tests }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true' || needs.changes.outputs.server_tests == 'true') }}
     runs-on: [ self-hosted, Windows, vs2026 ]
     steps:
+      - name: Check CI job selection
+        if: ${{ !cancelled() && needs.changes.result != 'success' }}
+        run: echo "CI job selection failed." && exit 1
       - name: Checkout the PR
+        if: needs.changes.result == 'success'
         uses: actions/checkout@v6.0.2
         with:
           submodules: ${{ needs.changes.outputs.build_windows == 'true' && 'recursive' || 'false' }}
       - name: Build Windows
+        if: needs.changes.result == 'success'
         uses: ./.github/actions/build_windows
         with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
@@ -95,14 +102,21 @@ jobs:
 
   build-Linux:
     needs: changes
-    if: needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'
+    outputs:
+      server_tests: ${{ needs.changes.outputs.server_tests }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true' || needs.changes.outputs.server_tests == 'true') }}
     runs-on: [ self-hosted, Linux, X64, desktop-kdrive ]
     steps:
+      - name: Check CI job selection
+        if: ${{ !cancelled() && needs.changes.result != 'success' }}
+        run: echo "CI job selection failed." && exit 1
       - name: Checkout the PR
+        if: needs.changes.result == 'success'
         uses: actions/checkout@v6.0.2
         with:
           submodules: recursive
       - name: Build Linux
+        if: needs.changes.result == 'success'
         uses: ./.github/actions/build_linux_amd
         with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
@@ -111,18 +125,26 @@ jobs:
 
   build-MacOS:
     needs: changes
-    if: needs.changes.outputs.build_macos == 'true'
+    outputs:
+      server_tests: ${{ needs.changes.outputs.server_tests }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.build_macos == 'true' || needs.changes.outputs.server_tests == 'true') }}
     runs-on: [ self-hosted, macOS, desktop-kdrive ]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.app/Contents/Developer
     steps:
+      - name: Check CI job selection
+        if: ${{ !cancelled() && needs.changes.result != 'success' }}
+        run: echo "CI job selection failed." && exit 1
       - name: Checkout the PR
+        if: needs.changes.result == 'success'
         uses: actions/checkout@v6.0.2
         with:
           submodules: recursive
       - name: Set up Xcode 26
+        if: needs.changes.result == 'success'
         uses: ./.github/actions/setup_xcode
       - name: Build macOS
+        if: needs.changes.result == 'success'
         uses: ./.github/actions/build_macos
         with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
@@ -132,7 +154,7 @@ jobs:
 
 # Tests Windows
   Test-Windows:
-    needs: [changes, build-Windows]
+    needs: build-Windows
     # Expand the matrix even when tests are unnecessary so required checks exist.
     if: ${{ !cancelled() }}
     strategy:
@@ -145,22 +167,22 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "windows_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-Windows.result != 'success' && (needs.build-Windows.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'))
+         if: ${{ !cancelled() && ((needs.build-Windows.result != 'success' && needs.build-Windows.result != 'skipped') || (needs.build-Windows.result == 'success' && needs.build-Windows.outputs.server_tests != 'true' && needs.build-Windows.outputs.server_tests != 'false')) }}
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
        - name: Explain skipped tests
-         if: needs.changes.outputs.server_tests == 'false'
+         if: needs.build-Windows.result == 'skipped' || needs.build-Windows.outputs.server_tests == 'false'
          run: echo "Server tests are not required for these changes."
 
        - name: Checkout the PR
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-Windows.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-Windows.outputs.server_tests == 'true'
          uses: ./.github/actions/test_windows
          with:
             test_name: ${{ matrix.test_name }}
@@ -168,7 +190,7 @@ jobs:
 
 # Tests Linux
   Test-Linux:
-    needs: [changes, build-Linux]
+    needs: build-Linux
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -180,22 +202,22 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "linux_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-Linux.result != 'success' && (needs.build-Linux.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'))
+         if: ${{ !cancelled() && ((needs.build-Linux.result != 'success' && needs.build-Linux.result != 'skipped') || (needs.build-Linux.result == 'success' && needs.build-Linux.outputs.server_tests != 'true' && needs.build-Linux.outputs.server_tests != 'false')) }}
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
        - name: Explain skipped tests
-         if: needs.changes.outputs.server_tests == 'false'
+         if: needs.build-Linux.result == 'skipped' || needs.build-Linux.outputs.server_tests == 'false'
          run: echo "Server tests are not required for these changes."
 
        - name: Checkout the PR
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-Linux.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-Linux.outputs.server_tests == 'true'
          uses: ./.github/actions/test_linux
          with:
             test_name: ${{ matrix.test_name }}
@@ -203,7 +225,7 @@ jobs:
 
 # Tests macOS
   Test-macOS:
-    needs: [changes, build-MacOS]
+    needs: build-MacOS
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -215,22 +237,22 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "macos_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-MacOS.result != 'success' && (needs.build-MacOS.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_macos == 'true'))
+         if: ${{ !cancelled() && ((needs.build-MacOS.result != 'success' && needs.build-MacOS.result != 'skipped') || (needs.build-MacOS.result == 'success' && needs.build-MacOS.outputs.server_tests != 'true' && needs.build-MacOS.outputs.server_tests != 'false')) }}
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
        - name: Explain skipped tests
-         if: needs.changes.outputs.server_tests == 'false'
+         if: needs.build-MacOS.result == 'skipped' || needs.build-MacOS.outputs.server_tests == 'false'
          run: echo "Server tests are not required for these changes."
 
        - name: Checkout the PR
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-MacOS.outputs.server_tests == 'true'
          uses: actions/checkout@v6.0.2
          with:
           ref: ${{ github.head_ref }}
 
        - name: Run test
-         if: needs.changes.outputs.server_tests == 'true'
+         if: needs.build-MacOS.outputs.server_tests == 'true'
          uses: ./.github/actions/test_macos
          with:
             test_name: ${{ matrix.test_name }}
