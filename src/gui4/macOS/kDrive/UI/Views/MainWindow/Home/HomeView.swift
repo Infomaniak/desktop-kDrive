@@ -82,6 +82,7 @@ struct HomeView: View {
                 HStack(spacing: HomeView.spacing) {
                     SynchroStatusView(
                         state: state,
+                        progressDescription: synchroState.progressDescription,
                         synchroDbId: mainViewModel.currentSynchro?.id,
                         isConverting: mainViewModel.isCurrentSynchroConverting
                     )

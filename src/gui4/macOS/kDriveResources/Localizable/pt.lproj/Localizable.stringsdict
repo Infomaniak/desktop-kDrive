@@ -42,5 +42,21 @@
         <string>Tem **%d erros** de sincronização</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ de um total de %2$@</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>item sincronizado</string>
+        <key>other</key>
+        <string>itens sincronizados</string>
+      </dict>
+    </dict>
   </dict>
 </plist>

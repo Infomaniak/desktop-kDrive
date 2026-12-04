@@ -42,5 +42,21 @@
         <string>Sinulla on **%d synkronointivirhettä**</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ %2$@:sta</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>kohdetta synkronoitu</string>
+        <key>other</key>
+        <string>kohdetta synkronoitu</string>
+      </dict>
+    </dict>
   </dict>
 </plist>

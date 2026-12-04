@@ -42,5 +42,21 @@
         <string>Vous avez **%lld erreurs** de synchronisation</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ sur %2$@</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>élément synchronisé</string>
+        <key>other</key>
+        <string>éléments synchronisés</string>
+      </dict>
+    </dict>
   </dict>
 </plist>

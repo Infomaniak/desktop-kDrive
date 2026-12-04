@@ -42,5 +42,21 @@
         <string>U heeft **%d synchronisatiefouten**</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ van de %2$@</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>item gesynchroniseerd</string>
+        <key>other</key>
+        <string>items gesynchroniseerd</string>
+      </dict>
+    </dict>
   </dict>
 </plist>
