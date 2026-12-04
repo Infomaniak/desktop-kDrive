@@ -46,6 +46,9 @@ Param(
     # Unit tests: Flag to enable or disable the build of unit tests
     [switch] $unitTests,
 
+    # Build only the Windows GUI, without the server or packaging
+    [switch] $guiOnly,
+
     # include new GUI: Flag to enable or disable the new GUI build. If included, any user in the internal release channel will be able to test it. 
     # The legacy GUI will still be built and installed alongside and can be launched by clicking on kDrive logo on the top left corner of the new GUI.
     [bool] $newGui,
@@ -53,6 +56,35 @@ Param(
     # Help: Displays the help message and exits
     [switch] $help
 )
+
+if ($guiOnly -and -not $help) {
+    if ($ext -or $msi -or $coverage -or $unitTests -or $clean) {
+        throw "-guiOnly cannot be combined with -ext, -msi, -coverage, -unitTests or -clean."
+    }
+
+    $ErrorActionPreference = "Stop"
+    $clientPath = Join-Path $repositoryRootPath "src/gui4/windows/kDrive client"
+    $clientProject = Join-Path $clientPath "kDrive client/kDrive client.csproj"
+    $bootstrapperProject = Join-Path $clientPath "Bootstrapper/Bootstrapper.csproj"
+
+    function Invoke-Dotnet {
+        & dotnet @args
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+    }
+
+    Push-Location $clientPath
+    try {
+        Invoke-Dotnet tool restore
+        Invoke-Dotnet restore $clientProject -p:Platform=x64
+        Invoke-Dotnet build $bootstrapperProject
+        Invoke-Dotnet build $clientProject -c $buildType -r win-x64 -p:Platform=x64 --self-contained true
+    } finally {
+        Pop-Location
+    }
+    exit 0
+}
 
 #################################################################################################
 #                                                                                               #
@@ -870,6 +902,7 @@ Parameters :
     `t-ci`t`t`t: Use the CI build configuration
     `t-coverage`t`t: Enable coverage computation
     `t-unitTests`t`t: Enable unit tests build
+    `t-guiOnly`t`t: Build only the Windows GUI without server dependencies or packaging
     ") -f Cyan
 
     Write-Host ("It is mandatory that all dependencies are already built and installed before building.

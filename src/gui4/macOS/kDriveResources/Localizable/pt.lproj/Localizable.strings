@@ -1338,6 +1338,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autorize o acesso às pastas";
 
+"onboardingAuthorizationUnverifiedTooltip" = "Não foi possível verificar se foram concedidas as permissões necessárias. Verifique-as nas definições do macOS antes de continuar.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Comece gratuitamente com a minha kSuite,\nou escolha um plano adequado às suas necessidades.";
 
