@@ -28,6 +28,8 @@ Column {
     required property var controller
     // Prefix of the user action log ids of this page: the id of its dialog.
     required property string dialogId
+    // Height the page may take: the list shrinks to fit in it.
+    required property real availableHeight
     required property real initialContentY
 
     signal contentYUpdated(real contentY)
@@ -42,6 +44,8 @@ Column {
     spacing: IKSyncConfiguration.sectionSpacing
 
     Text {
+        id: descriptionText
+
         width: Math.min(parent.width, IKSyncConfiguration.summaryDescriptionWidth)
         text: qsTrId("onboardingAdvancedSettingsDriveSelectionDescription")
         color: IKColors.textSecondary
@@ -58,7 +62,9 @@ Column {
         }
 
         width: parent.width
-        height: Math.min(contentHeight, IKSyncConfiguration.summaryListMaximumHeight)
+        height: Math.min(contentHeight, IKSyncConfiguration.summaryListMaximumHeight,
+                         Math.max(IKSyncConfiguration.summaryListMinimumHeight,
+                                  root.availableHeight - descriptionText.height - root.spacing))
         model: root.controller.selectedDrivesModel
         spacing: IKSyncConfiguration.summaryListSpacing
         clip: true
@@ -179,6 +185,11 @@ Column {
                     actionEnabled: !root.controller.busy
                     actionId: root.dialogId + ".summary.configureDrive"
                     actionDetails: ({ row: driveRow.index })
+                    onActiveFocusChanged: {
+                        if (activeFocus) {
+                            drivesList.positionViewAtIndex(driveRow.index, ListView.Contain)
+                        }
+                    }
                     onClicked: {
                         root.contentYUpdated(drivesList.contentY)
                         root.controller.configureDrive(driveRow.index)

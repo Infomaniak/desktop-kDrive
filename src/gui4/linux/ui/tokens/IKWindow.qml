@@ -25,4 +25,6 @@ QtObject {
     readonly property real controlButtonWidth: 46
     readonly property real controlIconSize: 10
     readonly property real resizeHandleThickness: 8
+    // Space left for the desktop panels, which Wayland does not report.
+    readonly property real panelsAllowance: 72
 }
