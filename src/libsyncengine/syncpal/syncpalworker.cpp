@@ -986,15 +986,15 @@ void SyncPalWorker::resetVfsFilesStatus() {
             continue;
         }
 
+
+#if defined(KD_WINDOWS)
         std::optional<NodeId> localNodeId;
         bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId);
         if (!vfsStatus.isPlaceholder) {
-#if defined(KD_WINDOWS)
             // Due to a bug introduced in kDrive 3.8.2.5, some files may have been reverted to regular files
             // (i.e., no longer placeholders) while still being considered in sync with the database.
             // As a corrective measure, we reconvert such files to placeholders when necessary to avoid misleading syncing
             // status
-
             SyncFileItem syncItem;
             if (!isSymlink && inSync && localNodeId.has_value()) {
                 syncItem.setLocalNodeId(localNodeId.value());
@@ -1010,18 +1010,20 @@ void SyncPalWorker::resetVfsFilesStatus() {
                 }
             }
             continue;
-#else
-            continue;
-#endif // KD_WINDOWS
         }
 
-        if (inSync) {
+         if (vfsStatus.isSyncing && inSync) {
             vfsStatus.isSyncing = false;
             if (ExitInfo exitInfo = _syncPal->vfs()->forceStatus(entry.path(), vfsStatus); !exitInfo) {
                 LOGW_SYNCPAL_WARN(_logger,
                                   L"Error in vfsForceStatus : " << Utility::formatSyncPath(entry.path()) << L": " << exitInfo);
             }
         }
+#else
+        if (!vfsStatus.isPlaceholder) {
+            continue;
+        }
+#endif // KD_WINDOWS
 
         const PinState pinState = _syncPal->vfs()->pinState(entry.path());
 #ifndef KD_WINDOWS // Handle by the API on windows.
