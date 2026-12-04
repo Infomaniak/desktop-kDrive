@@ -77,6 +77,7 @@ Rectangle {
                 // grid: an image drawn between two pixels is blurred by the texture filtering.
                 width: Math.max(0, Math.min(Math.ceil(implicitWidth), Math.floor(headerLeading.availableWidth
                                             - (titleAccessoryLoader.item ? titleAccessoryLoader.width + headerLeading.spacing : 0))))
+                Accessible.role: Accessible.StaticText
                 Accessible.name: root.titleAccessibleName
                 color: IKColors.textPrimary
                 elide: Text.ElideRight
@@ -113,6 +114,8 @@ Rectangle {
                 font.weight: IKFonts.medium
                 text: root.usageText
                 visible: !root.loading && root.usageText.length > 0
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
 
             IKLoadingSpinner {
@@ -237,6 +240,13 @@ Rectangle {
         required property StorageLegendEntry modelData
 
         readonly property bool hasChip: modelData.chipTitle.length > 0
+
+        // One line for screen readers: the category, its synchronization and its size once known.
+        Accessible.role: Accessible.StaticText
+        Accessible.name: [legendRow.modelData.label,
+                          legendRow.hasChip ? legendRow.modelData.chipTitle : "",
+                          legendRow.modelData.valueLoading ? "" : legendRow.modelData.value]
+                         .filter(part => part.length > 0).join(", ")
 
         Rectangle {
             anchors.bottom: parent.bottom
