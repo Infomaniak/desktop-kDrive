@@ -733,6 +733,62 @@ function Get-Msi-Version {
     return "$major.$minor.$msiBuild"
 }
 
+function Repair-Msi-FileLanguages {
+    param (
+        [string] $installerPath,
+        [string] $productLanguage
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $installer = $database = $files = $languageView = $languageRecord = $file = $null
+    try {
+        $installer = New-Object -ComObject WindowsInstaller.Installer
+        $database = $installer.OpenDatabase($installerPath, 1) # msiOpenDatabaseModeTransact
+        $files = $database.OpenView('SELECT `File`, `FileName`, `Language` FROM `File`')
+        $files.Execute()
+        $languageView = $database.OpenView('SELECT `Language` FROM `File`')
+        $languageView.Execute()
+        $languageRecord = $installer.CreateRecord(1)
+        $updated = $false
+
+        while ($null -ne ($file = $files.Fetch())) {
+            try {
+                $language = $file.StringData(3)
+                if (-not $language) { continue }
+
+                # Use Windows Installer's own field validator, which enforces the same rules as ICE03.
+                $languageRecord.StringData(1) = $language
+                try {
+                    $languageView.Modify(10, $languageRecord) # msiViewModifyValidateField
+                } catch [System.Runtime.InteropServices.COMException] {
+                    # 12: invalid language ID; 28: string exceeds the column width.
+                    if ($languageView.GetError() -notin @('12Language', '28Language')) { throw }
+
+                    # Keep the product language when the file declares it; otherwise use language-neutral metadata.
+                    $replacement = if ($language.Split(',') -contains $productLanguage) { $productLanguage } else { '0' }
+                    $file.StringData(3) = $replacement
+                    $files.Modify(2, $file) # msiViewModifyUpdate
+                    $updated = $true
+                    Write-Host "Normalized MSI file language to $replacement for $($file.StringData(2)) ($($file.StringData(1)))." -f Yellow
+                }
+            } finally {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($file)
+                $file = $null
+            }
+        }
+
+        $languageView.Close()
+        $files.Close()
+        if ($updated) { $database.Commit() }
+    } finally {
+        foreach ($object in $languageRecord, $languageView, $files, $database, $installer) {
+            if ($null -ne $object) {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($object)
+            }
+        }
+    }
+}
+
 function Create-MSI-Package {
     param (
         [string] $repositoryRootPath,
@@ -746,6 +802,7 @@ function Create-MSI-Package {
     Write-Host "Creating MSI package ..."
 
     $wixVersion = "5.0.2" # Keep in sync with installer/windows/msi/dotnet-tools.json
+    $culture = "en-US"
     $appName = Get-Package-Name -msi
     $version = Get-Version -IncludeBuildVersion $true
     $msiVersion = Get-Msi-Version -Version $version
@@ -776,7 +833,7 @@ function Create-MSI-Package {
             "kDrive.wxs",
             "-arch", "x64",
             "-ext", "WixToolset.Util.wixext/$wixVersion",
-            "-culture", "en-US",
+            "-culture", $culture,
             "-loc", "kDrive.en-us.wxl",
             "-d", "AppVersion=$version",
             "-d", "MsiVersion=$msiVersion",
@@ -793,6 +850,8 @@ function Create-MSI-Package {
         )
         dotnet tool run wix build -wx @wixArgs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Repair-Msi-FileLanguages -InstallerPath $installerPath -ProductLanguage ([cultureinfo]::GetCultureInfo($culture).LCID)
 
         # ICE61 reports the same-version upgrades allowed by MajorUpgrade/@AllowSameVersionUpgrades.
         dotnet tool run wix msi validate -wx -sice ICE61 $installerPath

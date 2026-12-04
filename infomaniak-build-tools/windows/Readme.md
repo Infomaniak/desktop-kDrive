@@ -295,6 +295,8 @@ The `-msi` option of `build-drive.ps1` builds the MSI with the WiX Toolset CLI v
 No manual installation is needed: the script restores it with `dotnet tool restore`, which requires the .NET SDK.
 Do not upgrade to WiX v6 or newer, which require the Open Source Maintenance Fee for commercial organizations.
 
+Before validation and signing, the build normalizes Windows App SDK file-language metadata that Windows Installer cannot represent in the MSI. The packaged binaries and localized resources are not modified.
+
 ### Icoutils
 
 Download [Icoutils 0.32.3 x86_64](https://sourceforge.net/projects/unix-utils/files/icoutils/icoutils-0.32.3-x86_64.zip/download), extract it, and add its `bin` path to `PATH`, for example:
