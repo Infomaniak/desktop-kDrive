@@ -46,9 +46,11 @@ Popup {
     parent: Overlay.overlay
     x: parent ? Math.round((parent.width - width) / 2) : 0
     y: parent ? Math.round((parent.height - height) / 2) : 0
-    width: parent ? Math.min(IKSearch.dialogWidth, Math.max(0, parent.width - 2 * IKModalTokens.screenMargin))
+    width: parent ? Math.min(IKSearch.dialogWidth,
+                             Math.max(0, parent.width - 2 * root.scrimInset - 2 * IKModalTokens.screenMargin))
                   : IKSearch.dialogWidth
-    height: parent ? Math.min(IKSearch.dialogHeight, Math.max(0, parent.height - 2 * IKModalTokens.screenMargin))
+    height: parent ? Math.min(IKSearch.dialogHeight,
+                              Math.max(0, parent.height - 2 * root.scrimInset - 2 * IKModalTokens.screenMargin))
                    : IKSearch.dialogHeight
     padding: 0
     popupType: Popup.Item
