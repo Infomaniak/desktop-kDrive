@@ -20,7 +20,7 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Qt is always bundled with the app, so private Qt APIs (`Qt6::GuiPrivate`) are allowed: keep each use small and
   documented, and pin it with a `QT_VERSION` `#error` guard so a Qt upgrade fails the build until it is rechecked.
 - Wayland does not report the desktop panels, and a window minimum above the work area blocks maximization: window
-  sizes leave `IKWindow.panelsAllowance` free.
+  sizes leave `IKWindow.panelsAllowance` free, unless the available space already excludes the panels (X11).
 - Small-screen handling must change nothing on a screen of normal size. The window minimum sizes also hold in snapped
   tiles: a window takes more than its tile rather than going below its minimum.
 - After a rebase that removes or renames a shared model or header, grep this frontend for stale includes and type names.

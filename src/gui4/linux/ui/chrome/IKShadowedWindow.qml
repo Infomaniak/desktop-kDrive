@@ -54,8 +54,10 @@ Window {
     // screen or a high scale factor (1920x1080 at 200% leaves about 960x512), it is smaller than the default size.
     readonly property real screenAvailableWidth: Math.min(Screen.width, Screen.desktopAvailableWidth)
     readonly property real screenAvailableHeight: Math.min(Screen.height, Screen.desktopAvailableHeight)
-    // What the window may use: Wayland does not report the panels, so IKWindow.panelsAllowance is left for them. A
-    // minimum above the real work area would prevent the window manager from maximizing the window.
+    // X11 reports the panels in the available space, Wayland does not.
+    readonly property bool panelsReported: screenAvailableWidth < Screen.width || screenAvailableHeight < Screen.height
+    // What the window may use: when the panels are not reported, IKWindow.panelsAllowance is left for them. A minimum
+    // above the real work area would prevent the window manager from maximizing the window.
     readonly property real screenUsableWidth: usableScreenSize(screenAvailableWidth)
     readonly property real screenUsableHeight: usableScreenSize(screenAvailableHeight)
     // The window manager knows the shadow margin (see WindowDecorationController) and only places the surface: the
@@ -74,7 +76,10 @@ Window {
                                                    windowHeader.moveAreaWidth, effectiveHeaderHeight)
 
     function usableScreenSize(available: real): real {
-        return available > 0 ? Math.max(1, available - IKWindow.panelsAllowance) : 0
+        if (available <= 0) {
+            return 0
+        }
+        return panelsReported ? available : Math.max(1, available - IKWindow.panelsAllowance)
     }
 
     // Keeps a size within the screen, so that the window and its bottom buttons stay reachable on a small screen.
