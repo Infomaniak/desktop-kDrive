@@ -19,6 +19,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Native Wayland is the default runtime and XCB/XWayland a compatibility path; window-shell changes cover both.
 - Qt is always bundled with the app, so private Qt APIs (`Qt6::GuiPrivate`) are allowed: keep each use small and
   documented, and pin it with a `QT_VERSION` `#error` guard so a Qt upgrade fails the build until it is rechecked.
+- No `Qt6::WaylandClientPrivate`: the build images lack it. Wayland requests go through `wl_proxy_marshal()`, looked up
+  at runtime in the `libwayland-client` Qt already loaded.
 - Wayland does not report the desktop panels, and a window minimum above the work area blocks maximization: window
   sizes leave `IKWindow.panelsAllowance` free, unless the available space already excludes the panels (X11).
 - Small-screen handling must change nothing on a screen of normal size. The window minimum sizes also hold in snapped

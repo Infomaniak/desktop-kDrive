@@ -65,6 +65,11 @@ Item {
             }
         }
 
+        IKWindowMenuHandler {
+            targetWindow: root.targetWindow
+            windowId: root.windowId
+        }
+
         TapHandler {
             acceptedButtons: Qt.LeftButton
             onDoubleTapped: {
