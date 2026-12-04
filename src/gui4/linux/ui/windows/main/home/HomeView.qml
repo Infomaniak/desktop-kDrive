@@ -56,7 +56,6 @@ Item {
             subtitle: qsTrId("onboardingV4Subtitle")
             iconSource: "qrc:/assets/main/home/kdrive-product.svg"
             primaryActionText: qsTrId("onboardingV4Faq")
-            primaryActionExternal: true
             dismissText: qsTrId("buttonClose")
             actionId: "main.home.v4OnboardingBanner.faq"
             // One banner at a time: both would push the shortcuts card out of a minimum-size window.

@@ -340,7 +340,7 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
         </message> 
         <message id="buttonCopyTechnicalDetails"> 
             <source>Copy technical details</source> 
-            <extracomment>Icon-only button next to the "Technical details" of an unexpected error (Linux desktop app, "Errors to fix" page): copies them to the clipboard, to send them to the support. Used as tooltip and accessible name.</extracomment> 
+            <extracomment>Link with a copy icon under the expanded "Technical details" of an unexpected error (Linux desktop app, "Errors to fix" page): copies them to the clipboard, to send them to the support.</extracomment> 
             <translation>Kopiuj szczegóły techniczne</translation> 
         </message> 
         <message id="buttonCreateAccount"> 
@@ -1517,6 +1517,11 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Sign in to get started.</source> 
             <translation>Zaloguj się, aby zacząć.</translation> 
         </message> 
+        <message id="labelCopied"> 
+            <source>Copied</source> 
+            <extracomment>Short standalone confirmation shown for a few seconds after something was copied to the clipboard, next to a check mark (Linux desktop app: "Copy technical details" link of the "Errors to fix" page).</extracomment> 
+            <translation>Copied</translation> 
+        </message> 
         <message id="labelCreateNewSync"> 
             <source>Create a %1.</source> 
             <translation>Utwórz %1.</translation> 
@@ -2629,11 +2634,6 @@ Synchronizacja została wstrzymana. Sprawdź pliki i spróbuj ponownie.</transla
         <message id="teachingTipInvalidFolderTitle"> 
             <source>This folder cannot be used</source> 
             <translation>Nie można użyć tego folderu</translation> 
-        </message> 
-        <message id="technicalDetailsCopiedToClipboard"> 
-            <source>Technical details copied to clipboard</source> 
-            <extracomment>Confirmation shown for a moment in the tooltip of the "Copy technical details" button once the details are in the clipboard (Linux desktop app, "Errors to fix" page).</extracomment> 
-            <translation>Szczegóły techniczne skopiowane do schowka</translation> 
         </message> 
         <message id="titleConflictIndividualResolution"> 
             <source>Individual handling</source> 

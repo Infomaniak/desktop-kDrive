@@ -28,20 +28,16 @@ Button {
     id: root
 
     property bool actionEnabled: true
-    // Appends the external-link glyph. Set it whenever the action hands the user over to the web browser.
-    property bool external: false
     // Stable, language-independent id of the action in the user action log (see UserActionLog).
     required property string actionId
     // Context appended to the log line: ids, booleans or enum values only, never displayed or typed text.
     property var actionDetails: ({})
 
-    readonly property real externalIconAllowance: external ? externalIcon.width + IKLinkTokens.externalIconSpacing : 0
-
     enabled: actionEnabled
     padding: 0
     // The Basic style adds 2 px to the padding: the width, computed from the label alone, would elide it.
     horizontalPadding: 0
-    implicitWidth: Math.ceil(labelMetrics.advanceWidth) + externalIconAllowance
+    implicitWidth: Math.ceil(labelMetrics.advanceWidth)
     implicitHeight: Math.max(linkText.implicitHeight, IKLinkTokens.minimumHeight)
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
@@ -67,35 +63,21 @@ Button {
     contentItem: Item {
         id: linkContent
 
-        Row {
+        Text {
+            id: linkText
+
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: root.external ? IKLinkTokens.externalIconSpacing : 0
-
-            Text {
-                id: linkText
-
-                // Width is taken from the content Item rather than from the Row, whose implicit width this feeds back into.
-                width: Math.min(implicitWidth, Math.max(0, linkContent.width - root.externalIconAllowance))
-                text: root.text
-                // Labels can carry external values such as local paths; never interpret them as markup.
-                textFormat: Text.PlainText
-                color: root.enabled ? IKColors.actionPrimary : IKColors.actionDisabled
-                font.pixelSize: IKFonts.bodySize
-                font.underline: root.hovered || root.down
-                horizontalAlignment: Text.AlignLeft
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
-
-            IKExternalLinkIcon {
-                id: externalIcon
-
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.external
-                // A glyph paler than its own label would read as disabled on an otherwise active link.
-                color: linkText.color
-            }
+            width: Math.min(implicitWidth, linkContent.width)
+            text: root.text
+            // Labels can carry external values such as local paths; never interpret them as markup.
+            textFormat: Text.PlainText
+            color: root.enabled ? IKColors.actionPrimary : IKColors.actionDisabled
+            font.pixelSize: IKFonts.bodySize
+            font.underline: root.hovered || root.down
+            horizontalAlignment: Text.AlignLeft
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
         }
     }
 }

@@ -58,7 +58,6 @@ QtObject {
     readonly property real informationBlockIconTileSize: 26
     readonly property real informationBlockIconTileRadius: 5
     readonly property real informationBlockIconSize: 14
-    readonly property real informationBlockExternalIconSpacing: IKSpacing.s8
     readonly property real homeAvatarSize: 44
     readonly property real homeAvatarSettingsIconSize: 16
     // The synchronization badge sits on the bottom-right of the avatar and overflows it.
@@ -70,7 +69,6 @@ QtObject {
     readonly property real homeDriveNameMaxWidth: 140
     readonly property real homeDriveNameMaxHeight: 40
     readonly property real homeShortcutHeight: 34
-    readonly property real homeShortcutExternalIconSpacing: IKSpacing.s16
     // Fixed canvas so the Home layout does not shift when the status visual changes.
     readonly property real homeStatusVisualWidth: 228
     readonly property real homeStatusVisualHeight: 131
