@@ -204,7 +204,7 @@ struct StorageView: View {
                         title: volumeName,
                         storageData: volumeStorageData,
                         items: volumeStorageItems,
-                        byteCountFormatStyle: .file
+                        isLocalStorage: true
                     )
 
                     IKSection {
@@ -219,7 +219,7 @@ struct StorageView: View {
                         title: driveName,
                         storageData: driveStorageData,
                         items: driveStorageItems,
-                        byteCountFormatStyle: .memory
+                        isLocalStorage: false
                     )
                 }
             }
