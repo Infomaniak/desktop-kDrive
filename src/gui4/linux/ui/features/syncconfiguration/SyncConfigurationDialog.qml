@@ -33,6 +33,11 @@ IKModal {
     readonly property string pageName: root.controller.driveConfigurationPage ? "drive"
                                        : root.controller.folderSelectionPage ? "folders" : "summary"
 
+    // Height left to the page by the error block.
+    readonly property real availablePageHeight: root.availableBodyHeight
+                                                - (errorBlock.errorText.length > 0
+                                                   ? errorBlock.height + IKModalTokens.bodySpacing : 0)
+
     signal fallbackFocusRequested
 
     onOpened: UserActionLog.screen(root.dialogId + "." + root.pageName)
@@ -87,6 +92,8 @@ IKModal {
             }
         },
         SyncConfigurationErrorBlock {
+            id: errorBlock
+
             width: parent ? parent.width : implicitWidth
             errorText: root.controller.operationErrorText
         }
@@ -120,6 +127,7 @@ IKModal {
         SyncConfigurationSummaryPage {
             controller: root.controller
             dialogId: root.dialogId
+            availableHeight: root.availablePageHeight
             initialContentY: root.summaryContentY
             onContentYUpdated: contentY => root.summaryContentY = contentY
         }
@@ -140,6 +148,7 @@ IKModal {
         SyncConfigurationFolderPage {
             controller: root.controller
             dialogId: root.dialogId
+            availableHeight: root.availablePageHeight
         }
     }
 }

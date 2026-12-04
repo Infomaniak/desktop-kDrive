@@ -19,7 +19,11 @@
 #pragma once
 
 #include <QHash>
+#include <QMargins>
 #include <QObject>
+#include <QString>
+
+#include <cstdint>
 
 class QEvent;
 class QWindow;
@@ -31,8 +35,9 @@ namespace KDC {
  *
  * The QML window reserves transparent space around its visible surface for a custom drop shadow. This controller
  * prevents most of that transparent margin from receiving pointer events while preserving the resize handles placed
- * next to the surface. It also reports whether the current windowing environment can display transparent custom
- * shadows safely.
+ * next to the surface, and publishes the margin to the window manager (X11 and Wayland) so that snapping and
+ * maximization align the visible surface. It also reports whether the current windowing environment can display
+ * transparent custom shadows safely.
  */
 class WindowDecorationController final : public QObject {
         Q_OBJECT
@@ -70,6 +75,9 @@ class WindowDecorationController final : public QObject {
          * again never recomputes it and keeps the mismatched region for the rest of its life. Exposure is the earliest
          * point where the surface is guaranteed to be mapped, so the region is reapplied there, for every window and
          * every code path that shows one.
+         *
+         * Closing a window destroys its native window along with the Wayland margin it holds: the published margin is
+         * then forgotten, so that the exposure of the next native window publishes it again.
          */
         bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -79,11 +87,23 @@ class WindowDecorationController final : public QObject {
                 qreal resizeHandleThickness = 0;
         };
 
+        /** Margins last published to the Wayland compositor, in native pixels, with the window state at that time. */
+        struct WaylandFrameMargin {
+                QMargins nativeMargins;
+                bool fillsWindowManagerArea = false;
+        };
+
         /** Applies @p request to @p window without touching the stored requests. */
-        static void applyDecoration(QWindow *window, const DecorationRequest &request);
+        void applyDecoration(QWindow *window, const DecorationRequest &request);
+        void applyWaylandFrameMargin(QWindow *window, qreal frameMargin);
 
         bool _customShadowsSupported = false;
+        QString _customShadowsReason;
+        bool _customShadowsLogged = false;
+        bool _x11ShapeExtensionMissing = false;
+        bool _waylandInterfaceMissingLogged = false;
         QHash<const QWindow *, DecorationRequest> _decorationRequests;
+        QHash<const QWindow *, WaylandFrameMargin> _waylandFrameMargins;
 };
 
 } // namespace KDC

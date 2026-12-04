@@ -30,6 +30,8 @@ Rectangle {
     required property int hiddenCount
     required property int itemCount
     required property var items
+    // Height the card may take: its list shrinks to fit in it.
+    property real maximumHeight: Infinity
 
     border.color: IKColors.modalListBorder
     border.width: IKModalTokens.borderWidth
@@ -74,7 +76,8 @@ Rectangle {
             currentIndex: -1
             // Inline footer: the count of the items left out only shows once the list is scrolled to its end.
             footer: root.hiddenCount > 0 ? hiddenItemsFooter : null
-            height: Math.min(contentHeight, IKModalTokens.fileListMaxHeight)
+            height: Math.min(contentHeight, IKModalTokens.fileListMaxHeight,
+                             Math.max(IKModalTokens.fileListMinHeight, root.maximumHeight - y - 2 * root.border.width))
             keyNavigationEnabled: true
             model: root.items
             width: parent.width
