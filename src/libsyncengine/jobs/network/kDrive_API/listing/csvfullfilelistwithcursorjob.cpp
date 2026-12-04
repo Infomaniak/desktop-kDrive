@@ -45,7 +45,7 @@ bool CsvFullFileListWithCursorJob::getItem(RemoteSnapshotItem &item, bool &error
     error = false;
     ignore = false;
 
-    return _snapshotItemHandler.getItem(item, _ss, error, ignore, eof);
+    return _snapshotItemHandler.getItem(item, _csvStream, error, ignore, eof);
 }
 
 std::string CsvFullFileListWithCursorJob::getCursor() {
@@ -78,25 +78,32 @@ void CsvFullFileListWithCursorJob::setQueryParameters(Poco::URI &uri) {
     if (_fileSharedWatcherIsSet) uri.addQueryParameter("watchers[]", "file_shared");
 }
 
-ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &is) {
+ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &inputStream) {
+    // Drop the content of a previous failed attempt.
+    _csvStream.str("");
+    _csvStream.clear();
+
     if (_zip == Zip::On) {
-        Utility::unzipStream(is, _ss);
+        if (const auto exitInfo = Utility::unzipStream(inputStream, _csvStream); !exitInfo) {
+            LOG_WARN(_logger, "Failed to unzip the reply of job " << jobId() << ": " << exitInfo);
+            return exitInfo;
+        }
     } else {
-        _ss << is.rdbuf();
+        _csvStream << inputStream.rdbuf();
     }
 
     // Check that the stringstream is not empty (network issues)
-    _ss.seekg(0, std::ios_base::end);
-    const auto length = _ss.tellg();
+    _csvStream.seekg(0, std::ios_base::end);
+    const auto length = _csvStream.tellg();
     if (length == 0) {
         LOG_ERROR(_logger, "Reply " << jobId() << " received with empty content.");
         return {ExitCode::BackError, ExitCause::FullListParsingError};
     }
 
-    _ss.seekg(0, std::ios_base::beg);
+    _csvStream.seekg(0, std::ios_base::beg);
     if (isExtendedLog()) {
-        LOGW_DEBUG(_logger,
-                   L"Reply " << jobId() << L" received - length=" << length << L" value=" << CommonUtility::s2ws(_ss.str()));
+        LOGW_DEBUG(_logger, L"Reply " << jobId() << L" received - length=" << length << L" value="
+                                      << CommonUtility::s2ws(_csvStream.str()));
     }
 
     return ExitCode::Ok;
