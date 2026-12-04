@@ -1338,6 +1338,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autoryzuj dostęp do plików";
 
+"onboardingAuthorizationUnverifiedTooltip" = "Nie udało się sprawdzić, czy wymagane uprawnienia zostały przyznane. Sprawdź je w ustawieniach macOS przed kontynuowaniem.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Zacznij za darmo z my kSuite,\nlub wybierz plan dopasowany do Twoich potrzeb.";
 

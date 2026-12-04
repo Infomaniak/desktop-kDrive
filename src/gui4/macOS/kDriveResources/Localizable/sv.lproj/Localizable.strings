@@ -1338,6 +1338,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Tillåt åtkomst till filer";
 
+"onboardingAuthorizationUnverifiedTooltip" = "Vi kunde inte kontrollera att de nödvändiga behörigheterna har beviljats. Kontrollera dem i macOS-inställningarna innan du fortsätter.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Kom igång gratis med my kSuite,\neller välj ett abonnemang som passar dina behov.";
 

@@ -1006,6 +1006,8 @@ public enum KDriveLocalizable {
   public static let onboardingAuthorizationFullDiskDescription = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationFullDiskDescription", fallback: "To complete the installation, you must authorize kDrive to access your:")
   /// loco:693050bab2a2c1990a0d2f04
   public static let onboardingAuthorizationFullDiskTitle = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationFullDiskTitle", fallback: "Authorize access to files")
+  /// We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.
+  public static let onboardingAuthorizationUnverifiedTooltip = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationUnverifiedTooltip", fallback: "We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.")
   /// loco:692406b0258f5599bf01d113
   public static let onboardingDriveSelectionNoDriveDescription = KDriveLocalizable.tr("Localizable", "onboardingDriveSelectionNoDriveDescription", fallback: "Get started for free with my kSuite,\nor choose a plan that suits your needs.")
   /// loco:692405adc5c224ad2a07ff62
