@@ -1025,8 +1025,7 @@ void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
         CPPUNIT_ASSERT(!exitInfo);
 
         CPPUNIT_ASSERT(job.hasErrorApi());
-        CPPUNIT_ASSERT(!job.backError().code().empty());
-        CPPUNIT_ASSERT(!job.backError().description().empty());
+        CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::InvalidSync, ExitCause::SyncDirAccessError), job.exitInfo());
     }
 }
 

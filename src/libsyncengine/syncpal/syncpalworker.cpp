@@ -986,6 +986,8 @@ void SyncPalWorker::resetVfsFilesStatus() {
             continue;
         }
 
+        std::optional<NodeId> localNodeId;
+        bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId);
         if (!vfsStatus.isPlaceholder) {
 #if defined(KD_WINDOWS)
             // Due to a bug introduced in kDrive 3.8.2.5, some files may have been reverted to regular files
@@ -994,9 +996,7 @@ void SyncPalWorker::resetVfsFilesStatus() {
             // status
 
             SyncFileItem syncItem;
-            if (std::optional<NodeId> localNodeId;
-                !isSymlink && _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId) &&
-                localNodeId.has_value()) {
+            if (!isSymlink && inSync && localNodeId.has_value()) {
                 syncItem.setLocalNodeId(localNodeId.value());
                 if (ExitInfo exitInfo = _syncPal->vfs()->convertToPlaceholder(entry.path(), syncItem); !exitInfo) {
                     LOGW_SYNCPAL_WARN(_logger, L"Error in vfsConvertToPlaceholder : " << Utility::formatSyncPath(entry.path())
@@ -1013,6 +1013,14 @@ void SyncPalWorker::resetVfsFilesStatus() {
 #else
             continue;
 #endif // KD_WINDOWS
+        }
+
+        if (inSync) {
+            vfsStatus.isSyncing = false;
+            if (ExitInfo exitInfo = _syncPal->vfs()->forceStatus(entry.path(), vfsStatus); !exitInfo) {
+                LOGW_SYNCPAL_WARN(_logger,
+                                  L"Error in vfsForceStatus : " << Utility::formatSyncPath(entry.path()) << L": " << exitInfo);
+            }
         }
 
         const PinState pinState = _syncPal->vfs()->pinState(entry.path());
