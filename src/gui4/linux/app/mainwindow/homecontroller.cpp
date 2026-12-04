@@ -21,7 +21,6 @@
 #include "app/appconstants.h"
 #include "app/cache/appcache.h"
 #include "app/cache/mainselectionstore.h"
-#include "app/cache/syncerrorsprojection.h"
 #include "app/mainwindow/homestateresolver.h"
 #include "app/mainwindow/networkstatusobserver.h"
 #include "app/navigation/approuter.h"
@@ -54,14 +53,12 @@ std::optional<AppConstants::WebDrive::Destination> toWebDriveDestination(const i
 }
 } // namespace
 
-HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore,
-                               const SyncErrorsProjection &syncErrorsProjection, SyncService &syncService, AppRouter &appRouter,
-                               NetworkStatusObserver &networkStatusObserver, CommService &commService,
+HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore, SyncService &syncService,
+                               AppRouter &appRouter, NetworkStatusObserver &networkStatusObserver, CommService &commService,
                                SyncProgressState &syncProgress, QObject *const parent) :
     QObject(parent),
     _appCache(appCache),
     _mainSelectionStore(mainSelectionStore),
-    _syncErrorsProjection(syncErrorsProjection),
     _syncService(syncService),
     _appRouter(appRouter),
     _networkStatusObserver(networkStatusObserver),
@@ -72,8 +69,6 @@ HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelec
     (void) connect(&_appCache, &AppCache::usersChanged, this, &HomeController::homeChanged);
     (void) connect(&_appCache, &AppCache::syncsChanged, this, &HomeController::homeChanged);
     (void) connect(&_appCache, &AppCache::syncErrorsChanged, this, &HomeController::homeChanged);
-    (void) connect(&_syncErrorsProjection, &SyncErrorsProjection::currentBlockingErrorChanged, this,
-                   &HomeController::homeChanged);
     (void) connect(&_syncService, &SyncService::syncActionPendingChanged, this, [this](const qint64 syncDbId) {
         if (syncDbId == currentSyncDbId()) {
             emit homeChanged();
@@ -107,37 +102,12 @@ HomeController::PrimaryAction HomeController::primaryAction() const {
     return PrimaryAction::None;
 }
 
-HomeController::SyncControlState HomeController::syncControlState() const {
-    // A blocked synchronization is restarted from the blocking error screen, as on macOS.
-    if (!hasCurrentDrive() || _networkStatusObserver.offline() || _syncErrorsProjection.currentBlockingError().has_value()) {
-        return SyncControlState::Disabled;
-    }
-    if (syncActionPending()) {
-        return SyncControlState::Pending;
-    }
-
-    const auto runtimeStatus = currentRuntimeStatus();
-    if (!runtimeStatus.has_value()) {
+SyncControlState HomeController::syncControlState() const {
+    if (!hasCurrentDrive() || _networkStatusObserver.offline()) {
         return SyncControlState::Disabled;
     }
 
-    switch (*runtimeStatus) {
-        case SyncStatus::Running:
-        case SyncStatus::Idle:
-            return SyncControlState::Pause;
-        case SyncStatus::Paused:
-        case SyncStatus::Stopped:
-        case SyncStatus::Error:
-            return SyncControlState::Resume;
-        case SyncStatus::Starting:
-        case SyncStatus::PauseAsked:
-        case SyncStatus::StopAsked:
-            return SyncControlState::Pending;
-        case SyncStatus::Undefined:
-        case SyncStatus::EnumEnd:
-            return SyncControlState::Disabled;
-    }
-    return SyncControlState::Disabled;
+    return resolveSyncControlState(currentRuntimeStatus(), syncActionPending());
 }
 
 QString HomeController::firstName() const {
@@ -230,27 +200,6 @@ void HomeController::triggerPrimaryAction() {
             emit setupRequested();
             return;
         case PrimaryAction::None:
-            return;
-    }
-}
-
-void HomeController::toggleSync() {
-    const auto syncDbId = currentSyncDbId();
-    if (syncDbId == 0) {
-        qCWarning(lcHomeController) << "Sync control ignored: no synchronization is selected";
-        return;
-    }
-
-    switch (syncControlState()) {
-        case SyncControlState::Pause:
-            _syncService.stopSync(syncDbId);
-            return;
-        case SyncControlState::Resume:
-            _syncService.startSync(syncDbId);
-            return;
-        case SyncControlState::Disabled:
-        case SyncControlState::Pending:
-            qCDebug(lcHomeController) << "Sync control ignored in current presentation state | syncDbId:" << syncDbId;
             return;
     }
 }
