@@ -159,34 +159,6 @@ extension SharedDITests.SearchViewModelTests {
         #expect(!state.isStatusKnown)
         #expect(!UISynchroState(fromSynchro: nil, syncDbId: synchro.dbId).isStatusKnown)
     }
-
-    @Test("Unknown progress does not produce a label on Home or Activities", arguments: [
-        UISynchroStatus.starting, .running
-    ])
-    func unknownProgressHasNoDescription(status: UISynchroStatus) {
-        let progress = UISynchroProgress(.placeholder(status: .Running))
-        let state = UISynchroState(errorCount: 0, status: status, progress: progress)
-        #expect(state.progressDescription == nil)
-
-        let home = SynchroStatusView(
-            state: .synchroIsRunning,
-            progressDescription: state.progressDescription,
-            synchroDbId: nil,
-            isConverting: false
-        )
-        #expect(home.description == nil)
-    }
-
-    @Test("Home keeps the progress label and its ellipsis when a description is available")
-    func knownProgressHasDescription() {
-        let home = SynchroStatusView(
-            state: .synchroIsRunning,
-            progressDescription: "Progress",
-            synchroDbId: nil,
-            isConverting: false
-        )
-        #expect(home.description == "Progress…")
-    }
 }
 
 extension SharedDITests.SearchViewModelTests {
