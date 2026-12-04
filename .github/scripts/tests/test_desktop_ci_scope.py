@@ -1,5 +1,7 @@
+import ast
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -13,6 +15,56 @@ FULL_VALIDATION = dict(
 
 
 class DesktopCIScopeTests(unittest.TestCase):
+    def test_selected_build_failures_block_each_platform(self):
+        workflow = (Path(__file__).resolve().parents[2] / "workflows/kdrive-desktop-ci.yml").read_text(encoding="utf-8")
+        for platform, build_flags in (
+            ("Windows", ("build_windows", "build_windows_gui")),
+            ("Linux", ("build_linux", "build_linux_gui")),
+            ("macOS", ("build_macos",)),
+        ):
+            build = "MacOS" if platform == "macOS" else platform
+            section = workflow.split(f"  Test-{platform}:", 1)[1].split("\n  Test-", 1)[0]
+            condition = re.search(r"- name: Check prerequisites\n\s+if: ([^\n]+)", section).group(1)
+
+            def fails(selection, build_result, changes_result="success"):
+                values = {
+                    "needs.changes.result": changes_result,
+                    "needs.changes.outputs.server_tests": selection.get("server_tests", "false"),
+                    f"needs.build-{build}.result": build_result,
+                    **{f"needs.changes.outputs.{flag}": selection.get(flag, "false") for flag in build_flags},
+                }
+
+                def compare(match):
+                    left = values[match.group(1)]
+                    return str((left == match.group(3)) == (match.group(2) == "=="))
+
+                expression = re.sub(r"(needs\.[\w.-]+) (==|!=) '([^']*)'", compare, condition)
+                tree = ast.parse(expression.replace("&&", "and").replace("||", "or"), mode="eval")
+
+                def evaluate(node):
+                    if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+                        return node.value
+                    if isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+                        values = [evaluate(value) for value in node.values]
+                        return all(values) if isinstance(node.op, ast.And) else any(values)
+                    raise ValueError(f"Unexpected workflow condition: {ast.dump(node)}")
+
+                return evaluate(tree.body)
+
+            for flag in build_flags:
+                for result in ("failure", "cancelled", "skipped"):
+                    with self.subTest(platform=platform, flag=flag, build_result=result):
+                        self.assertTrue(fails({flag: "true"}, result))
+                self.assertFalse(fails({flag: "true"}, "success"))
+            with self.subTest(platform=platform):
+                self.assertFalse(fails({}, "skipped"))
+                self.assertTrue(fails({}, "failure"))
+                self.assertTrue(fails({"server_tests": "true"}, "skipped"))
+                self.assertTrue(fails({"server_tests": "true"}, "failure"))
+                self.assertFalse(fails({"server_tests": "true"}, "success"))
+                self.assertTrue(fails({"server_tests": ""}, "skipped"))
+                self.assertTrue(fails({}, "skipped", changes_result="failure"))
+
     def test_macos_gui_and_swift_tests_need_no_cpp_jobs(self):
         self.assertFalse(any(select_jobs([
             "src/gui4/macOS/kDrive/UI/View.swift",

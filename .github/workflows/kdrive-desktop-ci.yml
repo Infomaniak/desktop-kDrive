@@ -145,7 +145,7 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "windows_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-Windows.result != 'success'))
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-Windows.result != 'success' && (needs.build-Windows.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'))
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
@@ -180,7 +180,7 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "linux_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-Linux.result != 'success'))
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-Linux.result != 'success' && (needs.build-Linux.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'))
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
@@ -215,7 +215,7 @@ jobs:
       KDRIVE_SENTRY_ENVIRONMENT: "macos_ci_runner"
     steps:
        - name: Check prerequisites
-         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'false' && (needs.changes.outputs.server_tests != 'true' || needs.build-MacOS.result != 'success'))
+         if: needs.changes.result != 'success' || (needs.changes.outputs.server_tests != 'true' && needs.changes.outputs.server_tests != 'false') || (needs.build-MacOS.result != 'success' && (needs.build-MacOS.result != 'skipped' || needs.changes.outputs.server_tests == 'true' || needs.changes.outputs.build_macos == 'true'))
          shell: bash
          run: echo "CI selection or required build failed." && exit 1
 
