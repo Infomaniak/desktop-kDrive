@@ -1,0 +1,173 @@
+<!--
+ Infomaniak kDrive - Desktop App
+ Copyright (C) 2023-2026 Infomaniak Network SA
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<!--
+    Built by infomaniak-build-tools/windows/build-drive.ps1 (-msi) with the WiX Toolset CLI pinned in dotnet-tools.json.
+    Preprocessor variables provided by the build script:
+      AppVersion        Four-component application version (Major.Minor.Build.Revision).
+      MsiVersion        MSI product version: Major.Minor.(Build * 1000 + Revision).
+      PayloadDir        Merged and signed application payload, also packaged by the NSIS installer.
+      AppxDir           File Explorer extension package directory, also packaged by the NSIS installer.
+      IconPath          Application icon.
+      OverlayGuidError, OverlayGuidOk, OverlayGuidSync, OverlayGuidWarning
+                        Overlay handler CLSIDs from extensions/windows/standard/KDOverlays/OverlayConstants.h.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+    <!-- /!\ DO NOT CHANGE THE UPGRADE CODE /!\
+         It identifies the app on client devices. This is the value that WiX v6 derived from the former
+         Package/@Id="Infomaniak_Network_SA.kDrive", which keeps the previous MSI installations upgradable. -->
+    <Package Name="kDrive"
+             Manufacturer="Infomaniak Network SA"
+             Version="$(MsiVersion)"
+             UpgradeCode="{EBE03043-AA4B-5807-B1CE-ED42F4846F1A}"
+             InstallerVersion="301"
+             Scope="perMachine">
+        <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+        <!-- Downgrade guard for installations created by the previous MSI project: their ProductVersion holds the four-component
+             application version, of which Windows Installer only compares Major.Minor.Build. A newer legacy installation
+             (e.g. 4.1.1.x, compared as 4.1.1) could therefore be replaced by an older release (e.g. 4.1.0.5, mapped to 4.1.5).
+             The installed kDrive.exe carries the full application version: only a version strictly greater than AppVersion is
+             found, an equal version being excluded by the language comparison (kDrive.exe is not language neutral). -->
+        <Property Id="NEWERKDRIVEINSTALLED">
+            <DirectorySearch Id="InstalledKDriveFolder" Path="[ProgramFiles64Folder]kDrive" Depth="0">
+                <FileSearch Name="kDrive.exe" MinVersion="$(AppVersion)" />
+            </DirectorySearch>
+        </Property>
+        <Launch Condition="Installed OR NOT (WIX_UPGRADE_DETECTED AND NEWERKDRIVEINSTALLED)" Message="!(loc.DowngradeError)" />
+        <MediaTemplate EmbedCab="yes" />
+        <Icon Id="kDrive.ico" SourceFile="$(IconPath)" />
+        <Property Id="ARPPRODUCTICON" Value="kDrive.ico" />
+
+        <StandardDirectory Id="ProgramFiles64Folder">
+            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)">
+                <Directory Id="SHELLEXTFOLDER" Name="shellext">
+                    <Directory Id="APPXFOLDER" Name="AppX" />
+                </Directory>
+            </Directory>
+        </StandardDirectory>
+        <StandardDirectory Id="ProgramMenuFolder" />
+
+        <Feature Id="Main">
+            <ComponentGroupRef Id="Payload" />
+            <ComponentGroupRef Id="InstallerComponents" />
+        </Feature>
+
+        <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM kDrive.exe /IM kDrive_client.exe" Before="TaskKill" Sequence="execute" />
+        <CustomAction Id="TaskKill"
+                      BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                      DllEntry="WixQuietExec"
+                      Execute="immediate"
+                      Return="ignore" />
+        <CustomAction Id="InstallExplorerExtension"
+                      Directory="APPXFOLDER"
+                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -Command &quot;Add-AppxProvisionedPackage -Online -PackagePath .\FileExplorerExtensionPackage_$(AppVersion)_x64_arm64.msixbundle -SkipLicense&quot;"
+                      Execute="deferred"
+                      Impersonate="no"
+                      Return="check" />
+        <CustomAction Id="CleanUpAppData"
+                      Directory="APPXFOLDER"
+                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]CleanUpAppData.ps1&quot;"
+                      Execute="deferred"
+                      Impersonate="yes"
+                      Return="ignore" />
+        <CustomAction Id="UninstallExplorerExtension"
+                      Directory="APPXFOLDER"
+                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -File &quot;[APPXFOLDER]UninstallExtension.ps1&quot;"
+                      Execute="deferred"
+                      Impersonate="no"
+                      Return="check" />
+        <CustomAction Id="UninstallExplorerExtensionOnUpdate"
+                      Directory="APPXFOLDER"
+                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -File &quot;[APPXFOLDER]UninstallExtension.ps1&quot;"
+                      Execute="deferred"
+                      Impersonate="no"
+                      Return="check" />
+        <InstallExecuteSequence>
+            <Custom Action="TaskKill" Before="InstallValidate" />
+            <Custom Action="UninstallExplorerExtensionOnUpdate" Before="InstallFinalize" Condition="NOT REMOVE=&quot;ALL&quot;" />
+            <Custom Action="InstallExplorerExtension" After="UninstallExplorerExtensionOnUpdate" Condition="NOT REMOVE=&quot;ALL&quot;" />
+
+            <!-- Do not clean data on update -->
+            <Custom Action="CleanUpAppData" After="InstallInitialize" Condition="Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE AND REMOVE=&quot;ALL&quot;" />
+            <Custom Action="UninstallExplorerExtension" After="CleanUpAppData" Condition="Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE AND REMOVE=&quot;ALL&quot;" />
+        </InstallExecuteSequence>
+    </Package>
+
+    <!-- Application files, harvested at build time. Component GUIDs are generated from the installation paths. -->
+    <Fragment>
+        <ComponentGroup Id="Payload">
+            <Files Directory="INSTALLFOLDER" Include="$(PayloadDir)\**" />
+            <!-- A custom action takes care of installing the msixbundle (see InstallExplorerExtension). -->
+            <Files Directory="APPXFOLDER" Include="$(AppxDir)\**" />
+        </ComponentGroup>
+    </Fragment>
+
+    <!-- Installer-specific files and registration, not part of the application payload. -->
+    <Fragment>
+        <ComponentGroup Id="InstallerComponents">
+            <Component Directory="ProgramMenuFolder">
+                <Shortcut Id="ApplicationStartMenuShortcut"
+                          Name="kDrive"
+                          Description="kDrive"
+                          Icon="kDrive.ico"
+                          WorkingDirectory="INSTALLFOLDER"
+                          Target="[INSTALLFOLDER]kDrive.exe"
+                          Arguments="--noUpdate" />
+                <RegistryValue Root="HKCU" Key="Software\Infomaniak\kDrive" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Directory="INSTALLFOLDER">
+                <File Source="CleanUpAppData.ps1" />
+            </Component>
+            <!-- Disables the in-app updater: updates are delivered through new MSI packages. -->
+            <Component Directory="INSTALLFOLDER">
+                <File Source="no_update" />
+            </Component>
+            <Component Directory="APPXFOLDER">
+                <File Id="UninstallShellExtScript" Source="$(sys.SOURCEFILEDIR)..\..\..\extensions\windows\cfapi\FileExplorerExtension\UninstallExtension.ps1" />
+            </Component>
+            <Component Directory="INSTALLFOLDER">
+                <!-- MSI installers cannot dynamically change the key names. Therefore, we are unable to ensure our icons appear before competing ones in the registry.
+                     As a result, they may become invisible if more than 11 other icons are registered before ours. -->
+                <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ShellIconOverlayIdentifiers">
+                    <RegistryKey Key="           kDriveError" ForceDeleteOnUninstall="yes">
+                        <RegistryValue Type="string" Value="$(OverlayGuidError)" KeyPath="yes" />
+                    </RegistryKey>
+                    <RegistryKey Key="           kDriveWarning" ForceDeleteOnUninstall="yes">
+                        <RegistryValue Type="string" Value="$(OverlayGuidWarning)" />
+                    </RegistryKey>
+                    <RegistryKey Key="           kDriveOk" ForceDeleteOnUninstall="yes">
+                        <RegistryValue Type="string" Value="$(OverlayGuidOk)" />
+                    </RegistryKey>
+                    <RegistryKey Key="           kDriveSync" ForceDeleteOnUninstall="yes">
+                        <RegistryValue Type="string" Value="$(OverlayGuidSync)" />
+                    </RegistryKey>
+                </RegistryKey>
+                <?foreach OverlayGuid in $(OverlayGuidError);$(OverlayGuidWarning);$(OverlayGuidOk);$(OverlayGuidSync) ?>
+                <RegistryKey Root="HKCR" Key="CLSID\$(OverlayGuid)" ForceDeleteOnUninstall="yes">
+                    <RegistryValue Type="string" Value="Infomaniak Drive overlay handler" />
+                    <RegistryKey Key="InprocServer32">
+                        <RegistryValue Type="string" Value="[INSTALLFOLDER]KDOverlays.dll" />
+                        <RegistryValue Name="ThreadingModel" Type="string" Value="Apartment" />
+                        <RegistryValue Name="Version" Type="string" Value="1.0" />
+                    </RegistryKey>
+                </RegistryKey>
+                <?endforeach?>
+            </Component>
+        </ComponentGroup>
+    </Fragment>
+</Wix>
