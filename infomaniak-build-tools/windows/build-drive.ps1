@@ -589,6 +589,11 @@ function Prepare-Archive {
         }
     }
 
+    # The translations are part of the payload shared by the NSIS and MSI installers
+    if (Test-Path -Path "$installPath/i18n") {
+        Copy-Item -Path "$installPath/i18n" -Destination $archivePath -Recurse -Force
+    }
+
     Copy-Item -Path "$repositoryRootPath/sync-exclude-win.lst" -Destination "$archivePath/sync-exclude.lst"
     Copy-Item -Path "$repositoryRootPath/sync-folder-rules-win.csv" -Destination "$archivePath/sync-folder-rules.csv"
 
@@ -654,10 +659,8 @@ function Create-Archive {
     Write-Host "Creating the archive ..."
 
     $target = "$contentPath/$archiveName"
-    $sourceTranslation = "$installPath/i18n"
     $sourceFiles = "$archivePath/*"
 
-    7za a -mx=5 $target $sourceTranslation
     7za a -mx=5 $target $sourceFiles
 
     # Fail the build if the payload is missing files the installer relies on
@@ -696,28 +699,168 @@ function Create-Archive {
     Write-Host "Archive created."
 }
 
+# Windows Installer only considers the first three version fields: Major.Minor.Build.Revision -> Major.Minor.(Build * 1000 + Revision)
+function Get-Msi-Version {
+    param (
+        [string] $version
+    )
+
+    if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)\.(\d+)$') {
+        Write-Host "Unable to map the version '$version' to an MSI version: four non-negative numeric components are expected." -f Red
+        exit 1
+    }
+
+    $major = [System.Numerics.BigInteger]::Parse($Matches[1])
+    $minor = [System.Numerics.BigInteger]::Parse($Matches[2])
+    $build = [System.Numerics.BigInteger]::Parse($Matches[3])
+    $revision = [System.Numerics.BigInteger]::Parse($Matches[4])
+
+    if ($major -gt 255 -or $minor -gt 255) {
+        Write-Host "Unable to map the version '$version' to an MSI version: the major and minor components must not exceed 255." -f Red
+        exit 1
+    }
+    if ($revision -ge 1000) {
+        Write-Host "Unable to map the version '$version' to an MSI version: the revision component must be lower than 1000." -f Red
+        exit 1
+    }
+
+    $msiBuild = $build * 1000 + $revision
+    if ($msiBuild -gt 65535) {
+        Write-Host "Unable to map the version '$version' to an MSI version: Build * 1000 + Revision must not exceed 65535." -f Red
+        exit 1
+    }
+
+    return "$major.$minor.$msiBuild"
+}
+
+function Repair-Msi-FileLanguages {
+    param (
+        [string] $installerPath,
+        [string] $productLanguage
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $installer = $database = $files = $languageView = $languageRecord = $file = $null
+    try {
+        $installer = New-Object -ComObject WindowsInstaller.Installer
+        $database = $installer.OpenDatabase($installerPath, 1) # msiOpenDatabaseModeTransact
+        $files = $database.OpenView('SELECT `File`, `FileName`, `Language` FROM `File`')
+        $files.Execute()
+        $languageView = $database.OpenView('SELECT `Language` FROM `File`')
+        $languageView.Execute()
+        $languageRecord = $installer.CreateRecord(1)
+        $updated = $false
+
+        while ($null -ne ($file = $files.Fetch())) {
+            try {
+                $language = $file.StringData(3)
+                if (-not $language) { continue }
+
+                # Use Windows Installer's own field validator, which enforces the same rules as ICE03.
+                $languageRecord.StringData(1) = $language
+                try {
+                    $languageView.Modify(10, $languageRecord) # msiViewModifyValidateField
+                } catch [System.Runtime.InteropServices.COMException] {
+                    # 12: invalid language ID; 28: string exceeds the column width.
+                    if ($languageView.GetError() -notin @('12Language', '28Language')) { throw }
+
+                    # Keep the product language when the file declares it; otherwise use language-neutral metadata.
+                    $replacement = if ($language.Split(',') -contains $productLanguage) { $productLanguage } else { '0' }
+                    $file.StringData(3) = $replacement
+                    $files.Modify(2, $file) # msiViewModifyUpdate
+                    $updated = $true
+                    Write-Host "Normalized MSI file language to $replacement for $($file.StringData(2)) ($($file.StringData(1)))." -f Yellow
+                }
+            } finally {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($file)
+                $file = $null
+            }
+        }
+
+        $languageView.Close()
+        $files.Close()
+        if ($updated) { $database.Commit() }
+    } finally {
+        foreach ($object in $languageRecord, $languageView, $files, $database, $installer) {
+            if ($null -ne $object) {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($object)
+            }
+        }
+    }
+}
+
 function Create-MSI-Package {
     param (
         [string] $repositoryRootPath,
         [string] $buildPath,
         [string] $contentPath,
-        [string] $thumbprint
+        [string] $archivePath,
+        [string] $thumbprint,
+        [bool] $newGui
     )
 
     Write-Host "Creating MSI package ..."
 
-	$appName = Get-Package-Name
-    $msiInstallerFolderPath = "$repositoryRootPath/installer/windows/kDriveInstaller"
-    $msiPackageFolderPath = "$msiInstallerFolderPath/bin/x64/Release/en-US"
-	
-	dotnet build "$msiInstallerFolderPath/kDriveInstaller.sln" /p:Configuration="Release" /p:Platform="x64" /p:OutputName=$appName
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $wixVersion = "5.0.2" # Keep in sync with installer/windows/msi/dotnet-tools.json
+    $culture = "en-US"
+    $appName = Get-Package-Name -msi
+    $version = Get-Version -IncludeBuildVersion $true
+    $msiVersion = Get-Msi-Version -Version $version
+    Write-Host "MSI version: $msiVersion (application version: $version)"
 
-	Move-Item -Path "$msiPackageFolderPath/$appName.msi" -Destination "$contentPath"
-	if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $overlayConstants = Get-Content "$repositoryRootPath/extensions/windows/standard/KDOverlays/OverlayConstants.h" -Raw
+    $overlayGuids = @{}
+    foreach ($overlay in @("Error", "Ok", "Sync", "Warning")) {
+        if ($overlayConstants -notmatch "#define\s+OVERLAY_GUID_$($overlay.ToUpper())\s+L`"(\{[0-9A-Fa-f-]+\})`"") {
+            Write-Host "Overlay GUID OVERLAY_GUID_$($overlay.ToUpper()) not found." -f Red
+            exit 1
+        }
+        $overlayGuids[$overlay] = $Matches[1]
+    }
+
+    $installerPath = Get-Installer-Path -ContentPath $contentPath -msi
+    Clean $installerPath
+
+    Push-Location "$repositoryRootPath/installer/windows/msi"
+    try {
+        dotnet tool restore
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        dotnet tool run wix extension add -g "WixToolset.Util.wixext/$wixVersion"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        $wixArgs = @(
+            "kDrive.wxs",
+            "-arch", "x64",
+            "-ext", "WixToolset.Util.wixext/$wixVersion",
+            "-culture", $culture,
+            "-loc", "kDrive.en-us.wxl",
+            "-d", "AppVersion=$version",
+            "-d", "MsiVersion=$msiVersion",
+            "-d", "PayloadDir=$($archivePath.Replace('/', '\'))",
+            "-d", "AppxDir=$("$contentPath/vfs_appx_directory".Replace('/', '\'))",
+            "-d", "IconPath=$(Get-Icon-Path -BuildPath $buildPath -NewGui $newGui)",
+            "-d", "OverlayGuidError=$($overlayGuids.Error)",
+            "-d", "OverlayGuidOk=$($overlayGuids.Ok)",
+            "-d", "OverlayGuidSync=$($overlayGuids.Sync)",
+            "-d", "OverlayGuidWarning=$($overlayGuids.Warning)",
+            "-intermediatefolder", "$buildPath/msi",
+            "-pdb", "$buildPath/msi/$([System.IO.Path]::ChangeExtension($appName, '.wixpdb'))",
+            "-o", $installerPath
+        )
+        dotnet tool run wix build -wx @wixArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Repair-Msi-FileLanguages -InstallerPath $installerPath -ProductLanguage ([cultureinfo]::GetCultureInfo($culture).LCID)
+
+        # ICE61 reports the same-version upgrades allowed by MajorUpgrade/@AllowSameVersionUpgrades.
+        dotnet tool run wix msi validate -wx -sice ICE61 $installerPath
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } finally {
+        Pop-Location
+    }
 
 	# Sign final installer
-	$installerPath = Get-Installer-Path -ContentPath $contentPath -msi
 
 	if (Test-Path -Path $installerPath) {
 		Sign-File -FilePath $installerPath -Thumbprint $thumbprint -Description $appName
@@ -903,6 +1046,7 @@ Parameters :
     `t-coverage`t`t: Enable coverage computation
     `t-unitTests`t`t: Enable unit tests build
     `t-guiOnly`t`t: Build only the Windows GUI without server dependencies or packaging
+    `t-msi`t`t`t: Also build the MSI installer from the NSIS installer payload
     ") -f Cyan
 
     Write-Host ("It is mandatory that all dependencies are already built and installed before building.
@@ -910,7 +1054,8 @@ To run this script, you will need to call it from the Native Tools Command Promp
 Alternatively, you can run vcvars64.bat from your command prompt (usually located in C:\Program Files (x86)\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build)
 This is required to make the compiler work with CMake.
 To avoid issues with the NSIS packaging, please use NSIS version 3.03.
-The installer packages are first compressed using 7za.exe, you will need to have it installed") -f Yellow
+The installer packages are first compressed using 7za.exe, you will need to have it installed.
+The MSI installer (-msi) is built with the WiX Toolset CLI pinned in installer/windows/msi/dotnet-tools.json, restored automatically with the .NET SDK.") -f Yellow
     
     exit
 }
@@ -1058,7 +1203,7 @@ try {
     #################################################################################################
 
     if ($msi) {
-        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -buildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint
+        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -BuildPath $buildPath -ContentPath $contentPath -ArchivePath $archivePath -Thumbprint $thumbprint -NewGui $newGui
         if ($LASTEXITCODE -ne 0) {
             Write-Host "MSI package creation failed ($LASTEXITCODE) . Aborting." -f Red
             exit $LASTEXITCODE
