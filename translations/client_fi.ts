@@ -3184,6 +3184,53 @@ Käytä seuraavaa linkkiä lähettääksesi lokit tuelle: &lt;a style=&quot;%1&q
         <source>Installer verification failed. The file may be corrupted.</source>
         <translation>Asennusohjelman tarkistus epäonnistui. Tiedosto saattaa olla vioittunut.</translation>
     </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
+        <source>This kDrive link is invalid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
+        <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
+        <source>The element requested from this kDrive link could not be found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
+        <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
+        <source>The download of the element requested from this kDrive link took too long.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
+        <source>The element requested from this kDrive deeplink could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
+        <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
+        <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
+        <source>The element requested from this kDrive link could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
+        <source>The download of the element requested from this kDrive link failed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
+        <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SharedTools::QtSingleApplication</name>
@@ -3403,6 +3450,29 @@ Voit lisätä sellaisen kDriven asetuksista.</translation>
         <location filename="../src/gui/guiutility.cpp" line="693"/>
         <source>You cannot exclude more than %1 folders. Please uncheck higher-level folders.</source>
         <translation>Et voi sulkea pois enemmän kuin %1 kansiota. Poista ylätason kansioiden valinta.</translation>
+    </message>
+</context>
+<context>
+    <name>KDC::FileOpeningDialog</name>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="74"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="92"/>
+        <source>This item is not synchronized yet. Synchronizing it may take some time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="99"/>
+        <source>Downloading the item...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="100"/>
+        <source>Downloading &lt;b&gt;%1&lt;/b&gt;...</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
