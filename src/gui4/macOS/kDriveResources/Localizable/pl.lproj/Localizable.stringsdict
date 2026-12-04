@@ -50,5 +50,25 @@
         <string>Masz **%d błędu synchronizacji**</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ z %2$@</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>pozycję zsynchronizowano</string>
+        <key>few</key>
+        <string>elementy zsynchronizowano</string>
+        <key>many</key>
+        <string>elementów zsynchronizowano</string>
+        <key>other</key>
+        <string>elementów zsynchronizowano</string>
+      </dict>
+    </dict>
   </dict>
 </plist>

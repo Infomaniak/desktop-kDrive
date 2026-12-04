@@ -1571,6 +1571,8 @@
 "syncShortStatusRunning" = "Synkronisering kører";
 
 /* loco:698a08137065b2ad54014e72 */
+"syncStatusAnalysing" = "Søgning efter ændringer";
+"syncStatusExploring" = "Visning af filer, der skal synkroniseres (%@ filer fundet)";
 "syncSuccessTooltip" = "Synkroniseret";
 
 /* loco:698b0d2d968b4ae2ca022542 */

@@ -1575,6 +1575,8 @@
 "syncShortStatusRunning" = "Sync is running";
 
 /* loco:698a08137065b2ad54014e72 */
+"syncStatusAnalysing" = "Search for Changes";
+"syncStatusExploring" = "Listing files to sync (%@ files listed)";
 "syncSuccessTooltip" = "Synced";
 
 /* loco:698b0d2d968b4ae2ca022542 */
