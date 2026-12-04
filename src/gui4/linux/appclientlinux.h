@@ -181,11 +181,9 @@ class AppClientLinux : public QApplication {
         SystemTrayController _systemTrayController{_userActionLog, this};
         NetworkStatusObserver _networkStatusObserver{this};
         SyncProgressState _syncProgressState{_mainSelectionStore, this};
-        HomeController _homeController{_appCache,          _mainSelectionStore, _syncErrorsProjection,
-                                       _syncService,       _appRouter,          _networkStatusObserver,
+        HomeController _homeController{_appCache,          _mainSelectionStore, _syncService, _appRouter, _networkStatusObserver,
                                        _serverCommService, _syncProgressState,  this};
-        SyncControlController _syncControlController{_appCache,    _mainSelectionStore,    _syncErrorsProjection,
-                                                     _syncService, _networkStatusObserver, this};
+        SyncControlController _syncControlController{_appCache, _mainSelectionStore, _syncService, _networkStatusObserver, this};
         BlockingErrorController _blockingErrorController{_syncErrorsProjection, _mainSelectionStore, _syncService, _appRouter,
                                                          this};
         ActivitiesController _activitiesController{_activityStore,   _appCache,  _mainSelectionStore, _networkStatusObserver,
