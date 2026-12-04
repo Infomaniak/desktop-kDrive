@@ -1571,6 +1571,8 @@
 "syncShortStatusRunning" = "Ο συγχρονισμός βρίσκεται σε εξέλιξη";
 
 /* loco:698a08137065b2ad54014e72 */
+"syncStatusAnalysing" = "Αναζήτηση αλλαγών";
+"syncStatusExploring" = "Λίστα αρχείων προς συγχρονισμό (%@ αρχεία εντοπίστηκαν)";
 "syncSuccessTooltip" = "Συγχρονίστηκε";
 
 /* loco:698b0d2d968b4ae2ca022542 */

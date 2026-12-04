@@ -1571,6 +1571,8 @@
 "syncShortStatusRunning" = "Sync está en marcha";
 
 /* loco:698a08137065b2ad54014e72 */
+"syncStatusAnalysing" = "Búsqueda de cambios";
+"syncStatusExploring" = "Lista de archivos que se van a sincronizar (%@ archivos recorridos)";
 "syncSuccessTooltip" = "Sincronizado";
 
 /* loco:698b0d2d968b4ae2ca022542 */

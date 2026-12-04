@@ -24,12 +24,14 @@ struct SyncProgressInfoSignal: Codable, Sendable {
     let syncStatus: KDC.SyncStatus
     let syncStep: KDC.SyncStep
     let syncProgress: SyncProgressSignal
+    let nbItems: UInt64
 
     enum CodingKeys: String, CodingKey {
         case syncDbId
         case syncStatus
         case syncStep
         case syncProgress = "SyncProgress"
+        case nbItems
     }
 }
 
@@ -46,6 +48,7 @@ extension SyncProgressInfoSignal {
         let progress = SyncProgress(syncProgress: syncProgress)
         return SynchroProgressInfo(syncStatus: syncStatus,
                                    syncStep: syncStep,
-                                   syncProgress: progress)
+                                   syncProgress: progress,
+                                   nbItems: nbItems)
     }
 }

@@ -1571,6 +1571,8 @@
 "syncShortStatusRunning" = "Synkronointi on käynnissä";
 
 /* loco:698a08137065b2ad54014e72 */
+"syncStatusAnalysing" = "Muutosten haku";
+"syncStatusExploring" = "Synkronoitavien tiedostojen luettelo (%@ tiedostoa listattu)";
 "syncSuccessTooltip" = "Synkronoitu";
 
 /* loco:698b0d2d968b4ae2ca022542 */
