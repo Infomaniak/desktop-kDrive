@@ -26,11 +26,13 @@
 #include "log/log.h"
 #include "io/iohelper.h"
 
+#include <Poco/DeflatingStream.h>
 #include <Poco/URI.h>
 
 #include <climits>
 #include <iostream>
 #include <filesystem>
+#include <sstream>
 
 #if defined(KD_WINDOWS)
 #include <Windows.h>
@@ -41,6 +43,62 @@
 using namespace CppUnit;
 
 namespace KDC {
+
+namespace {
+
+constexpr std::size_t inflaterReadSize = 32 * 1024; // Size of the reads of Poco::InflatingInputStream.
+
+std::string gzip(const std::string &data) {
+    std::ostringstream compressed;
+    Poco::DeflatingOutputStream deflater(compressed, Poco::DeflatingStreamBuf::STREAM_GZIP);
+    deflater << data;
+    (void) deflater.close();
+    return compressed.str();
+}
+
+// Deterministic incompressible data (xorshift32), so that the gzip content spans several reads of the inflater.
+std::string pseudoRandomData(const std::size_t size) {
+    uint32_t state = 42;
+    std::string data(size, '\0');
+    for (auto &c: data) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        c = static_cast<char>(state & 0xFF);
+    }
+    return data;
+}
+
+// Returns data whose gzip content size is exactly `targetSize`, or an empty string if none is found.
+std::string dataWithGzipSize(const std::size_t targetSize) {
+    std::size_t dataSize = targetSize - 200;
+    for (int32_t attempt = 0; attempt < 20; ++attempt) {
+        const auto compressedSize = gzip(pseudoRandomData(dataSize)).size();
+        if (compressedSize == targetSize) return pseudoRandomData(dataSize);
+        dataSize = compressedSize < targetSize ? dataSize + (targetSize - compressedSize) : dataSize - 1;
+    }
+    return {};
+}
+
+ExitInfo unzip(const std::string &compressed, std::string &data) {
+    std::istringstream input(compressed);
+    std::stringstream output;
+    const auto exitInfo = Utility::unzipStream(input, output);
+    data = output.str();
+    return exitInfo;
+}
+
+bool unzipsTo(const std::string &compressed, const std::string &expectedData) {
+    std::string data;
+    return unzip(compressed, data) && data == expectedData;
+}
+
+bool isRejected(const std::string &compressed) {
+    std::string data;
+    return unzip(compressed, data) == ExitInfo(ExitCode::BackError, ExitCause::ApiErr);
+}
+
+} // namespace
 
 void TestUtility::testFreeDiskSpace() {
     int64_t freeSpace;
@@ -194,6 +252,51 @@ void TestUtility::testXxHash() {
     std::string contentHash = Utility::computeXxHash(data);
 
     CPPUNIT_ASSERT(contentHash == "5dcc477e35136516");
+}
+
+// The exact multiple case, the non-gzip content and the data after the gzip content used to loop forever, because the
+// inflater had stopped while the input stream still had data to read. The truncated content used to be returned silently.
+void TestUtility::testUnzipStream() {
+    // Valid gzip content spanning several reads of the inflater.
+    {
+        const auto data = pseudoRandomData(3 * inflaterReadSize + 123);
+        CPPUNIT_ASSERT(unzipsTo(gzip(data), data));
+    }
+
+    // Valid gzip content whose size is an exact multiple of the inflater read size: the last read does not reach EOF.
+    {
+        const auto data = dataWithGzipSize(3 * inflaterReadSize);
+        CPPUNIT_ASSERT(!data.empty());
+        CPPUNIT_ASSERT_EQUAL(3 * inflaterReadSize, gzip(data).size());
+        CPPUNIT_ASSERT(unzipsTo(gzip(data), data));
+    }
+
+    // Content that is not gzip.
+    CPPUNIT_ASSERT(isRejected(std::string(inflaterReadSize + 1000, 'a')));
+
+    // Truncated gzip content.
+    {
+        const auto compressed = gzip(pseudoRandomData(2 * inflaterReadSize));
+        CPPUNIT_ASSERT(isRejected(compressed.substr(0, compressed.size() / 2)));
+    }
+
+    // Valid gzip content without data. Hardcoded because Poco::DeflatingOutputStream writes nothing in this case.
+    {
+        const std::string compressed("\x1f\x8b\x08\0\0\0\0\0\0\x03\x03\0\0\0\0\0\0\0\0\0", 20);
+        CPPUNIT_ASSERT(unzipsTo(compressed, ""));
+    }
+
+    // Gzip content truncated at every position: some of them end the inflater without error.
+    for (const auto &data: {std::string("id,name\n"), pseudoRandomData(2000), std::string(100000, 'a')}) {
+        const auto compressed = gzip(data);
+        CPPUNIT_ASSERT(unzipsTo(compressed, data));
+        for (std::size_t size = 0; size < compressed.size(); ++size) {
+            CPPUNIT_ASSERT(isRejected(compressed.substr(0, size)));
+        }
+    }
+
+    // Data after the gzip content, beyond what the inflater has already read, is ignored.
+    CPPUNIT_ASSERT(unzipsTo(gzip("id,name\n") + std::string(2 * inflaterReadSize, 'a'), "id,name\n"));
 }
 
 void TestUtility::testErrId() {

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches-ignore:
         - 'release/**'
-    types: [synchronize, opened]
+    types: [synchronize, opened, reopened]
 
 concurrency:
   group: kDrive-desktop-ci-${{ github.head_ref }}
@@ -26,8 +26,36 @@ env:
 
 jobs:
 
+  changes:
+    name: Select desktop CI jobs
+    runs-on: ubuntu-24.04
+    outputs:
+      build_windows: ${{ steps.scope.outputs.build_windows }}
+      build_windows_gui: ${{ steps.scope.outputs.build_windows_gui }}
+      build_linux: ${{ steps.scope.outputs.build_linux }}
+      build_linux_gui: ${{ steps.scope.outputs.build_linux_gui }}
+      build_macos: ${{ steps.scope.outputs.build_macos }}
+      server_tests: ${{ steps.scope.outputs.server_tests }}
+    steps:
+      - name: Checkout the PR
+        uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Test CI job selection
+        env:
+          PYTHONPATH: .github/scripts
+        run: python3 -m unittest discover -s .github/scripts/tests -p test_desktop_ci_scope.py
+      - name: Select affected jobs
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/desktop_ci_scope.py "$BASE_SHA" "$HEAD_SHA"
+
   server-formatting:
     name: Server formatting (advisory)
+    needs: changes
+    if: needs.changes.outputs.server_tests == 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout the PR
@@ -47,12 +75,14 @@ jobs:
 
 # Build apps
   build-Windows:
+    needs: changes
+    if: needs.changes.outputs.build_windows == 'true' || needs.changes.outputs.build_windows_gui == 'true'
     runs-on: [ self-hosted, Windows, vs2026 ]
     steps:
       - name: Checkout the PR
         uses: actions/checkout@v6.0.2
         with:
-          submodules: recursive
+          submodules: ${{ needs.changes.outputs.build_windows == 'true' && 'recursive' || 'false' }}
       - name: Build Windows
         uses: ./.github/actions/build_windows
         with:
@@ -61,8 +91,11 @@ jobs:
           debug_cert: ${{ secrets.WINDOWS_DEBUG_CERT_FILE_B64 }}
           debug_cert_pass: ${{ secrets.WINDOWS_DEBUG_CERT_PASSWORD }}
           debug_cert_thumbprint: ${{ secrets.WINDOWS_DEBUG_CERT_THUMBPRINT }}
+          gui_only: ${{ needs.changes.outputs.build_windows != 'true' }}
 
   build-Linux:
+    needs: changes
+    if: needs.changes.outputs.build_linux == 'true' || needs.changes.outputs.build_linux_gui == 'true'
     runs-on: [ self-hosted, Linux, X64, desktop-kdrive ]
     steps:
       - name: Checkout the PR
@@ -74,8 +107,11 @@ jobs:
         with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
           qt_account_password: ${{ secrets.QT_ACCOUNT_PASSWORD }}
+          gui_only: ${{ needs.changes.outputs.build_linux != 'true' }}
 
   build-MacOS:
+    needs: changes
+    if: needs.changes.outputs.build_macos == 'true'
     runs-on: [ self-hosted, macOS, desktop-kdrive ]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.app/Contents/Developer
@@ -96,7 +132,8 @@ jobs:
 
 # Tests Windows
   Test-Windows:
-    needs: build-Windows
+    needs: [changes, build-Windows]
+    if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -119,7 +156,8 @@ jobs:
 
 # Tests Linux
   Test-Linux:
-    needs: build-Linux
+    needs: [changes, build-Linux]
+    if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -142,7 +180,8 @@ jobs:
 
 # Tests macOS
   Test-macOS:
-    needs: build-MacOS
+    needs: [changes, build-MacOS]
+    if: needs.changes.outputs.server_tests == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -162,12 +201,3 @@ jobs:
          with:
             test_name: ${{ matrix.test_name }}
             test_dependencies_version: ${{ vars.KDRIVE_TEST_DEPENDENCIES_VERSION }}
-
-  Unit-Tests:
-    runs-on: [ windows-latest ]
-    needs: [Test-Windows, Test-Linux, Test-macOS]
-    steps:
-     - name: Check if all tests passed
-       shell: powershell
-       run: exit 0
-    
