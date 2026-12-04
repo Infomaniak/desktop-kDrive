@@ -127,7 +127,7 @@
                           Icon="kDrive.ico"
                           WorkingDirectory="INSTALLFOLDER"
                           Target="[INSTALLFOLDER]kDrive.exe"
-                          Arguments="--noUpdate" />
+                          Arguments="--synthesis" />
                 <RegistryValue Root="HKCU" Key="Software\Infomaniak\kDrive" Name="installed" Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Directory="INSTALLFOLDER">
