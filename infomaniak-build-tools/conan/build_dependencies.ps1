@@ -25,7 +25,7 @@
     Infomaniak kDrive Desktop – build dependencies via Conan (Windows only)
 
 .DESCRIPTION
-    Usage: infomaniak-build-tools\conan\build_dependencies.ps1 [-Help] [Debug|Release|RelWithDebInfo] [-CI] [-OutputDir <path>] [-MakeRelease] [-CleanCache] [-Update]
+    Usage: infomaniak-build-tools\conan\build_dependencies.ps1 [-Help] [Debug|Release|RelWithDebInfo] [-CI] [-OutputDir <path>] [-MakeRelease] [-CleanCache] [-PruneCache] [-Update]
 
 .PARAMETER BuildType
     Build configuration: Debug (default), Release or RelWithDebInfo.
@@ -41,6 +41,13 @@
 
 .PARAMETER MakeRelease
     Use the 'infomaniak_release' Conan profile.
+
+.PARAMETER CleanCache
+    Remove source, build and temporary folders after installation, without removing installed packages.
+
+.PARAMETER PruneCache
+    After a successful installation, remove cached recipes and binaries outside its dependency graph.
+    This includes other projects and build configurations; use only with a dedicated Conan cache.
 
 .PARAMETER Update
     Ask Conan to check remotes for newer versions/revisions.
@@ -70,13 +77,16 @@ param(
     [Parameter(Mandatory = $false, HelpMessage = "Clean the Conan cache after installation to save disk space.")]
     [switch]$CleanCache,
 
+    [Parameter(Mandatory = $false, HelpMessage = "Keep only recipes and binaries used by this installation in the Conan cache.")]
+    [switch]$PruneCache,
+
     [Parameter(Mandatory = $false, HelpMessage = "Ask Conan to check remotes for newer versions/revisions.")]
     [switch]$Update
 )
 
 function Show-Help
 {
-    Write-Host "Usage: $( $MyInvocation.MyCommand.Name ) [-Help] [Debug|Release|RelWithDebInfo] [-CI] [-OutputDir <path>] [-MakeRelease] [-CleanCache] [-Update]"; exit 0
+    Write-Host "Usage: $( $MyInvocation.MyCommand.Name ) [-Help] [Debug|Release|RelWithDebInfo] [-CI] [-OutputDir <path>] [-MakeRelease] [-CleanCache] [-PruneCache] [-Update]"; exit 0
 }
 if ($Help)
 {
@@ -92,6 +102,95 @@ function Log
 function Err
 {
     Write-Error "[ERROR] $( $args -join ' ' )"; exit 1
+}
+
+function Remove-UnusedConanPackages
+{
+    param([string]$GraphPath)
+
+    $graph = Get-Content -LiteralPath $GraphPath -Raw | ConvertFrom-Json
+    $nodes = @($graph.graph.nodes.PSObject.Properties.Value | Where-Object { $_.ref -and $_.recipe -ne "Consumer" })
+    if ($nodes.Count -eq 0)
+    {
+        Err "Cannot prune Conan cache: the installation graph contains no dependency recipes."
+    }
+
+    $recipesToKeep = @{}
+    $packagesToKeep = @{}
+    foreach ($node in $nodes)
+    {
+        if ($node.ref -notmatch '^[^#]+#[^#]+$')
+        {
+            Err "Cannot prune Conan cache: a dependency has no exact recipe revision."
+        }
+        $recipesToKeep[$node.ref] = $true
+        if ($node.package_id)
+        {
+            $packageRef = "$($node.ref):$($node.package_id)"
+            if ($node.prev)
+            {
+                $packagesToKeep["$packageRef#$($node.prev)"] = $true
+            }
+            else
+            {
+                # Skipped dependencies can lack a resolved binary revision.
+                $packagesToKeep[$packageRef] = $true
+            }
+        }
+        else
+        {
+            Err "Cannot prune Conan cache: a dependency has no package ID."
+        }
+    }
+
+    $cacheJson = & $ConanExe list "*#*:*#*" --format=json
+    if ($LASTEXITCODE -ne 0)
+    {
+        Err "Failed to list Conan cache before pruning."
+    }
+    $cache = ($cacheJson -join "`n") | ConvertFrom-Json
+    if (-not $cache.PSObject.Properties["Local Cache"])
+    {
+        Err "Cannot prune Conan cache: the cache listing is missing."
+    }
+
+    $referencesToRemove = @(
+        foreach ($recipe in $cache.'Local Cache'.PSObject.Properties)
+        {
+            foreach ($revision in $recipe.Value.revisions.PSObject.Properties)
+            {
+                $recipeRef = "$($recipe.Name)#$($revision.Name)"
+                if (-not $recipesToKeep.ContainsKey($recipeRef))
+                {
+                    $recipeRef
+                    continue
+                }
+                foreach ($package in $revision.Value.packages.PSObject.Properties)
+                {
+                    $packageRef = "${recipeRef}:$($package.Name)"
+                    foreach ($binary in $package.Value.revisions.PSObject.Properties)
+                    {
+                        $binaryRef = "$packageRef#$($binary.Name)"
+                        if (-not $packagesToKeep.ContainsKey($packageRef) -and -not $packagesToKeep.ContainsKey($binaryRef))
+                        {
+                            $binaryRef
+                        }
+                    }
+                }
+            }
+        }
+    )
+
+    foreach ($reference in $referencesToRemove)
+    {
+        Log "Removing unused Conan cache artifact: $reference"
+        & $ConanExe remove $reference --confirm
+        if ($LASTEXITCODE -ne 0)
+        {
+            Err "Failed to remove Conan cache artifact '$reference'."
+        }
+    }
+    Log "Conan cache pruned."
 }
 
 # Determine repository root and default output directory
@@ -275,6 +374,11 @@ if ($enableUpdate)
 {
     $conanInstallArgs += "--update"
 }
+if ($PruneCache)
+{
+    $conanGraphPath = Join-Path $OutputDir "conan-install-graph.json"
+    $conanInstallArgs += @("--format=json", "--out-file=$conanGraphPath")
+}
 & $ConanExe @conanInstallArgs
 if ($LASTEXITCODE -ne 0)
 {
@@ -282,6 +386,12 @@ if ($LASTEXITCODE -ne 0)
 }
 
 Log "Conan dependencies successfully installed in: $OutputDir"
+
+if ($PruneCache)
+{
+    Log "Pruning Conan cache to keep only this installation's dependencies..."
+    Remove-UnusedConanPackages -GraphPath $conanGraphPath
+}
 
 #clear old conan PATH entries
 Log "Removing previous conan path in user Path environment variable..."
@@ -294,6 +404,10 @@ if ($CleanCache)
 {
     Log "Cleaning Conan cache to save disk space..."
     & $ConanExe cache clean --source --build --temp "*"
+    if ($LASTEXITCODE -ne 0)
+    {
+        Err "Failed to clean Conan cache."
+    }
     Log "Conan cache cleaned."
 }
 

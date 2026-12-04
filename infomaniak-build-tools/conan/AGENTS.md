@@ -123,6 +123,9 @@ poco/1.15.4
 - Optional Qt Visual C++ Redistributables
 - Ninja generator for xxHash
 - User PATH management and SSL certificate handling in CI
+- `build_dependencies.ps1 -PruneCache` removes recipes/binaries outside the successful install's
+  host/build dependency graph. Use only with a dedicated cache: other projects/configurations are removed.
+  Windows image refresh enables it; `-CleanCache` only removes source/build/temp folders.
 
 ## Key Files
 
