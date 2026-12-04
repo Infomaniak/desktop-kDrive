@@ -21,7 +21,6 @@
 #include "app/appconstants.h"
 #include "app/cache/appcache.h"
 #include "app/cache/mainselectionstore.h"
-#include "app/cache/syncerrorsprojection.h"
 #include "app/mainwindow/homestateresolver.h"
 #include "app/mainwindow/networkstatusobserver.h"
 #include "app/navigation/approuter.h"
@@ -54,14 +53,12 @@ std::optional<AppConstants::WebDrive::Destination> toWebDriveDestination(const i
 }
 } // namespace
 
-HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore,
-                               const SyncErrorsProjection &syncErrorsProjection, SyncService &syncService, AppRouter &appRouter,
-                               NetworkStatusObserver &networkStatusObserver, CommService &commService,
+HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore, SyncService &syncService,
+                               AppRouter &appRouter, NetworkStatusObserver &networkStatusObserver, CommService &commService,
                                SyncProgressState &syncProgress, QObject *const parent) :
     QObject(parent),
     _appCache(appCache),
     _mainSelectionStore(mainSelectionStore),
-    _syncErrorsProjection(syncErrorsProjection),
     _syncService(syncService),
     _appRouter(appRouter),
     _networkStatusObserver(networkStatusObserver),
@@ -72,8 +69,6 @@ HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelec
     (void) connect(&_appCache, &AppCache::usersChanged, this, &HomeController::homeChanged);
     (void) connect(&_appCache, &AppCache::syncsChanged, this, &HomeController::homeChanged);
     (void) connect(&_appCache, &AppCache::syncErrorsChanged, this, &HomeController::homeChanged);
-    (void) connect(&_syncErrorsProjection, &SyncErrorsProjection::currentBlockingErrorChanged, this,
-                   &HomeController::homeChanged);
     (void) connect(&_syncService, &SyncService::syncActionPendingChanged, this, [this](const qint64 syncDbId) {
         if (syncDbId == currentSyncDbId()) {
             emit homeChanged();
@@ -112,8 +107,7 @@ SyncControlState HomeController::syncControlState() const {
         return SyncControlState::Disabled;
     }
 
-    return resolveSyncControlState(currentRuntimeStatus(), syncActionPending(),
-                                   _syncErrorsProjection.currentBlockingError().has_value());
+    return resolveSyncControlState(currentRuntimeStatus(), syncActionPending());
 }
 
 QString HomeController::firstName() const {

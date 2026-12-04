@@ -37,9 +37,9 @@ namespace KDC {
  * Resolves the pause or resume control of one synchronization, shared by the selected synchronization and the actions on
  * every synchronization.
  *
- * A blocked synchronization is restarted from its blocking error screen, and a synchronization with a start or stop request
- * in flight waits for its reply. Connectivity is left to the caller.
+ * A synchronization with a blocking error can be resumed: the server clears its errors and reports them again if they still
+ * apply. A synchronization with a start or stop request in flight waits for its reply. Connectivity is left to the caller.
  */
-[[nodiscard]] SyncControlState resolveSyncControlState(std::optional<SyncStatus> runtimeStatus, bool actionPending, bool blocked);
+[[nodiscard]] SyncControlState resolveSyncControlState(std::optional<SyncStatus> runtimeStatus, bool actionPending);
 
 } // namespace KDC

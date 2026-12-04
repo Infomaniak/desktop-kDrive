@@ -32,7 +32,6 @@ namespace KDC {
 class AppCache;
 class MainSelectionStore;
 class NetworkStatusObserver;
-class SyncErrorsProjection;
 class SyncService;
 
 /**
@@ -40,8 +39,8 @@ class SyncService;
  *
  * With one synchronization, the control pauses or resumes it. With several, it opens a menu that acts on the selected
  * synchronization or on every synchronization of every user. Only the synchronizations whose control is Pause or Resume are
- * counted: a blocked synchronization, or one with a status or request in transition, is counted nowhere. The whole control
- * is disabled offline. Every action recomputes its targets before reaching SyncService.
+ * counted: a synchronization with a status or request in transition is counted nowhere. The whole control is disabled
+ * offline. Every action recomputes its targets before reaching SyncService.
  */
 class SyncControlController final : public QObject {
         Q_OBJECT
@@ -52,8 +51,7 @@ class SyncControlController final : public QObject {
         Q_PROPERTY(bool available READ available NOTIFY changed)
 
     public:
-        SyncControlController(const AppCache &appCache, const MainSelectionStore &selectionStore,
-                              const SyncErrorsProjection &projection, SyncService &syncService,
+        SyncControlController(const AppCache &appCache, const MainSelectionStore &selectionStore, SyncService &syncService,
                               const NetworkStatusObserver &networkStatusObserver, QObject *parent = nullptr);
 
         // At least two synchronizations are configured: the control opens the menu.
@@ -82,12 +80,11 @@ class SyncControlController final : public QObject {
         };
 
         [[nodiscard]] Snapshot computeSnapshot() const;
-        [[nodiscard]] SyncControlState syncControlStateOf(SyncDbId syncDbId, bool blocked) const;
+        [[nodiscard]] SyncControlState syncControlStateOf(SyncDbId syncDbId) const;
         void refresh();
 
         const AppCache &_appCache;
         const MainSelectionStore &_selectionStore;
-        const SyncErrorsProjection &_projection;
         SyncService &_syncService;
         const NetworkStatusObserver &_networkStatusObserver;
         Snapshot _snapshot;

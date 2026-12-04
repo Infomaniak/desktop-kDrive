@@ -37,7 +37,6 @@ class AppRouter;
 class CommService;
 class MainSelectionStore;
 class NetworkStatusObserver;
-class SyncErrorsProjection;
 class SyncService;
 
 /**
@@ -82,9 +81,8 @@ class HomeController final : public QObject {
         };
         Q_ENUM(PrimaryAction)
 
-        explicit HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore,
-                                const SyncErrorsProjection &syncErrorsProjection, SyncService &syncService, AppRouter &appRouter,
-                                NetworkStatusObserver &networkStatusObserver, CommService &commService,
+        explicit HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore, SyncService &syncService,
+                                AppRouter &appRouter, NetworkStatusObserver &networkStatusObserver, CommService &commService,
                                 SyncProgressState &syncProgress, QObject *parent = nullptr);
 
         [[nodiscard]] HomeStatus status() const;
@@ -133,7 +131,6 @@ class HomeController final : public QObject {
 
         AppCache &_appCache;
         MainSelectionStore &_mainSelectionStore;
-        const SyncErrorsProjection &_syncErrorsProjection;
         SyncService &_syncService;
         AppRouter &_appRouter;
         NetworkStatusObserver &_networkStatusObserver;
