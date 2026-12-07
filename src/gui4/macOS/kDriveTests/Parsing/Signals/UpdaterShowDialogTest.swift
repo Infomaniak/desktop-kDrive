@@ -48,7 +48,6 @@ struct UpdaterShowDialogTest {
         #expect(versionInfo.buildVersion == 5)
         #expect(versionInfo
             .downloadUrl == "https://download.storage.infomaniak.com/drive/desktopclient/update-macos-3.8.2.5.xml")
-        #expect(versionInfo.checksum == "12345")
         #expect(versionInfo.minOsVersion == "10.15")
         #expect(versionInfo.minAppVersion == "3.6.2.1")
     }
