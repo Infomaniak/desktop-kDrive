@@ -449,49 +449,49 @@
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
         <source>This kDrive link is invalid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Deze kDrive-link is ongeldig.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
         <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Er worden momenteel te veel elementen geopend via kDrive-links. Probeer het later opnieuw.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
         <source>The element requested from this kDrive link could not be found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het element dat via deze kDrive-link is opgevraagd, is niet gevonden.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
         <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het element dat via deze kDrive-link is opgevraagd, kon niet worden gesynchroniseerd. Probeer het later opnieuw.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
         <source>The download of the element requested from this kDrive link took too long.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, duurde te lang.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
         <source>The element requested from this kDrive deeplink could not be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het element dat via deze kDrive-deeplink is opgevraagd, kon niet worden geopend.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
         <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
         <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
         <source>The element requested from this kDrive link could not be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het element dat via deze kDrive-link is opgevraagd, kon niet worden geopend.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
         <source>The download of the element requested from this kDrive link failed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, is mislukt.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
         <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
-        <translation type="unfinished"></translation>
+        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, is mislukt omdat de synchronisatie niet actief is.</translation>
     </message>
 </context>
 <context>

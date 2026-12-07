@@ -449,49 +449,49 @@
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
         <source>This kDrive link is invalid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Αυτός ο σύνδεσμος kDrive δεν είναι έγκυρος.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
         <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ανοίγονται αυτή τη στιγμή πάρα πολλά στοιχεία από συνδέσμους kDrive. Δοκιμάστε ξανά αργότερα.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
         <source>The element requested from this kDrive link could not be found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Το στοιχείο που ζητήθηκε από αυτόν τον σύνδεσμο kDrive δεν βρέθηκε.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
         <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Δεν ήταν δυνατός ο συγχρονισμός του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο kDrive. Δοκιμάστε ξανά αργότερα.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
         <source>The download of the element requested from this kDrive link took too long.</source>
-        <translation type="unfinished"></translation>
+        <translation>Η λήψη του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο kDrive διήρκεσε πολύ.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
         <source>The element requested from this kDrive deeplink could not be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο βαθιάς σύνδεσης kDrive.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
         <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
         <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
         <source>The element requested from this kDrive link could not be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο kDrive.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
         <source>The download of the element requested from this kDrive link failed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Η λήψη του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο kDrive απέτυχε.</translation>
     </message>
     <message>
         <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
         <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
-        <translation type="unfinished"></translation>
+        <translation>Η λήψη του στοιχείου που ζητήθηκε από αυτόν τον σύνδεσμο kDrive απέτυχε επειδή ο συγχρονισμός του δεν εκτελείται.</translation>
     </message>
 </context>
 <context>
