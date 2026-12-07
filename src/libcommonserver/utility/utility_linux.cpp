@@ -62,8 +62,8 @@ constexpr std::array applicationIcons{
 };
 
 // Quotes a path as one argument of a desktop entry Exec key, as the Desktop Entry Specification requires.
-// Quoting rules: https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html
-// String escaping: https://specifications.freedesktop.org/desktop-entry-spec/latest/value-types.html
+// Quoting rules: https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
+// String escaping: https://specifications.freedesktop.org/desktop-entry/latest/value-types.html
 std::string quoteDesktopExecArgument(const SyncPath &path) {
     std::string quoted = "\"";
     for (const char character: path.string()) {
