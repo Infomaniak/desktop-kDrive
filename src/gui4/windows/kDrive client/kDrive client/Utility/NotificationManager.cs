@@ -32,7 +32,8 @@ namespace Infomaniak.kDrive
     }
     internal class NotificationManager
     {
-        private bool m_isRegistered;
+        private bool _isRegistered;
+        private bool _registrationFailed;
 
         public AppNotificationAvailability Availability
         {
@@ -56,15 +57,16 @@ namespace Infomaniak.kDrive
         {
             if (Availability != AppNotificationAvailability.Available)
             {
-                Logger.LogWarning($"App notifications are not available: {Availability}",
+                Logger.LogInfo($"App notifications are not available: {Availability}",
                     "NotificationManager: App notifications are unavailable");
+                _registrationFailed = true;
                 return;
             }
 
             // To ensure all Notification handling happens in this process instance, register for
             // NotificationInvoked before calling Register(). Without this a new process will
             // be launched to handle the notification.
-            if (!m_isRegistered)
+            if (!_isRegistered)
             {
                 Logger.LogInfo("Registering for notifications");
                 AppNotificationManager notificationManager = AppNotificationManager.Default;
@@ -75,7 +77,7 @@ namespace Infomaniak.kDrive
                     // with a broken notification platform and must not abort the startup.
                     Logger.LogInfo("Registering AppNotificationManager");
                     notificationManager.Register();
-                    m_isRegistered = true;
+                    _isRegistered = true;
                     Logger.LogInfo("AppNotificationManager registered");
                 }
                 catch (Exception ex)
@@ -83,6 +85,7 @@ namespace Infomaniak.kDrive
                     Logger.LogError($"AppNotificationManager.Register() failed: {ex}",
                         "NotificationManager: AppNotificationManager.Register() failed");
                     notificationManager.NotificationInvoked -= OnNotificationInvoked;
+                    _registrationFailed = true;
                 }
             }
             else
@@ -101,25 +104,25 @@ namespace Infomaniak.kDrive
 
         public async Task UnregisterAsync()
         {
-            if (m_isRegistered)
+            if (_isRegistered)
             {
                 AppNotificationManager notificationManager = AppNotificationManager.Default;
 
                 await notificationManager.RemoveAllAsync();
                 notificationManager.NotificationInvoked -= OnNotificationInvoked;
                 notificationManager.Unregister();
-                m_isRegistered = false;
+                _isRegistered = false;
             }
         }
 
         public uint ShowNotification(string title, string message)
         {
-            if (!m_isRegistered)
+            if (!_isRegistered)
             {
                 Init(); // The Notifications might have been enabled after the app start in system settings
-                if (!m_isRegistered)
+                if (!_isRegistered)
                 {
-                    Logger.LogWarning("Attempted to show a notification while not registered. Call Init() first.");
+                    if (!_registrationFailed) Logger.LogWarning("Attempted to show a notification while not registered. Call Init() first.");
                     return 0;
                 }
             }
