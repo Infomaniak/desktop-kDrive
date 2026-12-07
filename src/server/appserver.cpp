@@ -2860,7 +2860,9 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 }
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
-    LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
+    /* TODO: Re enable after 4.1.1
+    * 
+     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
     if (useOldCommServer()) {
         // The legacy Linux GUI has no file opening support: the deep links are served to the redesigned clients
@@ -2875,6 +2877,7 @@ void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     // processed, which releases the last owning reference and destroys it.
     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
     handler->queueOpenFileJob();
+     */
 }
 
 void AppServer::onAuthorizationCodeReceived(const QString &code, const QString &state) {
