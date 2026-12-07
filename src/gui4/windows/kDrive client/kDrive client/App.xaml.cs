@@ -135,7 +135,7 @@ namespace Infomaniak.kDrive
                 // The client is the registered handler of the kdrive scheme, but file opening deeplinks are handled by the server,
                 // which forwards them to its running instance if any. The main instance must keep running, so its key is kept.
                 var openFileArg = arguments.FirstOrDefault(arg => arg.StartsWith("kdrive://open", StringComparison.OrdinalIgnoreCase), "");
-                if (openFileArg != "")
+                if (false /*openFileArg != ""*/) // Open file deeplinks are currently disabled
                 {
                     Logger.LogInfo("File opening deeplink received, forwarding it to the server.");
                     StartServer($"\"{openFileArg.Replace("\"", "")}\"", releaseMainInstanceKey: false);
