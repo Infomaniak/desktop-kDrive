@@ -1670,6 +1670,8 @@ bool CommonUtility::modificationTimesAreEqualForFileSystem(const std::string &ty
     // FAT and Windows exFAT can store modification times with a 2-second resolution.
     bool hasCoarseModificationTime = type == fsType::FAT;
 #if defined(KD_WINDOWS)
+    // exFAT timestamp precision depends on the filesystem driver: 2-second rounding was observed on Windows,
+    // while Linux drivers can retain 10 ms precision. Avoid masking one-second edits on other platforms without evidence.
     hasCoarseModificationTime = hasCoarseModificationTime || type == fsType::EXFAT;
 #endif
     const uint16_t timeDifferenceThresholdForEdit = hasCoarseModificationTime ? 1 : 0;
