@@ -253,10 +253,8 @@ namespace Infomaniak.kDrive
             }
             else
             {
-                Logger.LogWarning("OAuth process failed.");
-                // Diagnostics discriminate between a callback URI without a usable 'state' (CompleteAuthRequest
-                // gives up before touching the inter-process pipe) and a pipe open/write failure.
-                Logger.LogInfo($"OAuth failure diagnostics: {OAuthCallbackDiagnostics.Diagnose(callbackUri)}");
+                Logger.LogWarning($"OAuth process failed. Diagnostics: {OAuthCallbackDiagnostics.Diagnose(callbackUri)}",
+                    "App: OAuth response routing failed");
             }
         }
 
