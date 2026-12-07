@@ -437,7 +437,7 @@
 "dialogRemoveAccountTitle" = "Esci da questo account?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "La cartella locale rimarrà sul tuo computer, ma non sarà più sincronizzata con kDrive.\nQuesta azione è definitiva.\nPer sincronizzare nuovamente la tua unità, dovrai riconnetterla in seguito.\n\nPrima di continuare, assicurati che tutti i tuoi file siano aggiornati e completamente sincronizzati.";
+"dialogSyncDeletionWarningContent" = "La cartella locale rimarrà sul tuo computer, ma non sarà più sincronizzata con kDrive.\nQuesta azione è definitiva.\nPer sincronizzare nuovamente il tuo kDrive, dovrai riconnetterlo in seguito.\n\nPrima di continuare, assicurati che tutti i tuoi file siano aggiornati e completamente sincronizzati.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Rimuovere la sincronizzazione?";
@@ -590,10 +590,10 @@
 "errFileRescuedTitle" = "File recuperato";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "Questo file supera la dimensione massima consentita (1 TB).\nContatta il supporto per sbloccare il limite.";
+"errFileTooBigAdminDescription" = "Questo file supera la dimensione massima consentita (1 TB).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "Questo file supera la dimensione massima consentita (1 TB).\nContatta il tuo amministratore per aumentare il limite di dimensione del file.";
+"errFileTooBigDescription" = "Questo file supera la dimensione massima consentita (1 TB).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "File troppo grande";
@@ -917,6 +917,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/it/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Creare e collaborare senza limiti";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1267,7 +1268,7 @@
 "moveDeletedFilesToRecycleBinWarning" = "Alcuni elementi potrebbero non poter essere spostati.";
 
 /* loco:6989d5a219b60c091f06e662 */
-"myksuitePlusBannerDescription" = "Più spazio, più funzionalità con my kSuite+";
+"myksuitePlusBannerDescription" = "Più spazio di archiviazione, più funzionalità con my kSuite+";
 
 /* loco:6992e9f20953b626df05ffc2 */
 "needHelpSetting" = "Hai bisogno di aiuto?";
@@ -1338,6 +1339,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autorizzare l’accesso ai file";
 
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
 "onboardingAuthorizationUnverifiedTooltip" = "Non è stato possibile verificare che siano state concesse le autorizzazioni necessarie. Controllale nelle impostazioni di macOS prima di continuare.";
 
 /* loco:692406b0258f5599bf01d113 */
@@ -1570,9 +1573,13 @@
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "La sincronizzazione è in corso";
 
-/* loco:698a08137065b2ad54014e72 */
+/* loco:6ad232f65d64577ad6084542 */
 "syncStatusAnalysing" = "Ricerca delle modifiche";
+
+/* loco:6ad232ecab975477a3093ee2 */
 "syncStatusExploring" = "Elenco dei file da sincronizzare (%@ file individuati)";
+
+/* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Sincronizzato";
 
 /* loco:698b0d2d968b4ae2ca022542 */

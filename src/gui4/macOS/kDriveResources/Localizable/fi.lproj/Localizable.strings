@@ -437,7 +437,7 @@
 "dialogRemoveAccountTitle" = "Kirjaudutaanko ulos tältä tililtä?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "Paikallinen kansio pysyy tietokoneellasi, mutta sitä ei enää synkronoida kDriven kanssa.\nTämä toiminto on pysyvä.\nAseman uudelleen synkronointia varten se on yhdistettävä myöhemmin uudelleen.\n\nVarmista ennen jatkamista, että kaikki tiedostosi ovat ajan tasalla ja täysin synkronoituina.";
+"dialogSyncDeletionWarningContent" = "Paikallinen kansio pysyy tietokoneellasi, mutta sitä ei enää synkronoida kDriven kanssa.\nTämä toiminto on pysyvä.\nkDriven uudelleen synkronointia varten se on yhdistettävä myöhemmin uudelleen.\n\nVarmista ennen jatkamista, että kaikki tiedostosi ovat ajan tasalla ja täysin synkronoituina.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Poistetaanko synkronointi?";
@@ -590,10 +590,10 @@
 "errFileRescuedTitle" = "Tiedosto pelastettu";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).\nOta yhteyttä tukeen rajan poistamiseksi.";
+"errFileTooBigAdminDescription" = "Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).\nOta yhteyttä järjestelmänvalvojaasi tiedostokokorajan kasvattamiseksi.";
+"errFileTooBigDescription" = "Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "Tiedosto liian suuri";
@@ -917,6 +917,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Luo ja tee yhteistyötä ilman rajoituksia";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1338,6 +1339,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Valtuuta tiedostojen käyttö";
 
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
 "onboardingAuthorizationUnverifiedTooltip" = "Emme voineet varmistaa, että tarvittavat käyttöoikeudet on myönnetty. Tarkista ne macOS-asetuksista ennen jatkamista.";
 
 /* loco:692406b0258f5599bf01d113 */
@@ -1570,9 +1573,13 @@
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Synkronointi on käynnissä";
 
-/* loco:698a08137065b2ad54014e72 */
+/* loco:6ad232f65d64577ad6084542 */
 "syncStatusAnalysing" = "Muutosten haku";
+
+/* loco:6ad232ecab975477a3093ee2 */
 "syncStatusExploring" = "Synkronoitavien tiedostojen luettelo (%@ tiedostoa listattu)";
+
+/* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Synkronoitu";
 
 /* loco:698b0d2d968b4ae2ca022542 */

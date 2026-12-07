@@ -437,7 +437,7 @@
 "dialogRemoveAccountTitle" = "Logg ut av denne kontoen?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "Den lokale mappen forblir på datamaskinen, men vil ikke lenger synkroniseres med kDrive.\nDenne handlingen er permanent.\nFor å synkronisere stasjonen på nytt må du koble den til igjen senere.\n\nFør du fortsetter, sørg for at alle filene dine er oppdaterte og fullstendig synkronisert.";
+"dialogSyncDeletionWarningContent" = "Den lokale mappen forblir på datamaskinen, men vil ikke lenger synkroniseres med kDrive.\nDenne handlingen er permanent.\nFor å synkronisere kDrive-en på nytt må du koble den til igjen senere.\n\nFør du fortsetter, sørg for at alle filene dine er oppdaterte og fullstendig synkronisert.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Fjerne synkronisering?";
@@ -590,10 +590,10 @@
 "errFileRescuedTitle" = "Fil reddet";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).\nKontakt support for å låse opp grensen.";
+"errFileTooBigAdminDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).\nKontakt administratoren din for å øke filstørrelsesgrensen.";
+"errFileTooBigDescription" = "Denne filen overskrider maksimal tillatt størrelse (1 TB).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "Fil for stor";
@@ -917,6 +917,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Skape og samarbeide uten grenser";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1267,7 +1268,7 @@
 "moveDeletedFilesToRecycleBinWarning" = "Noen elementer kan ikke flyttes.";
 
 /* loco:6989d5a219b60c091f06e662 */
-"myksuitePlusBannerDescription" = "Mer lagringsplass, flere funksjoner med my kSuite+";
+"myksuitePlusBannerDescription" = "Mer lagringsplass og flere funksjoner med my kSuite+";
 
 /* loco:6992e9f20953b626df05ffc2 */
 "needHelpSetting" = "Trenger du hjelp?";
@@ -1338,6 +1339,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autoriser tilgang til filer";
 
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
 "onboardingAuthorizationUnverifiedTooltip" = "Vi kunne ikke bekrefte at de nødvendige tillatelsene er gitt. Kontroller dem i macOS-innstillingene før du fortsetter.";
 
 /* loco:692406b0258f5599bf01d113 */
@@ -1570,9 +1573,13 @@
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Synkronisering pågår";
 
-/* loco:698a08137065b2ad54014e72 */
+/* loco:6ad232f65d64577ad6084542 */
 "syncStatusAnalysing" = "Søk etter endringer";
+
+/* loco:6ad232ecab975477a3093ee2 */
 "syncStatusExploring" = "Viser filer som skal synkroniseres (%@ filer funnet)";
+
+/* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Synkronisert";
 
 /* loco:698b0d2d968b4ae2ca022542 */

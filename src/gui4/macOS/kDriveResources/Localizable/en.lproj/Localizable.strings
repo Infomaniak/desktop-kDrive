@@ -441,7 +441,7 @@
 "dialogRemoveAccountTitle" = "Sign out of this account?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your drive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.";
+"dialogSyncDeletionWarningContent" = "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your kDrive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Remove sync?";
@@ -594,10 +594,10 @@
 "errFileRescuedTitle" = "File rescued";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "This file exceeds the maximum allowed size (1 TB).\nContact support to unlock the limit.";
+"errFileTooBigAdminDescription" = "This file exceeds the maximum allowed size (1 TB).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "This file exceeds the maximum allowed size (1 TB).\nContact your administrator to increase the file size limit.";
+"errFileTooBigDescription" = "This file exceeds the maximum allowed size (1 TB).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "File too large";
@@ -921,6 +921,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Create and collaborate without limits";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1342,6 +1343,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Authorize access to files";
 
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
 "onboardingAuthorizationUnverifiedTooltip" = "We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.";
 
 /* loco:692406b0258f5599bf01d113 */
@@ -1574,9 +1577,13 @@
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Sync is running";
 
-/* loco:698a08137065b2ad54014e72 */
+/* loco:6ad232f65d64577ad6084542 */
 "syncStatusAnalysing" = "Search for Changes";
+
+/* loco:6ad232ecab975477a3093ee2 */
 "syncStatusExploring" = "Listing files to sync (%@ files listed)";
+
+/* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Synced";
 
 /* loco:698b0d2d968b4ae2ca022542 */
