@@ -2860,12 +2860,16 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 }
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
-    LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
+    /* TODO: Re enable after 4.1.1
+    * 
+     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
-    // The handler is owned by the file opening job registry; it unregisters itself once the request has been
-    // processed, which releases the last owning reference and destroys it.
-    const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
-    handler->queueOpenFileJob();
+     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
+     // processed, which releases the last owning reference and destroys it.
+
+     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
+     handler->queueOpenFileJob();
+     */
 }
 
 void AppServer::onAuthorizationCodeReceived(const QString &code, const QString &state) {
