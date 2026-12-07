@@ -312,7 +312,7 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         <translation>kDrive-asiakas on jo käynnissä!</translation>
     </message>
     <message>
-        <location filename="../src/gui/appclient.cpp" line="723"/>
+        <location filename="../src/gui/appclient.cpp" line="736"/>
         <source>The user %1 is not connected. Please log in again.</source>
         <translation>Käyttäjä %1 ei ole kirjautunut. Kirjaudu uudelleen.</translation>
     </message>
@@ -320,12 +320,12 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
 <context>
     <name>KDC::AppServer</name>
     <message>
-        <location filename="../src/server/appserver.cpp" line="1834"/>
+        <location filename="../src/server/appserver.cpp" line="1866"/>
         <source>Share link copied to clipboard</source>
         <translation>Jakolinkki kopioitu leikepöydälle</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="3976"/>
+        <location filename="../src/server/appserver.cpp" line="4126"/>
         <source>%1 and %n other file(s) have been removed.</source>
         <translation>
             <numerusform>%1 ja %n muu tiedosto on poistettu.</numerusform>
@@ -333,13 +333,13 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="3978"/>
+        <location filename="../src/server/appserver.cpp" line="4128"/>
         <source>%1 has been removed.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 on poistettu.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="3983"/>
+        <location filename="../src/server/appserver.cpp" line="4133"/>
         <source>%1 and %n other file(s) have been added.</source>
         <translation>
             <numerusform>%1 ja %n muu tiedosto on lisätty.</numerusform>
@@ -347,13 +347,13 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="3985"/>
+        <location filename="../src/server/appserver.cpp" line="4135"/>
         <source>%1 has been added.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 on lisätty.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="3990"/>
+        <location filename="../src/server/appserver.cpp" line="4140"/>
         <source>%1 and %n other file(s) have been updated.</source>
         <translation>
             <numerusform>%1 ja %n muu tiedosto on päivitetty.</numerusform>
@@ -361,13 +361,13 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="3992"/>
+        <location filename="../src/server/appserver.cpp" line="4142"/>
         <source>%1 has been updated.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 on päivitetty.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="3997"/>
+        <location filename="../src/server/appserver.cpp" line="4147"/>
         <source>%1 has been moved to %2 and %n other file(s) have been moved.</source>
         <translation>
             <numerusform>%1 on siirretty kohteeseen %2 ja %n muu tiedosto on siirretty.</numerusform>
@@ -375,12 +375,12 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4000"/>
+        <location filename="../src/server/appserver.cpp" line="4150"/>
         <source>%1 has been moved to %2.</source>
         <translation>%1 on siirretty kohteeseen %2.</translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4008"/>
+        <location filename="../src/server/appserver.cpp" line="4158"/>
         <source>Sync Activity</source>
         <translation>Synkronointiaktiviteetti</translation>
     </message>
@@ -469,127 +469,127 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
 <context>
     <name>KDC::ClientGui</name>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="117"/>
+        <location filename="../src/gui/clientgui.cpp" line="119"/>
         <source>Unable to initialize kDrive client</source>
         <translation>kDrive-asiakkaan alustaminen epäonnistui</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="190"/>
+        <location filename="../src/gui/clientgui.cpp" line="192"/>
         <source>Failed to fix conflict(s) on %1 item(s) in sync folder: %2</source>
         <translation>Ristiriitojen korjaaminen kohteessa %1 synkronointikansiossa epäonnistui: %2</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="243"/>
+        <location filename="../src/gui/clientgui.cpp" line="245"/>
         <source>Please sign in</source>
         <translation>Kirjaudu sisään</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="256"/>
+        <location filename="../src/gui/clientgui.cpp" line="258"/>
         <source>Synchronization is paused</source>
         <translation>Synkronointi on keskeytetty</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="293"/>
+        <location filename="../src/gui/clientgui.cpp" line="295"/>
         <source>Folder %1: %2</source>
         <translation>Kansio %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="299"/>
+        <location filename="../src/gui/clientgui.cpp" line="301"/>
         <source>There are no sync folders configured.</source>
         <translation>Synkronointikansioita ei ole määritetty.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="674"/>
+        <location filename="../src/gui/clientgui.cpp" line="676"/>
         <source>Undefined State.</source>
         <translation>Määrittelemätön tila.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="677"/>
+        <location filename="../src/gui/clientgui.cpp" line="679"/>
         <source>Waiting to start syncing.</source>
         <translation>Odotetaan synkronoinnin käynnistymistä.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="680"/>
+        <location filename="../src/gui/clientgui.cpp" line="682"/>
         <source>Sync is running.</source>
         <translation>Synkronointi käynnissä.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="684"/>
+        <location filename="../src/gui/clientgui.cpp" line="686"/>
         <source>Sync was successful, unresolved conflicts.</source>
         <translation>Synkronointi onnistui, ratkaisemattomia ristiriitoja.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="686"/>
+        <location filename="../src/gui/clientgui.cpp" line="688"/>
         <source>Last Sync was successful.</source>
         <translation>Viimeisin synkronointi onnistui.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="693"/>
+        <location filename="../src/gui/clientgui.cpp" line="695"/>
         <source>User Abort.</source>
         <translation>Käyttäjä keskeytti.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="697"/>
+        <location filename="../src/gui/clientgui.cpp" line="699"/>
         <source>Sync is paused.</source>
         <translation>Synkronointi on keskeytetty.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="706"/>
+        <location filename="../src/gui/clientgui.cpp" line="708"/>
         <source>%1 (Sync is paused)</source>
         <translation>%1 (Synkronointi keskeytetty)</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="850"/>
+        <location filename="../src/gui/clientgui.cpp" line="886"/>
         <source>Unable to open folder path %1.</source>
         <translation>Kansion polkua %1 ei voi avata.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1250"/>
+        <location filename="../src/gui/clientgui.cpp" line="1286"/>
         <source>Do you really want to remove the synchronizations of the account &lt;i&gt;%1&lt;/i&gt; ?&lt;br&gt;&lt;b&gt;Note:&lt;/b&gt; This will &lt;b&gt;not&lt;/b&gt; delete any files.</source>
         <translation>Haluatko todella poistaa tilin &lt;i&gt;%1&lt;/i&gt; synkronoinnit?&lt;br&gt;&lt;b&gt;Huom:&lt;/b&gt; Tämä &lt;b&gt;ei&lt;/b&gt; poista tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1254"/>
+        <location filename="../src/gui/clientgui.cpp" line="1290"/>
         <source>REMOVE ALL SYNCHRONIZATIONS</source>
         <translation>POISTA KAIKKI SYNKRONOINNIT</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1255"/>
+        <location filename="../src/gui/clientgui.cpp" line="1291"/>
         <source>CANCEL</source>
         <translation>PERUUTA</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1382"/>
+        <location filename="../src/gui/clientgui.cpp" line="1418"/>
         <source>%1 items have been deleted from your from your local sync folder &lt;a style=&quot;%2&quot; href=&quot;file:///%3&quot;&gt;%3&lt;/a&gt;. To avoid unintended deletions the synchronization have been paused.&lt;br&gt;Do you want to propagate those deletion to your kDrive?</source>
         <translation>%1 kohdetta on poistettu paikallisesta synkronointikansiostasi &lt;a style=&quot;%2&quot; href=&quot;file:///%3&quot;&gt;%3&lt;/a&gt;. Tahattomien poistojen estämiseksi synkronointi on keskeytetty.&lt;br&gt;Haluatko siirtää nämä poistot kDriveen?</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1420"/>
+        <location filename="../src/gui/clientgui.cpp" line="1456"/>
         <source>Several files have been deleted from your local sync folder &lt;a style=&quot;%1&quot; href=&quot;file:///%2&quot;&gt;%2&lt;/a&gt;. Deleted files can be found in kDrive&apos;s &lt;a style=&quot;%1&quot; href=&quot;%3&quot;&gt;trash&lt;/a&gt;.</source>
         <translation>Useita tiedostoja on poistettu paikallisesta synkronointikansiostasi &lt;a style=&quot;%1&quot; href=&quot;file:///%2&quot;&gt;%2&lt;/a&gt;. Poistetut tiedostot löytyvät kDriven &lt;a style=&quot;%1&quot; href=&quot;%3&quot;&gt;roskakorista&lt;/a&gt;.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1426"/>
+        <location filename="../src/gui/clientgui.cpp" line="1462"/>
         <source>Don&apos;t show again</source>
         <translation>Älä näytä uudelleen</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1509"/>
+        <location filename="../src/gui/clientgui.cpp" line="1545"/>
         <source>Synthesis</source>
         <translation>Yhteenveto</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1510"/>
+        <location filename="../src/gui/clientgui.cpp" line="1546"/>
         <source>Preferences</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1511"/>
+        <location filename="../src/gui/clientgui.cpp" line="1547"/>
         <source>Quit</source>
         <translation>Lopeta</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1677"/>
+        <location filename="../src/gui/clientgui.cpp" line="1713"/>
         <source>Failed to start synchronizations!</source>
         <translation>Synkronointien käynnistäminen epäonnistui!</translation>
     </message>
@@ -1292,6 +1292,29 @@ Valitse toinen kansio. Jos jatkat, Lite Sync poistetaan käytöstä.&lt;br&gt;
         <location filename="../src/gui/fileexclusionnamedialog.cpp" line="65"/>
         <source>CANCEL</source>
         <translation>PERUUTA</translation>
+    </message>
+</context>
+<context>
+    <name>KDC::FileOpeningDialog</name>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="74"/>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="92"/>
+        <source>This item is not synchronized yet. Synchronizing it may take some time.</source>
+        <translation>Tätä kohdetta ei ole vielä synkronoitu. Synkronointi voi kestää jonkin aikaa.</translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="99"/>
+        <source>Downloading the item...</source>
+        <translation>Ladataan kohdetta...</translation>
+    </message>
+    <message>
+        <location filename="../src/gui/fileopeningdialog.cpp" line="100"/>
+        <source>Downloading &lt;b&gt;%1&lt;/b&gt;...</source>
+        <translation>Ladataan &lt;b&gt;%1&lt;/b&gt;...</translation>
     </message>
 </context>
 <context>
@@ -2936,82 +2959,82 @@ Käytä seuraavaa linkkiä lähettääksesi lokit tuelle: &lt;a style=&quot;%1&q
         <translation>Parametreja ei voi tallentaa!</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1261"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1298"/>
         <source>Make available locally</source>
         <translation>Tee saataville paikallisesti</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1265"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1302"/>
         <source>Free up local space</source>
         <translation>Vapauta paikallista tilaa</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1269"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1306"/>
         <source>Cancel free up local space</source>
         <translation>Peruuta paikallisen tilan vapautus</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1273"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1310"/>
         <source>Cancel make available locally</source>
         <translation>Peruuta paikallinen saatavillaolo</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1277"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1314"/>
         <source>Resharing this file is not allowed</source>
         <translation>Tämän tiedoston jakaminen uudelleen ei ole sallittu</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1278"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1315"/>
         <source>Resharing this folder is not allowed</source>
         <translation>Tämän kansion jakaminen uudelleen ei ole sallittu</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1282"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1319"/>
         <source>Copy public share link</source>
         <translation>Kopioi julkinen jakolinkki</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1286"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1323"/>
         <source>Copy private share link</source>
         <translation>Kopioi yksityinen jakolinkki</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1290"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1327"/>
         <source>Open in browser</source>
         <translation>Avaa selaimessa</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2019"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2047"/>
         <source>No valid folder selected!</source>
         <translation>Kelvollista kansiota ei ole valittu!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2030"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2058"/>
         <source>The selected path does not exist!</source>
         <translation>Valittu polku ei ole olemassa!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2035"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2063"/>
         <source>The selected path is not a folder!</source>
         <translation>Valittu polku ei ole kansio!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2040"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2068"/>
         <source>You have no permission to write to the selected folder!</source>
         <translation>Sinulla ei ole kirjoitusoikeutta valittuun kansioon!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2078"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2106"/>
         <source>The local folder %1 contains a folder already synced. Please pick another one!</source>
         <translation>Paikallinen kansio %1 sisältää jo synkronoidun kansion. Valitse toinen!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2086"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2114"/>
         <source>The local folder %1 is contained in a folder already synced. Please pick another one!</source>
         <translation>Paikallinen kansio %1 on jo synkronoidun kansion sisällä. Valitse toinen!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="2094"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="2122"/>
         <source>The local folder %1 is already synced. Please pick another one!</source>
         <translation>Paikallinen kansio %1 on jo synkronoitu. Valitse toinen!</translation>
     </message>
@@ -3184,11 +3207,58 @@ Käytä seuraavaa linkkiä lähettääksesi lokit tuelle: &lt;a style=&quot;%1&q
         <source>Installer verification failed. The file may be corrupted.</source>
         <translation>Asennusohjelman tarkistus epäonnistui. Tiedosto saattaa olla vioittunut.</translation>
     </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
+        <source>This kDrive link is invalid.</source>
+        <translation>Tämä kDrive-linkki on virheellinen.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
+        <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
+        <translation>kDrive-linkeistä avataan tällä hetkellä liian monta kohdetta. Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
+        <source>The element requested from this kDrive link could not be found.</source>
+        <translation>Tämän kDrive-linkin pyytämää kohdetta ei löytynyt.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
+        <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
+        <translation>Tämän kDrive-linkin pyytämää kohdetta ei voitu synkronoida. Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
+        <source>The download of the element requested from this kDrive link took too long.</source>
+        <translation>Tämän kDrive-linkin pyytämän kohteen lataus kesti liian kauan.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
+        <source>The element requested from this kDrive deeplink could not be opened.</source>
+        <translation>Tämän kDrive-syvälinkin pyytämää kohdetta ei voitu avata.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
+        <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
+        <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
+        <source>The element requested from this kDrive link could not be opened.</source>
+        <translation>Tämän kDrive-linkin pyytämää kohdetta ei voitu avata.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
+        <source>The download of the element requested from this kDrive link failed.</source>
+        <translation>Tämän kDrive-linkin pyytämän kohteen lataus epäonnistui.</translation>
+    </message>
+    <message>
+        <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
+        <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
+        <translation>Tämän kDrive-linkin pyytämän kohteen lataus epäonnistui, koska sen synkronointi ei ole käynnissä.</translation>
+    </message>
 </context>
 <context>
     <name>SharedTools::QtSingleApplication</name>
     <message>
-        <location filename="../src/server/appserver.cpp" line="141"/>
+        <location filename="../src/server/appserver.cpp" line="158"/>
         <source>kDrive application will close due to a fatal error.</source>
         <translation>kDrive-sovellus suljetaan kriittisen virheen vuoksi.</translation>
     </message>

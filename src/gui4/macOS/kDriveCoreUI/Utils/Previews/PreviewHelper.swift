@@ -23,7 +23,7 @@ import OrderedCollections
 import SwiftUI
 
 private final class PreviewBundle {
-    /** Meant to access kDriveCoreUI bundle in `PreviewHelper` */
+    // Meant to access kDriveCoreUI bundle in `PreviewHelper`
 }
 
 public enum PreviewHelper {
@@ -177,7 +177,6 @@ public enum PreviewHelper {
         tag: "3.8.4",
         buildVersion: 2,
         downloadUrl: "",
-        checksum: "",
         minOsVersion: "26",
         minAppVersion: ""
     )
