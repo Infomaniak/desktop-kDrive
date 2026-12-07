@@ -320,8 +320,7 @@ ExitCode ComputeFSOperationWorker::inferChangeFromDbNode(const ReplicaSide side,
         return ExitCode::Ok;
     }
 
-    // On FAT filesystems, the time resolution for modification time is 2 seconds. Therefor, we ignore EDIT operations if the
-    // difference between modification time in DB and the one on the filesystem is less or equal to 1sec.
+    // Account for the 2-second modification time resolution of FAT and potentially Windows exFAT.
     const bool sameModifiedTime =
             CommonUtility::modificationTimesAreEqual(_syncPal->localPath(), snapshotModificationTime, dbModificationTime);
 

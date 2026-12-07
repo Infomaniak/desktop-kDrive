@@ -703,6 +703,7 @@ struct IoHelper {
 #endif
 
 #if defined(KD_WINDOWS)
+        static bool _copyExistingFile(const SyncPath &sourcePath, const SyncPath &destinationPath, IoError &ioError) noexcept;
         static bool _setRightsWindowsApiInheritance; // For windows tests only
         static int _getAndSetRightsMethod;
         static std::unique_ptr<BYTE[]> _psid;
