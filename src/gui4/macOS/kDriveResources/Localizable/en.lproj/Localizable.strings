@@ -1342,6 +1342,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Authorize access to files";
 
+"onboardingAuthorizationUnverifiedTooltip" = "We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Get started for free with my kSuite,\nor choose a plan that suits your needs.";
 
