@@ -644,9 +644,10 @@ struct IoHelper {
 #if defined(KD_WINDOWS)
         static bool getLongPathName(const SyncPath &path, SyncPath &longPathName, IoError &ioError);
         static bool getShortPathName(const SyncPath &path, SyncPath &shortPathName, IoError &ioError);
+        static bool hasShellFolderSuffix(const SyncName &name);
 #endif
 
-        //! Move an item to the trash. Fails if an ancestor of itemPath is a link followed by the operating system.
+        //! Move an item to the trash. Fails if an ancestor is a followed link or a Windows shell-folder suffix is in the path.
         static bool moveItemToTrash(const SyncPath &itemPath, const SyncPath &syncRootPath = {});
 
         static IoError getWeakCanonicalPath(const SyncPath &path, SyncPath &canonicalPath) noexcept;

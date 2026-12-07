@@ -26,9 +26,9 @@
 #include <unordered_set>
 
 #if defined(KD_WINDOWS)
+#include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/utility/utility.h"
 #include <Poco/Util/WinRegistryKey.h>
-#include <regex>
 #endif
 
 namespace ForbiddenFilenameCharacters {
@@ -54,11 +54,6 @@ namespace KDC {
 static const std::unordered_set<std::string> reservedWinNames = {
         "CON",  "PRN",  "AUX",  "NUL",  "CON",  "PRN",  "AUX",  "NUL",  "COM1", "COM2", "COM3", "COM4", "COM5",
         "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"};
-
-static const std::wregex shellFolderPattern(
-        LR"(\.(\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\})$)", std::regex_constants::icase);
-
-static const size_t shellFolderMinSize = 39; // ".{" + GUID (8-4-4-4-12) + "}"
 #endif
 
 std::shared_ptr<PlatformInconsistencyCheckerUtility> PlatformInconsistencyCheckerUtility::_instance = nullptr;
@@ -204,7 +199,7 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
         }
     }
 
-    if (name.size() >= shellFolderMinSize && std::regex_search(name, shellFolderPattern)) {
+    if (IoHelper::hasShellFolderSuffix(name)) {
         LOGW_INFO(Log::instance()->getLogger(),
                   L"Name '" << SyncName2WStr(name) << L"' is reserved on the filesystem (shell folder suffix)");
         return true;

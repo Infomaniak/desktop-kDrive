@@ -219,6 +219,12 @@ void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
 
     CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
             Str("Item.{00000000-0000-0000-0000-000000000000}")));
+    CPPUNIT_ASSERT(
+            PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(Str(".{aBcDeF01-2345-6789-abCD-0123456789ab}")));
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-00000000000}")));
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-000000000000}.txt")));
 #endif
 }
 
