@@ -56,7 +56,8 @@ namespace Infomaniak.kDrive
                 stateEntry = fragmentParams.FirstOrDefault(p => p.Name == "state");
             }
 
-            var paramNames = uriParams.Select(p => p.Name).ToList();
+            var paramNames = uriParams.Select(p =>
+                p.Name is "state" or "code" or "error" or "error_description" or "error_uri" ? p.Name : "<unknown>").ToList();
             string stateDescription = stateEntry.Name is null ? "state=MISSING" : $"state=present ({stateEntry.Value.Length} chars)";
             string codeDescription = codeEntry.Name is null ? "code=missing" : $"code=present ({codeEntry.Value.Length} chars)";
             return $"{callbackUri.Scheme}://{callbackUri.Host}, params=[{string.Join(", ", paramNames)}], {stateDescription}, {codeDescription}";
