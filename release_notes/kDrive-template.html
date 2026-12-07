@@ -1,6 +1,6 @@
 <!--
   ~ Infomaniak kDrive - Desktop
-  ~ Copyright (C) 2023-2025 Infomaniak Network SA
+  ~ Copyright (C) 2023-2026 Infomaniak Network SA
   ~
   ~ This program is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU General Public License as published by
@@ -19,11 +19,19 @@
 <!DOCTYPE html>
 <html>
 <body>
-    <h1>Release notes - kDrive 4.0.3</h1>
+    <h1>Release notes - kDrive 4.1.1</h1>
 
-    <h2><b>Bug fixes</b></h2>
+    <h2><b>What's new</b></h2>
     <ul>
-        <li>$macosFixed an issue that caused files to be deleted when switching from online to offline mode during an incomplete advanced synchronization.</li>
+        <li data-os="macos">The user avatar and the drive icon in the Home view are now interactive: they display a hover effect and open the preferences window directly on the corresponding page (accounts or synchronization settings).</li>
+    </ul>
+
+    <h2><b>Improvements and fixes</b></h2>
+    <ul>
+        <li>Opening files through kdrive:// deep links is temporarily disabled while the feature is being stabilized.</li>
+        <li data-os="macos">Fixed a navigation issue when opening the preferences window from the Home view.</li>
+        <li data-os="macos">Improved the accessibility of the Home view buttons.</li>
+        <li data-os="win">Fixed a startup failure that could occur when the Windows notification service is unavailable.</li>
     </ul>
 </body>
 </html>
