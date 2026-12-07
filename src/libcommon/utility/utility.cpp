@@ -1662,11 +1662,11 @@ QImage CommonUtility::toQImage(const std::shared_ptr<CommBLOB> blob) {
     return image;
 }
 
-bool CommonUtility::modificationTimesAreEqual(const SyncPath &path, SyncTime time1, SyncTime time2) {
+bool CommonUtility::modificationTimesAreEqual(const SyncPath &path, const SyncTime time1, const SyncTime time2) {
     return modificationTimesAreEqualForFileSystem(fileSystemType(path), time1, time2);
 }
 
-bool CommonUtility::modificationTimesAreEqualForFileSystem(const std::string &type, SyncTime time1, SyncTime time2) {
+bool CommonUtility::modificationTimesAreEqualForFileSystem(const std::string &type, const SyncTime time1, const SyncTime time2) {
     // FAT and Windows exFAT can store modification times with a 2-second resolution.
     bool hasCoarseModificationTime = type == fsType::FAT;
 #if defined(KD_WINDOWS)
