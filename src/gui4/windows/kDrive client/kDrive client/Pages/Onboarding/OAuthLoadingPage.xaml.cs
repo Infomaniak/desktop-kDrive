@@ -65,7 +65,7 @@ namespace Infomaniak.kDrive.Pages.Onboarding
 
                 _onBoardingTask = _onboardingViewModel.ConnectUser(_oauthCts.Token);
                 Logger.LogInfo($"OAuth authorization wait started (timeout: {_oauthTimeOut}).");
-                _ = _oauthCts.Token.Register(() => Logger.LogInfo("OAuth authorization wait ended (timeout reached or restart requested)."));
+                _ = _oauthCts.Token.Register(() => Logger.LogInfo("OAuth authorization cancellation token signaled."));
                 ScheduleRestartButtonEnableAsync();
                 if ((App.Current as App)?.CurrentWindow is OnBoardingWindow onBoardingWindow)
                     await onBoardingWindow.UpdateLottieSource(LottieTemplateKey.KDrive_LoaderStroke);

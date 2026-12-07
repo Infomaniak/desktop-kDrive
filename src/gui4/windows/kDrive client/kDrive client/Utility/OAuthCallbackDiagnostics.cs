@@ -118,7 +118,7 @@ namespace Infomaniak.kDrive
             string hint = error switch
             {
                 ERROR_FILE_NOT_FOUND => " (ERROR_FILE_NOT_FOUND: no pipe for this state - original request already completed, canceled, or from another session)",
-                ERROR_ACCESS_DENIED => " (ERROR_ACCESS_DENIED: pipe exists but cannot be opened - another client is connected or a same-named pipe already existed)",
+                ERROR_ACCESS_DENIED => " (ERROR_ACCESS_DENIED: requested write access was denied by pipe security or access mode)",
                 ERROR_PIPE_BUSY => " (ERROR_PIPE_BUSY: pipe busy)",
                 _ => ""
             };
