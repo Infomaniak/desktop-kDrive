@@ -21,6 +21,8 @@
     Preprocessor variables provided by the build script:
       AppVersion        Four-component application version (Major.Minor.Patch.Build).
       MsiVersion        MSI product version: Major.Minor.Patch.
+      ExtensionPackageFamilyName
+                        Current package family name for the File Explorer extension.
       PayloadDir        Merged and signed application payload, also packaged by the NSIS installer.
       AppxDir           File Explorer extension package directory, also packaged by the NSIS installer.
       IconPath          Application icon.
@@ -63,6 +65,12 @@
                       DllEntry="WixQuietExec"
                       Execute="immediate"
                       Return="ignore" />
+        <CustomAction Id="MigrateExplorerExtension"
+                      Directory="APPXFOLDER"
+                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -File &quot;[APPXFOLDER]MigrateExtension.ps1&quot; -PackageFamilyName &quot;$(ExtensionPackageFamilyName)&quot;"
+                      Execute="deferred"
+                      Impersonate="no"
+                      Return="check" />
         <CustomAction Id="InstallExplorerExtension"
                       Directory="APPXFOLDER"
                       ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -Command &quot;Add-AppxProvisionedPackage -Online -PackagePath .\FileExplorerExtensionPackage_$(AppVersion)_x64_arm64.msixbundle -SkipLicense&quot;"
@@ -81,16 +89,10 @@
                       Execute="deferred"
                       Impersonate="no"
                       Return="check" />
-        <CustomAction Id="UninstallExplorerExtensionOnUpdate"
-                      Directory="APPXFOLDER"
-                      ExeCommand="powershell.exe -WindowStyle hidden -ExecutionPolicy Bypass -File &quot;[APPXFOLDER]UninstallExtension.ps1&quot;"
-                      Execute="deferred"
-                      Impersonate="no"
-                      Return="check" />
         <InstallExecuteSequence>
             <Custom Action="TaskKill" Before="InstallValidate" />
-            <Custom Action="UninstallExplorerExtensionOnUpdate" Before="InstallFinalize" Condition="NOT REMOVE=&quot;ALL&quot;" />
-            <Custom Action="InstallExplorerExtension" After="UninstallExplorerExtensionOnUpdate" Condition="NOT REMOVE=&quot;ALL&quot;" />
+            <Custom Action="MigrateExplorerExtension" Before="InstallFinalize" Condition="NOT REMOVE=&quot;ALL&quot;" />
+            <Custom Action="InstallExplorerExtension" After="MigrateExplorerExtension" Condition="NOT REMOVE=&quot;ALL&quot;" />
 
             <!-- Do not clean data on update -->
             <Custom Action="CleanUpAppData" After="InstallInitialize" Condition="Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE AND REMOVE=&quot;ALL&quot;" />
@@ -129,6 +131,9 @@
             </Component>
             <Component Directory="APPXFOLDER">
                 <File Id="UninstallShellExtScript" Source="$(sys.SOURCEFILEDIR)..\..\..\extensions\windows\cfapi\FileExplorerExtension\UninstallExtension.ps1" />
+            </Component>
+            <Component Directory="APPXFOLDER">
+                <File Source="$(sys.SOURCEFILEDIR)..\..\..\extensions\windows\cfapi\FileExplorerExtension\MigrateExtension.ps1" />
             </Component>
             <Component Directory="INSTALLFOLDER">
                 <!-- MSI installers cannot dynamically change the key names. Therefore, we are unable to ensure our icons appear before competing ones in the registry.

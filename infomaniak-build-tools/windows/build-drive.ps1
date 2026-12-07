@@ -799,6 +799,7 @@ function Create-MSI-Package {
     $appName = Get-Package-Name -msi
     $version = Get-Version -IncludeBuildVersion $true
     $msiVersion = Get-Msi-Version -Version $version
+    $extensionPackageFamilyName = "Infomaniak.kDrive.Extension_$(Get-Aumid -Thumbprint $thumbprint -Ci $ci)"
     Write-Host "MSI version: $msiVersion (application version: $version)"
 
     $overlayConstants = Get-Content "$repositoryRootPath/extensions/windows/standard/KDOverlays/OverlayConstants.h" -Raw
@@ -830,6 +831,7 @@ function Create-MSI-Package {
             "-loc", "kDrive.en-us.wxl",
             "-d", "AppVersion=$version",
             "-d", "MsiVersion=$msiVersion",
+            "-d", "ExtensionPackageFamilyName=$extensionPackageFamilyName",
             "-d", "PayloadDir=$($archivePath.Replace('/', '\'))",
             "-d", "AppxDir=$("$contentPath/vfs_appx_directory".Replace('/', '\'))",
             "-d", "IconPath=$(Get-Icon-Path -BuildPath $buildPath -NewGui $newGui)",
