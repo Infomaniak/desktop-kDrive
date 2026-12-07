@@ -551,6 +551,21 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
         return pinStateExitInfo;
     }
 
+#if defined(KD_WINDOWS)
+    // The download job feeds the placeholder through CloudProvider::updateTransfer, which requires an active cfapi
+    // hydration fetch: the transfers are acknowledged with the connection key that fetch carries, and a fetch is
+    // registered only when an application opens the placeholder. A file-opening request has no reader yet, so without
+    // this priming the first updateFetchStatus finds no fetch, the download is canceled and the hydration is lost.
+    // Trigger the hydration the way the shell would (CfHydratePlaceholder): cfapi registers the fetch and this job's
+    // download feeds it. The syncing status is set before the trigger so that, when the MAKE_AVAILABLE_LOCALLY_DIRECT
+    // command fired by the fetch arrives, ExtensionJob::commandMakeAvailableLocallyDirect skips the item: it is
+    // already being hydrated by this job's own download.
+    if (const ExitInfo forceStatusExitInfo = vfs->forceStatus(_localPath, VfsStatus{.isSyncing = true}); !forceStatusExitInfo) {
+        LOGW_WARN(_logger, L"Error in Vfs::forceStatus - " << Utility::formatExitInfo(_localPath, forceStatusExitInfo));
+    }
+    std::thread([vfs, path = _localPath] { vfs->hydrate(path); }).detach();
+#endif
+
     // Enqueue the download job
     if (const auto enqueueExitInfo =
                 syncPal->addDlDirectJob(_relativePath, _localPath, SyncPath{}, observer, progressObserver, progressSizeObserver);
