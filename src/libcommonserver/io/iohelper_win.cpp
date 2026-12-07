@@ -218,9 +218,19 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
     NTSTATUS status = pzwQueryDirectoryFile(hParent, nullptr, nullptr, nullptr, &iosb, fileInfo, sizeof(fileInfo),
                                             FileIdFullDirectoryInformation, true, &fn, TRUE);
 
-    if (!NT_SUCCESS(status)) {
+    DWORD dwError = GetLastError();
+    // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
+    if ((CommonUtility::isNTFS(path) && !NT_SUCCESS(status)) || (CommonUtility::isFAT(path) && dwError != 0)) {
         (void) CloseHandle(hParent);
-        return false;
+
+        if (!NT_SUCCESS(status)) {
+            ioError = ntStatus2ioError(status);
+        } else if (dwError != 0) {
+            ioError = dWordError2ioError(dwError, logger());
+        }
+        LOGW_DEBUG(logger(), L"Error in zwQueryDirectoryFile: " << Utility::formatIoError(path, ioError));
+
+        return isExpectedError(ioError);
     }
 
     // Get the Windows file id as an inode replacement.

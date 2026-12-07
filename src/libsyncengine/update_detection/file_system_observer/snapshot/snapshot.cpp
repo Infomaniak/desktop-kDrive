@@ -77,7 +77,7 @@ ExitInfo Snapshot::getItemId(const SyncPath &path, NodeId &id, const IoHelper::P
         return {ExitCode::DataError, ExitCause::InvalidSnapshot};
     }
 
-    auto normalizeName = [option](SyncName &name) {
+    auto normalizeName = [](SyncName &name) {
         SyncName normalizedName;
         if (!CommonUtility::normalizedSyncName(name, normalizedName)) {
             LOGW_WARN(Log::instance()->getLogger(), L"Failed to NFC-normalize " << Utility::formatSyncPath(name));
