@@ -85,12 +85,28 @@ std::string quoteDesktopExecArgument(const SyncPath &path) {
     }
     quoted += '"';
 
-    // The Exec value is itself a desktop entry string, where a backslash is escaped once more.
+    // The Exec value is itself a desktop entry string, where a backslash is escaped once more and control characters
+    // would end the line.
     std::string escaped;
     escaped.reserve(quoted.size());
     for (const char character: quoted) {
-        if (character == '\\') escaped += '\\';
-        escaped += character;
+        switch (character) {
+            case '\\':
+                escaped += "\\\\";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                escaped += character;
+                break;
+        }
     }
     return escaped;
 }
