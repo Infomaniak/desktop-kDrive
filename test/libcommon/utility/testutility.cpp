@@ -1050,6 +1050,30 @@ void TestUtility::testModificationTimesAreEqual() {
     CPPUNIT_ASSERT(!CommonUtility::modificationTimesAreEqual(path, 100, 102));
 }
 
+void TestUtility::testModificationTimesAreEqualForFileSystem() {
+    const auto timesEqual = [](const std::string &type, SyncTime time1, SyncTime time2) {
+        return CommonUtility::modificationTimesAreEqualForFileSystem(type, time1, time2);
+    };
+
+    CPPUNIT_ASSERT(timesEqual(fsType::FAT, 100, 101));
+    CPPUNIT_ASSERT(timesEqual(fsType::FAT, 101, 100));
+    CPPUNIT_ASSERT(!timesEqual(fsType::FAT, 100, 102));
+
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 100, 100));
+#if defined(KD_WINDOWS)
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 100, 101));
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 101, 100));
+#else
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 100, 101));
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 101, 100));
+#endif
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 100, 102));
+
+    CPPUNIT_ASSERT(timesEqual(fsType::NTFS, 100, 100));
+    CPPUNIT_ASSERT(!timesEqual(fsType::NTFS, 100, 101));
+    CPPUNIT_ASSERT(!timesEqual(fsType::NTFS, 101, 100));
+}
+
 void TestUtility::testFileSystemInfo() {
     std::string fsType;
     SyncPath mountPoint;

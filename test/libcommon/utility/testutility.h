@@ -64,6 +64,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFileSystemInfo);
         CPPUNIT_TEST(testFileSystemType);
         CPPUNIT_TEST(testModificationTimesAreEqual);
+        CPPUNIT_TEST(testModificationTimesAreEqualForFileSystem);
         CPPUNIT_TEST(testS2ws);
         CPPUNIT_TEST(testWs2s);
         CPPUNIT_TEST(testLtrim);
@@ -132,6 +133,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFileSystemInfo();
         void testFileSystemType();
         void testModificationTimesAreEqual();
+        void testModificationTimesAreEqualForFileSystem();
         void testS2ws();
         void testWs2s();
         void testLtrim();
