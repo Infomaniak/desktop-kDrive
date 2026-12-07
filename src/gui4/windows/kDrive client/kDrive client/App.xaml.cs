@@ -145,12 +145,23 @@ namespace Infomaniak.kDrive
                         return;
                     }
                 }
-                else if (!isMainInstance)
+                else
                 {
-                    // if this is not the main instance, we should start the server which will decide to open or not the main window of the main instance
-                    StartServer();
-                    ExitApplication();
-                    return;
+                    // The client is the registered handler of the kdrive scheme, but a kdrive-like argument matching
+                    // neither recognized prefix is silently ignored, so log it to keep a diagnostic trace.
+                    if (arguments.Skip(1).Any(arg => arg.Contains("kdrive", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        Logger.LogWarning($"A kdrive-like argument was received but did not match the '{OAuthProtocolPrefix}' or 'kdrive://open' prefix and was ignored.",
+                            "App: Unexpected OAuth activation argument");
+                    }
+
+                    if (!isMainInstance)
+                    {
+                        // if this is not the main instance, we should start the server which will decide to open or not the main window of the main instance
+                        StartServer();
+                        ExitApplication();
+                        return;
+                    }
                 }
 
                 if (arguments.Contains("--synthesis"))
