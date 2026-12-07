@@ -317,7 +317,7 @@ jobs:
         run: |
           & "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1" `
             -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
-          & .\infomaniak-build-tools\conan\build_dependencies.ps1 Release -OutputDir "$env:RUNNER_TEMP\conan" -CI -MakeRelease -CleanCache -Update
+          & .\infomaniak-build-tools\conan\build_dependencies.ps1 Release -OutputDir "$env:RUNNER_TEMP\conan" -CI -MakeRelease -CleanCache -PruneCache -Update
 
       - name: Show Cloudbase-Init setup before sealing
         # Diagnostics for first boot of the generalized image; secret-like settings are omitted.
