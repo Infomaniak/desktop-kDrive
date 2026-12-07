@@ -91,7 +91,7 @@ namespace Infomaniak.kDrive.CustomControls
                 return null;
             }
 
-            ManyDeletesUserAction manyDeletesUserAction = (DoNotShowAgainCheckBox.IsChecked ?? false) ? ManyDeletesUserAction.IgnoreNext : ManyDeletesUserAction.Dismissed;
+            ManyDeletesUserAction manyDeletesUserAction = (!notification.IsHardLimit && (DoNotShowAgainCheckBox.IsChecked ?? false)) ? ManyDeletesUserAction.IgnoreNext : ManyDeletesUserAction.Dismissed;
 
             switch (result)
             {

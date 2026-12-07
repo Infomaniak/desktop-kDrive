@@ -287,14 +287,14 @@ namespace Infomaniak.kDrive.ViewModels
 
                 if (notification.IsHardLimit)
                 {
-                    if (userAction is not (ManyDeletesUserAction.Continue or ManyDeletesUserAction.Revert))
+                    if (!(userAction.HasFlag(ManyDeletesUserAction.Continue) && !userAction.HasFlag(ManyDeletesUserAction.Revert)))
                     {
                         Logger.LogWarning($"Invalid user action for a hard limit notification. SyncDbId: {notification.AssociatedSync?.DbId}, UserAction: {userAction}",
                             "ManyDeletesController.AcknowledgeManyDeletes");
                         return false;
                     }
 
-                    var userChoice = userAction == ManyDeletesUserAction.Continue ? TooManyDeletesUserChoice.Continue : TooManyDeletesUserChoice.Revert;
+                    var userChoice = userAction.HasFlag(ManyDeletesUserAction.Continue) ? TooManyDeletesUserChoice.Continue : TooManyDeletesUserChoice.Revert;
                     var serverCommService = App.ServiceProvider.GetRequiredService<IServerCommService>();
                     if (!await serverCommService.AcknowledgeManyDeletes(notification.AssociatedSync.DbId, userChoice, CancellationToken.None))
                     {
@@ -303,7 +303,7 @@ namespace Infomaniak.kDrive.ViewModels
                         return false;
                     }
                 }
-                else if (userAction == ManyDeletesUserAction.OpenTrash)
+                else if (userAction.HasFlag(ManyDeletesUserAction.OpenTrash))
                 {
                     await OpenTrash(notification.AssociatedSync.DbId);
                 }
