@@ -48,7 +48,7 @@ namespace Infomaniak.kDrive
         {
             var uriParams = ParseUrlEncoded(callbackUri.Query);
             var stateEntry = uriParams.FirstOrDefault(p => p.Name == "state");
-            var codeEntry = uriParams.FirstOrDefault(p => p.Name == "code");
+            var codeEntry = uriParams.Concat(ParseUrlEncoded(callbackUri.Fragment)).LastOrDefault(p => p.Name == "code");
             if (stateEntry.Name is null)
             {
                 // WinAppSDK also accepts the state in the URI fragment
