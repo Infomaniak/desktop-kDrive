@@ -28,12 +28,13 @@ namespace Infomaniak.kDrive.CustomControls
     /// scenarios, in which the main window does not exist.
     public sealed partial class FileOpeningWindow : Window
     {
-        // Effective pixels: the window carries a title or an explanation, the item card, a progress gauge with a
-        // cancellation cross, and the downloaded amount, and must hug this content. Fits the worst case, i.e. a
-        // two-line wrapped message.
+        // Effective pixels of the outer window, i.e. including the caption drawn by the OS: the window carries a
+        // title or an explanation, the item card, a progress gauge with a cancellation cross, and the downloaded
+        // amount, and must hug this content. The card state must fit all of them at once, counting the spacing that
+        // the StackPanel applies around the collapsed elements as well, hence the generous heights.
         private const int _width = 420;
-        private const int _heightWithCard = 260;
-        private const int _heightCompact = 160;
+        private const int _heightWithCard = 300;
+        private const int _heightCompact = 210;
 
         private readonly FileOpeningController _controller = App.ServiceProvider.GetRequiredService<AppModel>().FileOpeningController;
         private readonly FileOpeningRequest _request;
@@ -44,6 +45,9 @@ namespace Infomaniak.kDrive.CustomControls
             _request = request;
             RootPanel.DataContext = request;
             request.PropertyChanged += OnRequestPropertyChanged;
+            // The request may already have a download progress when the window is presented (e.g. replayed after the
+            // user closed an earlier window of the same request): reflect its current state before first showing.
+            UpdateProgressText();
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CancelGaugeButton, Localizer.Instance.GetString("buttonCancel"));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CancelWaitingButton, Localizer.Instance.GetString("buttonCancel"));
             Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.AllowMinimize);
@@ -58,9 +62,34 @@ namespace Infomaniak.kDrive.CustomControls
 
         private void OnRequestPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(FileOpeningRequest.HasItemName) or nameof(FileOpeningRequest.IsDownloading))
+            switch (e.PropertyName)
             {
-                Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.AllowMinimize);
+                case nameof(FileOpeningRequest.HasItemName):
+                case nameof(FileOpeningRequest.IsDownloading):
+                case nameof(FileOpeningRequest.HasDownloadProgress):
+                    // The visible content changed (the downloaded amount appears under the gauge once the bytes
+                    // flow): refresh the amount line and the height that hugs the content.
+                    UpdateProgressText();
+                    Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.AllowMinimize);
+                    break;
+                case nameof(FileOpeningRequest.ProgressText):
+                    UpdateProgressText();
+                    break;
+            }
+        }
+
+        /// Shows the downloaded amount under the gauge once both the downloaded amount and the total size of the
+        /// item are known, and hides it otherwise. The text is set from the code-behind, like the progress of the
+        /// failure window, rather than left to a XAML binding.
+        private void UpdateProgressText()
+        {
+            bool hasProgress = _request.HasDownloadProgress;
+            bool wasVisible = ProgressTextBlock.Visibility == Visibility.Visible;
+            ProgressTextBlock.Text = hasProgress ? _request.ProgressText : "";
+            ProgressTextBlock.Visibility = hasProgress ? Visibility.Visible : Visibility.Collapsed;
+            if (hasProgress && !wasVisible)
+            {
+                Logger.LogInfo($"Presenting the downloaded amount under the gauge: {_request.ProgressText}. JobId: {_request.JobId}");
             }
         }
 

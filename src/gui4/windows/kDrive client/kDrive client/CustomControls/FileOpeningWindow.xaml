@@ -76,10 +76,10 @@
                 </Button>
             </Grid>
 
-            <!-- Downloading: downloaded amount -->
-            <TextBlock Text="{Binding ProgressText}"
+            <!-- Downloading: downloaded amount, driven from the code-behind (UpdateProgressText) -->
+            <TextBlock x:Name="ProgressTextBlock"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Visibility="{Binding HasDownloadProgress, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                       Visibility="Collapsed" />
 
             <!-- Waiting: cancellation cross -->
             <Button x:Name="CancelWaitingButton"
