@@ -220,8 +220,7 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    const bool isFat = CommonUtility::isFAT(path);
-    if ((!isFat && !NT_SUCCESS(status)) || (isFat && dwError != ERROR_SUCCESS)) {
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
@@ -332,8 +331,7 @@ bool IoHelper::_getFileStatFn(const SyncPath &path, FileStat *filestat, IoError 
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    const bool isFat = CommonUtility::isFAT(path);
-    if ((!isFat && !NT_SUCCESS(status)) || (isFat && dwError != ERROR_SUCCESS)) {
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
