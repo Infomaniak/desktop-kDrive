@@ -61,6 +61,38 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
+// Quotes a path as one argument of a desktop entry Exec key, as the Desktop Entry Specification requires.
+std::string quoteDesktopExecArgument(const SyncPath &path) {
+    std::string quoted = "\"";
+    for (const char character: path.string()) {
+        switch (character) {
+            case '"':
+            case '`':
+            case '$':
+            case '\\':
+                quoted += '\\';
+                quoted += character;
+                break;
+            case '%':
+                quoted += "%%";
+                break;
+            default:
+                quoted += character;
+                break;
+        }
+    }
+    quoted += '"';
+
+    // The Exec value is itself a desktop entry string, where a backslash is escaped once more.
+    std::string escaped;
+    escaped.reserve(quoted.size());
+    for (const char character: quoted) {
+        if (character == '\\') escaped += '\\';
+        escaped += character;
+    }
+    return escaped;
+}
+
 bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
     const auto utilityLogger = Log::instance()->getLogger();
     const SyncPath destinationIconPath = homePath / ".local/share/icons/hicolor" / icon.themePath;
@@ -187,7 +219,7 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &app
     autoStartFile << "[Desktop Entry]" << std::endl;
     autoStartFile << "Name=" << appName << std::endl;
     autoStartFile << "GenericName=File Synchronizer" << std::endl;
-    autoStartFile << "Exec=" << "'" << appImagePath.native() << "'" << std::endl;
+    autoStartFile << "Exec=" << quoteDesktopExecArgument(appImagePath) << std::endl;
     autoStartFile << "Terminal=false" << std::endl;
     autoStartFile << "Icon=" << CommonUtility::toLower(appName) << std::endl;
     autoStartFile << "Categories=Network" << std::endl;
@@ -262,7 +294,7 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     urlSchemeFile << "Icon=" << applicationIconName << '\n';
     // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
     // the server stops parsing options at the first one it recognizes.
-    urlSchemeFile << "Exec=" << "\"" << execPath.string() << "\"" << " %u --synthesis" << '\n';
+    urlSchemeFile << "Exec=" << quoteDesktopExecArgument(execPath) << " %u --synthesis" << '\n';
     urlSchemeFile << "Type=Application" << '\n';
     urlSchemeFile << "Terminal=false" << '\n';
     urlSchemeFile << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
