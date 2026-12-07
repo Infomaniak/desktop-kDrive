@@ -715,7 +715,16 @@ ExitInfo LocalFileSystemObserverWorker::handleIoError(const SyncPath &relativePa
     } else if (ioError == IoError::NoSuchFileOrDirectory) {
         LOGW_SYNCPAL_DEBUG(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(relativePath));
         NodeId itemId;
-        if (const auto exitInfo = _liveSnapshot.getItemId(relativePath, itemId); !exitInfo) {
+        auto option = IoHelper::PathCheckOption::Sensitive;
+#if defined(KD_MACOS)
+        // On macOS, for a move to trash event, the file path "frequently" arrives in NFD normalization
+        // On an APFS or HFS+ partition, it is not possible to have duplicates except for encoding, so we compare the
+        // normalized names.
+        if (CommonUtility::isAPFS(_syncPal->localPath()) || CommonUtility::isHFS(_syncPal->localPath())) {
+            option = IoHelper::PathCheckOption::Insensitive;
+        }
+#endif
+        if (const auto exitInfo = _liveSnapshot.getItemId(relativePath, itemId, option); !exitInfo) {
             if (exitInfo.cause() == ExitCause::NotFound) {
                 // The file does not exist anymore, ignore it
                 return ExitCode::Ok;

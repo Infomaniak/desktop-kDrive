@@ -66,7 +66,7 @@ Snapshot::Snapshot(Snapshot const &other) {
     }
 }
 
-ExitInfo Snapshot::getItemId(const SyncPath &path, NodeId &id) const {
+ExitInfo Snapshot::getItemId(const SyncPath &path, NodeId &id, const IoHelper::PathCheckOption option) const {
     const std::scoped_lock lock(_mutex);
     id = {};
     const auto rootItemIt = _items.find(rootFolderId());
@@ -75,8 +75,16 @@ ExitInfo Snapshot::getItemId(const SyncPath &path, NodeId &id) const {
         sentry::Handler::captureMessage(sentry::Level::Error, "Root folder id not found in snapshot",
                                         "Snapshot::getItemId failed because the root node ID was not found in snapshot.");
         return {ExitCode::DataError, ExitCause::InvalidSnapshot};
-
     }
+
+    auto normalizeName = [option](SyncName &name) {
+        SyncName normalizedName;
+        if (!CommonUtility::normalizedSyncName(name, normalizedName)) {
+            LOGW_WARN(Log::instance()->getLogger(), L"Failed to NFC-normalize " << Utility::formatSyncPath(name));
+        } else {
+            name = normalizedName;
+        }
+    };
 
     auto item = rootItemIt->second;
     for (auto pathIt = path.begin(); pathIt != path.end(); pathIt++) {
@@ -85,10 +93,18 @@ ExitInfo Snapshot::getItemId(const SyncPath &path, NodeId &id) const {
             continue;
         }
 #endif
+        SyncName name = *pathIt;
+        if (option == IoHelper::PathCheckOption::Insensitive) {
+            normalizeName(name);
+        }
 
         bool idFound = false;
         for (const auto &child: item->children()) {
-            if (child->name() == *pathIt) {
+            SyncName childName = child->name();
+            if (option == IoHelper::PathCheckOption::Insensitive) {
+                normalizeName(childName);
+            }
+            if (childName == name) {
                 item = child;
                 idFound = true;
                 break;
