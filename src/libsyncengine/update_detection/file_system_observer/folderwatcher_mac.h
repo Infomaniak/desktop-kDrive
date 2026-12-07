@@ -35,7 +35,8 @@ class FolderWatcher_mac : public FolderWatcher {
         void startWatching() override;
         void stopWatching() override;
 
-        ExitInfo doNotifyParent(const std::list<std::pair<SyncPath, OperationType>> &changes);
+        ExitInfo doNotifyParentOfChanges(const std::list<std::pair<SyncPath, OperationType>> &changes);
+        void doNotifyParentOfDroppedEvents();
 
         static OperationType getOpType(FSEventStreamEventFlags eventFlags);
 

@@ -49,7 +49,12 @@ static void callback([[maybe_unused]] ConstFSEventStreamRef streamRef, void *cli
     std::list<std::pair<std::filesystem::path, OperationType>> paths;
     const auto eventPaths = static_cast<CFArrayRef>(eventPathsVoid);
     for (int i = 0; i < static_cast<int>(numEvents); ++i) {
-        auto opType = FolderWatcher_mac::getOpType(eventFlags[i]);
+        if (eventFlags[i] & (kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagUserDropped)) {
+            // Some events have been dropped by the OS
+            fw->doNotifyParentOfDroppedEvents();
+            return;
+        }
+
         if (!(eventFlags[i] & interestingFlags)) {
             // Ignore changes that does not appear in interestingFlags
             continue;
@@ -65,6 +70,8 @@ static void callback([[maybe_unused]] ConstFSEventStreamRef streamRef, void *cli
             pathBuf = (char *) malloc(static_cast<size_t>(pathMaxSize));
             CFStringGetCString(pathRef, pathBuf, pathMaxSize, kCFStringEncodingUTF8);
         }
+
+        auto opType = FolderWatcher_mac::getOpType(eventFlags[i]);
 
         if (ParametersCache::isExtendedLogEnabled()) {
             const SyncPath itemPath = CommonUtility::s2ws(pathPtr ? pathPtr : pathBuf);
@@ -86,8 +93,8 @@ static void callback([[maybe_unused]] ConstFSEventStreamRef streamRef, void *cli
     }
 
     if (!paths.empty()) {
-        if (const auto exitInfo = fw->doNotifyParent(paths); exitInfo.code() != ExitCode::Ok) {
-            LOGW_WARN(KDC::Log::instance()->getLogger(), L"Error in FolderWatcher_mac::doNotifyParent for "
+        if (const auto exitInfo = fw->doNotifyParentOfChanges(paths); exitInfo.code() != ExitCode::Ok) {
+            LOGW_WARN(KDC::Log::instance()->getLogger(), L"Error in FolderWatcher_mac::doNotifyParentOfChanges for "
                                                                  << Utility::formatSyncPath(paths.front().first) << L"... "
                                                                  << exitInfo);
         }
@@ -109,6 +116,10 @@ void FolderWatcher_mac::startWatching() {
         // TODO : try kFSEventStreamCreateFlagUseExtendedData to get inode directly from event
 
         CFRelease(pathsToWatch);
+        if (!_stream) {
+            LOGW_WARN(_logger, L"Error in FSEventStreamCreate: " << Utility::formatSyncPath(_folder));
+        }
+
         _ref = CFRunLoopGetCurrent();
         FSEventStreamScheduleWithRunLoop(_stream, _ref, kCFRunLoopDefaultMode);
         FSEventStreamStart(_stream);
@@ -120,7 +131,7 @@ void FolderWatcher_mac::startWatching() {
     LOGW_DEBUG(_logger, L"Folder watching stopped: " << Utility::formatSyncPath(_folder));
 }
 
-ExitInfo FolderWatcher_mac::doNotifyParent(const std::list<std::pair<std::filesystem::path, OperationType>> &changes) {
+ExitInfo FolderWatcher_mac::doNotifyParentOfChanges(const std::list<std::pair<std::filesystem::path, OperationType>> &changes) {
     if (!_stop && _parent) {
         if (const auto exitInfo = _parent->changesDetected(changes); exitInfo.code() != ExitCode::Ok) {
             LOGW_WARN(_logger, L"Error in LocalFileSystemObserverWorker::changesDetected: " << exitInfo);
@@ -156,6 +167,15 @@ void KDC::FolderWatcher_mac::stopWatching() {
         FSEventStreamInvalidate(_stream);
         FSEventStreamRelease(_stream);
         _stream = nullptr;
+    }
+}
+
+void FolderWatcher_mac::doNotifyParentOfDroppedEvents() {
+    if (!_stop && _parent) {
+        LOG_WARN(_logger, "Some events have been dropped by the OS. Invalidating the local snapshot.");
+        _parent->invalidateSnapshot();
+        sentry::Handler::captureMessage(KDC::sentry::Level::Warning, "FolderWatcher_mac::doNotifyParentOfDroppedEvents",
+                                        "Some events have been dropped by the OS, changes were lost.");
     }
 }
 
