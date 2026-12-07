@@ -221,7 +221,7 @@ ExitInfo PlatformInconsistencyCheckerWorker::checkIfPathAndNameAreValid(const st
         return ExitCode::Ok;
     }
 
-    if (PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(remoteNode->name())) {
+    if (PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(remoteNode->name(), _syncPal->localPath())) {
         blacklistNode(remoteNode, InconsistencyType::ReservedName);
         pathAndNameAreValid = false;
 

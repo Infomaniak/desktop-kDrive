@@ -44,7 +44,7 @@ class PlatformInconsistencyCheckerUtility {
                                                           [[maybe_unused]] std::shared_ptr<CacheDirectory> cacheDirectory,
                                                           bool &endsWithForbiddenSpace);
 
-        bool checkReservedNames(const SyncName &name);
+        bool checkReservedNames(const SyncName &name, [[maybe_unused]] const SyncPath &syncFolderPath);
         SyncName generateNewValidName(const SyncPath &name, SuffixType suffixType);
         static ExitInfo renameLocalFile(const SyncPath &syncRootPath, const SyncPath &absoluteLocalPath, SuffixType suffixType,
                                         SyncPath *newPathPtr = nullptr);

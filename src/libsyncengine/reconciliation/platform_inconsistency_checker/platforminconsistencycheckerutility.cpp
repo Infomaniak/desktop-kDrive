@@ -27,7 +27,11 @@
 
 #if defined(KD_WINDOWS)
 #include "libcommonserver/utility/utility.h"
+#include <Poco/String.h>
 #include <Poco/Util/WinRegistryKey.h>
+#include <objbase.h>
+#include <regex>
+#include <shlobj.h>
 #endif
 
 namespace ForbiddenFilenameCharacters {
@@ -53,6 +57,65 @@ namespace KDC {
 static const std::unordered_set<std::string> reservedWinNames = {
         "CON",  "PRN",  "AUX",  "NUL",  "CON",  "PRN",  "AUX",  "NUL",  "COM1", "COM2", "COM3", "COM4", "COM5",
         "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"};
+
+static const std::wregex shellFolderPattern(
+        LR"(\.(\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\})$)", std::regex_constants::icase);
+
+static const size_t shellFolderMinSize = 39; // ".{" + GUID (8-4-4-4-12) + "}"
+
+static bool isInsideSyncFolder(const SyncPath &path, const SyncPath &syncFolderPath) {
+    // CommonUtility::isSubDir is case sensitive
+    return CommonUtility::isSubDir(SyncPath(Poco::toLower(syncFolderPath.native())), SyncPath(Poco::toLower(path.native())));
+}
+
+static bool shellFolderSuffixRedirectsOutsideSyncFolder(const SyncName &name, const SyncPath &syncFolderPath) {
+    std::wsmatch match;
+    if (name.length() < shellFolderMinSize || !std::regex_search(name, match, shellFolderPattern)) {
+        return false;
+    }
+    const std::wstring guidStr = match[1].str();
+
+    GUID guid = {};
+    if (FAILED(CLSIDFromString(guidStr.c_str(), &guid))) {
+        return false; // Not a registered shell folder, no redirection possible
+    }
+
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
+        LOGW_WARN(Log::instance()->getLogger(),
+                  L"Cannot check shell folder '" << SyncName2WStr(name) << L"': cannot initialize COM");
+        return false;
+    }
+    const bool comInitializedHere = SUCCEEDED(hr);
+
+    // The redirection target only depends on the GUID, not on the item location, so the name can be resolved through its shell
+    // moniker even if the corresponding item doesn't exist locally (remote item)
+    std::wstring targetPath;
+    PWSTR targetPathPtr = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(guid, 0, nullptr, &targetPathPtr))) {
+        targetPath = targetPathPtr;
+        CoTaskMemFree(targetPathPtr);
+    } else {
+        IShellItem *shellItem = nullptr;
+        if (SUCCEEDED(SHCreateItemFromParsingName((L"::" + guidStr).c_str(), nullptr, IID_PPV_ARGS(&shellItem)))) {
+            if (SUCCEEDED(shellItem->GetDisplayName(SIGDN_FILESYSPATH, &targetPathPtr))) {
+                targetPath = targetPathPtr;
+                CoTaskMemFree(targetPathPtr);
+            }
+            shellItem->Release();
+        }
+    }
+
+    if (comInitializedHere) {
+        CoUninitialize();
+    }
+
+    if (targetPath.empty()) {
+        return true; // Virtual shell folder, e.g. Recycle Bin or Control Panel
+    }
+
+    return !isInsideSyncFolder(SyncPath(targetPath), syncFolderPath);
+}
 #endif
 
 std::shared_ptr<PlatformInconsistencyCheckerUtility> PlatformInconsistencyCheckerUtility::_instance = nullptr;
@@ -167,7 +230,7 @@ bool PlatformInconsistencyCheckerUtility::isNameTooLong(const SyncName &name) co
 
 // return false if the file name is ok
 // true if the file name has been fixed
-bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &name) {
+bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &name, const SyncPath &syncFolderPath) {
     if (name.empty()) {
         return false;
     }
@@ -196,6 +259,13 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
             LOGW_INFO(Log::instance()->getLogger(), L"Name '" << Str2SyncName(reserved) << L"' is reserved on the filesystem");
             return true;
         }
+    }
+
+    if (shellFolderSuffixRedirectsOutsideSyncFolder(name, syncFolderPath)) {
+        LOGW_INFO(Log::instance()->getLogger(),
+                  L"Name '" << SyncName2WStr(name)
+                            << L"' is reserved on the filesystem (shell folder redirecting outside the sync folder)");
+        return true;
     }
 #endif
 

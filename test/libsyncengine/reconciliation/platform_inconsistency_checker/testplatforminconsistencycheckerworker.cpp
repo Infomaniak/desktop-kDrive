@@ -201,12 +201,14 @@ void TestPlatformInconsistencyCheckerWorker::testCheckNameForbiddenChars() {
 }
 
 void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
+    const SyncPath syncFolderPath = _syncPal->localPath();
+
     SyncName allowedName = Str("....text");
-    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(allowedName));
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(allowedName, syncFolderPath));
 
     std::array<SyncName, 2> reservedNames{{Str(".."), Str(".")}};
     for (const auto &name: reservedNames) {
-        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name, syncFolderPath));
     }
 
 #if defined(KD_WINDOWS)
@@ -214,8 +216,22 @@ void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
             {Str("...."), Str("CON"), Str("LPT5"), Str("COM8"), Str("NUL"), Str("AUX"), Str("test.")}};
 
     for (const auto &name: reservedWinNames) {
-        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name, syncFolderPath));
     }
+
+    // A name ending with a shell folder suffix that doesn't redirect to a registered shell folder is not reserved
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-000000000000}"), syncFolderPath));
+
+    // A name ending with a shell folder suffix redirecting outside the sync folder is reserved
+    CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{645FF040-5081-101B-9F08-00AA002F954E}"), syncFolderPath)); // Recycle Bin (virtual folder)
+    CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{645ff040-5081-101b-9f08-00aa002f954e}"), syncFolderPath)); // Recycle Bin, lowercase
+    CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{21EC2020-3AEA-1069-A2DD-08002B30309D}"), syncFolderPath)); // Control Panel (virtual folder)
+    CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{59031a47-3f72-44a7-89c5-5595fe6b30ee}"), syncFolderPath)); // User profile
 #endif
 }
 
