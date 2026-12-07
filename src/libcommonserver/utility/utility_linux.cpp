@@ -93,7 +93,7 @@ std::string escapeDesktopEntryString(const std::string &value) {
     for (const char character: value) {
         switch (character) {
             case '\\':
-                escaped += "\\\\";
+                escaped += R"(\\)";
                 break;
             case '\n':
                 escaped += "\\n";
