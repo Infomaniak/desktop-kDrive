@@ -59,7 +59,18 @@ ExitInfo LocalMoveJob::canRun() {
     }
 
     NodeId destNodeId;
-    if (IoHelper::getNodeId(_dest, destNodeId) && destNodeId != sourceNodeId) {
+    const bool destIdRetrieved = IoHelper::getNodeId(_dest, destNodeId);
+    bool destExists = destIdRetrieved;
+    if (!destIdRetrieved) {
+        IoError ioError = IoError::Success;
+        if (!IoHelper::checkIfPathExists(_dest, destExists, ioError, IoHelper::PathCheckOption::Insensitive) ||
+            ioError != IoError::Success) {
+            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_dest, ioError));
+            return IoHelper::toExitInfo(ioError, {ExitCode::SystemError, ExitCause::FileAccessError});
+        }
+    }
+
+    if (destExists && (!destIdRetrieved || destNodeId != sourceNodeId)) {
         LOGW_WARN(_logger, L"Destination item already exists: " << Utility::formatSyncPath(_dest));
         return {ExitCode::DataError, ExitCause::FileExists};
     }
