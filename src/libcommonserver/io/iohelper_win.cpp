@@ -220,7 +220,8 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    if ((CommonUtility::isNTFS(path) && !NT_SUCCESS(status)) || (CommonUtility::isFAT(path) && dwError != 0)) {
+    const bool isFat = CommonUtility::isFAT(path);
+    if ((!isFat && !NT_SUCCESS(status)) || (isFat && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
@@ -230,7 +231,7 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
         }
         LOGW_DEBUG(logger(), L"Error in zwQueryDirectoryFile: " << Utility::formatIoError(path, ioError));
 
-        return isExpectedError(ioError);
+        return false;
     }
 
     // Get the Windows file id as an inode replacement.
@@ -331,7 +332,8 @@ bool IoHelper::_getFileStatFn(const SyncPath &path, FileStat *filestat, IoError 
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    if ((CommonUtility::isNTFS(path) && !NT_SUCCESS(status)) || (CommonUtility::isFAT(path) && dwError != 0)) {
+    const bool isFat = CommonUtility::isFAT(path);
+    if ((!isFat && !NT_SUCCESS(status)) || (isFat && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
