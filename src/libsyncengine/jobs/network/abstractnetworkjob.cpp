@@ -315,6 +315,12 @@ ExitInfo AbstractNetworkJob::runJob() noexcept {
             continue;
         } else if (isManagedError(outputExitInfo)) {
             break;
+        } else if (outputExitInfo.cause() != ExitCause::Unknown) {
+            // A successful code carrying a meaningful cause (e.g. OperationCanceled when the hydration fetch a
+            // download was feeding has been canceled): keep it. SyncPal::finalizeDirectDownload relies on the
+            // cause to detect that a hydration did not complete; normalizing to a bare Ok made a canceled
+            // download look like a success.
+            break;
         } else {
             outputExitInfo = ExitCode::Ok;
             break;
