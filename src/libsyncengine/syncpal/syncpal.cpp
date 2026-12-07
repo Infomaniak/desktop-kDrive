@@ -792,6 +792,18 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
                                  const SyncPath &parentFolderPath, const std::function<void(UniqueId, bool)> &observer,
                                  const std::function<void(int16_t)> &progressObserver,
                                  const std::function<void(int64_t, int64_t)> &progressSizeObserver, bool primeHydrationFetch) {
+    // A direct download for this item is already in flight: do not start a competing one. This guards the file
+    // opening flow against the download that its own fetch priming triggers through MAKE_AVAILABLE_LOCALLY_DIRECT:
+    // the job feeding the fetch is registered here before it runs, so the check cannot race the priming.
+    {
+        const std::scoped_lock lock(_directDownloadJobsMapMutex);
+        if (_syncPathToDownloadJobMap.contains(absoluteLocalPath)) {
+            LOGW_INFO(_logger,
+                      L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
+            return ExitCode::Ok;
+        }
+    }
+
     // Get the nodeId from the File System (not from the DB).
     // It is possible that an element of the path has been renamed and that the change has not yet been synchronized.
     NodeId localNodeId;
