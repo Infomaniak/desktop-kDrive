@@ -1035,6 +1035,21 @@ void TestUtility::testIsSameOrParentPath() {
     CPPUNIT_ASSERT(CommonUtility::isDescendantOrEqual("a/b/c", "a"));
 }
 
+void TestUtility::testModificationTimesAreEqual() {
+    const SyncPath path = std::filesystem::temp_directory_path();
+    std::string fsType;
+    const std::string effectiveFsType = CommonUtility::fileSystemType(path, fsType);
+    bool expectTolerance = effectiveFsType == fsType::FAT;
+#if defined(KD_WINDOWS)
+    expectTolerance = expectTolerance || effectiveFsType == fsType::EXFAT;
+#endif
+
+    CPPUNIT_ASSERT(CommonUtility::modificationTimesAreEqual(path, 100, 100));
+    CPPUNIT_ASSERT_EQUAL(expectTolerance, CommonUtility::modificationTimesAreEqual(path, 100, 101));
+    CPPUNIT_ASSERT_EQUAL(expectTolerance, CommonUtility::modificationTimesAreEqual(path, 101, 100));
+    CPPUNIT_ASSERT(!CommonUtility::modificationTimesAreEqual(path, 100, 102));
+}
+
 void TestUtility::testFileSystemInfo() {
     std::string fsType;
     SyncPath mountPoint;

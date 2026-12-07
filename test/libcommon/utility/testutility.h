@@ -63,6 +63,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFixUnsafeNameFromPath);
         CPPUNIT_TEST(testFileSystemInfo);
         CPPUNIT_TEST(testFileSystemType);
+        CPPUNIT_TEST(testModificationTimesAreEqual);
         CPPUNIT_TEST(testS2ws);
         CPPUNIT_TEST(testWs2s);
         CPPUNIT_TEST(testLtrim);
@@ -130,6 +131,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFixUnsafeNameFromPath();
         void testFileSystemInfo();
         void testFileSystemType();
+        void testModificationTimesAreEqual();
         void testS2ws();
         void testWs2s();
         void testLtrim();

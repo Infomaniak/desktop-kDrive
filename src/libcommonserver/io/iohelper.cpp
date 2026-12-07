@@ -1149,6 +1149,22 @@ bool IoHelper::copyFileOrDirectory(const SyncPath &sourcePath, const SyncPath &d
         }
     }
 
+#if defined(KD_WINDOWS)
+    if (destinationType.ioError == IoError::Success && destinationType.nodeType == NodeType::File &&
+        !isLink(destinationType.linkType)) {
+        const auto sourceStatus = std::filesystem::symlink_status(sourcePath, ec);
+        if (ec) {
+            ioError = stdError2ioError(ec);
+            LOGW_WARN(logger(), L"Error in std::filesystem::symlink_status: " << Utility::formatStdError(sourcePath, ec));
+            return false;
+        }
+        if (std::filesystem::is_regular_file(sourceStatus)) {
+            // Avoid std::filesystem::copy's file identity check, which can fail on exFAT.
+            return _copyExistingFile(sourcePath, destinationPath, ioError);
+        }
+    }
+#endif
+
     // Copy the source path to the destination path
     // - Overwrite if the destination path already exists
     // - Copy recursively if it is a directory
