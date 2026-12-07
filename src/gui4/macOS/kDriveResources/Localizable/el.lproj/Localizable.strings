@@ -1338,6 +1338,8 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Εξουσιοδότηση πρόσβασης στα αρχεία";
 
+"onboardingAuthorizationUnverifiedTooltip" = "Δεν μπορέσαμε να επαληθεύσουμε ότι έχουν παραχωρηθεί τα απαραίτητα δικαιώματα. Ελέγξτε τα στις ρυθμίσεις του macOS πριν συνεχίσετε.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Ξεκινήστε δωρεάν με τη my kSuite,\nή επιλέξτε ένα πλάνο που ταιριάζει στις ανάγκες σας.";
 

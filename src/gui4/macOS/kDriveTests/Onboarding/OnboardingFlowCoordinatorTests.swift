@@ -16,6 +16,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import AppKit
 import Foundation
 @testable import InfomaniakDI
 @testable import kDrive
@@ -24,6 +25,26 @@ import Testing
 
 @MainActor
 struct OnboardingFlowCoordinatorTests {
+    @Test(
+        "Unchecked permissions only allow navigation after the validation timeout",
+        arguments: [MacOSPermissionState.neutral, .warning, .done], [false, true]
+    )
+    func permissionValidationNavigation(state: MacOSPermissionState, hasTimedOut: Bool) async {
+        let coordinator = OnboardingFlowCoordinator(
+            user: nil,
+            steps: [.permissions(.fullDiskAccess), .login],
+            initialStep: .permissions(.fullDiskAccess)
+        )
+        let viewModel = PermissionsViewModel(flowCoordinator: coordinator)
+        viewModel.currentState = state
+
+        await viewModel.navigateIfPossible(allowUncheckedPermission: hasTimedOut)
+
+        let expectedStep: OnboardingStep = state == .done || hasTimedOut ? .login : .permissions(.fullDiskAccess)
+        #expect(coordinator.currentStep == expectedStep)
+        #expect(viewModel.currentState == state)
+    }
+
     @Test()
     func permissionsFirstStepsWithoutLoggedInUserProposesLoginAfterPermissions() {
         // WHEN
@@ -137,6 +158,46 @@ extension SharedDITests {
     @MainActor
     @Suite(.timeLimit(.minutes(1)))
     struct PermissionsRefreshTests {
+        #if DEBUG
+        @Test("Debug builds allow manual validation after ten seconds on every macOS version")
+        func debugValidationTimeoutAllowsNavigation() async throws {
+            let handler = RefreshPermissionHandler()
+            await handler.revokeAuthorization()
+            try await withHandler(handler) {
+                let coordinator = OnboardingFlowCoordinator(
+                    user: nil,
+                    steps: [.permissions(.fullDiskAccess), .login],
+                    initialStep: .permissions(.fullDiskAccess)
+                )
+                let controller = PermissionsViewController(flowCoordinator: coordinator)
+                _ = controller.view
+                let start = Date()
+                controller.viewWillAppear()
+                defer { controller.viewWillDisappear() }
+
+                for _ in 0 ..< 100 {
+                    if !controller.primaryButton.isEnabled { break }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(!controller.primaryButton.isEnabled)
+
+                for _ in 0 ..< 1500 {
+                    if controller.primaryButton.isEnabled { break }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(controller.primaryButton.isEnabled)
+                #expect(Date().timeIntervalSince(start) >= 10)
+                #expect(controller.primaryButton.toolTip != nil)
+                controller.primaryButton.performClick(nil)
+                for _ in 0 ..< 100 {
+                    if coordinator.currentStep == .login { break }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(coordinator.currentStep == .login)
+            }
+        }
+        #endif
+
         private func withHandler(_ handler: RefreshPermissionHandler, body: () async throws -> Void) async rethrows {
             let resolver = SimpleResolver.sharedResolver
             let identifier = resolver.buildIdentifier(type: MacOSPermissionHandling.self)

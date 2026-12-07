@@ -25,11 +25,10 @@
         mc:Ignorable="d"
         Title="kDrive">
 
-    <Window.Resources>
-        <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-    </Window.Resources>
-
     <Border Padding="{StaticResource Infomaniak.Style.Thickness.Uniform.L}">
+        <Border.Resources>
+            <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        </Border.Resources>
         <StackPanel x:Name="RootPanel"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Center"
