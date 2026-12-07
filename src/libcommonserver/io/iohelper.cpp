@@ -1158,10 +1158,12 @@ bool IoHelper::copyFileOrDirectory(const SyncPath &sourcePath, const SyncPath &d
             LOGW_WARN(logger(), L"Error in std::filesystem::symlink_status: " << Utility::formatStdError(sourcePath, ec));
             return false;
         }
-        if (std::filesystem::is_regular_file(sourceStatus)) {
-            // Avoid std::filesystem::copy's file identity check, which can fail on exFAT.
-            return _copyExistingFile(sourcePath, destinationPath, ioError);
+        if (std::filesystem::is_regular_file(sourceStatus) &&
+            _copyExistingFile(sourcePath, destinationPath,
+                              ioError)) { // Avoid std::filesystem::copy's file identity check, which can fail on exFAT.
+            return true;
         }
+        // Fall back to std::filesystem::copy
     }
 #endif
 
