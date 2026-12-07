@@ -57,8 +57,7 @@ namespace Infomaniak.kDrive
         {
             if (Availability != AppNotificationAvailability.Available)
             {
-                Logger.LogInfo($"App notifications are not available: {Availability}",
-                    "NotificationManager: App notifications are unavailable");
+                Logger.LogInfo($"App notifications are not available: {Availability}");
                 _registrationFailed = true;
                 return;
             }
