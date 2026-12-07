@@ -100,7 +100,7 @@ namespace Infomaniak.kDrive.CustomControls
                 case ContentDialogResult.Secondary:
                     return manyDeletesUserAction | (notification.IsHardLimit ? ManyDeletesUserAction.Continue : ManyDeletesUserAction.OpenTrash);
                 default:
-                    return manyDeletesUserAction | ManyDeletesUserAction.Dismissed; // Closed programmatically to give priority to another notification.
+                    return ManyDeletesUserAction.Dismissed; // Closed programmatically to give priority to another notification.
             }
         }
 

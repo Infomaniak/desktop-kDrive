@@ -287,7 +287,7 @@ namespace Infomaniak.kDrive.ViewModels
 
                 if (notification.IsHardLimit)
                 {
-                    if (!userAction.HasFlag(ManyDeletesUserAction.Continue) && !userAction.HasFlag(ManyDeletesUserAction.Revert))
+                    if ((!userAction.HasFlag(ManyDeletesUserAction.Continue) && !userAction.HasFlag(ManyDeletesUserAction.Revert)) || (userAction.HasFlag(ManyDeletesUserAction.Continue) && userAction.HasFlag(ManyDeletesUserAction.Revert)))
                     {
                         Logger.LogWarning($"Invalid user action for a hard limit notification. SyncDbId: {notification.AssociatedSync?.DbId}, UserAction: {userAction}",
                             "ManyDeletesController.AcknowledgeManyDeletes");
