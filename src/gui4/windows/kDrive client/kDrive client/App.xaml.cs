@@ -135,15 +135,15 @@ namespace Infomaniak.kDrive
                 // The client is the registered handler of the kdrive scheme, but file opening deeplinks are handled by the server,
                 // which forwards them to its running instance if any. The main instance must keep running, so its key is kept.
                 var openFileArg = arguments.FirstOrDefault(arg => arg.StartsWith("kdrive://open", StringComparison.OrdinalIgnoreCase), "");
-                if (false /*openFileArg != ""*/) // Open file deeplinks are currently disabled
+                if (openFileArg != "") // Open file deeplinks are currently disabled
                 {
-                    Logger.LogInfo("File opening deeplink received, forwarding it to the server.");
+                   /* Logger.LogInfo("File opening deeplink received, forwarding it to the server.");
                     StartServer($"\"{openFileArg.Replace("\"", "")}\"", releaseMainInstanceKey: false);
                     if (!isMainInstance)
                     {
                         ExitApplication();
                         return;
-                    }
+                    }*/
                 }
                 else
                 {
@@ -151,7 +151,7 @@ namespace Infomaniak.kDrive
                     // neither recognized prefix is silently ignored, so log it to keep a diagnostic trace.
                     if (arguments.Skip(1).Any(arg => arg.Contains("kdrive", StringComparison.OrdinalIgnoreCase)))
                     {
-                        Logger.LogWarning($"A kdrive-like argument was received but did not match the '{OAuthProtocolPrefix}' or 'kdrive://open' prefix and was ignored.",
+                        Logger.LogWarning($"A kdrive-like argument was received but did not match the '{OAuthProtocolPrefix}' prefix and was ignored.",
                             "App: Unexpected OAuth activation argument");
                     }
 
