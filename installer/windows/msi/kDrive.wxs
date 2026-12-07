@@ -19,8 +19,8 @@
 <!--
     Built by infomaniak-build-tools/windows/build-drive.ps1 (-msi) with the WiX Toolset CLI pinned in dotnet-tools.json.
     Preprocessor variables provided by the build script:
-      AppVersion        Four-component application version (Major.Minor.Build.Revision).
-      MsiVersion        MSI product version: Major.Minor.(Build * 1000 + Revision).
+      AppVersion        Four-component application version (Major.Minor.Patch.Build).
+      MsiVersion        MSI product version: Major.Minor.Patch.
       PayloadDir        Merged and signed application payload, also packaged by the NSIS installer.
       AppxDir           File Explorer extension package directory, also packaged by the NSIS installer.
       IconPath          Application icon.
@@ -37,18 +37,8 @@
              UpgradeCode="{EBE03043-AA4B-5807-B1CE-ED42F4846F1A}"
              InstallerVersion="301"
              Scope="perMachine">
+        <!-- Same-patch builds may replace each other in either direction; lower patches are blocked by MSI. -->
         <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
-        <!-- Downgrade guard for installations created by the previous MSI project: their ProductVersion holds the four-component
-             application version, of which Windows Installer only compares Major.Minor.Build. A newer legacy installation
-             (e.g. 4.1.1.x, compared as 4.1.1) could therefore be replaced by an older release (e.g. 4.1.0.5, mapped to 4.1.5).
-             The installed kDrive.exe carries the full application version: only a version strictly greater than AppVersion is
-             found, an equal version being excluded by the language comparison (kDrive.exe is not language neutral). -->
-        <Property Id="NEWERKDRIVEINSTALLED">
-            <DirectorySearch Id="InstalledKDriveFolder" Path="[ProgramFiles64Folder]kDrive" Depth="0">
-                <FileSearch Name="kDrive.exe" MinVersion="$(AppVersion)" />
-            </DirectorySearch>
-        </Property>
-        <Launch Condition="Installed OR NOT (WIX_UPGRADE_DETECTED AND NEWERKDRIVEINSTALLED)" Message="!(loc.DowngradeError)" />
         <MediaTemplate EmbedCab="yes" />
         <Icon Id="kDrive.ico" SourceFile="$(IconPath)" />
         <Property Id="ARPPRODUCTICON" Value="kDrive.ico" />

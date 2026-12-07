@@ -699,38 +699,31 @@ function Create-Archive {
     Write-Host "Archive created."
 }
 
-# Windows Installer only considers the first three version fields: Major.Minor.Build.Revision -> Major.Minor.(Build * 1000 + Revision)
+# Keep the build number out of ProductVersion so builds of the same patch can replace each other.
 function Get-Msi-Version {
     param (
         [string] $version
     )
 
-    if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)\.(\d+)$') {
-        Write-Host "Unable to map the version '$version' to an MSI version: four non-negative numeric components are expected." -f Red
+    if ($version -notmatch '^([0-9]+)\.([0-9]+)\.([0-9]+)\.[0-9]+\z') {
+        Write-Host "Invalid application version '$version': four non-negative numeric components are expected." -f Red
         exit 1
     }
 
     $major = [System.Numerics.BigInteger]::Parse($Matches[1])
     $minor = [System.Numerics.BigInteger]::Parse($Matches[2])
-    $build = [System.Numerics.BigInteger]::Parse($Matches[3])
-    $revision = [System.Numerics.BigInteger]::Parse($Matches[4])
+    $patch = [System.Numerics.BigInteger]::Parse($Matches[3])
 
     if ($major -gt 255 -or $minor -gt 255) {
-        Write-Host "Unable to map the version '$version' to an MSI version: the major and minor components must not exceed 255." -f Red
+        Write-Host "Invalid MSI version for '$version': the major and minor components must not exceed 255." -f Red
         exit 1
     }
-    if ($revision -ge 1000) {
-        Write-Host "Unable to map the version '$version' to an MSI version: the revision component must be lower than 1000." -f Red
-        exit 1
-    }
-
-    $msiBuild = $build * 1000 + $revision
-    if ($msiBuild -gt 65535) {
-        Write-Host "Unable to map the version '$version' to an MSI version: Build * 1000 + Revision must not exceed 65535." -f Red
+    if ($patch -gt 65535) {
+        Write-Host "Invalid MSI version for '$version': the patch component must not exceed 65535." -f Red
         exit 1
     }
 
-    return "$major.$minor.$msiBuild"
+    return "$major.$minor.$patch"
 }
 
 function Repair-Msi-FileLanguages {

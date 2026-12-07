@@ -428,7 +428,7 @@ Help:
 powershell .\infomaniak-build-tools\windows\build-drive.ps1 -h
 ```
 
-Add `-msi` to also build `build-windows\kDrive-<version>.msi` from the same payload as the NSIS installer. Windows Installer only supports three-component versions, so the MSI version is `Major.Minor.(Build * 1000 + Revision)` (e.g. `4.1.1.42` → `4.1.1042`). The build fails if the version cannot be mapped.
+Add `-msi` to also build `build-windows\kDrive-<version>.msi` from the same payload as the NSIS installer. The artifact name retains the full `Major.Minor.Patch.Build` version, but the MSI uses only `Major.Minor.Patch`. MSI packages with the same major, minor and patch can replace each other in either direction; downgrades to lower MSI versions are blocked.
 
 > Note: For this script, CMake may require an initialized x64 MSVC environment (`vcvarsall.bat` or `vcvars64.bat`). See script help output.
 
