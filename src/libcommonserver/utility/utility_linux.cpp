@@ -61,12 +61,11 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
-// Quotes a path as one argument of a desktop entry Exec key, as the Desktop Entry Specification requires.
-// Quoting rules: https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
-// String escaping: https://specifications.freedesktop.org/desktop-entry/latest/value-types.html
-std::string quoteDesktopExecArgument(const SyncPath &path) {
+// Quotes an argument of an Exec key.
+// https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
+std::string quoteExecArgument(const std::string &argument) {
     std::string quoted = "\"";
-    for (const char character: path.string()) {
+    for (const char character: argument) {
         switch (character) {
             case '"':
             case '`':
@@ -83,13 +82,15 @@ std::string quoteDesktopExecArgument(const SyncPath &path) {
                 break;
         }
     }
-    quoted += '"';
+    return quoted + '"';
+}
 
-    // The Exec value is itself a desktop entry string, where a backslash is escaped once more and control characters
-    // would end the line.
+// Escapes a desktop entry string value.
+// https://specifications.freedesktop.org/desktop-entry/latest/value-types.html
+std::string escapeDesktopEntryString(const std::string &value) {
     std::string escaped;
-    escaped.reserve(quoted.size());
-    for (const char character: quoted) {
+    escaped.reserve(value.size());
+    for (const char character: value) {
         switch (character) {
             case '\\':
                 escaped += "\\\\";
@@ -109,6 +110,11 @@ std::string quoteDesktopExecArgument(const SyncPath &path) {
         }
     }
     return escaped;
+}
+
+// Writes a path as one argument of an Exec key.
+std::string desktopExecPath(const SyncPath &path) {
+    return escapeDesktopEntryString(quoteExecArgument(path.string()));
 }
 
 bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
@@ -237,7 +243,7 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &app
     autoStartFile << "[Desktop Entry]" << std::endl;
     autoStartFile << "Name=" << appName << std::endl;
     autoStartFile << "GenericName=File Synchronizer" << std::endl;
-    autoStartFile << "Exec=" << quoteDesktopExecArgument(appImagePath) << std::endl;
+    autoStartFile << "Exec=" << desktopExecPath(appImagePath) << std::endl;
     autoStartFile << "Terminal=false" << std::endl;
     autoStartFile << "Icon=" << applicationIconName << std::endl;
     autoStartFile << "Categories=Network" << std::endl;
@@ -312,7 +318,7 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     urlSchemeFile << "Icon=" << applicationIconName << '\n';
     // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
     // the server stops parsing options at the first one it recognizes.
-    urlSchemeFile << "Exec=" << quoteDesktopExecArgument(execPath) << " %u --synthesis" << '\n';
+    urlSchemeFile << "Exec=" << desktopExecPath(execPath) << " %u --synthesis" << '\n';
     urlSchemeFile << "Type=Application" << '\n';
     urlSchemeFile << "Terminal=false" << '\n';
     urlSchemeFile << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
