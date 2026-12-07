@@ -221,7 +221,7 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &app
     autoStartFile << "GenericName=File Synchronizer" << std::endl;
     autoStartFile << "Exec=" << quoteDesktopExecArgument(appImagePath) << std::endl;
     autoStartFile << "Terminal=false" << std::endl;
-    autoStartFile << "Icon=" << CommonUtility::toLower(appName) << std::endl;
+    autoStartFile << "Icon=" << applicationIconName << std::endl;
     autoStartFile << "Categories=Network" << std::endl;
     autoStartFile << "Type=Application" << std::endl;
     autoStartFile << "StartupNotify=false" << std::endl;
