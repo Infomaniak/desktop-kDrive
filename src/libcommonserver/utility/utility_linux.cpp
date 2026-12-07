@@ -260,7 +260,9 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     urlSchemeFile << "[Desktop Entry]" << '\n';
     urlSchemeFile << "Name=" << APPLICATION_EXECUTABLE << '\n';
     urlSchemeFile << "Icon=" << applicationIconName << '\n';
-    urlSchemeFile << "Exec=" << "\"" << execPath.string() << "\"" << " %u" << '\n';
+    // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
+    // the server stops parsing options at the first one it recognizes.
+    urlSchemeFile << "Exec=" << "\"" << execPath.string() << "\"" << " %u --synthesis" << '\n';
     urlSchemeFile << "Type=Application" << '\n';
     urlSchemeFile << "Terminal=false" << '\n';
     urlSchemeFile << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
