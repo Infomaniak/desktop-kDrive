@@ -63,6 +63,12 @@ class DownloadJob : public AbstractTokenNetworkJob {
         [[nodiscard]] int64_t expectedSize() const { return _fileDownloadInfo.expectedSize; }
         [[nodiscard]] bool shouldDownload() const { return _shouldDownload; }
 
+        //! Whether the download must prime the cfapi hydration fetch it feeds (Windows only): cfapi registers a
+        //! hydration fetch only when an application opens the placeholder, and the transfers of a hydration download
+        //! are acknowledged with that fetch's connection key. Set by the file opening flow, whose download starts
+        //! while no application has opened the item yet.
+        void setPrimeHydrationFetch(bool newPrimeHydrationFetch) { _primeHydrationFetch = newPrimeHydrationFetch; }
+
     private:
         std::string getSpecificUrl() override;
         ExitInfo setData() override { return ExitCode::Ok; }
@@ -109,6 +115,7 @@ class DownloadJob : public AbstractTokenNetworkJob {
         //! the destination folder for the downloads that target no sync directory (e.g. the file opening flow).
         SyncPath _containmentRootPath;
         bool _shouldDownload = true;
+        bool _primeHydrationFetch = false; // Whether to prime the cfapi hydration fetch (Windows, file opening flow).
 
         SyncPath _tmpPath;
         DateTimePolicy _dateTimePolicy;

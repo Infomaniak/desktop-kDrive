@@ -290,11 +290,15 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
           download job reports it.
           \param progressSizeObserver is an optional callback invoked with the downloaded amount in bytes and the total
           size of the item, each time the download job reports it (-1 for both while the total size is unknown).
+          \param primeHydrationFetch is true when the download starts while no application has opened the item yet
+          (the file opening flow): the download then primes the cfapi hydration fetch its transfers are acknowledged
+          with (Windows only).
         */
         ExitInfo addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath, const SyncPath &parentFolderPath,
                                 const std::function<void(UniqueId, bool)> &observer = nullptr,
                                 const std::function<void(int16_t)> &progressObserver = nullptr,
-                                const std::function<void(int64_t, int64_t)> &progressSizeObserver = nullptr);
+                                const std::function<void(int64_t, int64_t)> &progressSizeObserver = nullptr,
+                                bool primeHydrationFetch = false);
         void monitorFolderHydration(const SyncPath &absoluteLocalPath);
         ExitCode cancelDlDirectJobs(const std::vector<SyncPath> &fileList);
         ExitCode cancelAllDlDirectJobs();

@@ -31,6 +31,7 @@
 #include "utility/timerutility.h"
 
 #include <fstream>
+#include <thread>
 
 #include <Poco/File.h>
 #include <Poco/Net/HTTPRequest.h>
@@ -205,6 +206,20 @@ ExitInfo DownloadJob::runJob() noexcept {
                       L"Error in vfsForceStatus: " << Utility::formatSyncPath(_fileDownloadInfo.localPath) << L": " << exitInfo);
             return exitInfo;
         }
+
+#if defined(KD_WINDOWS)
+        // The transfers of this download are acknowledged with the connection key of an active cfapi hydration fetch
+        // (CloudProvider::updateTransfer), and cfapi registers a fetch only when an application opens the placeholder.
+        // A download that starts while no reader has opened the item (the file opening flow) must therefore prime the
+        // fetch the way the shell would (CfHydratePlaceholder): cfapi registers it and this download feeds it. The
+        // syncing status set above makes the MAKE_AVAILABLE_LOCALLY_DIRECT command fired by the fetch be skipped: the
+        // item is already being hydrated by this very download. Priming must happen after the metadata update above
+        // (CfUpdatePlaceholder verifies that the placeholder is in sync, and an active hydration fetch takes it out of
+        // sync). The call blocks until the hydration completes, hence the detached thread.
+        if (_primeHydrationFetch) {
+            std::thread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
+        }
+#endif
     }
     return AbstractTokenNetworkJob::runJob();
 }
