@@ -1,7 +1,7 @@
 [Desktop Entry]
 Categories=Utility;
 Type=Application
-Exec=@APPLICATION_EXECUTABLE@
+Exec=@APPLICATION_EXECUTABLE@ --synthesis
 Comment=@APPLICATION_NAME@ desktop synchronization client
 GenericName=Folder Sync
 Name=@APPLICATION_NAME@
