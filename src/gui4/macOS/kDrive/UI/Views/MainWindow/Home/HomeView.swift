@@ -87,8 +87,13 @@ struct HomeView: View {
                     )
                     .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 2 / 3)
 
-                    DriveWebShortcutsView(avatar: avatar, drive: mainViewModel.currentDrive)
-                        .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
+                    DriveWebShortcutsView(
+                        avatar: avatar,
+                        drive: mainViewModel.currentDrive,
+                        userDbId: mainViewModel.currentUser?.id,
+                        isAdvancedSynchro: mainViewModel.currentSynchro?.isAdvancedSynchro() ?? false
+                    )
+                    .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
                 }
             }
         }

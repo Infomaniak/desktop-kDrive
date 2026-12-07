@@ -101,4 +101,15 @@ final class ViewRouter<Tab: RouterTab>: ObservableObject, NavigableRouter {
         currentPath = newPath
         pathCache[currentPath.mainTab] = newPath
     }
+
+    @MainActor
+    func popToRoot() {
+        guard currentPath.details.count > 1 else {
+            return
+        }
+
+        let newPath = RouterPath(mainTab: currentPath.mainTab, details: [currentPath.details[0]])
+        currentPath = newPath
+        pathCache[currentPath.mainTab] = newPath
+    }
 }
