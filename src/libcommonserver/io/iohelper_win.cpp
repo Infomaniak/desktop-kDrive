@@ -176,6 +176,16 @@ IoError IoHelper::stdError2ioError(int error) noexcept {
     return dWordError2ioError(static_cast<DWORD>(error), logger());
 }
 
+bool IoHelper::_copyExistingFile(const SyncPath &sourcePath, const SyncPath &destinationPath, IoError &ioError) noexcept {
+    if (!CopyFileW(sourcePath.c_str(), destinationPath.c_str(), FALSE)) {
+        ioError = dWordError2ioError(GetLastError(), logger());
+        return false;
+    }
+
+    ioError = IoError::Success;
+    return true;
+}
+
 bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
     if (path == path.root_path()) {
         return getRootNodeId(path, nodeId);
@@ -551,7 +561,7 @@ void IoHelper::initRightsWindowsApi() {
 
 // Always return false if ioError != IoError::Success, caller should call _isExpectedError
 bool IoHelper::setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_MODE accessMode, IoError &ioError,
-                                log4cplus::Logger logger, bool inherit) noexcept {
+                                   log4cplus::Logger logger, bool inherit) noexcept {
     const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     PACL pACLold = nullptr; // Current ACL
     PACL pACLnew = nullptr; // New ACL
@@ -635,7 +645,7 @@ bool IoHelper::setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCES
 }
 
 bool IoHelper::getRightsWindowsApi(const SyncPath &path, bool &read, bool &write, bool &exec, IoError &ioError,
-                                log4cplus::Logger logger) noexcept {
+                                   log4cplus::Logger logger) noexcept {
     const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     ioError = IoError::Success;
     read = false;
