@@ -26,6 +26,7 @@
 #include <unordered_set>
 
 #if defined(KD_WINDOWS)
+#include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/utility/utility.h"
 #include <Poco/Util/WinRegistryKey.h>
 #endif
@@ -196,6 +197,12 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
             LOGW_INFO(Log::instance()->getLogger(), L"Name '" << Str2SyncName(reserved) << L"' is reserved on the filesystem");
             return true;
         }
+    }
+
+    if (IoHelper::hasShellFolderSuffix(name)) {
+        LOGW_INFO(Log::instance()->getLogger(),
+                  L"Name '" << SyncName2WStr(name) << L"' is reserved on the filesystem (shell folder suffix)");
+        return true;
     }
 #endif
 

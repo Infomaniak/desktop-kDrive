@@ -67,6 +67,7 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testCreateJunction);
         CPPUNIT_TEST(testGetLongPathName);
         CPPUNIT_TEST(testGetShortPathName);
+        CPPUNIT_TEST(testMoveShellFolderSuffixToTrash);
 #endif
         CPPUNIT_TEST(testCheckIfFileIsDehydrated);
         CPPUNIT_TEST(testAccessDeniedOnLockedFiles);
@@ -121,6 +122,7 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         void testCreateJunction();
         void testGetLongPathName();
         void testGetShortPathName();
+        void testMoveShellFolderSuffixToTrash();
 #endif
         void testCheckIfFileIsDehydrated();
         void testCheckSetAndGetRights();
