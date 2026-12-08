@@ -129,11 +129,11 @@ class OpenFileJob : public SyncJob {
         //! suddenly disappear, leaving the user no time to see it or interact with it. Skipping the window avoids that
         //! unpleasant experience; the item simply opens when the hydration completes. Overridable through the
         //! `KDRIVE_SILENT_HYDRATION_MAX_SIZE` environment variable (in bytes) for tests.
-        static constexpr int64_t kSilentHydrationMaxFileSize = int64_t(50) * 1024 * 1024;
+        static constexpr int64_t defaultSilentHydrationMaxFileSize = int64_t{50} * 1024 * 1024;
 
         //! Returns the maximum size of an item hydrated without reporting the download progress (see
-        //! kSilentHydrationMaxFileSize for the rationale): `KDRIVE_SILENT_HYDRATION_MAX_SIZE` (in bytes) when the
-        //! environment variable holds a strictly positive value, `kSilentHydrationMaxFileSize` otherwise.
+        //! defaultSilentHydrationMaxFileSize for the rationale): `KDRIVE_SILENT_HYDRATION_MAX_SIZE` (in bytes) when the
+        //! environment variable holds a strictly positive value, `defaultSilentHydrationMaxFileSize` otherwise.
         [[nodiscard]] static int64_t silentHydrationMaxFileSize();
 
         //! Returns true when the hydration of an item of the given size reports its progress to the client interface:

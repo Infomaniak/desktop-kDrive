@@ -840,7 +840,7 @@ void OpenFileJob::notifyFeedback(const FileOpeningPhase phase, const int8_t perc
         itemPath = CommonUtility::syncPath2CommString(_remoteItemPath);
     }
 
-    _feedbackCallback(phase, percent, std::move(itemName), std::move(itemPath), receivedBytes, totalBytes);
+    _feedbackCallback(phase, percent, itemName, itemPath, receivedBytes, totalBytes);
 }
 
 CommString OpenFileJob::itemPathForDisplay() const {
@@ -900,7 +900,7 @@ int64_t OpenFileJob::silentHydrationMaxFileSize() {
         return overrideValue;
     }
 
-    return kSilentHydrationMaxFileSize;
+    return defaultSilentHydrationMaxFileSize;
 }
 
 bool OpenFileJob::hydrationProgressEnabled(const int64_t fileSize) {
