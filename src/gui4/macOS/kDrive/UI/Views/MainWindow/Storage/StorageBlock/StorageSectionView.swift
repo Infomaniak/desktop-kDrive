@@ -34,6 +34,14 @@ struct StorageSectionView: View {
     let isLocalStorage: Bool
     var drive: UIDrive?
 
+    var showStorageButtonLabel: Bool {
+        guard case .data(let usedBytes, let availableBytes) = storageData, availableBytes > 0 else {
+            return false
+        }
+
+        return Double(usedBytes) >= Double(availableBytes)
+    }
+
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
     }
@@ -45,18 +53,19 @@ struct StorageSectionView: View {
                     Text(title)
                         .bold()
                         .frame(maxWidth: .infinity, alignment: .leading)
-
                     switch storageData {
                     case .loading:
                         ProgressView()
                             .progressViewStyle(.circular)
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
-                        Text(KDriveLocalizable.storageUsageLabel(
-                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
-                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
-                        ))
-                        .foregroundStyle(.secondary)
+                        if !showStorageButtonLabel {
+                            Text(KDriveLocalizable.storageUsageLabel(
+                                usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
+                                availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
+                            ))
+                            .foregroundStyle(.secondary)
+                        }
                     }
 
                     if !isLocalStorage, let drive, drive.isAdmin {
@@ -65,12 +74,15 @@ struct StorageSectionView: View {
                             let url = nodeURLGenerator.upsellURL(forDriveId: drive.driveId, offer: drive.upsellOffer)
                             NSWorkspace.shared.open(url)
                         } label: {
-                            Label {
-                                Text(KDriveLocalizable.buttonAddStorage)
-                            } icon: {
+                            HStack {
+                                if showStorageButtonLabel {
+                                    Text(KDriveLocalizable.buttonUpgradeSubscription)
+                                        .foregroundStyle(ColorToken.Action.primary.asColor)
+                                }
+
                                 KDriveResources.cartAdd.swiftUIImage
+                                    .foregroundStyle(ColorToken.Action.primary.asColor)
                             }
-                            .labelStyle(.iconOnly)
                         }
                         .buttonStyle(.borderless)
                         .help(KDriveLocalizable.buttonAddStorage)
@@ -106,6 +118,28 @@ struct StorageSectionView: View {
         StorageSectionView(
             title: "My subscription",
             storageData: .data(usedBytes: 55_000_000_000, availableBytes: 6_597_069_766_656),
+            items: [
+                StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
+                StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
+            ],
+            isLocalStorage: false,
+            drive: UIDrive(
+                dbId: 1,
+                driveId: 1,
+                name: "My kDrive",
+                isAdmin: true,
+                hexColor: nil,
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+            )
+        )
+    }
+}
+
+#Preview("Remote Storage, little storage available") {
+    IKForm {
+        StorageSectionView(
+            title: "My subscription",
+            storageData: .data(usedBytes: 6_600_000_000_000, availableBytes: 6_597_069_766_656),
             items: [
                 StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
