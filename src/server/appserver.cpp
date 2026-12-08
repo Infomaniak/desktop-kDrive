@@ -2866,7 +2866,7 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     /* TODO: Re enable after 4.1.1
-    * 
+    *
      LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
     if (useOldCommServer()) {
@@ -2930,21 +2930,6 @@ void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPh
     // when the item can be downloaded manually from the kDrive web application. The drive database id and the remote
     // node id of the item are reported as well, so that the failure window can trigger its download into the download
     // folder of the user. They are not reported to the legacy client interface, which does not use them.
-    if (useOldCommServer()) {
-        int id = 0;
-
-        QByteArray params;
-        QDataStream paramsStream(&params, QIODevice::WriteOnly);
-        paramsStream << static_cast<qint64>(jobId);
-        paramsStream << failurePhase;
-        paramsStream << static_cast<qint8>(-1);
-        paramsStream << QString();
-        paramsStream << QString();
-        paramsStream << static_cast<qint64>(-1);
-        paramsStream << static_cast<qint64>(-1);
-        paramsStream << CommonUtility::commString2QStr(webUrl);
-        (void) OldCommServer::instance()->sendSignal(SignalNum::FILE_OPENING_STATUS, params, id);
-    }
     if (useCommManager()) {
         _commManager->sendGuiSignal(
                 std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, webUrl, driveDbId, remoteNodeId));
