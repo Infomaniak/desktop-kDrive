@@ -64,25 +64,22 @@
                        Visibility="Collapsed"
                        TextWrapping="Wrap" />
 
-            <!-- Actions: close the window, or open the kDrive web application page of the item in a browser -->
-            <Grid ColumnSpacing="{StaticResource Infomaniak.Style.Spacing.S}"
-                  Margin="0,8,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Button Grid.Column="0"
-                        x:Name="CloseButton"
+            <!-- Actions: close the window, or download the item into the download folder of the user. The two
+                 buttons stack on full-width rows so that the longest localized labels never clip. Hidden while
+                 the download runs: the progress takes their place until the download fails and brings them back -->
+            <StackPanel x:Name="ActionsPanel"
+                        Spacing="{StaticResource Infomaniak.Style.Spacing.S}"
+                        Margin="0,8,0,0">
+                <Button x:Name="CloseButton"
                         Click="OnCloseClicked"
                         MinHeight="40"
                         HorizontalAlignment="Stretch" />
-                <Button Grid.Column="1"
-                        x:Name="DownloadButton"
+                <Button x:Name="DownloadButton"
                         Click="OnDownloadClicked"
                         MinHeight="40"
                         HorizontalAlignment="Stretch"
                         Style="{ThemeResource AccentButtonStyle}" />
-            </Grid>
+            </StackPanel>
         </StackPanel>
     </Border>
 </Window>

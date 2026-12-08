@@ -25,17 +25,20 @@ namespace Infomaniak.kDrive.CustomControls
     /// failed, and offering to download the item into the download folder of the user. It replaces the progress
     /// pop-up window of the request when the server reports a failure phase. When the item does not exist on the
     /// remote side (NotFound), there is nothing to download: the window shows a dedicated message and offers no
-    /// download. While the download triggered from this window runs, it shows its progress; when it fails, the
-    /// window shows an error and the download button downloads the item again.
+    /// download. While the download triggered from this window runs, the actions give way to its progress; when it
+    /// fails, the window shows an error and the download button downloads the item again.
     public sealed partial class FileOpeningFailureWindow : Window
     {
         // Effective pixels: the window carries a failure title that wraps on two lines, an explanation that wraps
-        // on two lines, the item card, and the two actions, and must hug this content. The not-found variant drops
-        // the explanation and the download button, and the failed download adds the error message.
+        // on two lines, the item card, and the two actions stacked on two full-width rows so that the longest
+        // localized labels never clip, and must hug this content. The not-found variant drops the explanation and
+        // the download button, a running download drops the actions for the progress, and the failed download
+        // adds the error message.
         private const int _width = 420;
-        private const int _height = 380;
+        private const int _height = 430;
         private const int _heightNotFound = 280;
-        private const int _heightDownloadFailed = 410;
+        private const int _heightDownloadFailed = 450;
+        private const int _heightItemDownloading = 370;
 
         private readonly FileOpeningRequest _request;
         /// Index of the window in the cascade of the failure windows currently presented: 0 for the only or first
@@ -68,6 +71,7 @@ namespace Infomaniak.kDrive.CustomControls
             }
 
             CloseButton.Content = Localizer.Instance.GetString("buttonCancel");
+            UpdateActionsVisibility();
             Logger.LogInfo($"Presenting the failure window: phase={_request.Phase}, hasItemIdentity={_request.HasItemIdentity}, "
                                    + $"driveDbId={_request.DriveDbId}, remoteNodeId={_request.RemoteNodeId}. JobId: {_request.JobId}");
             Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.None);
@@ -77,10 +81,11 @@ namespace Infomaniak.kDrive.CustomControls
         }
 
         /// Content height of the window for the current state of the request: the download of the item into the
-        /// download folder of the user replaces the download button with its progress, and its failure adds an error
+        /// download folder of the user replaces the actions with its progress, and its failure adds an error
         /// message to the explanation.
         private int ContentHeight()
         {
+            if (_request.IsItemDownloading) return _heightItemDownloading;
             if (_request.IsNotFound) return _heightNotFound;
             return _request.IsItemDownloadFailed ? _heightDownloadFailed : _height;
         }
@@ -103,7 +108,8 @@ namespace Infomaniak.kDrive.CustomControls
                 case nameof(FileOpeningRequest.IsItemDownloading):
                 case nameof(FileOpeningRequest.IsItemDownloadFailed):
                     // The download of the item into the download folder of the user started or reached its terminal
-                    // phase: swap the download button for its progress, or add the error message, and resize.
+                    // phase: swap the actions for the progress, or add the error message, and resize.
+                    UpdateActionsVisibility();
                     ItemDownloadProgressPanel.Visibility = _request.IsItemDownloading ? Visibility.Visible : Visibility.Collapsed;
                     ItemDownloadErrorTextBlock.Text = _request.IsItemDownloadFailed
                         ? Localizer.Instance.GetString("fileOpeningDownloadFailureMessage") : "";
@@ -115,6 +121,13 @@ namespace Infomaniak.kDrive.CustomControls
                     UpdateItemDownloadProgress();
                     break;
             }
+        }
+
+        /// The two actions make no sense while the download of the item runs: the window then shows its progress
+        /// alone, until the download fails and brings them back (the download button then downloads the item again).
+        private void UpdateActionsVisibility()
+        {
+            ActionsPanel.Visibility = _request.IsItemDownloading ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void UpdateItemDownloadProgress()
