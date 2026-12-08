@@ -28,7 +28,6 @@
 #include <log4cplus/initializer.h>
 
 #include <iostream>
-#include <memory>
 #include <string_view>
 
 int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] /*= nullptr*/) {
@@ -87,9 +86,9 @@ int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] 
         }
     }
 
-    const std::unique_ptr<CPPUNIT_NS::Test> allTests(CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest());
+    CPPUNIT_NS::Test *allTests = CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest();
     if (!suiteName.empty()) {
-        const auto *allTestsSuite = dynamic_cast<const CPPUNIT_NS::TestSuite *>(allTests.get());
+        const auto *allTestsSuite = dynamic_cast<const CPPUNIT_NS::TestSuite *>(allTests);
         if (!allTestsSuite) {
             std::cerr << "Unable to enumerate the registered test suites." << std::endl;
             return 2;
@@ -110,9 +109,10 @@ int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] 
             }
             return 2;
         }
+        // The test runner takes ownership of the added test and deletes it in its destructor.
         testrunner.addTest(suiteToRun);
     } else {
-        testrunner.addTest(allTests.get());
+        testrunner.addTest(allTests);
     }
     testrunner.run(testresult);
 
