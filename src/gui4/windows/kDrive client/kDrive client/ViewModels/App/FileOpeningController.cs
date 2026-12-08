@@ -416,9 +416,14 @@ namespace Infomaniak.kDrive.ViewModels
     {
         public FileOpeningRequest Request { get; }
 
-        public FileOpeningStatusEventArgs(FileOpeningRequest request)
+        /// Whether the dismissal comes from the completion of the download of the item of a failure window, instead
+        /// of the completion of the file opening request itself: only such a completion closes a failure window.
+        public bool FromItemDownloadCompletion { get; }
+
+        public FileOpeningStatusEventArgs(FileOpeningRequest request, bool fromItemDownloadCompletion = false)
         {
             Request = request;
+            FromItemDownloadCompletion = fromItemDownloadCompletion;
         }
     }
 
@@ -600,7 +605,7 @@ namespace Infomaniak.kDrive.ViewModels
                     Logger.LogInfo($"The item of the file opening request has been downloaded into {update.FinalPath}. JobId: {jobId}");
                     _jobIdsByDownloadId.Remove(update.DownloadId);
                     request.CompleteItemDownload();
-                    DismissRequested?.Invoke(this, new FileOpeningStatusEventArgs(request));
+                    DismissRequested?.Invoke(this, new FileOpeningStatusEventArgs(request, fromItemDownloadCompletion: true));
                     break;
                 case FileOpeningDownloadState.Failed:
                     Logger.LogError($"The download of the item of the file opening request failed. JobId: {jobId}",
