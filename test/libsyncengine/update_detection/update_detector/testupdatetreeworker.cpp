@@ -1103,6 +1103,42 @@ void TestUpdateTreeWorker::testClearTreeStep4() {
     CPPUNIT_ASSERT(_localUpdateTree->getNodeByPath("Dir 5/File 5.1")->parentNode()->isTmp());
 }
 
+void TestUpdateTreeWorker::testDeletesReuseTemporaryMoveDestination() {
+    const SyncPath destination = "Dir 4/Dir 4.1/Dir 4.1.1/File 6";
+    _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id drive 6", NodeType::File,
+                                                          testhelpers::defaultTime, testhelpers::defaultTime,
+                                                          testhelpers::defaultFileSize, "File 6", destination));
+    _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id drive 4111", NodeType::File,
+                                                          testhelpers::defaultTime, testhelpers::defaultTime,
+                                                          testhelpers::defaultFileSize, "Dir 4/Dir 4.1/Dir 4.1.1/File 4.1.1.1"));
+    _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id drive 4112", NodeType::File,
+                                                          testhelpers::defaultTime, testhelpers::defaultTime,
+                                                          testhelpers::defaultFileSize, "Dir 4/Dir 4.1/Dir 4.1.1/File 4.1.1.2"));
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _remoteUpdateTreeWorker->step2MoveFile());
+    const auto movedFile = _remoteUpdateTree->getNodeById("id drive 6");
+    CPPUNIT_ASSERT(movedFile);
+    const auto parent = movedFile->parentNode();
+    CPPUNIT_ASSERT(parent && parent->isTmp());
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _remoteUpdateTreeWorker->step4DeleteFile());
+    const auto root = _remoteUpdateTree->rootNode();
+    for (auto directory = parent; directory != root; directory = directory->parentNode()) {
+        const auto ancestor = directory->parentNode();
+        CPPUNIT_ASSERT(ancestor);
+        CPPUNIT_ASSERT_EQUAL_MESSAGE("The update tree must contain only one destination branch", size_t{1},
+                                     ancestor->children().size());
+    }
+    CPPUNIT_ASSERT_EQUAL(size_t{3}, parent->children().size());
+    for (const auto *deletedId: {"id drive 4111", "id drive 4112"}) {
+        const auto deletedNode = parent->findChildById(deletedId);
+        CPPUNIT_ASSERT(deletedNode && deletedNode->hasChangeEvent(OperationType::Delete));
+    }
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _remoteUpdateTreeWorker->step8CompleteUpdateTree());
+    CPPUNIT_ASSERT(_remoteUpdateTree->getNodeByPath(destination) == movedFile);
+}
+
 void TestUpdateTreeWorker::testClearTreeStep5() {
     // Step 5 :create for Dir
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Create, "id121", NodeType::Directory,
