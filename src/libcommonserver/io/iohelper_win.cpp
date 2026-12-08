@@ -26,6 +26,7 @@
 #include <log4cplus/loggingmacros.h>
 
 #include <filesystem>
+#include <regex>
 #include <string>
 
 #include <ntstatus.h>
@@ -1147,7 +1148,23 @@ bool IoHelper::getShortPathName(const SyncPath &path, SyncPath &shortPathName, I
     return true;
 }
 
+bool IoHelper::hasShellFolderSuffix(const SyncName &name) {
+    static const std::wregex shellFolderPattern(
+            LR"(\.\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}$)",
+            std::regex_constants::icase);
+    static constexpr size_t shellFolderMinSize = 39;
+    return name.size() >= shellFolderMinSize && std::regex_search(name, shellFolderPattern);
+}
+
 bool IoHelper::moveItemToTrash(const SyncPath &itemPath, const SyncPath &syncRootPath /*= {}*/) {
+    for (const auto &component: itemPath) {
+        if (hasShellFolderSuffix(component.native())) {
+            LOGW_WARN(logger(),
+                      L"Cannot move item with a shell folder suffix in its path to trash: " << Utility::formatSyncPath(itemPath));
+            return false;
+        }
+    }
+
     if (IoHelper::checkIfPathTraversesLink(itemPath, syncRootPath) != IoError::Success) return false;
 
     if (CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED) != S_OK) {

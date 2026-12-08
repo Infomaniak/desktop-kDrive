@@ -22,6 +22,10 @@
 #include "libcommonserver/utility/utility.h"
 #include "utility/timerutility.h"
 
+#if defined(KD_WINDOWS)
+#include "libcommonserver/io/iohelper.h"
+#endif
+
 #include <log4cplus/loggingmacros.h>
 
 #include <Poco/String.h>
@@ -130,6 +134,12 @@ ExitCode PlatformInconsistencyCheckerWorker::checkLocalTree(std::shared_ptr<Node
     if (localNode->hasChangeEvent(OperationType::Delete)) {
         return ExitCode::Ok;
     }
+#if defined(KD_WINDOWS)
+    if (!localNode->isRoot() && pathChanged(localNode) && IoHelper::hasShellFolderSuffix(localNode->name())) {
+        blacklistNode(localNode, InconsistencyType::ReservedName);
+        return ExitCode::Ok;
+    }
+#endif
     if (pathChanged(localNode) && PlatformInconsistencyCheckerUtility::instance()->isNameTooLong(localNode->name())) {
         blacklistNode(localNode, InconsistencyType::NameLength);
         return ExitCode::Ok;

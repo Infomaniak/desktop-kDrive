@@ -274,6 +274,7 @@
 				UI/SynchroErrorManagerTests.swift,
 				UI/UISearchResponseTests.swift,
 				UI/UISynchroNodeTests.swift,
+				UI/UISynchroStateTests.swift,
 				UI/Utils/DateFormatStyleTests.swift,
 				UI/Utils/URLFormatStyleTests.swift,
 				Utils/FinderSidebarFavoritesTests.swift,
@@ -1447,7 +1448,7 @@
 		};
 		F97590BA2ECC7A8A002CC428 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "git@github.com:getsentry/sentry-cocoa.git";
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 8.57.3;
