@@ -222,15 +222,13 @@ void FileOpeningHandler::handleFileOpeningFailure(const FileOpeningPhase failure
     LOG_WARN(Log::instance()->getLogger(), "Failed to open item from deeplink URL - url=" << _url);
 
     // Inform the client interface of the failure: the pop-up window of the request is replaced by a failure window.
-    // No notification is sent anymore: the failure window replaces it. The web address of the item is not resolved:
-    // it would require a synchronous API call on the application thread, and the failure windows do not use it. The
-    // identity of the item is reported as well, so that the failure window can trigger its download into the download
-    // folder of the user.
+    // No notification is sent anymore: the failure window replaces it. The identity of the item is reported as well,
+    // so that the failure window can trigger its download into the download folder of the user.
     OpenFileJob::Request request;
     const bool urlParsed = OpenFileJob::parseDeeplinkUrl(_url, request);
     DriveDbId driveDbId{0};
     if (_job) driveDbId = _job->driveDbId();
-    _appServer->sendFileOpeningFailure(_jobId, failurePhase, {}, urlParsed ? driveDbId : DriveDbId{0},
+    _appServer->sendFileOpeningFailure(_jobId, failurePhase, urlParsed ? driveDbId : DriveDbId{0},
                                        urlParsed ? CommonUtility::str2CommString(request.remoteNodeId) : CommString{});
 
     _appServer->unregisterFileOpeningJob(_jobId);

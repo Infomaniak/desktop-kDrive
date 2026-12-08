@@ -2325,14 +2325,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                 totalBytes = signalData[JsonKeys.FileOpeningTotalBytes]?.AsValue().GetValue<Int64>() ?? -1;
             }
 
-            // The kDrive web application address of the item was added with the failure window: it is absent from
-            // the signals of an older server, and empty while the request has not failed.
-            string webUrl = "";
-            if (signalData.ContainsKey(JsonKeys.FileOpeningWebUrl))
-            {
-                webUrl = Utility.FromBase64String(signalData[JsonKeys.FileOpeningWebUrl]?.AsValue().GetValue<string>()) ?? "";
-            }
-
             // The identity of the item (drive database id and remote node id) was added with the download of the item
             // into the download folder of the user: it is absent from the signals of an older server, and from the
             // progress signals.
@@ -2359,7 +2351,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                     ItemPath = itemPath,
                     ReceivedBytes = receivedBytes,
                     TotalBytes = totalBytes,
-                    WebUrl = webUrl,
                     DriveDbId = driveDbId,
                     RemoteNodeId = remoteNodeId,
                 });

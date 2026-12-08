@@ -39,7 +39,6 @@ namespace Infomaniak.kDrive.ViewModels
         private string _itemPath;
         private long _receivedBytes;
         private long _totalBytes;
-        private string _webUrl;
         private long _driveDbId;
         private string _remoteNodeId = "";
         private ItemDownloadPhase _itemDownloadPhase = ItemDownloadPhase.Idle;
@@ -68,7 +67,6 @@ namespace Infomaniak.kDrive.ViewModels
             _itemPath = update.ItemPath;
             _receivedBytes = update.ReceivedBytes;
             _totalBytes = update.TotalBytes;
-            _webUrl = update.WebUrl;
         }
 
         public ulong JobId { get; }
@@ -101,20 +99,6 @@ namespace Infomaniak.kDrive.ViewModels
                     OnPropertyChangedInUIThread(nameof(IsIndeterminate));
                     OnPropertyChangedInUIThread(nameof(GaugeValue));
                     OnPropertyChangedInUIThread(nameof(GaugeMaximum));
-                }
-            }
-        }
-
-        /// kDrive web application address of the item, from which it can be downloaded manually when the opening
-        /// failed. Empty while the request has not failed.
-        public string WebUrl
-        {
-            get => _webUrl;
-            private set
-            {
-                if (SetPropertyInUIThread(ref _webUrl, value))
-                {
-                    OnPropertyChangedInUIThread(nameof(IsFailed));
                 }
             }
         }
@@ -238,7 +222,6 @@ namespace Infomaniak.kDrive.ViewModels
 
             ReceivedBytes = update.ReceivedBytes;
             TotalBytes = update.TotalBytes;
-            WebUrl = update.WebUrl;
             if (update.DriveDbId != 0)
             {
                 DriveDbId = update.DriveDbId;
@@ -437,10 +420,6 @@ namespace Infomaniak.kDrive.ViewModels
         public string ItemPath { get; init; } = "";
         public long ReceivedBytes { get; init; } = -1;
         public long TotalBytes { get; init; } = -1;
-
-        /// kDrive web application address of the item, from which it can be downloaded manually when the opening
-        /// failed. Empty otherwise.
-        public string WebUrl { get; init; } = "";
 
         /// Local database id of the drive of the item, reported by the failure signals so that the failure window
         /// can trigger the download of the item into the download folder of the user. Zero otherwise.

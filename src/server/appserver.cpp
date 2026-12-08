@@ -2915,16 +2915,14 @@ void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPha
     }
 }
 
-void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase, const CommString &webUrl,
-                                       const DriveDbId driveDbId, const CommString &remoteNodeId) const {
+void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase, const DriveDbId driveDbId,
+                                       const CommString &remoteNodeId) const {
     // Inform the client interface that the file opening request failed: its pop-up window is replaced by a failure
-    // window. No notification is sent: the failure window replaces it. The web address of the item is reported only
-    // when the item can be downloaded manually from the kDrive web application. The drive database id and the remote
-    // node id of the item are reported as well, so that the failure window can trigger its download into the download
+    // window. No notification is sent: the failure window replaces it. The drive database id and the remote node id
+    // of the item are reported as well, so that the failure window can trigger its download into the download
     // folder of the user. They are not reported to the legacy client interface, which does not use them.
     if (useCommManager()) {
-        _commManager->sendGuiSignal(
-                std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, webUrl, driveDbId, remoteNodeId));
+        _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, driveDbId, remoteNodeId));
     }
 }
 

@@ -120,7 +120,6 @@ namespace Infomaniak.kDrive.ServerCommunication.CommStruct
         static public string FileOpeningItemPath = "itemPath";
         static public string FileOpeningReceivedBytes = "receivedBytes";
         static public string FileOpeningTotalBytes = "totalBytes";
-        static public string FileOpeningWebUrl = "webUrl";
         static public string FileOpeningDriveDbId = "driveDbId";
         static public string FileOpeningRemoteNodeId = "remoteNodeId";
         static public string FileOpeningDownloadId = "downloadId";

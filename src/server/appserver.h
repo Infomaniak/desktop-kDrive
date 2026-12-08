@@ -473,12 +473,11 @@ class AppServer : public SharedTools::QtSingleApplication {
         virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent, const CommString &itemName,
                                            const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes) const;
         //! Reports the failure of a file opening request to the client interface. The failure phase (Failed or
-        //! NotFound) drives the content of the failure window, and the kDrive web application address of the item is
-        //! reported when the item can be downloaded manually. The drive database id and the remote node id of the
+        //! NotFound) drives the content of the failure window. The drive database id and the remote node id of the
         //! item are reported as well, so that the failure window can trigger the download of the item into the
         //! download folder of the user.
-        virtual void sendFileOpeningFailure(UniqueId jobId, FileOpeningPhase failurePhase, const CommString &webUrl,
-                                            DriveDbId driveDbId, const CommString &remoteNodeId) const;
+        virtual void sendFileOpeningFailure(UniqueId jobId, FileOpeningPhase failurePhase, DriveDbId driveDbId,
+                                            const CommString &remoteNodeId) const;
         void registerFileOpeningJob(UniqueId jobId, std::shared_ptr<FileOpeningHandler> handler);
         void unregisterFileOpeningJob(UniqueId jobId);
         //! Returns the number of file-opening flows currently active: their job is queued or running and their
