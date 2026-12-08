@@ -202,8 +202,10 @@ final class FileOpeningModalPresenter {
     /// Starts the download of the item of the failure window into the download folder of the user. The window is
     /// presented with the download button only when the identity of the item is known.
     private func startDownload(for jobId: Int64) {
-        guard let entry = failureWindowEntriesByJobId[jobId], entry.canDownload else { return }
+        guard let entry = failureWindowEntriesByJobId[jobId], entry.canDownload,
+              entry.hostingController.rootView.downloadPhase != .downloading else { return }
 
+        setFailureWindowDownloadPhase(jobId: jobId, downloadId: nil, phase: .downloading, receivedBytes: 0, totalBytes: -1)
         IKLogger.general.info("[KD] Downloading the item of the file opening jobId=\(jobId) into the download folder")
         Task {
             do {
