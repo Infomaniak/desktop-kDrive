@@ -278,20 +278,27 @@ class AppServer : public SharedTools::QtSingleApplication {
         [[nodiscard]] ExitInfo acknowledgeManyDeletes(SyncDbId syncDbId, TooManyDeletesUserChoice userChoice);
         //! Cancels the file opening job identified by `jobId`, upon user request in the client interface.
         [[nodiscard]] ExitInfo cancelFileOpeningJob(UniqueId jobId);
-        //! Starts the download of the item of a failed file opening request into a local folder, e.g. the download
-        //! folder of the user, and returns immediately: the client interface follows the progress and the completion
-        //! of the download through `sendFileOpeningDownloadState`. The identity of the item is resolved from the file
-        //! information API, and the name of the downloaded file is shifted until it does not collide with an existing
-        //! item of the destination folder.
+        //! Prepares the download of the item of a failed file opening request into a local folder, e.g. the download
+        //! folder of the user: the identity of the item is resolved from the file information API, and the name of
+        //! the downloaded file is shifted until it does not collide with an existing item of the destination folder.
+        //! The download job is not started: the caller starts it with `startFileOpeningItemDownload` once the reply
+        //! carrying the download id has been sent to the client interface, so that no download state signal reported
+        //! through `sendFileOpeningDownloadState` can reach the client interface before it has registered the
+        //! download id by processing the reply.
         //! \param driveDbId is the local database id of the drive the item belongs to.
         //! \param remoteNodeId is the remote node id of the item to download.
         //! \param destinationFolderPath is the folder into which the item is downloaded, empty to download it into
         //!        the download folder of the user.
-        //! \param downloadId is set with the id of the started download, to be matched with the state signals.
+        //! \param downloadJob is set with the prepared download job, to be started with `startFileOpeningItemDownload`.
+        //! \param downloadId is set with the id of the prepared download, to be matched with the state signals.
         //! \param finalPath is set with the path into which the item is downloaded.
-        virtual ExitInfo downloadFileOpeningItem(DriveDbId driveDbId, const CommString &remoteNodeId,
-                                                 const CommString &destinationFolderPath, UniqueId &downloadId,
-                                                 CommString &finalPath);
+        virtual ExitInfo prepareFileOpeningItemDownload(DriveDbId driveDbId, const CommString &remoteNodeId,
+                                                        const CommString &destinationFolderPath,
+                                                        std::shared_ptr<DownloadJob> &downloadJob, UniqueId &downloadId,
+                                                        CommString &finalPath);
+        //! Starts a download prepared by `prepareFileOpeningItemDownload`: the download job is queued on the job
+        //! manager of the engine and reports its progress and its completion through `sendFileOpeningDownloadState`.
+        virtual void startFileOpeningItemDownload(const std::shared_ptr<DownloadJob> &downloadJob);
         //! Reports the state of the download of the item of a failed file opening request to the client interface.
         virtual void sendFileOpeningDownloadState(UniqueId downloadId, FileOpeningDownloadState state, int8_t percent,
                                                   int64_t receivedBytes, int64_t totalBytes, const CommString &finalPath) const;

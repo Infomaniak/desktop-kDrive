@@ -2985,12 +2985,16 @@ ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
     return ExitCode::Ok;
 }
 
-ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const CommString &remoteNodeId,
-                                            const CommString &destinationFolderPath, UniqueId &downloadId,
-                                            CommString &finalPath) {
+ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, const CommString &remoteNodeId,
+                                                   const CommString &destinationFolderPath,
+                                                   std::shared_ptr<DownloadJob> &downloadJob, UniqueId &downloadId,
+                                                   CommString &finalPath) {
     // The item is downloaded by the engine from the kDrive API, into a temporary directory, then moved into the
     // destination folder: the request returns immediately, and the client interface follows the progress and the
-    // completion of the download through the download state signals.
+    // completion of the download through the download state signals. The download job is only prepared here: the
+    // caller starts it with startFileOpeningItemDownload once the reply carrying the download id has been sent to
+    // the client interface, so that no download state signal can precede the reply: the client interface discards
+    // the signals of a download whose id it has not registered by processing the reply yet.
     try {
         // Item information: the name gives the destination file name, and the size feeds the progress.
         const auto fileInfoJob = std::make_shared<GetFileInfoJob>(driveDbId, CommonUtility::commString2Str(remoteNodeId));
@@ -3036,7 +3040,7 @@ ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const Com
             return {ExitCode::SystemError, ExitCause::TmpDirAccessError};
         }
 
-        const auto downloadJob = std::make_shared<DownloadJob>(
+        downloadJob = std::make_shared<DownloadJob>(
                 nullptr, fileOpeningCacheDirectory,
                 DownloadJob::FileDownloadInfo{driveDbId, CommonUtility::commString2Str(remoteNodeId), finalItemPath,
                                               fileInfoJob->size(), 0, fileInfoJob->modificationTime(), true},
@@ -3052,13 +3056,16 @@ ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const Com
 
         downloadId = downloadJob->jobId();
         finalPath = CommonUtility::syncPath2CommString(finalItemPath);
-        SyncJobManagerSingleton::instance()->queueAsyncJob(downloadJob, Poco::Thread::PRIO_NORMAL);
 
         return ExitCode::Ok;
     } catch (const JobException &e) {
         LOGW_WARN(_logger, L"Error in GetFileInfoJob::GetFileInfoJob: error=" << CommonUtility::s2ws(e.what()));
         return {ExitCode::SystemError, ExitCause::Unknown};
     }
+}
+
+void AppServer::startFileOpeningItemDownload(const std::shared_ptr<DownloadJob> &downloadJob) {
+    SyncJobManagerSingleton::instance()->queueAsyncJob(downloadJob, Poco::Thread::PRIO_NORMAL);
 }
 
 void AppServer::onFileOpeningDownloadProgress(const CommString &finalPath,

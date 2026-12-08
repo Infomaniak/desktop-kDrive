@@ -165,6 +165,12 @@ class AbstractGuiJob : public AbstractJob {
         virtual ExitInfo serializeOutputParms() = 0;
         // Process the input object to generate an output object
         virtual ExitInfo process() = 0;
+        // Start the background work of a successful query job, once its reply has been sent to the client interface:
+        // the client interface registers the identifiers carried by the reply when it processes it, and discards the
+        // state signals of a work it does not have the identifier of yet. A query job that starts such work, e.g. the
+        // download of a file opening item, must start it here rather than in process(), so that no signal can reach
+        // the client interface before the reply.
+        virtual ExitInfo processAfterReply() { return ExitCode::Ok; }
 
         friend class TestAbstractGuiJob;
         friend class TestGuiCommChannel;

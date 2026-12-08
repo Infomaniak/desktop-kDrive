@@ -60,13 +60,25 @@ ExitInfo FileOpeningDownloadJob::serializeOutputParms() {
 }
 
 ExitInfo FileOpeningDownloadJob::process() {
-    if (const auto exitInfo = _commManager->appServer().downloadFileOpeningItem(_driveDbId, _remoteNodeId, _destinationFolderPath,
-                                                                                _downloadId, _finalPath);
+    if (const auto exitInfo = _commManager->appServer().prepareFileOpeningItemDownload(
+                _driveDbId, _remoteNodeId, _destinationFolderPath, _downloadJob, _downloadId, _finalPath);
         !exitInfo) {
-        LOG_WARN(_logger, "Error in downloadFileOpeningItem for driveDbId=" << _driveDbId << " : " << exitInfo);
+        LOG_WARN(_logger, "Error in prepareFileOpeningItemDownload for driveDbId=" << _driveDbId << " : " << exitInfo);
 
         return exitInfo;
     }
+
+    return ExitCode::Ok;
+}
+
+ExitInfo FileOpeningDownloadJob::processAfterReply() {
+    if (!_downloadJob) {
+        LOG_WARN(_logger, "No download to start: the download of the item of the file opening request is not prepared");
+
+        return {ExitCode::LogicError, ExitCause::InvalidArgument};
+    }
+
+    _commManager->appServer().startFileOpeningItemDownload(_downloadJob);
 
     return ExitCode::Ok;
 }

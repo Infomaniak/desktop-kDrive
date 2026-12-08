@@ -22,10 +22,13 @@
 
 namespace KDC {
 
+class DownloadJob;
+
 //! Starts the download, into a local folder, of the item of a file opening request that failed: the identity of the
 //! item is provided by the client interface, which received it in the failure signal of the request. The reply
-//! carries the id of the started download, to be matched with the download state signals, and the path into which the
-//! item is downloaded.
+//! carries the id of the download, to be matched with the download state signals, and the path into which the item
+//! is downloaded. The download is started only once the reply has been sent: the client interface discards the
+//! download state signals of a download whose id it has not registered by processing the reply yet.
 class FileOpeningDownloadJob : public AbstractGuiJob {
     public:
         explicit FileOpeningDownloadJob(std::shared_ptr<CommManager> commManager, int requestId,
@@ -35,6 +38,7 @@ class FileOpeningDownloadJob : public AbstractGuiJob {
         ExitInfo deserializeInputParms() override;
         ExitInfo serializeOutputParms() override;
         ExitInfo process() override;
+        ExitInfo processAfterReply() override;
 
         // Input parameters
         DriveDbId _driveDbId{0};
@@ -44,6 +48,8 @@ class FileOpeningDownloadJob : public AbstractGuiJob {
         // Output parameters
         UniqueId _downloadId{0};
         CommString _finalPath;
+
+        std::shared_ptr<DownloadJob> _downloadJob; //!< The download prepared by process(), started by processAfterReply().
 
         friend class TestGuiCommChannel;
 };

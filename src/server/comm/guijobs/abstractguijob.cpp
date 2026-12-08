@@ -91,6 +91,13 @@ ExitInfo AbstractGuiJob::runJob() {
             LOG_WARN(_logger, "Error in AbstractCommChannel::sendMessage for job=" << jobId());
         }
     }
+
+    if (_type == GuiJobType::Query && exitInfo) {
+        // The reply has been sent to all the channels of the job: the background work of the job can now be started.
+        if (const auto afterReplyExitInfo = processAfterReply(); !afterReplyExitInfo) {
+            LOG_WARN(_logger, "Error in processAfterReply for job=" << jobId() << " : " << afterReplyExitInfo);
+        }
+    }
     return exitInfo;
 }
 
