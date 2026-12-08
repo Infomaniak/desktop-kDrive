@@ -29,13 +29,13 @@ namespace Infomaniak.kDrive.CustomControls
     /// window shows an error and the download button downloads the item again.
     public sealed partial class FileOpeningFailureWindow : Window
     {
-        // Effective pixels: the window carries a failure title, an explanation that wraps on two lines, the item
-        // card, and the two actions, and must hug this content. The not-found variant drops the explanation and the
-        // download button, and the failed download adds the error message.
+        // Effective pixels: the window carries a failure title that wraps on two lines, an explanation that wraps
+        // on two lines, the item card, and the two actions, and must hug this content. The not-found variant drops
+        // the explanation and the download button, and the failed download adds the error message.
         private const int _width = 420;
-        private const int _height = 300;
-        private const int _heightNotFound = 180;
-        private const int _heightDownloadFailed = 336;
+        private const int _height = 380;
+        private const int _heightNotFound = 280;
+        private const int _heightDownloadFailed = 410;
 
         private readonly FileOpeningRequest _request;
         /// Index of the window in the cascade of the failure windows currently presented: 0 for the only or first
@@ -68,6 +68,8 @@ namespace Infomaniak.kDrive.CustomControls
             }
 
             CloseButton.Content = Localizer.Instance.GetString("buttonCancel");
+            Logger.LogInfo($"Presenting the failure window: phase={_request.Phase}, hasItemIdentity={_request.HasItemIdentity}, "
+                                   + $"driveDbId={_request.DriveDbId}, remoteNodeId={_request.RemoteNodeId}. JobId: {_request.JobId}");
             Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.None);
             AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
             AppWindow.IsShownInSwitchers = false;
