@@ -230,21 +230,28 @@ void TestAppServer::testNonExistingItemPath() {
     };
 
     // A path that does not collide with any existing item of the folder is returned unchanged.
-    CPPUNIT_ASSERT_EQUAL(folder / "file.txt", AppServer::nonExistingItemPath(folder, "file.txt"));
+    SyncPath result;
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file.txt", result);
 
     // An existing item of the folder shifts the file name of the candidate path with an occurrence counter.
     createFile(folder / "file.txt");
-    CPPUNIT_ASSERT_EQUAL(folder / "file (1).txt", AppServer::nonExistingItemPath(folder, "file.txt"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file (1).txt", result);
     createFile(folder / "file (1).txt");
-    CPPUNIT_ASSERT_EQUAL(folder / "file (2).txt", AppServer::nonExistingItemPath(folder, "file.txt"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file (2).txt", result);
 
     // The extension of the item is preserved by the shift.
     createFile(folder / "archive.tar.gz");
-    CPPUNIT_ASSERT_EQUAL(folder / "archive (1).tar.gz", AppServer::nonExistingItemPath(folder, "archive.tar.gz"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "archive.tar.gz", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "archive (1).tar.gz", result);
 
     // An item of the folder with a different name or extension does not collide.
-    CPPUNIT_ASSERT_EQUAL(folder / "other.md", AppServer::nonExistingItemPath(folder, "other.md"));
-    CPPUNIT_ASSERT_EQUAL(folder / "file.md", AppServer::nonExistingItemPath(folder, "file.md"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "other.md", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "other.md", result);
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.md", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file.md", result);
 }
 
 void TestAppServer::testCleanup() {
