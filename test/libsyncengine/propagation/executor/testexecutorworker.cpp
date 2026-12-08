@@ -767,6 +767,47 @@ void TestExecutorWorker::testHandlePathContainsSymlinkError() {
     CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Remote)->exists(*remoteParent->id()));
 }
 
+void TestExecutorWorker::testHandleLocalDeleteAccessError() {
+    _syncPal->_syncOps->clear();
+    _syncPal->setRestart(false);
+
+    const auto localRoot = _syncPal->updateTree(ReplicaSide::Local)->rootNode();
+    const auto remoteRoot = _syncPal->updateTree(ReplicaSide::Remote)->rootNode();
+
+    // A remote directory deletion to propagate locally, as in the blocking issue reported in the support logs
+    // (2026-11-26): the local folder could not be deleted and the sync was aborted instead of skipping the item.
+    const auto localDir =
+            std::make_shared<Node>(ReplicaSide::Local, Str("dir"), NodeType::Directory, OperationType::None, "local-dir-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localDir->moveTo(localRoot));
+    const auto remoteDir =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("dir"), NodeType::Directory, OperationType::None, "remote-dir-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteDir->moveTo(remoteRoot));
+
+    // The item exists on disk so that it can be temporarily blacklisted by its local node ID.
+    const SyncPath localDirPath = _localTempDir.path() / "dir";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(localDirPath));
+
+    const auto failedDeleteOp = std::make_shared<SyncOperation>();
+    failedDeleteOp->setAffectedNode(remoteDir);
+    failedDeleteOp->setCorrespondingNode(localDir);
+    failedDeleteOp->setTargetSide(ReplicaSide::Local);
+    failedDeleteOp->setType(OperationType::Delete);
+
+    (void) _syncPal->_syncOps->pushOp(failedDeleteOp);
+    _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
+
+    // The error reported by a failed local deletion ({SystemError, FileAccessError} after remapping of the unclassified
+    // error witnessed in the logs): the executor must blacklist the item and restart the sync, not abort it.
+    const auto exitInfo =
+            _executorWorker->handleExecutorError(failedDeleteOp, {ExitCode::SystemError, ExitCause::FileAccessError});
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Local));
+}
+
 void TestExecutorWorker::testCheckAlreadyExcluded() {
     const testhelpers::TestVariables testVariables;
     const RemoteTemporaryDirectory remoteTmpDir(_driveDbId, testVariables.remoteDirId, "testCheckAlreadyExcluded");

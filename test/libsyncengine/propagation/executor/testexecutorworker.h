@@ -38,6 +38,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandleOpsFileNotFound);
         CPPUNIT_TEST(testInitSyncFileItem);
         CPPUNIT_TEST(testHandlePathContainsSymlinkError);
+        CPPUNIT_TEST(testHandleLocalDeleteAccessError);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
         CPPUNIT_TEST_SUITE_END();
@@ -58,6 +59,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testDeleteOpNodes();
         void testHandleOpsFileNotFound();
         void testHandlePathContainsSymlinkError();
+        void testHandleLocalDeleteAccessError();
         void testCheckAlreadyExcluded();
         void testLateJobCallbacksAfterStop();
 

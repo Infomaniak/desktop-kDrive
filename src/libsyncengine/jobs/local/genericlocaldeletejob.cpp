@@ -49,13 +49,24 @@ ExitInfo GenericLocalDeleteJob::moveToTrashOrHardDeleteIfNeeded(const SyncPath &
     return ExitCode::Ok;
 }
 
+ExitInfo GenericLocalDeleteJob::deleteFailureExitInfo(const ExitInfo &exitInfo) {
+    // An item that cannot be deleted locally must not block the whole sync: an unclassified system error, e.g. an OS
+    // error that the platform-specific error mapping does not know, is reported as a file access error, which the
+    // executor handles by temporarily blacklisting the item and restarting the sync.
+    if (exitInfo.code() == ExitCode::SystemError && exitInfo.cause() == ExitCause::Unknown) {
+        return {ExitCode::SystemError, ExitCause::FileAccessError};
+    }
+
+    return exitInfo;
+}
+
 ExitInfo GenericLocalDeleteJob::hardDelete(const SyncPath &path) {
     LOGW_DEBUG(_logger, L"Try to hard delete item with " << Utility::formatSyncPath(path));
 
     if (const auto exitInfo = IoHelper::deleteItemAtomically(path, _cacheDirectory); !exitInfo) {
         LOGW_WARN(_logger, L"Failed to delete item with " << Utility::formatExitInfo(path, exitInfo));
 
-        return exitInfo;
+        return deleteFailureExitInfo(exitInfo);
     }
 
     if (ParametersCache::isExtendedLogEnabled()) {

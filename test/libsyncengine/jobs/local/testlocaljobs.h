@@ -37,6 +37,8 @@ class TestLocalJobs : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testDeleteExcludedDehydratedPlaceholderJob);
 #endif
         CPPUNIT_TEST(testGenericLocalDeleteJobHardDelete);
+        CPPUNIT_TEST(testGenericLocalDeleteJobWithUndeletableItem);
+        CPPUNIT_TEST(testGenericLocalDeleteJobDeleteFailureExitInfo);
         CPPUNIT_TEST(testOpenFileJob);
         CPPUNIT_TEST_SUITE_END();
 
@@ -51,6 +53,8 @@ class TestLocalJobs : public CppUnit::TestFixture, public TestBase {
         void testDeleteFilesWithDuplicateNames();
         void testDeleteExcludedDehydratedPlaceholderJob();
         void testGenericLocalDeleteJobHardDelete();
+        void testGenericLocalDeleteJobWithUndeletableItem();
+        void testGenericLocalDeleteJobDeleteFailureExitInfo();
         void testGenericLocalDeleteJobWithLinkedParent();
         void testHydratePlaceHolderJob();
         void testOpenFileJob();
