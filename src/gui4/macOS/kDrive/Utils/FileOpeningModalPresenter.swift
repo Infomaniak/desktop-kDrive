@@ -241,6 +241,7 @@ final class FileOpeningModalPresenter {
             IKLogger.general.info("[KD] Item of the file opening jobId=\(jobId) downloaded into \(update.finalPath)")
             closeFailureWindow(for: jobId)
         case .failed:
+            failureWindowJobIdsByDownloadId.removeValue(forKey: update.downloadId)
             IKLogger.general.error("[KD] Failed to download the item of the file opening jobId=\(jobId)")
             setFailureWindowDownloadPhase(jobId: jobId, downloadId: nil, phase: .failed, receivedBytes: -1,
                                           totalBytes: -1)
