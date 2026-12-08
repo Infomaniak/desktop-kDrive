@@ -50,7 +50,6 @@ void Vfs::startVfsWorkers() {
                 worker->moveToThread(workerThread);
                 connect(workerThread, &QThread::started, worker, &VfsWorker::start);
                 connect(workerThread, &QThread::finished, worker, &QObject::deleteLater);
-                connect(workerThread, &QThread::finished, workerThread, &QObject::deleteLater);
                 workerThread->start();
             }
         }
@@ -82,6 +81,7 @@ void Vfs::stopVfsWorkers() {
                 workerThread->terminate();
                 (void) workerThread->wait();
             }
+            delete workerThread;
         }
         worker._threadList.clear();
     }
