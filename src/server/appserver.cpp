@@ -2945,9 +2945,8 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
     // the same item: the occurrence counter goes before the whole extension chain ("archive (1).tar.gz").
     static const std::array<std::string, 4> doubleExtensions = {".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"};
     const auto name = SyncName2Str(itemName.native());
-    const auto doubleExtension = std::find_if(doubleExtensions.begin(), doubleExtensions.end(), [&name](const std::string &de) {
-        return CommonUtility::endsWithInsensitive(name, de);
-    });
+    const auto doubleExtension = std::ranges::find_if(
+            doubleExtensions, [&name](const std::string &de) { return CommonUtility::endsWithInsensitive(name, de); });
     SyncName itemStem;
     SyncName itemSuffix;
     if (doubleExtension != doubleExtensions.end()) {
@@ -2961,8 +2960,10 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
 
     auto pathExists = [](const SyncPath &path) {
         bool exists = false;
-        IoError ioError = IoError::Success;
-        if (!IoHelper::checkIfPathExists(path, exists, ioError, IoHelper::PathCheckOption::Insensitive)) return true;
+        if (IoError ioError = IoError::Success;
+            !IoHelper::checkIfPathExists(path, exists, ioError, IoHelper::PathCheckOption::Insensitive))
+            return true;
+
         return exists;
     };
 

@@ -217,7 +217,7 @@ ExitInfo DownloadJob::runJob() noexcept {
         // (CfUpdatePlaceholder verifies that the placeholder is in sync, and an active hydration fetch takes it out of
         // sync). The call blocks until the hydration completes, hence the detached thread.
         if (_primeHydrationFetch) {
-            std::thread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
+            std::jthread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
         }
 #endif
     }

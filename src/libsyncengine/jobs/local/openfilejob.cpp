@@ -405,8 +405,8 @@ ExitInfo OpenFileJob::checkRemoteItemExistence(bool &exists) const {
 }
 
 void OpenFileJob::fetchRemoteItemInfo() {
-    if (_remoteItemInfoFetched) return;
-    _remoteItemInfoFetched = true;
+    if (_remoteItemInfo.fetched) return;
+    _remoteItemInfo.fetched = true;
 
     // The item is not synchronized yet: fetch its identity from the API once, so that the user interface can show it
     // while waiting. Best effort: on failure, the item stays unidentified and the pop-up window shows no card.
@@ -419,9 +419,9 @@ void OpenFileJob::fetchRemoteItemInfo() {
             return;
         }
 
-        _remoteItemName = job->name();
+        _remoteItemInfo.name = job->name();
         const auto path = job->path();
-        if (!path.empty()) _remoteItemPath = path.parent_path();
+        if (!path.empty()) _remoteItemInfo.path = path.parent_path();
     } catch (const JobException &e) {
         LOGW_WARN(_logger, L"Error in GetFileInfoJob::GetFileInfoJob: error=" << CommonUtility::s2ws(e.what()));
     }
@@ -836,8 +836,8 @@ void OpenFileJob::notifyFeedback(const FileOpeningPhase phase, const int8_t perc
     } else {
         // The item is not synchronized yet: report the identity fetched from the API, empty if it could not be
         // fetched.
-        itemName = CommonUtility::str2CommString(_remoteItemName);
-        itemPath = CommonUtility::syncPath2CommString(_remoteItemPath);
+        itemName = CommonUtility::str2CommString(_remoteItemInfo.name);
+        itemPath = CommonUtility::syncPath2CommString(_remoteItemInfo.path);
     }
 
     _feedbackCallback(phase, percent, itemName, itemPath, receivedBytes, totalBytes);

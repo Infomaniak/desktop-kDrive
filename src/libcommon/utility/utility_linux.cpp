@@ -67,7 +67,7 @@ SyncPath CommonUtility::getGenericDownloadsDir() {
         // The value is a shell-quoted path, either absolute or starting with the "$HOME" variable.
         std::string value = line.substr(prefix.size());
         if (!value.empty() && value.front() == '"') value = value.substr(1, value.size() - 2);
-        if (value.starts_with("$HOME")) value.replace(0, 5, homeDir.string());
+        if (value.starts_with("$HOME")) (void) value.replace(0, 5, homeDir.string());
         if (value.empty()) return {};
 
         return SyncPath(value);

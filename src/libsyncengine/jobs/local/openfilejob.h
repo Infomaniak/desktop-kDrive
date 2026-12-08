@@ -213,11 +213,16 @@ class OpenFileJob : public SyncJob {
         SyncPath _relativePath; // Relative to the local folder of the sync.
         SyncPath _localPath; // Absolute path of the item on the local file system.
 
-        // Identity of the item fetched once from the API while it is only known by its remote node id (it is not
-        // synchronized yet): name, and parent folder path relative to the drive root. Empty when the fetch failed.
-        std::string _remoteItemName;
-        SyncPath _remoteItemPath;
-        bool _remoteItemInfoFetched{false};
+        //! The identity of the item fetched once from the API while it is only known by its remote node id (it is
+        //! not synchronized yet): the name, and the parent folder path relative to the drive root. Empty when the
+        //! fetch failed. `fetched` guards the single fetch of the identity.
+        struct RemoteItemInfo {
+                std::string name;
+                SyncPath path;
+                bool fetched{false};
+        };
+
+        RemoteItemInfo _remoteItemInfo;
 
         //! The requested item may have been created on the remote side recently: keep resolving it during
         //! `_syncWaitTimeout` (10 minutes by default) before giving up.

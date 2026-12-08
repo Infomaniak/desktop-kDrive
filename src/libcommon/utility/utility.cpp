@@ -1799,8 +1799,7 @@ ExitInfo CommonUtility::downloadsDirectory(SyncPath &directoryPath) noexcept {
         directoryPath /= "Downloads";
     }
 
-    std::error_code ec;
-    if (!std::filesystem::exists(directoryPath, ec) && !ec) {
+    if (std::error_code ec; !std::filesystem::exists(directoryPath, ec) && !ec) {
         // The download directory may not exist yet on a fresh system: create it, as a download into it would
         // otherwise fail.
         (void) std::filesystem::create_directories(directoryPath, ec);

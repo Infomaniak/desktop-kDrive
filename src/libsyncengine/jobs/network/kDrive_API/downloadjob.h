@@ -67,7 +67,7 @@ class DownloadJob : public AbstractTokenNetworkJob {
         //! hydration fetch only when an application opens the placeholder, and the transfers of a hydration download
         //! are acknowledged with that fetch's connection key. Set by the file opening flow, whose download starts
         //! while no application has opened the item yet.
-        void setPrimeHydrationFetch(bool newPrimeHydrationFetch) { _primeHydrationFetch = newPrimeHydrationFetch; }
+        void setPrimeHydrationFetch(const bool newPrimeHydrationFetch) { _primeHydrationFetch = newPrimeHydrationFetch; }
 
     private:
         std::string getSpecificUrl() override;
@@ -111,6 +111,8 @@ class DownloadJob : public AbstractTokenNetworkJob {
         const std::shared_ptr<Vfs> _vfs;
         std::shared_ptr<CacheDirectory> _cacheDirectory;
         FileDownloadInfo _fileDownloadInfo;
+        DateTimePolicy _dateTimePolicy;
+
         //! The directory the downloaded item must stay inside: the sync directory for the sync-engine downloads, and
         //! the destination folder for the downloads that target no sync directory (e.g. the file opening flow).
         SyncPath _containmentRootPath;
@@ -118,7 +120,6 @@ class DownloadJob : public AbstractTokenNetworkJob {
         bool _primeHydrationFetch = false; // Whether to prime the cfapi hydration fetch (Windows, file opening flow).
 
         SyncPath _tmpPath;
-        DateTimePolicy _dateTimePolicy;
         bool _responseHandlingCanceled = false;
 
         NodeId _localNodeId;
