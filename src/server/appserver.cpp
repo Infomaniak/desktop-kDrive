@@ -94,6 +94,9 @@
 #include <fstream>
 #include <filesystem>
 #include <cstdint>
+#include <algorithm>
+#include <locale>
+#include <set>
 #ifdef Q_OS_UNIX
 #include <sys/resource.h>
 #endif
@@ -2938,7 +2941,28 @@ void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const Fi
     }
 }
 
-ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result) {
+namespace {
+
+// The destinations reserved by the file opening downloads in flight, as the lowercased native paths of their
+// destination files. Two downloads of items with the same name must not resolve the same destination: the move of
+// the second would replace the result of the first, and the file systems of Windows and macOS would not even
+// distinguish two names differing only by their case.
+std::mutex reservedFileOpeningDestinationsMutex;
+std::set<SyncName> reservedFileOpeningDestinations;
+
+} // namespace
+
+SyncName AppServer::destinationReservationKey(const SyncPath &path) {
+    // The file systems of Windows and macOS compare the names of the items of a same folder insensitively to their
+    // case: lowercasing the native representation of the path gives a key with the same identity. On Linux, the
+    // file systems are case sensitive and the lowercasing only makes the key more restrictive.
+    SyncName key = path.native();
+    std::transform(key.begin(), key.end(), key.begin(), [](SyncChar c) { return std::tolower(c, std::locale()); });
+    return key;
+}
+
+ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
+                                        const std::set<SyncName> &reservedDestinations) {
     // Never overwrite an existing item: shift the item file name with an occurrence counter, like a web browser
     // would, until it does not collide with any existing item of the folder. The comparison is insensitive to the
     // case of the file names, as the file systems of the supported platforms may be insensitive to it.
@@ -2960,13 +2984,13 @@ ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
         itemSuffix = itemPath.extension().native();
     }
 
-    auto pathExists = [](const SyncPath &path) {
+    auto pathExists = [&reservedDestinations](const SyncPath &path) {
         bool exists = false;
         if (IoError ioError = IoError::Success;
             !IoHelper::checkIfPathExists(path, exists, ioError, IoHelper::PathCheckOption::Insensitive))
             return true;
 
-        return exists;
+        return exists || reservedDestinations.contains(destinationReservationKey(path));
     };
 
     // Give up after a bounded number of shifts: a destination folder holding that many items with the same name is
@@ -3014,11 +3038,28 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
         }
 
         SyncPath finalItemPath;
-        if (const auto exitInfo = nonExistingItemPath(destinationFolder, Str2Path(fileInfoJob->name()), finalItemPath);
-            !exitInfo) {
-            LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
-            return exitInfo;
+        SyncName destinationKey;
+        {
+            // The destinations of the downloads in flight are reserved: resolve a destination that is neither taken
+            // on the file system nor reserved by another download of an item with the same name, and reserve it.
+            // The registry lock is held during the resolution, so that the resolution of another download cannot
+            // resolve and reserve the same destination in between.
+            const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
+            if (const auto exitInfo = nonExistingItemPath(destinationFolder, Str2Path(fileInfoJob->name()), finalItemPath,
+                                                          reservedFileOpeningDestinations);
+                !exitInfo) {
+                LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
+                return exitInfo;
+            }
+            destinationKey = destinationReservationKey(finalItemPath);
+            (void) reservedFileOpeningDestinations.insert(destinationKey);
         }
+        // The reservation is held by the download job itself: it is released when the job is destroyed, once the
+        // download has completed or failed, or when a prepared download is dropped because its request failed.
+        const std::shared_ptr<void> destinationReservation(nullptr, [destinationKey = std::move(destinationKey)](void *) {
+            const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
+            (void) reservedFileOpeningDestinations.erase(destinationKey);
+        });
 
         // The temporary files of the downloads are kept out of the destination folder, in a temporary directory
         // purged when the download job is destroyed. All the downloads share one cache directory, like the
@@ -3048,9 +3089,11 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
         downloadJob->setProgressSizeCallback(std::bind_front(&AppServer::onFileOpeningDownloadProgress, this,
                                                              CommonUtility::syncPath2CommString(finalItemPath),
                                                              std::make_shared<FileOpeningDownloadThrottleState>()));
-        downloadJob->setAdditionalCallback(std::bind_front(&AppServer::onFileOpeningDownloadJobFinished, this,
-                                                           std::weak_ptr<DownloadJob>(downloadJob),
-                                                           CommonUtility::syncPath2CommString(finalItemPath)));
+        downloadJob->setAdditionalCallback([this, job = std::weak_ptr<DownloadJob>(downloadJob),
+                                            finalPath = CommonUtility::syncPath2CommString(finalItemPath),
+                                            destinationReservation = std::move(destinationReservation)](UniqueId downloadId) {
+            onFileOpeningDownloadJobFinished(job, finalPath, downloadId);
+        });
 
         downloadId = downloadJob->jobId();
         finalPath = CommonUtility::syncPath2CommString(finalItemPath);

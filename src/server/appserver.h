@@ -280,7 +280,9 @@ class AppServer : public SharedTools::QtSingleApplication {
         [[nodiscard]] ExitInfo cancelFileOpeningJob(UniqueId jobId);
         //! Prepares the download of the item of a failed file opening request into a local folder, e.g. the download
         //! folder of the user: the identity of the item is resolved from the file information API, and the name of
-        //! the downloaded file is shifted until it does not collide with an existing item of the destination folder.
+        //! the downloaded file is shifted until it does not collide with an existing item of the destination folder,
+        //! nor with the destination of another download in flight, which is reserved until the download job is
+        //! destroyed.
         //! The download job is not started: the caller starts it with `startFileOpeningItemDownload` once the reply
         //! carrying the download id has been sent to the client interface, so that no download state signal reported
         //! through `sendFileOpeningDownloadState` can reach the client interface before it has registered the
@@ -303,9 +305,13 @@ class AppServer : public SharedTools::QtSingleApplication {
         virtual void sendFileOpeningDownloadState(UniqueId downloadId, FileOpeningDownloadState state, int8_t percent,
                                                   int64_t receivedBytes, int64_t totalBytes, const CommString &finalPath) const;
         //! Returns in `result` the path of an item of `folder`, derived from `itemPath`, that does not collide with
-        //! any existing item of `folder`: the file name is shifted with an occurrence counter, like a web browser
-        //! would do. Fails after a bounded number of shifts.
-        static ExitInfo nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result);
+        //! any existing item of `folder`, nor with any of the reserved destinations: the file name is shifted with
+        //! an occurrence counter, like a web browser would do. Fails after a bounded number of shifts.
+        static ExitInfo nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
+                                            const std::set<SyncName> &reservedDestinations = {});
+        //! Returns the case-insensitive key of a destination path: its native representation lowercased, like the
+        //! file systems of Windows and macOS compare the names of the items of a same folder.
+        static SyncName destinationReservationKey(const SyncPath &path);
 
 #if defined(KD_MACOS)
         //! Install the Vfs Mac extension.
