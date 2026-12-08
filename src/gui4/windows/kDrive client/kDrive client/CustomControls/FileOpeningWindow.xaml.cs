@@ -47,6 +47,7 @@ namespace Infomaniak.kDrive.CustomControls
             _request = request;
             RootPanel.DataContext = request;
             request.PropertyChanged += OnRequestPropertyChanged;
+            Closed += (_, _) => request.PropertyChanged -= OnRequestPropertyChanged;
             // The request may already have a download progress when the window is presented (e.g. replayed after the
             // user closed an earlier window of the same request): reflect its current state before first showing.
             UpdateProgressText();
