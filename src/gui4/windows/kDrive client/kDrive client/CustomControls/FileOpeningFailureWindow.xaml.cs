@@ -54,6 +54,7 @@ namespace Infomaniak.kDrive.CustomControls
             _cascadeOffsetIndex = cascadeOffsetIndex;
             RootPanel.DataContext = request;
             _request.PropertyChanged += Request_PropertyChanged;
+            Closed += (_, _) => _request.PropertyChanged -= Request_PropertyChanged;
             if (request.IsNotFound)
             {
                 FailureTitleTextBlock.Text = Localizer.Instance.GetString("fileOpeningNotFoundMessage");
