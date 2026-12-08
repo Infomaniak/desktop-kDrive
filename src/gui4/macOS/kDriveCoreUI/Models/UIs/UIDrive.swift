@@ -112,6 +112,7 @@ public struct UIDrive: UIDriveRepresentation {
     public let driveId: Int
     public let name: String
     public let isAdmin: Bool
+    public let isFreePack: Bool
     public let hexColor: UIHexColor?
     /// The upgrade offered to the user for this drive, `nil` when there is none.
     public let upsellOffer: UpsellOffer?
@@ -130,11 +131,20 @@ public struct UIDrive: UIDriveRepresentation {
         return Color(nsColor: nsColor)
     }
 
-    public init(dbId: Int, driveId: Int, name: String, isAdmin: Bool, hexColor: UIHexColor?, upsellOffer: UpsellOffer? = nil) {
+    public init(
+        dbId: Int,
+        driveId: Int,
+        name: String,
+        isAdmin: Bool,
+        isFreePack: Bool = false,
+        hexColor: UIHexColor?,
+        upsellOffer: UpsellOffer? = nil
+    ) {
         self.dbId = dbId
         self.driveId = driveId
         self.name = name
         self.isAdmin = isAdmin
+        self.isFreePack = isFreePack
         self.hexColor = hexColor
         self.upsellOffer = upsellOffer
     }
@@ -152,6 +162,7 @@ public extension UIDrive {
             driveId: Int(drive.driveId),
             name: drive.name,
             isAdmin: drive.admin,
+            isFreePack: drive.packInfo.isFree,
             hexColor: hexColor,
             upsellOffer: UpsellOffer(drive: drive)
         )

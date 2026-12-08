@@ -40,8 +40,6 @@ public struct UpsellOffer: Sendable, Hashable {
 public extension UpsellOffer {
     /// Only the administrators of a drive with a free pack are offered an upgrade.
     init?(drive: Drive, languageCode: String = Bundle.main.preferredLocalizations.first ?? "en") {
-//        guard drive.admin, drive.packInfo.isFree else { return nil }
-
         switch drive.packInfo.upsellTarget {
         case .StandAloneToMykSuitePlus:
             self.init(

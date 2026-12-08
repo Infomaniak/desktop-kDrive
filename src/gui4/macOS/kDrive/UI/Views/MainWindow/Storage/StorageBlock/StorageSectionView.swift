@@ -16,6 +16,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import InfomaniakDI
 import kDriveCore
 import kDriveCoreUI
 import kDriveResources
@@ -31,7 +32,11 @@ struct StorageSectionView: View {
     let storageData: StorageData
     let items: [StorageItem]
     let isLocalStorage: Bool
-    var upsellOffer: UpsellOffer?
+    var drive: UIDrive?
+
+    private func byteCountFormat() -> ByteCountFormatStyle.Style {
+        return isLocalStorage ? .file : .memory
+    }
 
     var body: some View {
         IKSection {
@@ -48,17 +53,17 @@ struct StorageSectionView: View {
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
                         Text(KDriveLocalizable.storageUsageLabel(
-                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: isLocalStorage ? .file : .memory)),
-                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: isLocalStorage ? .file : .memory))
+                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
+                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
                         ))
                         .foregroundStyle(.secondary)
                     }
 
-                    if !isLocalStorage && upsellOffer != nil {
+                    if !isLocalStorage, let drive, drive.isAdmin {
                         Button {
-                            if upsellOffer != nil {
-                                NSWorkspace.shared.open(upsellOffer!.url)
-                            }
+                            @InjectService var nodeURLGenerator: NodeURLGenerator
+                            let url = nodeURLGenerator.upsellURL(forDriveId: drive.driveId, offer: drive.upsellOffer)
+                            NSWorkspace.shared.open(url)
                         } label: {
                             Label {
                                 Text(KDriveLocalizable.buttonAddStorage)
@@ -70,14 +75,13 @@ struct StorageSectionView: View {
                         .buttonStyle(.borderless)
                         .help(KDriveLocalizable.buttonAddStorage)
                     }
-
                 }
 
-                StorageBarView(items: items, byteCountFormatStyle: isLocalStorage ? .file : .memory)
+                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
             }
 
             ForEach(items) { item in
-                StorageItemCell(item: item, byteCountFormatStyle: isLocalStorage ? .file : .memory)
+                StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
             }
         }
     }
@@ -107,9 +111,13 @@ struct StorageSectionView: View {
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
             ],
             isLocalStorage: false,
-            upsellOffer: UpsellOffer(
-                plan: .myKSuitePlus,
-                url: URL(string: "https://www.infomaniak.com/drive")!
+            drive: UIDrive(
+                dbId: 1,
+                driveId: 1,
+                name: "My kDrive",
+                isAdmin: true,
+                hexColor: nil,
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
             )
         )
     }

@@ -220,7 +220,7 @@ struct StorageView: View {
                         storageData: driveStorageData,
                         items: driveStorageItems,
                         isLocalStorage: false,
-                        upsellOffer: mainViewModel.currentDrive?.upsellOffer
+                        drive: mainViewModel.currentDrive
                     )
                 }
             }

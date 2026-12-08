@@ -26,6 +26,12 @@ public protocol NodeURLGenerator: Sendable {
     func shopURL(forDriveId driveId: Int) -> URL
 }
 
+public extension NodeURLGenerator {
+    func upsellURL(forDriveId driveId: Int, offer: UpsellOffer?) -> URL {
+        return offer?.url ?? shopURL(forDriveId: driveId)
+    }
+}
+
 public enum NodePathResolver {
     /// Resolves a node path against the sync root folder, without ever involving the process working directory.
     /// `URL(fileURLWithPath:)` applied to a relative path silently resolves it against the CWD, and
