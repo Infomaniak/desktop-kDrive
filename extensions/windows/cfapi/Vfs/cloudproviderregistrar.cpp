@@ -300,6 +300,25 @@ void CloudProviderRegistrar::updateRegistration(const ProviderInfo *providerInfo
     if (FAILED(hr)) {
         TRACE_ERROR(L"Could not update the sync root registration, hr %08x", hr);
     }
+
+    using namespace winrt::Windows::Storage;
+    using namespace winrt::Windows::Storage::Provider;
+
+    const std::wstring syncRootID = getSyncRootId(providerInfo);
+    try {
+        auto info = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
+
+        info.Path(StorageFolder::GetFolderFromPathAsync(providerInfo->folderPath()).get());
+        info.DisplayNameResource(providerInfo->folderName());
+        WCHAR exePath[MAX_FULL_PATH];
+        TRACE_DEBUG(L"Getting module file name for icon resource");
+        if (GetModuleFileNameW(nullptr, exePath, MAX_FULL_PATH)) {
+            info.IconResource(exePath); // App icon
+        }
+        StorageProviderSyncRootManager::Register(info);
+    } catch (const winrt::hresult_error &e) {
+        TRACE_ERROR(L"Could not update sync root registration, hr %08x", static_cast<HRESULT>(e.code()));
+    }
 }
 
 bool CloudProviderRegistrar::createRegistration(const ProviderInfo *providerInfo, const std::wstring &syncRootID) {
