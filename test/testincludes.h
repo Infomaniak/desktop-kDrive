@@ -30,8 +30,12 @@
 #include <cppunit/CompilerOutputter.h>
 #include "test_utility/testbase.h"
 
+#include <cstdint>
+#include <span>
+#include <string>
+
 #if defined(KD_WINDOWS)
 #define _WINSOCKAPI_ /* Prevent inclusion of winsock.h in windows.h */
 #endif
 
-int runTestSuite(const std::string &logFileName, int argc = 0, char *argv[] = nullptr);
+int32_t runTestSuite(const std::string &logFileName, std::span<char *const> args = {});

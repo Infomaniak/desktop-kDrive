@@ -56,6 +56,8 @@
 #include "requests/testexclusiontemplatecache.h"
 #include "requests/testsyncnodecache.h"
 
+#include <span>
+
 #include "update_detection/update_detector/benchupdatetreeworker.h"
 
 #if defined(KD_MACOS)
@@ -119,5 +121,6 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestIntegration);
 } // namespace KDC
 
 int main(int argc, char *argv[]) {
-    return runTestSuite("_kDriveTestSyncEngine.log", argc, argv);
+    const std::span args(argv, argv + argc);
+    return runTestSuite("_kDriveTestSyncEngine.log", args);
 }

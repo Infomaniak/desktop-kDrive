@@ -27,10 +27,12 @@
 
 #include <log4cplus/initializer.h>
 
+#include <cstdint>
 #include <iostream>
+#include <span>
 #include <string_view>
 
-int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] /*= nullptr*/) {
+int32_t runTestSuite(const std::string &logFileName, const std::span<char *const> args) {
     /* initialize random seed: */
     srand(static_cast<unsigned int>(time(NULL)));
 
@@ -80,9 +82,9 @@ int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] 
     // "--suite=KDC::TestLocalJobs". Run every registered suite otherwise.
     constexpr std::string_view suiteOptionPrefix = "--suite=";
     std::string_view suiteName;
-    for (int i = 1; i < argc; ++i) {
-        if (const std::string_view arg = argv[i]; arg.starts_with(suiteOptionPrefix)) {
-            suiteName = arg.substr(suiteOptionPrefix.size());
+    for (const char *const arg: args) {
+        if (const std::string_view argView = arg; argView.starts_with(suiteOptionPrefix)) {
+            suiteName = argView.substr(suiteOptionPrefix.size());
         }
     }
 
