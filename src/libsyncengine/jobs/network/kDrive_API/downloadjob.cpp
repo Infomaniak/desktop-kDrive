@@ -163,9 +163,8 @@ ExitInfo DownloadJob::runJob() noexcept {
     // destination folder for the downloads that target no sync directory) or whose path traverses a symbolic link:
     // dates or virtual file metadata updates, as well as content replacement, could otherwise be applied to an item
     // located outside of that directory.
-    if (const auto checkIfPathTraversesLinkError = IoHelper::checkIfPathTraversesLink(
-                _fileDownloadInfo.localPath,
-                _containmentRootPath.empty() ? _cacheDirectory->syncDirectoryPath() : _containmentRootPath);
+    if (const auto checkIfPathTraversesLinkError =
+                IoHelper::checkIfPathTraversesLink(_fileDownloadInfo.localPath, effectiveContainmentRoot());
         checkIfPathTraversesLinkError != IoError::Success && checkIfPathTraversesLinkError != IoError::NoSuchFileOrDirectory) {
         LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: "
                                    << Utility::formatIoError(_fileDownloadInfo.localPath, checkIfPathTraversesLinkError));
@@ -618,11 +617,37 @@ class HiddenStatusHolder {
 } // namespace
 #endif
 
+SyncPath DownloadJob::effectiveContainmentRoot() const {
+    return _containmentRootPath.empty() ? _cacheDirectory->syncDirectoryPath() : _containmentRootPath;
+}
+
 ExitInfo DownloadJob::moveTmpFile() {
     // Move downloaded file from tmp directory to sync directory
-    // No containment root is passed to the move and copy helpers below: the source is this job's own temporary file,
-    // and the destination has already been validated against the containment root (the sync directory, or the
-    // destination folder for the downloads that target no sync directory) before the download started.
+    // The destination was validated against its containment root before the download started, but that validation can
+    // be minutes old once the transfer completes: revalidate both paths immediately before the move and the copy, so
+    // that an ancestor of either path replaced by a link during the transfer cannot redirect the write outside of its
+    // containment root. The temporary file is validated against the root of the cache directory that holds it (the
+    // sync directory for the downloads of a sync, the temporary directory for the file opening downloads), and the
+    // destination against its containment root (the sync directory, or the destination folder for the downloads that
+    // target no sync directory). The move helper cannot receive these roots: it validates both of its paths against
+    // the same root, which cannot hold for a download that targets no sync directory, hence the manual checks and the
+    // rootless move. The copy helper only validates its destination and receives the containment root directly.
+    const auto checkTraversal = [this](const SyncPath &path, const SyncPath &rootPath) -> ExitInfo {
+        if (const auto ioError = IoHelper::checkIfPathTraversesLink(path, rootPath);
+            ioError != IoError::Success && ioError != IoError::NoSuchFileOrDirectory) {
+            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: " << Utility::formatIoError(path, ioError));
+            return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
+        }
+        return ExitCode::Ok;
+    };
+    if (const auto sourceTraversalExitInfo = checkTraversal(_tmpPath, _cacheDirectory->syncDirectoryPath());
+        !sourceTraversalExitInfo) {
+        return sourceTraversalExitInfo;
+    }
+    if (const auto destinationTraversalExitInfo = checkTraversal(_fileDownloadInfo.localPath, effectiveContainmentRoot());
+        !destinationTraversalExitInfo) {
+        return destinationTraversalExitInfo;
+    }
 #if defined(KD_WINDOWS)
     HiddenStatusHolder hiddenStatusHolder(_fileDownloadInfo.localPath);
     bool retry = true;
@@ -648,8 +673,10 @@ ExitInfo DownloadJob::moveTmpFile() {
         }
 
         if (!_fileDownloadInfo.isCreate || crossDeviceLinkError || forceCopy) {
-            // Copy file content (i.e. when the target exists, do not change its node id).
-            if (!IoHelper::copyFileOrDirectory(_tmpPath, _fileDownloadInfo.localPath, ioError)) {
+            // Copy file content (i.e. when the target exists, do not change its node id). The copy helper validates
+            // its destination against the containment root it receives: pass it, so that the check is done at the
+            // latest possible moment.
+            if (!IoHelper::copyFileOrDirectory(_tmpPath, _fileDownloadInfo.localPath, ioError, effectiveContainmentRoot())) {
                 LOGW_WARN(_logger, L"Failed to copy downloaded file " << Path2WStr(_tmpPath) << L" to "
                                                                       << Path2WStr(_fileDownloadInfo.localPath) << L", error="
                                                                       << Utility::formatIoError(ioError));

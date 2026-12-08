@@ -82,6 +82,9 @@ class DownloadJob : public AbstractTokenNetworkJob {
         ExitInfo createLink(const std::string &mimeType, const std::string &data);
         bool removeTmpFile();
         ExitInfo moveTmpFile();
+        //! Returns the root the destination of the download is validated against: the containment root passed by the
+        //! caller, or the root of the cache directory when the caller provided none (the sync directory).
+        [[nodiscard]] SyncPath effectiveContainmentRoot() const;
         //! Create a tmp file from a std::istream or a std::string
         /*!
           \param istr is a stream used to read the file data.
