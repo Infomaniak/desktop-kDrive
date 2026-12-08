@@ -81,20 +81,14 @@
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Visibility="Collapsed" />
 
-            <!-- Waiting: cancellation cross -->
+            <!-- Waiting: the cancellation button, as wide as the window: a lone cross does not suggest the
+                 cancellation clearly enough, and the button fills the empty bottom of the window -->
             <Button x:Name="CancelWaitingButton"
                     Click="OnCancelClicked"
-                    HorizontalAlignment="Right"
-                    Width="28"
-                    Height="28"
-                    Padding="0"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Visibility="{Binding IsWaitingSync, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <FontIcon Glyph="&#xE711;"
-                          FontSize="16"
-                          Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-            </Button>
+                    MinHeight="40"
+                    HorizontalAlignment="Stretch"
+                    Margin="0,8,0,0"
+                    Visibility="{Binding IsWaitingSync, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </StackPanel>
     </Border>
 </Window>

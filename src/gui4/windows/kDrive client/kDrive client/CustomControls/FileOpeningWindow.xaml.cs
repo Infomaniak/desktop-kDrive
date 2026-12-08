@@ -22,16 +22,18 @@ using Microsoft.UI.Xaml;
 
 namespace Infomaniak.kDrive.CustomControls
 {
-    /// Standalone pop-up window presenting the progress of a single file opening request, with a cancellation
-    /// cross forwarding the cancellation to the <see cref="FileOpeningController"/>. It lives outside the
-    /// main window so that the progress and the cancellation remain available in tray-only or cold launch
-    /// scenarios, in which the main window does not exist.
+    /// Standalone pop-up window presenting the progress of a single file opening request, with cancellation
+    /// affordances forwarding the cancellation to the <see cref="FileOpeningController"/>: a full-width cancel
+    /// button while waiting for the synchronization, and a compact cross next to the gauge while the item
+    /// downloads. It lives outside the main window so that the progress and the cancellation remain available
+    /// in tray-only or cold launch scenarios, in which the main window does not exist.
     public sealed partial class FileOpeningWindow : Window
     {
         // Effective pixels of the outer window, i.e. including the caption drawn by the OS: the window carries a
-        // title or an explanation, the item card, a progress gauge with a cancellation cross, and the downloaded
-        // amount, and must hug this content. The card state must fit all of them at once, counting the spacing that
-        // the StackPanel applies around the collapsed elements as well, hence the generous heights.
+        // title or an explanation, the item card, a progress gauge with a compact cancellation cross, the
+        // downloaded amount, and the full-width cancellation button of the waiting state, and must hug this
+        // content. The card state must fit all of them at once, counting the spacing that the StackPanel applies
+        // around the collapsed elements as well, hence the generous heights.
         private const int _width = 420;
         private const int _heightWithCard = 300;
         private const int _heightCompact = 210;
@@ -49,7 +51,7 @@ namespace Infomaniak.kDrive.CustomControls
             // user closed an earlier window of the same request): reflect its current state before first showing.
             UpdateProgressText();
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CancelGaugeButton, Localizer.Instance.GetString("buttonCancel"));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CancelWaitingButton, Localizer.Instance.GetString("buttonCancel"));
+            CancelWaitingButton.Content = Localizer.Instance.GetString("buttonCancel");
             Utility.SetWindowProperties(this, _width, ContentHeight(), Utility.WindowResizeOptions.AllowMinimize);
             AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
             AppWindow.IsShownInSwitchers = false;
