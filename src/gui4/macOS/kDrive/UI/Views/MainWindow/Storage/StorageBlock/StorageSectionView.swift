@@ -16,6 +16,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import kDriveCore
 import kDriveCoreUI
 import kDriveResources
 import SwiftUI
@@ -30,6 +31,7 @@ struct StorageSectionView: View {
     let storageData: StorageData
     let items: [StorageItem]
     let isLocalStorage: Bool
+    var upsellOffer: UpsellOffer?
 
     var body: some View {
         IKSection {
@@ -51,6 +53,24 @@ struct StorageSectionView: View {
                         ))
                         .foregroundStyle(.secondary)
                     }
+
+                    if !isLocalStorage && upsellOffer != nil {
+                        Button {
+                            if upsellOffer != nil {
+                                NSWorkspace.shared.open(upsellOffer!.url)
+                            }
+                        } label: {
+                            Label {
+                                Text(KDriveLocalizable.buttonAddStorage)
+                            } icon: {
+                                KDriveResources.cartAdd.swiftUIImage
+                            }
+                            .labelStyle(.iconOnly)
+                        }
+                        .buttonStyle(.borderless)
+                        .help(KDriveLocalizable.buttonAddStorage)
+                    }
+
                 }
 
                 StorageBarView(items: items, byteCountFormatStyle: isLocalStorage ? .file : .memory)
@@ -63,7 +83,7 @@ struct StorageSectionView: View {
     }
 }
 
-#Preview {
+#Preview("Local Storage") {
     IKForm {
         StorageSectionView(
             title: "Mac",
@@ -73,6 +93,24 @@ struct StorageSectionView: View {
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 50_000_000_000)
             ],
             isLocalStorage: true
+        )
+    }
+}
+
+#Preview("Remote Storage") {
+    IKForm {
+        StorageSectionView(
+            title: "My subscription",
+            storageData: .data(usedBytes: 55_000_000_000, availableBytes: 6_597_069_766_656),
+            items: [
+                StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
+                StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
+            ],
+            isLocalStorage: false,
+            upsellOffer: UpsellOffer(
+                plan: .myKSuitePlus,
+                url: URL(string: "https://www.infomaniak.com/drive")!
+            )
         )
     }
 }

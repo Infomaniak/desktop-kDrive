@@ -219,7 +219,8 @@ struct StorageView: View {
                         title: driveName,
                         storageData: driveStorageData,
                         items: driveStorageItems,
-                        isLocalStorage: false
+                        isLocalStorage: false,
+                        upsellOffer: mainViewModel.currentDrive?.upsellOffer
                     )
                 }
             }
