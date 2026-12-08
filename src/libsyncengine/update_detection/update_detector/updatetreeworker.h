@@ -181,10 +181,10 @@ class UpdateTreeWorker : public ISyncWorker {
                                              const std::shared_ptr<Node> parentNode);
 
         /**
-         * Create missing nodes in the update tree for a given 'path'.
+         * Create or reuse nodes in the update tree for a given `path`.
          \param path: the given path for which missing nodes should be created in the update tree.
-         \param ancestorNode: the nearest ancestor of the node with path `path` in the update tree.
-         \param parentNode: will be set with a pointer to the node corresponding to the parent of the `path`.
+         \param ancestorNode: the nearest known ancestor in the update tree. Only temporary children of this node can be reused.
+         \param parentNode: will be set with a pointer to the node corresponding to `path`.
          \return : ExitCode::Ok if no unexpected error occurred.
          */
         [[nodiscard]] ExitCode createMissingNodesFromPath(const SyncPath &path, const std::shared_ptr<Node> ancestorNode,
