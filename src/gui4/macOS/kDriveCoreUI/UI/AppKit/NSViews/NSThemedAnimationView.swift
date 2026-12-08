@@ -17,6 +17,7 @@
  */
 
 import Cocoa
+import kDriveCore
 import kDriveResources
 import Lottie
 
@@ -30,9 +31,15 @@ public final class NSThemedAnimationView: LottieAnimationView {
 
         Task {
             let oldLoopMode = loopMode
-            try await loadAnimation(themedAnimation: themedAnimation)
-            loopMode = oldLoopMode
-            play()
+            do {
+                try await loadAnimation(themedAnimation: themedAnimation)
+                loopMode = oldLoopMode
+                play()
+            } catch is CancellationError {
+                return
+            } catch {
+                IKLogger.view.error("Failed to reload the animation after an appearance change: \(error)")
+            }
         }
     }
 

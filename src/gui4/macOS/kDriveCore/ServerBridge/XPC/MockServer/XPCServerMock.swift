@@ -74,15 +74,23 @@ public actor XPCServerMock: XPCGuiProtocol, XPCConnectionProvider, XPCConnection
                 case .LOGIN_REQUESTTOKEN:
                     IKLogger.xpc.log("XPCServerMock: LOGIN_REQUESTTOKEN")
                     let userDbId = try await replySuccessWithUserDbId(callback: callback)
-                    try await addUserInCacheAndSignalUpdate(userDbId: userDbId)
+                    do {
+                        try await addUserInCacheAndSignalUpdate(userDbId: userDbId)
+                    } catch {
+                        IKLogger.xpc.error("XPCServerMock: Failed to update the cache after replying: \(error)")
+                    }
 
                 default:
                     IKLogger.xpc.error("XPCServerMock: missing implementation for request \(request.num)")
                     throw serverError.unsupported
                 }
             } catch {
-                IKLogger.xpc.error("XPCServerMock: Kaput")
-                try await replyDummyError(callback: callback)
+                IKLogger.xpc.error("XPCServerMock: Failed to process query: \(error)")
+                do {
+                    try await replyDummyError(callback: callback)
+                } catch {
+                    IKLogger.xpc.error("XPCServerMock: Failed to send error reply: \(error)")
+                }
             }
         }
     }

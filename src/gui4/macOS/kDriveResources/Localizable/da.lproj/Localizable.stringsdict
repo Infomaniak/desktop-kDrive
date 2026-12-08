@@ -42,5 +42,21 @@
         <string>Du har **%d synkroniseringsfejl**</string>
       </dict>
     </dict>
+    <key>syncStatusPropagating</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%3$@ %#@current@ ud af %2$@</string>
+      <key>current</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>element synkroniseret</string>
+        <key>other</key>
+        <string>elementer er synkroniseret</string>
+      </dict>
+    </dict>
   </dict>
 </plist>

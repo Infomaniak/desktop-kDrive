@@ -81,6 +81,7 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testMoveItemToTrash);
         CPPUNIT_TEST(testIsPathOnMountedDisk);
         CPPUNIT_TEST(testCopyFileOrDirectory);
+        CPPUNIT_TEST(testCopyExistingFile);
         CPPUNIT_TEST(testGetPathWithCanonicalParent);
         CPPUNIT_TEST_SUITE_END();
 
@@ -128,6 +129,7 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         void testLock();
         void testReadOnly();
         void testCopyFileOrDirectory();
+        void testCopyExistingFile();
         void testGetPathWithCanonicalParent();
 
     private:
