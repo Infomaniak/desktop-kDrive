@@ -2967,7 +2967,7 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
     };
 
     SyncPath candidatePath(folder / itemName);
-    for (int occurrence = 1; pathExists(candidatePath); ++occurrence) {
+    for (int32_t occurrence = 1; pathExists(candidatePath); ++occurrence) {
         candidatePath = folder / (itemStem + Str2SyncName(" (" + std::to_string(occurrence) + ")") + itemSuffix);
     }
 
@@ -3041,15 +3041,15 @@ void AppServer::onFileOpeningDownloadProgress(const CommString &finalPath,
     // Throttle the notifications: inform the client interface when the percentage changed and at most every 500 ms,
     // so that a large item does not flood it with updates.
     const auto now = std::chrono::steady_clock::now();
-    const int percent = totalBytes > 0 ? static_cast<int>(100 * receivedBytes / totalBytes) : -1;
+    const int8_t percent = totalBytes > 0 ? static_cast<int8_t>(100 * receivedBytes / totalBytes) : -1;
     if (percent == throttleState->lastPercent && now - throttleState->lastNotify < std::chrono::milliseconds(500)) {
         return;
     }
 
     throttleState->lastNotify = now;
     throttleState->lastPercent = percent;
-    sendFileOpeningDownloadState(downloadId, FileOpeningDownloadState::Downloading, static_cast<int8_t>(percent), receivedBytes,
-                                 totalBytes, finalPath);
+    sendFileOpeningDownloadState(downloadId, FileOpeningDownloadState::Downloading, percent, receivedBytes, totalBytes,
+                                 finalPath);
 }
 
 void AppServer::onFileOpeningDownloadJobFinished(const std::weak_ptr<DownloadJob> &job, const CommString &finalPath,

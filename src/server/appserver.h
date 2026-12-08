@@ -104,7 +104,7 @@ class DownloadJob;
 //! interface is informed of the progress when the percentage changes, at most once every 500 ms.
 struct FileOpeningDownloadThrottleState {
         std::chrono::steady_clock::time_point lastNotify;
-        int lastPercent{-1};
+        int8_t lastPercent{-1};
 };
 
 class AppServer : public SharedTools::QtSingleApplication {
