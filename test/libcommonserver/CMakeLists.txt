@@ -22,6 +22,8 @@ set(testcommonserver_SRCS
         db/testdb.h db/testdb.cpp
         # data
         data/testserverparameters.h data/testserverparameters.cpp
+        # VFS
+        vfs/testvfs.h vfs/testvfs.cpp
 )
 
 if(APPLE)
