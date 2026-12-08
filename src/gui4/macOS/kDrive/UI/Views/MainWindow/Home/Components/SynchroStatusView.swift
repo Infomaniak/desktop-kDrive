@@ -88,8 +88,17 @@ struct SynchroStatusView: View {
     @State private var isShowingGenericError = false
 
     let state: HomeState
+    let progressDescription: String?
     let synchroDbId: UISynchro.ID?
     let isConverting: Bool
+
+    var description: String? {
+        guard state == .synchroIsRunning else {
+            return state.description
+        }
+
+        return progressDescription.map { "\($0)…" }
+    }
 
     private var buttonIsEnabled: Bool {
         switch state {
@@ -115,8 +124,10 @@ struct SynchroStatusView: View {
                 Text(state.title)
                     .font(.Tokens.title3Emphasized)
 
-                Text(state.description)
-                    .font(.Tokens.body)
+                if let description {
+                    Text(description)
+                        .font(.Tokens.body)
+                }
 
                 Button(state.buttonTitle ?? "") {
                     didTapStateButton(for: state)
@@ -189,21 +200,21 @@ struct SynchroStatusView: View {
 }
 
 #Preview("Up To Date") {
-    SynchroStatusView(state: .synchroIsUpToDate, synchroDbId: nil, isConverting: false)
+    SynchroStatusView(state: .synchroIsUpToDate, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }
 
 #Preview("Running") {
-    SynchroStatusView(state: .synchroIsRunning, synchroDbId: nil, isConverting: false)
+    SynchroStatusView(state: .synchroIsRunning, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }
 
 #Preview("Paused") {
-    SynchroStatusView(state: .synchroIsPaused, synchroDbId: nil, isConverting: false)
+    SynchroStatusView(state: .synchroIsPaused, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }
 
 #Preview("Offline") {
-    SynchroStatusView(state: .offline, synchroDbId: nil, isConverting: false)
+    SynchroStatusView(state: .offline, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }
 
 #Preview("Loading") {
-    SynchroStatusView(state: .loading, synchroDbId: nil, isConverting: false)
+    SynchroStatusView(state: .loading, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }

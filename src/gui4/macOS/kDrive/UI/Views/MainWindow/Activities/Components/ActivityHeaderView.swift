@@ -56,6 +56,7 @@ struct ActivityHeaderView: View {
     @Binding var visibleActivities: VisibleActivities
 
     let synchroStatus: UISynchroStatus
+    let syncProgressDescription: String?
     let hasAnyActivity: Bool
 
     var title: String {
@@ -90,11 +91,25 @@ struct ActivityHeaderView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: AppPadding.padding8) {
-            Text(title)
-                .font(.Tokens.title2)
-                .foregroundStyle(ColorToken.Text.primary.asColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .redacted(reason: isLoading ? .placeholder : [])
+            VStack(alignment: .leading, spacing: AppPadding.padding8) {
+                Text(title)
+                    .font(.Tokens.title2)
+                    .foregroundStyle(ColorToken.Text.primary.asColor)
+                    .redacted(reason: isLoading ? .placeholder : [])
+
+                if networkObserver.isConnected, let syncProgressDescription {
+                    HStack(spacing: AppPadding.padding8) {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .controlSize(.small)
+
+                        Text(syncProgressDescription)
+                            .font(.Tokens.body)
+                            .foregroundStyle(ColorToken.Text.secondary.asColor)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Picker(KDriveLocalizable.accessibilityActivityTypePicker, selection: $visibleActivities) {
                 ForEach(VisibleActivities.allCases) { activity in
@@ -115,30 +130,55 @@ struct ActivityHeaderView: View {
 @available(macOS 14.0, *)
 #Preview("In Progress") {
     @Previewable @State var visibleActivities: VisibleActivities = .myActivityOnly
-    ActivityHeaderView(visibleActivities: $visibleActivities, synchroStatus: .running, hasAnyActivity: true)
+    ActivityHeaderView(
+        visibleActivities: $visibleActivities,
+        synchroStatus: .running,
+        syncProgressDescription: "Listing files to sync (12 files listed)",
+        hasAnyActivity: true
+    )
 }
 
 @available(macOS 14.0, *)
 #Preview("No Activity") {
     @Previewable @State var visibleActivities: VisibleActivities = .myActivityOnly
-    ActivityHeaderView(visibleActivities: $visibleActivities, synchroStatus: .idle, hasAnyActivity: false)
-        .padding()
+    ActivityHeaderView(
+        visibleActivities: $visibleActivities,
+        synchroStatus: .idle,
+        syncProgressDescription: nil,
+        hasAnyActivity: false
+    )
+    .padding()
 }
 
 @available(macOS 14.0, *)
 #Preview("Idle") {
     @Previewable @State var visibleActivities: VisibleActivities = .myActivityOnly
-    ActivityHeaderView(visibleActivities: $visibleActivities, synchroStatus: .idle, hasAnyActivity: true)
+    ActivityHeaderView(
+        visibleActivities: $visibleActivities,
+        synchroStatus: .idle,
+        syncProgressDescription: nil,
+        hasAnyActivity: true
+    )
 }
 
 @available(macOS 14.0, *)
 #Preview("Pause") {
     @Previewable @State var visibleActivities: VisibleActivities = .myActivityOnly
-    ActivityHeaderView(visibleActivities: $visibleActivities, synchroStatus: .paused, hasAnyActivity: true)
+    ActivityHeaderView(
+        visibleActivities: $visibleActivities,
+        synchroStatus: .paused,
+        syncProgressDescription: nil,
+        hasAnyActivity: true
+    )
 }
 
 @available(macOS 14.0, *)
 #Preview("Loading") {
     @Previewable @State var visibleActivities: VisibleActivities = .myActivityOnly
-    ActivityHeaderView(visibleActivities: $visibleActivities, synchroStatus: .stopAsked, hasAnyActivity: true)
+    ActivityHeaderView(
+        visibleActivities: $visibleActivities,
+        synchroStatus: .stopAsked,
+        syncProgressDescription: nil,
+        hasAnyActivity: true
+    )
 }
