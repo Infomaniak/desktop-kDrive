@@ -3012,7 +3012,7 @@ ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const Com
         }
 
         SyncPath finalItemPath;
-        if (const auto exitInfo = nonExistingItemPath(destinationFolder, SyncPath(fileInfoJob->name()), finalItemPath);
+        if (const auto exitInfo = nonExistingItemPath(destinationFolder, Str2Path(fileInfoJob->name()), finalItemPath);
             !exitInfo) {
             LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
             return exitInfo;
