@@ -57,10 +57,10 @@ struct UpsellOfferTests {
         (admin: true, isFree: false),
         (admin: false, isFree: false)
     ])
-    func noOfferWhenNotAllowed(admin: Bool, isFree: Bool) {
+    func offerIndependentOfAdminAndPack(admin: Bool, isFree: Bool) {
         let drive = makeDrive(admin: admin, isFree: isFree, upsellTarget: .kSuiteUpgrade)
 
-        #expect(UpsellOffer(drive: drive) == nil)
+        #expect(UpsellOffer(drive: drive) != nil)
     }
 
     @Test func noOfferForUnknownTarget() {
