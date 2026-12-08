@@ -49,6 +49,7 @@ class VfsMac : public Vfs {
         ExitInfo updateFetchStatus(const SyncPath &tmpPath, const SyncPath &path, int64_t received, bool &canceled,
                                    bool &finished) override;
         ExitInfo updateFetchStatus(const SyncPath &absolutePath, const std::string &status) override;
+        bool isHydrationFetchRegistered(const SyncPath &) override { return false; }
         ExitInfo forceStatus(const SyncPath &path, const VfsStatus &vfsStatus) override;
         bool cleanUpStatuses() override;
         void clearFileAttributes(const SyncPath &path) override;

@@ -219,6 +219,14 @@ class Vfs : public QObject {
                                            bool &finished) = 0;
         virtual ExitInfo updateFetchStatus(const SyncPath &, const std::string &) = 0;
 
+        /** Returns whether a hydration fetch is registered for the placeholder at `path`.
+         *
+         * A hydration fetch is registered by the cloud files API when an application opens a placeholder to hydrate
+         * it. This is only implemented on Windows, the only platform with a fetch registry: the other platforms
+         * return false.
+         */
+        virtual bool isHydrationFetchRegistered(const SyncPath &path) = 0;
+
         /** Force the status of a file.
          *
          * This is used to force the sync status of a file (isSyncing or not)
@@ -439,6 +447,7 @@ class VfsOff : public Vfs {
         ExitInfo convertToPlaceholder(const SyncPath &, const SyncFileItem &) override { return ExitCode::Ok; }
         ExitInfo updateFetchStatus(const SyncPath &, const SyncPath &, int64_t, bool &, bool &) override { return ExitCode::Ok; }
         ExitInfo updateFetchStatus(const SyncPath &, const std::string &) override { return ExitCode::Ok; }
+        bool isHydrationFetchRegistered(const SyncPath &) override { return false; }
         ExitInfo forceStatus(const SyncPath &path, const VfsStatus &vfsStatus) override;
 
         ExitInfo isDehydratedPlaceholder(const SyncPath &, bool &isDehydrated) override {
@@ -457,18 +466,24 @@ class VfsOff : public Vfs {
         ExitInfo setAppExcludeList() override { return ExitCode::Ok; }
         ExitInfo getFetchingAppList(AppTable &) override { return ExitCode::Ok; }
         ExitInfo getFetchingAppList(QHash<QString, QString> &) override { return ExitCode::Ok; }
-        void exclude(const SyncPath &) override { /*VfsOff*/ }
+        void exclude(const SyncPath &) override { /*VfsOff*/
+        }
         bool isExcluded(const SyncPath &) override { return false; }
         bool fileStatusChanged(const SyncPath &, const SyncFileStatus) override { return true; }
 
-        void clearFileAttributes(const SyncPath &) override { /*VfsOff*/ }
-        void dehydrate(const SyncPath &) override { /*VfsOff*/ }
-        void hydrate(const SyncPath &) override { /*VfsOff*/ }
-        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/ }
+        void clearFileAttributes(const SyncPath &) override { /*VfsOff*/
+        }
+        void dehydrate(const SyncPath &) override { /*VfsOff*/
+        }
+        void hydrate(const SyncPath &) override { /*VfsOff*/
+        }
+        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/
+        }
 
     protected:
         ExitInfo startImpl(bool &installationDone, bool &activationDone, bool &connectionDone) override;
-        void stopImpl(bool /*unregister*/) override { /*VfsOff*/ }
+        void stopImpl(bool /*unregister*/) override { /*VfsOff*/
+        }
 
         friend class TestWorkers;
 };

@@ -45,6 +45,12 @@ namespace KDC {
 #define READ_RETRIES 10
 #define READ_RETRIES_NETWORK_LOST 100
 
+// The hydration fetch of the placeholder (Windows): the download waits for cfapi to register the fetch before
+// starting the transfer, since updateFetchStatus reports a cancellation until then. The registration is a local
+// operation of the cloud filter, and the check period only bounds the extra latency of the normal case.
+static constexpr int64_t hydrationFetchRegistrationTimeoutMs = 10000; // 10 s
+static constexpr int64_t hydrationFetchRegistrationCheckPeriodMs = 50; // 50 ms
+
 std::function<int64_t(const SyncPath &)> DownloadJob::_getFreeDiskSpaceFn = [](const SyncPath &path) {
     return Utility::getFreeDiskSpace(path);
 };
@@ -218,6 +224,24 @@ ExitInfo DownloadJob::runJob() noexcept {
         // sync). The call blocks until the hydration completes, hence the detached thread.
         if (_primeHydrationFetch) {
             std::jthread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
+
+            // The download feeds the hydration fetch of the placeholder with updateFetchStatus, which reports a
+            // cancellation as long as cfapi has not registered the fetch: wait for the registration before starting
+            // the transfer, so that the first update cannot beat it. The hydrate call blocks until the hydration
+            // completes, hence the detached thread; only the registration is awaited here, at most for
+            // hydrationFetchRegistrationTimeoutMs, after which the download fails like any failed hydration.
+            const auto registrationDeadline =
+                    std::chrono::steady_clock::now() + std::chrono::milliseconds(hydrationFetchRegistrationTimeoutMs);
+            bool registered = false;
+            while (!(registered = _vfs->isHydrationFetchRegistered(_fileDownloadInfo.localPath)) &&
+                   std::chrono::steady_clock::now() < registrationDeadline) {
+                Utility::msleep(hydrationFetchRegistrationCheckPeriodMs);
+            }
+            if (!registered) {
+                LOGW_WARN(_logger, L"The hydration fetch of the item was not registered before the timeout: "
+                                           << Utility::formatSyncPath(_fileDownloadInfo.localPath));
+                return {ExitCode::SystemError, ExitCause::Unknown};
+            }
         }
 #endif
     }
