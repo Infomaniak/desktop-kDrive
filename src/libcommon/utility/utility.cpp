@@ -1662,11 +1662,19 @@ QImage CommonUtility::toQImage(const std::shared_ptr<CommBLOB> blob) {
     return image;
 }
 
-bool CommonUtility::modificationTimesAreEqual(const SyncPath &path, SyncTime time1, SyncTime time2) {
-    // Resolution for the modification time is 2s on FAT filesystems:
-    // https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime
-    const uint16_t timeDifferenceThresholdForEdit = CommonUtility::isFAT(path) ? 1 // +/- 1 sec
-                                                                               : 0;
+bool CommonUtility::modificationTimesAreEqual(const SyncPath &path, const SyncTime time1, const SyncTime time2) {
+    return modificationTimesAreEqualForFileSystem(fileSystemType(path), time1, time2);
+}
+
+bool CommonUtility::modificationTimesAreEqualForFileSystem(const std::string &type, const SyncTime time1, const SyncTime time2) {
+    // FAT and Windows exFAT can store modification times with a 2-second resolution.
+    bool hasCoarseModificationTime = type == fsType::FAT;
+#if defined(KD_WINDOWS)
+    // exFAT timestamp precision depends on the filesystem driver: 2-second rounding was observed on Windows,
+    // while Linux drivers can retain 10 ms precision. Avoid masking one-second edits on other platforms without evidence.
+    hasCoarseModificationTime = hasCoarseModificationTime || type == fsType::EXFAT;
+#endif
+    const uint16_t timeDifferenceThresholdForEdit = hasCoarseModificationTime ? 1 : 0;
     const auto diff = time1 > time2 ? time1 - time2 : time2 - time1;
     return diff <= timeDifferenceThresholdForEdit;
 }

@@ -1035,6 +1035,45 @@ void TestUtility::testIsSameOrParentPath() {
     CPPUNIT_ASSERT(CommonUtility::isDescendantOrEqual("a/b/c", "a"));
 }
 
+void TestUtility::testModificationTimesAreEqual() {
+    const SyncPath path = std::filesystem::temp_directory_path();
+    std::string fsType;
+    const std::string effectiveFsType = CommonUtility::fileSystemType(path, fsType);
+    bool expectTolerance = effectiveFsType == fsType::FAT;
+#if defined(KD_WINDOWS)
+    expectTolerance = expectTolerance || effectiveFsType == fsType::EXFAT;
+#endif
+
+    CPPUNIT_ASSERT(CommonUtility::modificationTimesAreEqual(path, 100, 100));
+    CPPUNIT_ASSERT_EQUAL(expectTolerance, CommonUtility::modificationTimesAreEqual(path, 100, 101));
+    CPPUNIT_ASSERT_EQUAL(expectTolerance, CommonUtility::modificationTimesAreEqual(path, 101, 100));
+    CPPUNIT_ASSERT(!CommonUtility::modificationTimesAreEqual(path, 100, 102));
+}
+
+void TestUtility::testModificationTimesAreEqualForFileSystem() {
+    const auto timesEqual = [](const std::string &type, SyncTime time1, SyncTime time2) {
+        return CommonUtility::modificationTimesAreEqualForFileSystem(type, time1, time2);
+    };
+
+    CPPUNIT_ASSERT(timesEqual(fsType::FAT, 100, 101));
+    CPPUNIT_ASSERT(timesEqual(fsType::FAT, 101, 100));
+    CPPUNIT_ASSERT(!timesEqual(fsType::FAT, 100, 102));
+
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 100, 100));
+#if defined(KD_WINDOWS)
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 100, 101));
+    CPPUNIT_ASSERT(timesEqual(fsType::EXFAT, 101, 100));
+#else
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 100, 101));
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 101, 100));
+#endif
+    CPPUNIT_ASSERT(!timesEqual(fsType::EXFAT, 100, 102));
+
+    CPPUNIT_ASSERT(timesEqual(fsType::NTFS, 100, 100));
+    CPPUNIT_ASSERT(!timesEqual(fsType::NTFS, 100, 101));
+    CPPUNIT_ASSERT(!timesEqual(fsType::NTFS, 101, 100));
+}
+
 void TestUtility::testFileSystemInfo() {
     std::string fsType;
     SyncPath mountPoint;

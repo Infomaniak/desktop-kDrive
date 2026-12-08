@@ -620,6 +620,8 @@ struct COMMON_EXPORT CommonUtility {
     private:
         static std::mutex _generateRandomStringMutex;
 
+        static bool modificationTimesAreEqualForFileSystem(const std::string &type, SyncTime time1, SyncTime time2);
+
         static std::string generateRandomString(const char *charArray, std::uniform_int_distribution<int> &distrib,
                                                 const int length = 10);
 
