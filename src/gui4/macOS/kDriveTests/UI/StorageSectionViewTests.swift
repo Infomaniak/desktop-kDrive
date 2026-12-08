@@ -22,13 +22,13 @@ import Testing
 @MainActor
 struct StorageSectionViewTests {
     @Test(arguments: [
-        (used: Int64(949), quota: Int64(1000), expected: false),
-        (used: 950, quota: 1000, expected: false),
-        (used: 951, quota: 1000, expected: true),
+        (used: Int64(999), quota: Int64(1000), expected: false),
+        (used: 1000, quota: 1000, expected: true),
+        (used: 1001, quota: 1000, expected: true),
         (used: 1100, quota: 1000, expected: true),
         (used: 0, quota: 0, expected: false)
     ])
-    func labelAppearsOnlyAbove95Percent(used: Int64, quota: Int64, expected: Bool) {
+    func labelAppearsWhenQuotaIsReached(used: Int64, quota: Int64, expected: Bool) {
         let view = makeView(storageData: .data(usedBytes: used, availableBytes: quota))
 
         #expect(view.showStorageButtonLabel == expected)
