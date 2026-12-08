@@ -29,6 +29,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <unordered_map>
 
 namespace KDC {
 
@@ -157,7 +158,8 @@ class HomeController final : public QObject {
         [[nodiscard]] std::optional<SyncStatus> currentRuntimeStatus() const;
         [[nodiscard]] qint64 currentSyncDbId() const;
         [[nodiscard]] bool syncActionPending() const;
-        void refreshDriveFullDismissal();
+        [[nodiscard]] std::optional<SyncTime> latestDriveFullErrorTime() const;
+        [[nodiscard]] bool driveFullBannerShown() const;
 
         AppCache &_appCache;
         MainSelectionStore &_mainSelectionStore;
@@ -168,7 +170,8 @@ class HomeController final : public QObject {
         CommService &_commService;
         SyncProgressState &_syncProgress;
         bool _showV4Onboarding{false};
-        SyncDbId _driveFullDismissedSyncDbId{0};
+        // Per drive, time of the latest quota error when the drive full banner was closed. Kept for the session only.
+        std::unordered_map<DriveDbId, SyncTime> _driveFullDismissedErrorTimes;
 };
 
 } // namespace KDC
