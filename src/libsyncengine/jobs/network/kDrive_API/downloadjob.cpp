@@ -740,9 +740,11 @@ ExitInfo DownloadJob::createTmpFile(std::optional<std::reference_wrapper<std::is
     std::streamsize expectedSize = 0;
     if (istr) {
         expectedSize = httpResponse().getContentLength();
-        if (expectedSize == Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH) {
+        if (expectedSize == Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH && _fileDownloadInfo.expectedSize > 0) {
             // The response may be sent with a chunked transfer encoding and no content length: fall back to the size
-            // of the item known by the sync database, so that the progress can still be tracked.
+            // of the item known by the sync database, so that the progress can still be tracked. A non-positive known
+            // size is not a usable estimate: the disk-space check below would then run against a destination that does
+            // not exist yet and fail a download that would otherwise be attempted.
             expectedSize = _fileDownloadInfo.expectedSize;
         }
 
