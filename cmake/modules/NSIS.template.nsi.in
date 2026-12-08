@@ -461,7 +461,7 @@ SectionEnd
 ; at the next start.
 Function MigrateLiteSyncExtensionPackages
 	${PowerShellExec} "(Get-AppxPackage -AllUsers -Name '${VFS_PACKAGE_NAME}' | Where-Object { $$_.PackageFamilyName -ne '${VFS_PACKAGE_FAMILY_NAME}' } | Measure-Object).Count" $R5
-	IfErrors migrate_lite_sync_extension_done
+	IfErrors migrate_lite_sync_extension_failed
 	IntCmp $R5 0 migrate_lite_sync_extension_done migrate_lite_sync_extension migrate_lite_sync_extension
 
 	migrate_lite_sync_extension:
@@ -469,12 +469,16 @@ Function MigrateLiteSyncExtensionPackages
 	; Detach the kDrive sync roots from the old extension so that the placeholders are not deleted
 	; when the old extension is uninstalled. The application repopulates the AUMID at the next start.
 	${PowerShellExecLog} "$$roots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager'; if (Test-Path -LiteralPath $$roots) { Get-ChildItem -LiteralPath $$roots | ForEach-Object { $$root = Get-ItemProperty -LiteralPath $$_.PSPath; if ($$root.'(default)' -eq '${APPLICATION_NAME}' -and $$null -ne $$root.AUMID -and $$root.AUMID -ne '${VFS_SYNCROOT_AUMID}') { Remove-ItemProperty -LiteralPath $$root.PSPath -Name 'AUMID' } } }"
-	IfErrors migrate_lite_sync_extension_done
+	IfErrors migrate_lite_sync_extension_failed
 	; Remove the old extension: the provisioned package first, then the packages of all the users.
 	${PowerShellExecLog} "Get-AppxProvisionedPackage -Online | Where-Object { $$_.PackageName -like '${VFS_PACKAGE_NAME}*' } | ForEach-Object { Remove-AppxProvisionedPackage -Online -AllUsers -PackageName $$_.PackageName }"
-	IfErrors migrate_lite_sync_extension_done
+	IfErrors migrate_lite_sync_extension_failed
 	${PowerShellExecLog} "Get-AppxPackage -AllUsers -Name '${VFS_PACKAGE_NAME}' | Where-Object { $$_.PackageFamilyName -ne '${VFS_PACKAGE_FAMILY_NAME}' } | Remove-AppxPackage -AllUsers"
+	IfErrors migrate_lite_sync_extension_failed
+	Goto migrate_lite_sync_extension_done
 
+	migrate_lite_sync_extension_failed:
+	SetErrors
 	migrate_lite_sync_extension_done:
 FunctionEnd
 
