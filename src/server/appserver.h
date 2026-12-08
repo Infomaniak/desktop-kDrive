@@ -295,9 +295,10 @@ class AppServer : public SharedTools::QtSingleApplication {
         //! Reports the state of the download of the item of a failed file opening request to the client interface.
         virtual void sendFileOpeningDownloadState(UniqueId downloadId, FileOpeningDownloadState state, int8_t percent,
                                                   int64_t receivedBytes, int64_t totalBytes, const CommString &finalPath) const;
-        //! Returns the path of an item of `folder`, derived from `itemPath`, that does not collide with any existing
-        //! item of `folder`: the file name is shifted with an occurrence counter, like a web browser would do.
-        static SyncPath nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath);
+        //! Returns in `result` the path of an item of `folder`, derived from `itemPath`, that does not collide with
+        //! any existing item of `folder`: the file name is shifted with an occurrence counter, like a web browser
+        //! would do. Fails after a bounded number of shifts.
+        static ExitInfo nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result);
 
 #if defined(KD_MACOS)
         //! Install the Vfs Mac extension.

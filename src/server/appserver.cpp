@@ -2936,7 +2936,7 @@ void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const Fi
     }
 }
 
-SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath) {
+ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result) {
     // Never overwrite an existing item: shift the item file name with an occurrence counter, like a web browser
     // would, until it does not collide with any existing item of the folder. The comparison is insensitive to the
     // case of the file names, as the file systems of the supported platforms may be insensitive to it.
@@ -2967,12 +2967,18 @@ SyncPath AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &
         return exists;
     };
 
+    // Give up after a bounded number of shifts: a destination folder holding that many items with the same name is
+    // pathological, and the download must fail rather than loop or overwrite.
+    constexpr int32_t maxItemNameOccurrences = 5000;
+
     SyncPath candidatePath(folder / itemName);
-    for (int32_t occurrence = 1; pathExists(candidatePath); ++occurrence) {
+    for (int32_t occurrence = 1; occurrence <= maxItemNameOccurrences && pathExists(candidatePath); ++occurrence) {
         candidatePath = folder / (itemStem + Str2SyncName(" (" + std::to_string(occurrence) + ")") + itemSuffix);
     }
+    if (pathExists(candidatePath)) return {ExitCode::SystemError, ExitCause::Unknown};
 
-    return candidatePath;
+    result = candidatePath;
+    return ExitCode::Ok;
 }
 
 ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const CommString &remoteNodeId,
@@ -3001,7 +3007,12 @@ ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const Com
             destinationFolder = CommonUtility::commString2SyncPath(destinationFolderPath);
         }
 
-        const SyncPath finalItemPath = nonExistingItemPath(destinationFolder, SyncPath(fileInfoJob->name()));
+        SyncPath finalItemPath;
+        if (const auto exitInfo = nonExistingItemPath(destinationFolder, SyncPath(fileInfoJob->name()), finalItemPath);
+            !exitInfo) {
+            LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
+            return exitInfo;
+        }
 
         // The temporary files of the download are kept out of the destination folder, in a temporary directory
         // removed by the cache directory once the download job is destroyed.
