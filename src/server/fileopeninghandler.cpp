@@ -49,26 +49,10 @@ FileOpeningHandler::FileOpeningHandler(AppServer *const appServer, std::string u
 void FileOpeningHandler::queueOpenFileJob() {
     LOG_INFO(Log::instance()->getLogger(), "Processing file opening URL - url=" << _url);
 
-    if (OpenFileJob::Request request; !OpenFileJob::parseDeeplinkUrl(_url, request)) {
-        LOG_WARN(Log::instance()->getLogger(), "Invalid file opening URL - url=" << _url);
-        handleFileOpeningFailure(FileOpeningPhase::Failed);
-
-        return;
-    }
-
-    // Reject the request when too many file-opening flows are already active: each one holds a job-pool worker while
-    // it waits (for the item to be synchronized, then for its hydration), starving the dependent jobs (hydration,
-    // download) that must run in the same bounded pool. Like an invalid URL, a rejected request sends no status to
-    // the client and therefore opens no pop-up window: the user is informed through a notification only.
-    const auto maxFlows = maxConcurrentFileOpeningJobs();
-    if (const auto activeFlows = _appServer->fileOpeningJobCount(); activeFlows >= maxFlows) {
-        LOG_WARN(Log::instance()->getLogger(), "Too many concurrent file opening requests - active="
-                                                       << activeFlows << ", max=" << maxFlows << " - url=" << _url);
-        handleFileOpeningFailure(FileOpeningPhase::Failed);
-
-        return;
-    }
-
+    // The job is created before the request is validated: the failures raised before the job is queued (an invalid
+    // URL, too many concurrent requests) are reported with the id of the job, so that the client interfaces
+    // deduplicate and remember the dismissal of the failure window of each request separately. A default id shared
+    // by all of them would make the dismissal of the first failure window suppress every later one.
     auto getSyncPal = [this](const SyncDbId syncDbId) -> std::shared_ptr<SyncPal> {
         const std::scoped_lock lock(_appServer->syncPalMapMutex);
         const auto syncPalMapIt = _appServer->syncPalMap.find(syncDbId);
@@ -86,6 +70,27 @@ void FileOpeningHandler::queueOpenFileJob() {
     const auto job = std::make_shared<OpenFileJob>(_url, std::move(getSyncPal), std::move(getVfs));
     _jobId = job->jobId();
     _job = job;
+
+    if (OpenFileJob::Request request; !OpenFileJob::parseDeeplinkUrl(_url, request)) {
+        LOG_WARN(Log::instance()->getLogger(), "Invalid file opening URL - url=" << _url);
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
+
+        return;
+    }
+
+    // Reject the request when too many file-opening flows are already active: each one holds a job-pool worker while
+    // it waits (for the item to be synchronized, then for its hydration), starving the dependent jobs (hydration,
+    // download) that must run in the same bounded pool. Like an invalid URL, a rejected request opens no pop-up
+    // window: the user is informed through the failure window only.
+    const auto maxFlows = maxConcurrentFileOpeningJobs();
+    if (const auto activeFlows = _appServer->fileOpeningJobCount(); activeFlows >= maxFlows) {
+        LOG_WARN(Log::instance()->getLogger(), "Too many concurrent file opening requests - active="
+                                                       << activeFlows << ", max=" << maxFlows << " - url=" << _url);
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
+
+        return;
+    }
+
     _appServer->registerFileOpeningJob(_jobId, shared_from_this());
     const std::weak_ptr<FileOpeningHandler> weakThis = weak_from_this();
     job->setFeedbackCallback([weakThis, appServer = _appServer](const FileOpeningPhase phase, const int8_t percent,
