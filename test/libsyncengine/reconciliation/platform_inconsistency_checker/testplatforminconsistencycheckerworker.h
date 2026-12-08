@@ -36,6 +36,9 @@ class TestPlatformInconsistencyCheckerWorker : public CppUnit::TestFixture, publ
         CPPUNIT_TEST(testExecute);
         CPPUNIT_TEST(testNameSizeLocalTree);
         CPPUNIT_TEST(testOnlySpaces);
+#if defined(KD_WINDOWS)
+        CPPUNIT_TEST(testShellFolderSuffixLocalTree);
+#endif
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -51,6 +54,9 @@ class TestPlatformInconsistencyCheckerWorker : public CppUnit::TestFixture, publ
         void testExecute();
         void testNameSizeLocalTree();
         void testOnlySpaces();
+#if defined(KD_WINDOWS)
+        void testShellFolderSuffixLocalTree();
+#endif
 
     private:
         std::shared_ptr<SyncPal> _syncPal{nullptr};
