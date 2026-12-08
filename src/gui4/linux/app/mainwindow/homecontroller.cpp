@@ -98,10 +98,7 @@ HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelec
     (void) connect(this, &HomeController::homeChanged, this, &HomeController::bannerChanged);
     (void) connect(this, &HomeController::v4OnboardingChanged, this, &HomeController::bannerChanged);
     // The projection also refreshes at once when another synchronization is selected.
-    (void) connect(&_syncErrorsProjection, &SyncErrorsProjection::currentErrorsChanged, this, [this]() {
-        refreshDriveFullDismissal();
-        emit bannerChanged();
-    });
+    (void) connect(&_syncErrorsProjection, &SyncErrorsProjection::currentErrorsChanged, this, &HomeController::bannerChanged);
 }
 
 HomeController::HomeStatus HomeController::status() const {
@@ -193,7 +190,7 @@ bool HomeController::showV4Onboarding() const {
 HomeController::HomeBanner HomeController::banner() const {
     const auto &errors = _syncErrorsProjection.currentErrors();
 
-    if (hasError(errors, isDriveFullError) && _driveFullDismissedSyncDbId != currentSyncDbId()) {
+    if (driveFullBannerShown()) {
         return HomeBanner::DriveFull;
     }
 
@@ -369,13 +366,15 @@ void HomeController::openDriveUpsell() const {
 }
 
 void HomeController::dismissDriveFull() {
-    const auto syncDbId = currentSyncDbId();
-    if (syncDbId == 0 || _driveFullDismissedSyncDbId == syncDbId) {
+    const auto context = _mainSelectionStore.currentSyncContext();
+    const auto errorTime = latestDriveFullErrorTime();
+    if (!context.has_value() || !errorTime.has_value()) {
         return;
     }
 
-    qCInfo(lcHomeController) << "Drive full banner dismissed | syncDbId:" << syncDbId;
-    _driveFullDismissedSyncDbId = syncDbId;
+    const auto driveDbId = context->drive.dbId();
+    qCInfo(lcHomeController) << "Drive full banner dismissed | driveDbId:" << driveDbId << "| errorTime:" << *errorTime;
+    _driveFullDismissedErrorTimes[driveDbId] = *errorTime;
     emit bannerChanged();
 }
 
@@ -390,18 +389,32 @@ void HomeController::retrySync() {
     _syncService.startSync(syncDbId);
 }
 
-// The dismissal lasts while the same synchronization stays selected with a quota error: another selection, or the
-// error clearing, brings the banner back on the next quota error.
-void HomeController::refreshDriveFullDismissal() {
-    if (_driveFullDismissedSyncDbId == 0) {
-        return;
+// Time of the most recent quota error of the selected synchronization. The server updates the time of an existing
+// error each time it occurs again, so a newer time means a new quota error.
+std::optional<SyncTime> HomeController::latestDriveFullErrorTime() const {
+    std::optional<SyncTime> latest;
+    for (const auto &error: _syncErrorsProjection.currentErrors()) {
+        if (isDriveFullError(error) && (!latest.has_value() || error.error.time() > *latest)) {
+            latest = error.error.time();
+        }
+    }
+    return latest;
+}
+
+// Closing the banner hides it for the whole drive, until the server reports a quota error newer than the closed one.
+bool HomeController::driveFullBannerShown() const {
+    const auto errorTime = latestDriveFullErrorTime();
+    if (!errorTime.has_value()) {
+        return false;
     }
 
-    if (_driveFullDismissedSyncDbId == currentSyncDbId() && hasError(_syncErrorsProjection.currentErrors(), isDriveFullError)) {
-        return;
+    const auto context = _mainSelectionStore.currentSyncContext();
+    if (!context.has_value()) {
+        return true;
     }
 
-    _driveFullDismissedSyncDbId = 0;
+    const auto dismissal = _driveFullDismissedErrorTimes.find(context->drive.dbId());
+    return dismissal == _driveFullDismissedErrorTimes.end() || *errorTime > dismissal->second;
 }
 
 std::optional<SyncStatus> HomeController::currentRuntimeStatus() const {
