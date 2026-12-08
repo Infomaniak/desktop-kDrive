@@ -21,6 +21,7 @@
 #include "app/appconstants.h"
 #include "app/cache/appcache.h"
 #include "app/cache/mainselectionstore.h"
+#include "app/cache/syncerrorsprojection.h"
 #include "app/mainwindow/homestateresolver.h"
 #include "app/mainwindow/networkstatusobserver.h"
 #include "app/navigation/approuter.h"
@@ -35,6 +36,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <vector>
 
 namespace KDC {
 
@@ -51,14 +53,31 @@ std::optional<AppConstants::WebDrive::Destination> toWebDriveDestination(const i
     }
     return static_cast<Destination>(destination);
 }
+
+bool isDriveFullError(const ClassifiedSyncError &error) {
+    return error.kind == SyncErrorKind::QuotaExceeded;
+}
+
+// A server error of the synchronization without a dedicated kind: the drive states (asleep, in maintenance, not
+// renewed, access denied) have their own blocking screen.
+bool isServerError(const ClassifiedSyncError &error) {
+    return error.kind == SyncErrorKind::Unknown && error.error.level() == ErrorLevel::SyncPal &&
+           error.error.exitCode() == ExitCode::BackError;
+}
+
+bool hasError(const std::vector<ClassifiedSyncError> &errors, bool (*const predicate)(const ClassifiedSyncError &)) {
+    return std::ranges::any_of(errors, predicate);
+}
 } // namespace
 
-HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore, SyncService &syncService,
-                               AppRouter &appRouter, NetworkStatusObserver &networkStatusObserver, CommService &commService,
+HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelectionStore,
+                               const SyncErrorsProjection &syncErrorsProjection, SyncService &syncService, AppRouter &appRouter,
+                               NetworkStatusObserver &networkStatusObserver, CommService &commService,
                                SyncProgressState &syncProgress, QObject *const parent) :
     QObject(parent),
     _appCache(appCache),
     _mainSelectionStore(mainSelectionStore),
+    _syncErrorsProjection(syncErrorsProjection),
     _syncService(syncService),
     _appRouter(appRouter),
     _networkStatusObserver(networkStatusObserver),
@@ -75,6 +94,11 @@ HomeController::HomeController(AppCache &appCache, MainSelectionStore &mainSelec
         }
     });
     (void) connect(&_networkStatusObserver, &NetworkStatusObserver::offlineChanged, this, &HomeController::homeChanged);
+
+    (void) connect(this, &HomeController::homeChanged, this, &HomeController::bannerChanged);
+    (void) connect(this, &HomeController::v4OnboardingChanged, this, &HomeController::bannerChanged);
+    // The projection also refreshes at once when another synchronization is selected.
+    (void) connect(&_syncErrorsProjection, &SyncErrorsProjection::currentErrorsChanged, this, &HomeController::bannerChanged);
 }
 
 HomeController::HomeStatus HomeController::status() const {
@@ -161,6 +185,34 @@ bool HomeController::hasConnectedUser() const {
 
 bool HomeController::showV4Onboarding() const {
     return _showV4Onboarding;
+}
+
+HomeController::HomeBanner HomeController::banner() const {
+    const auto &errors = _syncErrorsProjection.currentErrors();
+
+    if (driveFullBannerShown()) {
+        return HomeBanner::DriveFull;
+    }
+
+    if (hasError(errors, isServerError)) {
+        return HomeBanner::ServerError;
+    }
+
+    if (!errors.empty()) {
+        return HomeBanner::SyncErrors;
+    }
+
+    const auto homeStatus = status();
+    if (_showV4Onboarding && homeStatus != HomeStatus::SetupRequired && homeStatus != HomeStatus::Loading) {
+        return HomeBanner::V4Onboarding;
+    }
+
+    return HomeBanner::None;
+}
+
+bool HomeController::driveAdmin() const {
+    const auto context = _mainSelectionStore.currentSyncContext();
+    return context.has_value() && context->drive.admin();
 }
 
 void HomeController::loadV4Onboarding() {
@@ -297,6 +349,72 @@ void HomeController::dismissV4Onboarding() {
         qCWarning(lcHomeController) << "Failed to save the dismissed new app banner | code:" << result.code()
                                     << "/ cause:" << result.cause();
     });
+}
+
+void HomeController::openDriveUpsell() const {
+    const auto context = _mainSelectionStore.currentSyncContext();
+    if (!context.has_value() || !context->drive.admin()) {
+        qCWarning(lcHomeController) << "Drive upsell ignored: no selected drive administrated by the user";
+        return;
+    }
+
+    const auto url = AppConstants::Drive::upsellUri(context->drive);
+    qCInfo(lcHomeController) << "Opening the drive upsell page | driveDbId:" << context->drive.dbId() << "| url:" << url;
+    if (!QDesktopServices::openUrl(url)) {
+        qCWarning(lcHomeController) << "Failed to open the drive upsell page | url:" << url;
+    }
+}
+
+void HomeController::dismissDriveFull() {
+    const auto context = _mainSelectionStore.currentSyncContext();
+    const auto errorTime = latestDriveFullErrorTime();
+    if (!context.has_value() || !errorTime.has_value()) {
+        return;
+    }
+
+    const auto driveDbId = context->drive.dbId();
+    qCInfo(lcHomeController) << "Drive full banner dismissed | driveDbId:" << driveDbId << "| errorTime:" << *errorTime;
+    _driveFullDismissedErrorTimes[driveDbId] = *errorTime;
+    emit bannerChanged();
+}
+
+void HomeController::retrySync() {
+    const auto syncDbId = currentSyncDbId();
+    if (syncDbId == 0) {
+        qCWarning(lcHomeController) << "Sync retry ignored: no synchronization is selected";
+        return;
+    }
+
+    qCInfo(lcHomeController) << "Restarting the synchronization from the Home banner | syncDbId:" << syncDbId;
+    _syncService.startSync(syncDbId);
+}
+
+// Time of the most recent quota error of the selected synchronization. The server updates the time of an existing
+// error each time it occurs again, so a newer time means a new quota error.
+std::optional<SyncTime> HomeController::latestDriveFullErrorTime() const {
+    std::optional<SyncTime> latest;
+    for (const auto &error: _syncErrorsProjection.currentErrors()) {
+        if (isDriveFullError(error) && (!latest.has_value() || error.error.time() > *latest)) {
+            latest = error.error.time();
+        }
+    }
+    return latest;
+}
+
+// Closing the banner hides it for the whole drive, until the server reports a quota error newer than the closed one.
+bool HomeController::driveFullBannerShown() const {
+    const auto errorTime = latestDriveFullErrorTime();
+    if (!errorTime.has_value()) {
+        return false;
+    }
+
+    const auto context = _mainSelectionStore.currentSyncContext();
+    if (!context.has_value()) {
+        return true;
+    }
+
+    const auto dismissal = _driveFullDismissedErrorTimes.find(context->drive.dbId());
+    return dismissal == _driveFullDismissedErrorTimes.end() || *errorTime > dismissal->second;
 }
 
 std::optional<SyncStatus> HomeController::currentRuntimeStatus() const {
