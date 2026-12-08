@@ -292,7 +292,7 @@ void CommManager::sendGuiSignal(const std::shared_ptr<AbstractGuiJob> signal) {
     const auto channels = _guiCommServer->connections();
     if (channels.empty()) return;
 
-    if (_nextGuiSignalId > std::numeric_limits<int32_t>::max()) {
+    if (_nextGuiSignalId > (std::numeric_limits<int32_t>::max)()) {
         LOG_ERROR(Log::instance()->getLogger(), "Cannot send GUI signal: signal id range exhausted");
         return;
     }
