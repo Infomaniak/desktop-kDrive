@@ -619,8 +619,8 @@ void KDC::TestLocalJobs::testOpenFileJob() {
     // Silent hydration threshold: items smaller than the threshold hydrate without reporting the download progress,
     // items of at least the threshold size report it.
     {
-        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
-        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize));
 
         // The environment variable overrides the threshold.
         (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "1000", 1);
@@ -632,16 +632,16 @@ void KDC::TestLocalJobs::testOpenFileJob() {
         (void) unsetenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE");
 #endif
         // The default threshold is back in place.
-        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
-        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize));
 
         // An invalid or non-positive value leaves the default threshold in place.
         (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "not a number", 1);
-        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
-        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize));
         (void) CommonUtility::setenv("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "0", 1);
-        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize - 1));
-        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::kSilentHydrationMaxFileSize));
+        CPPUNIT_ASSERT(!OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize - 1));
+        CPPUNIT_ASSERT(OpenFileJob::hydrationProgressEnabled(OpenFileJob::defaultSilentHydrationMaxFileSize));
 #if defined(KD_WINDOWS)
         _putenv_s("KDRIVE_SILENT_HYDRATION_MAX_SIZE", "");
 #else
