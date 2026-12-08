@@ -3018,16 +3018,26 @@ ExitInfo AppServer::downloadFileOpeningItem(const DriveDbId driveDbId, const Com
             return exitInfo;
         }
 
-        // The temporary files of the download are kept out of the destination folder, in a temporary directory
-        // removed by the cache directory once the download job is destroyed.
-        SyncPath tmpDirectory;
-        if (const auto exitInfo = CommonUtility::tempDirectoryPath(tmpDirectory); !exitInfo) {
-            LOGW_WARN(_logger, L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
-            return exitInfo;
+        // The temporary files of the downloads are kept out of the destination folder, in a temporary directory
+        // purged when the download job is destroyed. All the downloads share one cache directory, like the
+        // downloads of a sync: the destructor of a per-download cache directory purges every temporary file of the
+        // directory it wraps, and would delete the active temporary files of the concurrent downloads. The jobs
+        // remove their own temporary file when they are destroyed; the shared cache directory purges the leftovers
+        // of a crashed run when the application exits.
+        static const std::shared_ptr<CacheDirectory> fileOpeningCacheDirectory = [&] {
+            SyncPath tmpRootDirectory;
+            if (const auto exitInfo = CommonUtility::tempDirectoryPath(tmpRootDirectory); !exitInfo) {
+                LOGW_WARN(_logger, L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
+                return std::shared_ptr<CacheDirectory>();
+            }
+            return std::make_shared<CacheDirectory>(tmpRootDirectory);
+        }();
+        if (!fileOpeningCacheDirectory) {
+            return {ExitCode::SystemError, ExitCause::TmpDirAccessError};
         }
 
         const auto downloadJob = std::make_shared<DownloadJob>(
-                nullptr, std::make_shared<CacheDirectory>(tmpDirectory),
+                nullptr, fileOpeningCacheDirectory,
                 DownloadJob::FileDownloadInfo{driveDbId, CommonUtility::commString2Str(remoteNodeId), finalItemPath,
                                               fileInfoJob->size(), 0, fileInfoJob->modificationTime(), true},
                 fileInfoJob->modificationTime() > 0 ? DownloadJob::DateTimePolicy::ApplyDateTime
