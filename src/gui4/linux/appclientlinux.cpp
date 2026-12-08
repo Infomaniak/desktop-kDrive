@@ -83,6 +83,10 @@ void AppClientLinux::setupQmlEngine(const QIcon &appIcon) {
         qCCritical(lcAppClientLinux) << "Cannot provide QML singleton UserActionLog";
         SentryService::reportFatalAndExit("QML singleton registration failed", "UserActionLog");
     }
+    if (!_qmlEngine.setExternalSingletonInstance(AppConstants::Qml::moduleUri, "SystemColorScheme", &_systemColorScheme)) {
+        qCCritical(lcAppClientLinux) << "Cannot provide QML singleton SystemColorScheme";
+        SentryService::reportFatalAndExit("QML singleton registration failed", "SystemColorScheme");
+    }
     _qmlEngine.rootContext()->setContextProperty(QStringLiteral("appCache"), &_appCache);
     _qmlEngine.rootContext()->setContextProperty(QStringLiteral("parametersStore"), &_parametersStore);
     _qmlEngine.rootContext()->setContextProperty(QStringLiteral("userService"), &_userService);

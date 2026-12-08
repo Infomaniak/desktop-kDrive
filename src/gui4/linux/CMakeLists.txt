@@ -68,6 +68,8 @@ set(GUI_SOURCE_FILES # C++ files for the GUI application
         app/desktop/filemanager.h
         app/desktop/notificationservice.cpp
         app/desktop/notificationservice.h
+        app/desktop/systemcolorscheme.cpp
+        app/desktop/systemcolorscheme.h
         app/dialogs/manydeletescontroller.cpp
         app/dialogs/manydeletescontroller.h
         app/errors/blockingerrorresolver.cpp
@@ -648,6 +650,7 @@ target_include_directories(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
 # their directories must be on the include path. Keep this list in sync when declaring
 # a QML type in a new directory, and keep including them by repo-relative path elsewhere.
 target_include_directories(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/app/desktop
         ${CMAKE_CURRENT_SOURCE_DIR}/app/useractions
 )
 
