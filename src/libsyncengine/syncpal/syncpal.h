@@ -441,9 +441,15 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                            PathHashFunction>
                 _folderHydrationInProgress; // key: bundle path, value: bundle children paths
         std::unordered_map<SyncPath, UniqueId, PathHashFunction> _syncPathToDownloadJobMap;
-        // Completion observers of the direct download jobs, removed and invoked when the corresponding download is
-        // finalized (see SyncPal::addDlDirectJob).
-        std::unordered_map<UniqueId, std::function<void(UniqueId, bool)>> _directDownloadObserversMap;
+        // Observers of the direct download jobs. Several file opening requests can observe the same in-flight
+        // download: their requests are coalesced onto the running job, and each of them is notified of its progress
+        // and of its completion (see SyncPal::addDlDirectJob).
+        struct DirectDownloadObservers {
+                std::vector<std::function<void(UniqueId, bool)>> completion;
+                std::vector<std::function<void(int16_t)>> progress;
+                std::vector<std::function<void(int64_t, int64_t)>> progressSize;
+        };
+        std::unordered_map<UniqueId, DirectDownloadObservers> _directDownloadObserversMap;
         std::mutex _directDownloadJobsMapMutex;
 
         // Cumulative count of local delete operations that were propagated across successive synchronization cycles since the
@@ -523,6 +529,12 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         // Direct download callback
         void directDownloadCallback(UniqueId jobId);
+
+        // Register the observers of a coalesced request onto the in-flight download of `jobId`.
+        // _directDownloadJobsMapMutex must be locked by the caller.
+        void attachDirectDownloadObservers(UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
+                                           const std::function<void(int16_t)> &progressObserver,
+                                           const std::function<void(int64_t, int64_t)> &progressSizeObserver);
 
     private:
         // Finalize the pin/hydration state of a direct download job and stop tracking it.
