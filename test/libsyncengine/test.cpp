@@ -118,6 +118,6 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestIntegration);
 // CPPUNIT_TEST_SUITE_REGISTRATION(BenchmarkParallelJobs);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestSyncEngine.log");
+int main(int argc, char *argv[]) {
+    return runTestSuite("_kDriveTestSyncEngine.log", argc, argv);
 }

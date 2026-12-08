@@ -27,7 +27,11 @@
 
 #include <log4cplus/initializer.h>
 
-int runTestSuite(const std::string &logFileName) {
+#include <iostream>
+#include <memory>
+#include <string_view>
+
+int runTestSuite(const std::string &logFileName, int argc /*= 0*/, char *argv[] /*= nullptr*/) {
     /* initialize random seed: */
     srand(static_cast<unsigned int>(time(NULL)));
 
@@ -72,7 +76,44 @@ int runTestSuite(const std::string &logFileName) {
 
     // Insert test-suite at test-runner by registry
     CPPUNIT_NS::TestRunner testrunner;
-    testrunner.addTest(CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest());
+
+    // Run a single suite when "--suite=<TestSuiteName>" is passed, e.g. "--suite=TestLocalJobs" or
+    // "--suite=KDC::TestLocalJobs". Run every registered suite otherwise.
+    constexpr std::string_view suiteOptionPrefix = "--suite=";
+    std::string_view suiteName;
+    for (int i = 1; i < argc; ++i) {
+        if (const std::string_view arg = argv[i]; arg.starts_with(suiteOptionPrefix)) {
+            suiteName = arg.substr(suiteOptionPrefix.size());
+        }
+    }
+
+    const std::unique_ptr<CPPUNIT_NS::Test> allTests(CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest());
+    if (!suiteName.empty()) {
+        const auto *allTestsSuite = dynamic_cast<const CPPUNIT_NS::TestSuite *>(allTests.get());
+        if (!allTestsSuite) {
+            std::cerr << "Unable to enumerate the registered test suites." << std::endl;
+            return 2;
+        }
+
+        CPPUNIT_NS::Test *suiteToRun = nullptr;
+        for (CPPUNIT_NS::Test *childTest: allTestsSuite->getTests()) {
+            if (const std::string childTestName = childTest->getName();
+                childTestName == suiteName || childTestName == "KDC::" + std::string(suiteName)) {
+                suiteToRun = childTest;
+                break;
+            }
+        }
+        if (!suiteToRun) {
+            std::cerr << "Unable to run test suite: " << suiteName << ". Registered suites are:" << std::endl;
+            for (CPPUNIT_NS::Test *childTest: allTestsSuite->getTests()) {
+                std::cerr << "\t" << childTest->getName() << std::endl;
+            }
+            return 2;
+        }
+        testrunner.addTest(suiteToRun);
+    } else {
+        testrunner.addTest(allTests.get());
+    }
     testrunner.run(testresult);
 
     // Output results in compiler-format

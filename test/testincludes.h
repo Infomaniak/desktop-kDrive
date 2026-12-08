@@ -34,4 +34,4 @@
 #define _WINSOCKAPI_ /* Prevent inclusion of winsock.h in windows.h */
 #endif
 
-int runTestSuite(const std::string &logFileName);
+int runTestSuite(const std::string &logFileName, int argc = 0, char *argv[] = nullptr);
