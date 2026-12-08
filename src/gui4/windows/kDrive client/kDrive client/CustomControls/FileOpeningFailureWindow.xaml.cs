@@ -143,11 +143,20 @@ namespace Infomaniak.kDrive.CustomControls
         {
             // Download the item into the download folder of the user: the window shows the progress of the download,
             // and closes once the item has been downloaded. On a failure, the button downloads the item again.
-            var fileOpeningController = App.ServiceProvider.GetRequiredService<AppModel>().FileOpeningController;
-            if (!await fileOpeningController.DownloadRequestItemAsync(_request.JobId))
+            if (!DownloadButton.IsEnabled) return;
+            DownloadButton.IsEnabled = false;
+            try
             {
-                Logger.LogError($"Failed to start the download of the item of the file opening request. JobId: {_request.JobId}",
-                    "FileOpeningFailureWindow: Failed to start the item download");
+                var fileOpeningController = App.ServiceProvider.GetRequiredService<AppModel>().FileOpeningController;
+                if (!await fileOpeningController.DownloadRequestItemAsync(_request.JobId))
+                {
+                    Logger.LogError($"Failed to start the download of the item of the file opening request. JobId: {_request.JobId}",
+                        "FileOpeningFailureWindow: Failed to start the item download");
+                }
+            }
+            finally
+            {
+                DownloadButton.IsEnabled = true;
             }
         }
 
