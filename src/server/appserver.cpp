@@ -2866,6 +2866,10 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
+    if (useOldCommServer()) {
+        LOG_INFO(_logger, "File opening deeplink ignored: the legacy client has no file opening support");
+        return;
+    }
 
     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
     // processed, which releases the last owning reference and destroys it.
