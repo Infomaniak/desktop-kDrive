@@ -20,14 +20,11 @@
 
 #include "appserver.h"
 #include "libcommon/theme/theme.h"
-#include "libcommon/utility/urlhelper.h"
 #include "libcommon/utility/utility.h"
 #include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/log/log.h"
 #include "libcommonserver/utility/utility.h"
-#include "jobs/network/jobexceptions.h"
 #include "libparms/db/parmsdb.h"
-#include "libsyncengine/jobs/network/kDrive_API/getfileinfojob.h"
 #include "libsyncengine/jobs/syncjobmanager.h"
 #include "libsyncengine/syncpal/syncpal.h"
 
@@ -225,52 +222,18 @@ void FileOpeningHandler::handleFileOpeningFailure(const FileOpeningPhase failure
     LOG_WARN(Log::instance()->getLogger(), "Failed to open item from deeplink URL - url=" << _url);
 
     // Inform the client interface of the failure: the pop-up window of the request is replaced by a failure window.
-    // No notification is sent anymore: the failure window replaces it. The web address of the item is reported only
-    // for a generic failure: when the item does not exist on the remote side, there is nothing to download. The
+    // No notification is sent anymore: the failure window replaces it. The web address of the item is not resolved:
+    // it would require a synchronous API call on the application thread, and the failure windows do not use it. The
     // identity of the item is reported as well, so that the failure window can trigger its download into the download
     // folder of the user.
     OpenFileJob::Request request;
     const bool urlParsed = OpenFileJob::parseDeeplinkUrl(_url, request);
     DriveDbId driveDbId{0};
     if (_job) driveDbId = _job->driveDbId();
-    _appServer->sendFileOpeningFailure(_jobId, failurePhase, failurePhase == FileOpeningPhase::Failed ? webUrl() : CommString{},
-                                       urlParsed ? driveDbId : DriveDbId{0},
+    _appServer->sendFileOpeningFailure(_jobId, failurePhase, {}, urlParsed ? driveDbId : DriveDbId{0},
                                        urlParsed ? CommonUtility::str2CommString(request.remoteNodeId) : CommString{});
 
     _appServer->unregisterFileOpeningJob(_jobId);
-}
-
-CommString FileOpeningHandler::webUrl() const {
-    OpenFileJob::Request request;
-    if (!OpenFileJob::parseDeeplinkUrl(_url, request)) return {};
-
-    // The kDrive web application opens an item within its parent folder: resolve the parent node id of the item from
-    // the file information API. Best effort: when the parent node id cannot be resolved, the failure window shows no
-    // download button.
-    const auto job = _job;
-    if (!job || job->driveDbId() == 0) return {};
-
-    try {
-        const auto fileInfoJob = std::make_shared<GetFileInfoJob>(job->driveDbId(), request.remoteNodeId);
-        if (const auto exitInfo = fileInfoJob->runSynchronously(); !exitInfo) {
-            LOGW_WARN(Log::instance()->getLogger(), L"Error in GetFileInfoJob::runSynchronously - remoteNodeId="
-                                                            << CommonUtility::s2ws(request.remoteNodeId) << L": " << exitInfo);
-            return {};
-        }
-
-        const auto parentNodeId = fileInfoJob->parentNodeId();
-        if (parentNodeId.empty()) {
-            LOGW_WARN(Log::instance()->getLogger(), L"The file information carries no parent node id - remoteNodeId="
-                                                            << CommonUtility::s2ws(request.remoteNodeId));
-            return {};
-        }
-
-        return CommonUtility::str2CommString(UrlHelper::kDriveWebAppFolderUrl(request.driveId, parentNodeId));
-    } catch (const JobException &e) {
-        LOGW_WARN(Log::instance()->getLogger(),
-                  L"Error in GetFileInfoJob::GetFileInfoJob: error=" << CommonUtility::s2ws(e.what()));
-        return {};
-    }
 }
 
 void FileOpeningHandler::handleFileOpeningCanceled() {

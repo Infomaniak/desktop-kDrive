@@ -87,8 +87,6 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
         //! failure phase (Failed or NotFound) drives the content of the window: a NotFound failure offers no
         //! download, since the item does not exist on the remote side.
         void handleFileOpeningFailure(FileOpeningPhase failurePhase);
-        //! Returns the kDrive web application address of the requested item, empty when the request URL is invalid.
-        [[nodiscard]] CommString webUrl() const;
         void handleFileOpeningCanceled();
         //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with
         //! the name of the item being opened, the path of its parent folder, and the download progress in bytes, to
