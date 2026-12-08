@@ -154,11 +154,6 @@
 "fileOpeningHydratingMessage" = "Downloading the item…";
 "fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
 "fileOpeningWindowTitle" = "kDrive";
-"fileOpeningDownloadTitle" = "Download";
-"fileOpeningDownloadProgress" = "%1$@ over %2$@";
-"fileOpeningFailureTitle" = "Cannot open the file";
-"fileOpeningFailureExplanation" = "You can download it yourself from kDrive in your browser.";
-"fileOpeningDownloadButton" = "Download from kDrive";
 
 /* loco:69c0f0398ae1831b640e5a62 */
 "buttonChangeFolder" = "Change folder";
@@ -1739,7 +1734,3 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "View source code";
-"fileOpeningDownloadingMessage" = "Downloading %@…";
-"fileOpeningHydratingMessage" = "Downloading the item…";
-"fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
-"fileOpeningWindowTitle" = "kDrive";
