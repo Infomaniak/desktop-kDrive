@@ -37,6 +37,14 @@ std::string ChecksumVerifier::buildSha256Url(const std::string &downloadUrl) {
            (suffixPos == std::string::npos ? std::string{} : downloadUrl.substr(suffixPos));
 }
 
+std::string ChecksumVerifier::extractChecksum(const std::string_view sidecarContent) {
+    static constexpr std::string_view whitespaces = " \t\n\v\f\r";
+    const auto begin = sidecarContent.find_first_not_of(whitespaces);
+    if (begin == std::string_view::npos) return {};
+    const auto token = sidecarContent.substr(begin);
+    return std::string(token.substr(0, token.find_first_of(whitespaces)));
+}
+
 bool ChecksumVerifier::verifyFileChecksum(const SyncPath &filepath, const std::string &downloadUrl,
                                           const Sha256Fetcher &fetcher) {
     auto cleanupAndFail = [&](const std::string &reason) {

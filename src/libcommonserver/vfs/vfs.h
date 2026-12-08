@@ -61,6 +61,9 @@ struct VfsSetupParams {
 struct VfsStatus {
         bool isPlaceholder{false};
         bool isHydrated{false};
+
+        // On Windows, isSyncing indicates whether the file has changes that have not yet been propagated to the server.
+        // On macOS, isSyncing indicates whether the file is currently being hydrated or dehydrated.
         bool isSyncing{false};
         int16_t progress{0};
 
