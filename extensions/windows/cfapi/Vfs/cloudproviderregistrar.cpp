@@ -38,20 +38,20 @@ using namespace Windows::Security::Cryptography;
 } // namespace winrt
 
 namespace {
-class MtaApartment {
+class MtApartment {
     public:
-        MtaApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
-        ~MtaApartment() { winrt::uninit_apartment(); }
+        MtApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
+        ~MtApartment() { winrt::uninit_apartment(); }
 
-        MtaApartment(const MtaApartment &) = delete;
-        MtaApartment &operator=(const MtaApartment &) = delete;
-        MtaApartment(MtaApartment &&) = delete;
-        MtaApartment &operator=(MtaApartment &&) = delete;
+        MtApartment(const MtApartment &) = delete;
+        MtApartment &operator=(const MtApartment &) = delete;
+        MtApartment(MtApartment &&) = delete;
+        MtApartment &operator=(MtApartment &&) = delete;
 };
 
 winrt::StorageFolder getStorageFolder(const wchar_t *const folderPath) {
     std::packaged_task<winrt::StorageFolder()> folderTask([path = std::wstring(folderPath)] {
-        const MtaApartment apartment;
+        const MtApartment apartment;
         return winrt::StorageFolder::GetFolderFromPathAsync(path).get();
     });
     auto folderFuture = folderTask.get_future();
