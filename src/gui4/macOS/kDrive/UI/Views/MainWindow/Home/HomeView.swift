@@ -61,7 +61,7 @@ struct HomeView: View {
             GreetingStatusView(name: userName, state: state)
                 .padding(.bottom, AppPadding.padding8)
 
-            SynchroBannerView(mainViewModel: mainViewModel, errorCount: synchroState.errorCount)
+            SynchroBannerView(mainViewModel: mainViewModel)
 
             if mainViewModel.showOnboarding && synchroState.errorCount == 0 {
                 InformationBlockView(

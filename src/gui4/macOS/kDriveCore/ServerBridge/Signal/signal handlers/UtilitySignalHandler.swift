@@ -60,6 +60,12 @@ struct UtilitySignalHandler {
 
         let errorInfo = ErrorInfo(errorInfoMetadata: errorMetadata)
         try await coherentCache.addOrUpdateError(errorInfo)
+
+        if SynchroErrorKind(errorInfo: errorInfo) == .quotaExceeded {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .quotaExceededErrorAdded, object: nil)
+            }
+        }
     }
 
     func handleErrorRemoved(_ signal: Data) async throws {

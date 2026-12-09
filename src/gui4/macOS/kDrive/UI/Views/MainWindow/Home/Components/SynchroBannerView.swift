@@ -24,8 +24,6 @@ struct SynchroBannerView: View {
     @ObservedObject var mainViewModel: MainViewModel
     @ObservedSynchroErrors private var synchroErrors
 
-    let errorCount: Int
-
     private var errors: [SynchroError] {
         return Array(synchroErrors.values.joined())
     }
@@ -34,19 +32,15 @@ struct SynchroBannerView: View {
         return !errors.isEmpty && errors.allSatisfy { $0.kind == .quotaExceeded }
     }
 
-    private var hasUndismissedQuotaError: Bool {
-        return errors.contains { !mainViewModel.dismissedQuotaErrorIds.contains($0.id) }
-    }
-
     var body: some View {
         if onlyHasQuotaExceededErrors {
-            if hasUndismissedQuotaError {
+            if !mainViewModel.isQuotaExceededBannerDismissed {
                 QuotaExceededInformationBlockView(drive: mainViewModel.currentDrive) {
-                    mainViewModel.dismissQuotaExceededBanner(errorIds: errors.map(\.id))
+                    mainViewModel.dismissQuotaExceededBanner()
                 }
             }
-        } else if errorCount > 0 {
-            SynchroErrorsInformationBlockView(errorCount: errorCount)
+        } else if !errors.isEmpty {
+            SynchroErrorsInformationBlockView(errorCount: errors.count)
         }
     }
 }

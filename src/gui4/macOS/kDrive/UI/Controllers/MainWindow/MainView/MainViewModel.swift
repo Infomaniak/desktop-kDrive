@@ -38,8 +38,7 @@ final class MainViewModel: ObservableObject {
 
     @Published private(set) var showOnboarding = false
     @Published private(set) var convertingSynchroIds: Set<Int32> = []
-    /// Ids of the quota exceeded errors whose banner has been dismissed. A new error has a new id, so it shows the banner again.
-    @Published private(set) var dismissedQuotaErrorIds: Set<Int> = []
+    @Published private(set) var isQuotaExceededBannerDismissed = false
 
     var isCurrentSynchroConverting: Bool {
         guard let currentSynchro else { return false }
@@ -48,7 +47,8 @@ final class MainViewModel: ObservableObject {
 
     @Published private(set) var currentSynchroContext: UISynchroContext? {
         didSet {
-            guard let currentSynchroContext else {
+            // Observers reset their state when they start observing, so only restart them when the synchro actually changes.
+            guard let currentSynchroContext, currentSynchroContext.synchro.id != oldValue?.synchro.id else {
                 return
             }
 
@@ -98,6 +98,11 @@ final class MainViewModel: ObservableObject {
             .receiveOnMain(store: &bindStore) { [weak self] synchroContext in
                 self?.handleUpdatedSynchroContexts(synchroContext)
             }
+
+        NotificationCenter.default.publisher(for: .quotaExceededErrorAdded)
+            .receiveOnMain(store: &bindStore) { [weak self] _ in
+                self?.isQuotaExceededBannerDismissed = false
+            }
     }
 
     func setCurrentSynchro(_ synchro: UISynchro) {
@@ -112,8 +117,8 @@ final class MainViewModel: ObservableObject {
         }
     }
 
-    func dismissQuotaExceededBanner(errorIds: some Sequence<Int>) {
-        dismissedQuotaErrorIds.formUnion(errorIds)
+    func dismissQuotaExceededBanner() {
+        isQuotaExceededBannerDismissed = true
     }
 
     func loadShowOnboarding() {

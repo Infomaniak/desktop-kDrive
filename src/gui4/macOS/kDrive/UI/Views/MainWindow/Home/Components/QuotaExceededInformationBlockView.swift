@@ -48,9 +48,6 @@ struct QuotaExceededInformationBlockView: View {
 }
 
 #Preview("Admin") {
-    QuotaExceededInformationBlockView(
-        drive: UIDrive(dbId: 1, driveId: 1, name: "Drive", isAdmin: true, hexColor: nil),
-        dismissHandler: {}
-    )
-    .padding(AppPadding.padding32)
+    QuotaExceededInformationBlockView(drive: UIDrive(dbId: 1, driveId: 1, name: "Drive", isAdmin: true, hexColor: nil)) {}
+        .padding(AppPadding.padding32)
 }

@@ -61,7 +61,7 @@ struct ActivitiesView: View {
                 hasAnyActivity: hasAnyActivity
             )
 
-            SynchroBannerView(mainViewModel: mainViewModel, errorCount: synchroState.errorCount)
+            SynchroBannerView(mainViewModel: mainViewModel)
 
             ActivitiesTable(contexts: visibleNodes)
                 .opacity(hasAnyActivity ? 1 : 0)
