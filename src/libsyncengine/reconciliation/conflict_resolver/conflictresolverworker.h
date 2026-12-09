@@ -50,8 +50,8 @@ class ConflictResolverWorker : public OperationProcessor {
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
          * @return ExitInfo indicating if the operation was successful. In case of an error on the VFS status of the
-         * conflicting item, the item is reported and temporarily blacklisted, and the conflict resolution continues with
-         * the remaining conflicts.
+         * conflicting item, the item is reported and temporarily blacklisted, the conflicts referencing it are discarded,
+         * and the conflict resolution continues with the remaining conflicts.
          */
         ExitInfo handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
 

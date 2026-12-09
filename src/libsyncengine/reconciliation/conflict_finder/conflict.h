@@ -73,6 +73,8 @@ class ConflictQueue : public SharedObject {
         [[nodiscard]] size_t size() const { return _queue->size(); }
         [[nodiscard]] bool empty() const { return _queue->empty(); }
         void clear();
+        // Remove all the conflicts referencing one of the provided node ids (on any replica).
+        void removeConflictsOnNodes(const std::unordered_set<NodeId> &nodeIds);
         void initQueue();
         [[nodiscard]] bool hasConflict(const ConflictType t) const { return _existingConflictTypes.contains(t); }
 

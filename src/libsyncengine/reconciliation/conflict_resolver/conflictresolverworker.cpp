@@ -21,7 +21,20 @@
 #include "libcommonserver/utility/utility.h"
 #include "utility/logiffail.h"
 
+#include <unordered_set>
+
 namespace KDC {
+
+namespace {
+// Collect the ids of the provided node and of all its descendants.
+void collectSubtreeNodeIds(const std::shared_ptr<Node> &node, std::unordered_set<NodeId> &ids) {
+    if (!node) return;
+    if (const auto &id = node->id(); id.has_value()) (void) ids.insert(*id);
+    for (const auto &[_, child]: node->children()) {
+        collectSubtreeNodeIds(child, ids);
+    }
+}
+} // namespace
 
 ConflictResolverWorker::ConflictResolverWorker(std::shared_ptr<SyncPal> syncPal, const std::string &name,
                                                const std::string &shortName) :
@@ -34,12 +47,15 @@ void ConflictResolverWorker::execute() {
     _syncPal->syncOps()->startUpdate();
 
     do {
-        bool continueSolving = false;
-        exitInfo = generateOperations(_syncPal->conflictQueue()->top(), continueSolving);
+        // Pop the conflict before processing it, so that the workers can discard the remaining conflicts referencing
+        // the nodes of the conflict being solved.
+        const Conflict conflict = _syncPal->conflictQueue()->top();
+        _syncPal->conflictQueue()->pop();
 
-        if (continueSolving) {
-            _syncPal->conflictQueue()->pop();
-        } else {
+        bool continueSolving = false;
+        exitInfo = generateOperations(conflict, continueSolving);
+
+        if (!continueSolving) {
             _syncPal->conflictQueue()->clear();
             break;
         }
@@ -159,16 +175,27 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath) << L": "
                                                                          << exitInfo);
 
+        // Collect the ids of the blacklisted item and of its descendants, to discard the queued conflicts referencing
+        // them: those conflicts must not be solved during this pass.
+        std::unordered_set<NodeId> blacklistedNodeIds;
+        collectSubtreeNodeIds(localNode, blacklistedNodeIds);
+        collectSubtreeNodeIds(conflict.remoteNode(), blacklistedNodeIds);
+
         // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
         // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
+        // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
+        // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
         std::shared_ptr<Node> localBlacklistedNode = nullptr;
         std::shared_ptr<Node> remoteBlacklistedNode = nullptr;
-        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, false, localBlacklistedNode,
+        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, true, localBlacklistedNode,
                                                               remoteBlacklistedNode, exitInfo.cause());
             !res) {
             LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
             return res;
         }
+
+        // Discard the conflicts referencing the blacklisted item or its descendants.
+        _syncPal->conflictQueue()->removeConflictsOnNodes(blacklistedNodeIds);
 
         // The conflicting item could not be processed and will be reevaluated on next sync.
         continueSolving = true;
