@@ -59,7 +59,7 @@ struct StorageSectionView: View {
                             .progressViewStyle(.circular)
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
-                        if !showStorageButtonLabel {
+                        if !showStorageButtonLabel || isLocalStorage {
                             Text(KDriveLocalizable.storageUsageLabel(
                                 usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
                                 availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
@@ -99,7 +99,7 @@ struct StorageSectionView: View {
     }
 }
 
-#Preview("Local Storage") {
+#Preview("Local storage") {
     IKForm {
         StorageSectionView(
             title: "Mac",
@@ -113,7 +113,7 @@ struct StorageSectionView: View {
     }
 }
 
-#Preview("Remote Storage") {
+#Preview("Remote storage") {
     IKForm {
         StorageSectionView(
             title: "My subscription",
@@ -135,7 +135,7 @@ struct StorageSectionView: View {
     }
 }
 
-#Preview("Remote Storage, little storage available") {
+#Preview("Remote storage full") {
     IKForm {
         StorageSectionView(
             title: "My subscription",
