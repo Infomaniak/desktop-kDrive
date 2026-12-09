@@ -851,7 +851,7 @@ CommString OpenFileJob::itemPathForDisplay() const {
 
     const auto parentPath = _localPath.parent_path();
     SyncPath homePath;
-    if (CommonUtility::homeDirectoryPath(homePath)) return CommonUtility::syncPath2CommString(parentPath);
+    if (!CommonUtility::homeDirectoryPath(homePath)) return CommonUtility::syncPath2CommString(parentPath);
 
     const auto relativePath = parentPath.lexically_relative(homePath);
     if (relativePath.empty() || relativePath == "." || *relativePath.begin() == "..") {
