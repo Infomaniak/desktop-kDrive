@@ -1559,6 +1559,7 @@ ExitCode UpdateTreeWorker::tryToMergeTmpNode(const std::shared_ptr<Node> tmpNode
                         LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
                                                            << Node::formatNodeWithParent(prevChildNode, brotherNode));
                     }
+                    _updateTree->insertNode(childNode);
                 }
 
                 LOGW_SYNCPAL_DEBUG(
@@ -1623,6 +1624,7 @@ ExitCode UpdateTreeWorker::updateTmpNode(const std::shared_ptr<Node> tmpNode, st
                         LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
                                                            << Node::formatNodeWithParent(prevChildNode, tmpNode));
                     }
+                    _updateTree->insertNode(childNode);
                 }
 
                 LOGW_SYNCPAL_DEBUG(
