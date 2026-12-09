@@ -1547,7 +1547,6 @@ ExitCode UpdateTreeWorker::tryToMergeTmpNode(const std::shared_ptr<Node> tmpNode
             // Move tmpNode children to its brother
             const auto children = tmpNode->children();
             for (const auto &[__, childNode]: children) {
-                std::shared_ptr<Node> prevNode = nullptr;
                 if (!childNode->moveTo(brotherNode, prevNode)) {
                     LOGW_SYNCPAL_WARN(_logger,
                                       L"Error in Node::setParentNode: " << Node::formatNodeWithParent(childNode, brotherNode));
@@ -1611,17 +1610,17 @@ ExitCode UpdateTreeWorker::updateTmpNode(const std::shared_ptr<Node> tmpNode, st
             // Update children list
             const auto children = prevNode->children();
             for (const auto &[_, childNode]: children) {
-                std::shared_ptr<Node> prevNode = nullptr;
-                if (!childNode->moveTo(tmpNode, prevNode)) {
+                std::shared_ptr<Node> prevChildNode = nullptr;
+                if (!childNode->moveTo(tmpNode, prevChildNode)) {
                     LOGW_SYNCPAL_WARN(_logger,
-                                      L"Error in Node::setParentNode: " << Node::formatNodeWithParent(childNode, tmpNode));
+                                      L"Error in Node::setParentNode: " << Node::formatNodeWithParent(prevChildNode, tmpNode));
                     return ExitCode::DataError;
                 }
 
-                if (prevNode) {
-                    if (!_updateTree->deleteNode(prevNode)) {
+                if (prevChildNode) {
+                    if (!_updateTree->deleteNode(prevChildNode)) {
                         LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                                           << Node::formatNodeWithParent(prevNode, tmpNode));
+                                                           << Node::formatNodeWithParent(prevChildNode, tmpNode));
                     }
                 }
 

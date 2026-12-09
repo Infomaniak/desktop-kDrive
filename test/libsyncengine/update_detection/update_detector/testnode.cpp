@@ -68,12 +68,12 @@ void TestNode::testMoveTo() {
         const auto node = makeDirNode(Str("Node"), "node");
         CPPUNIT_ASSERT(node->moveTo(oldParentNode));
         CPPUNIT_ASSERT(node->parentNode() == oldParentNode);
-        CPPUNIT_ASSERT_EQUAL(size_t(1), oldParentNode->children().size());
+        CPPUNIT_ASSERT_EQUAL(1, oldParentNode->children().size());
 
         CPPUNIT_ASSERT(node->moveTo(newParentNode));
         CPPUNIT_ASSERT(node->parentNode() == newParentNode);
         CPPUNIT_ASSERT(oldParentNode->children().empty());
-        CPPUNIT_ASSERT_EQUAL(size_t(1), newParentNode->children().size());
+        CPPUNIT_ASSERT_EQUAL(1, newParentNode->children().size());
         CPPUNIT_ASSERT(newParentNode->children().at("node") == node);
     }
 
@@ -94,7 +94,7 @@ void TestNode::testMoveTo() {
         CPPUNIT_ASSERT(node->moveTo(parentNode));
         CPPUNIT_ASSERT(node->moveTo(parentNode));
         CPPUNIT_ASSERT(node->parentNode() == parentNode);
-        CPPUNIT_ASSERT_EQUAL(size_t(1), parentNode->children().size());
+        CPPUNIT_ASSERT_EQUAL(1, parentNode->children().size());
         CPPUNIT_ASSERT(parentNode->children().at("node") == node);
     }
 
@@ -145,7 +145,7 @@ void TestNode::testMoveToSameChildId() {
         CPPUNIT_ASSERT(prevNode == existingNode);
         CPPUNIT_ASSERT(node->parentNode() == parentNode);
         CPPUNIT_ASSERT(!existingNode->parentNode());
-        CPPUNIT_ASSERT_EQUAL(size_t(1), parentNode->children().size());
+        CPPUNIT_ASSERT_EQUAL(1, parentNode->children().size());
         CPPUNIT_ASSERT(parentNode->children().at("same") == node);
         CPPUNIT_ASSERT(node->hasChangeEvent(OperationType::Move));
         CPPUNIT_ASSERT(node->hasChangeEvent(OperationType::Edit));
@@ -163,8 +163,8 @@ void TestNode::testMoveToSameChildId() {
         CPPUNIT_ASSERT(!node->moveTo(parentNode, prevNode));
         CPPUNIT_ASSERT(!prevNode);
         CPPUNIT_ASSERT(!node->parentNode());
-        CPPUNIT_ASSERT(existing->parentNode() == parentNode);
-        CPPUNIT_ASSERT(parentNode->children().at("same") == existing);
+        CPPUNIT_ASSERT(existingNode->parentNode() == parentNode);
+        CPPUNIT_ASSERT(parentNode->children().at("same") == existingNode);
     }
 #endif
 }
