@@ -54,14 +54,14 @@ public final class SettingsObserver: SettingsObserving {
 
     @MainActor
     private func observeSettings() {
-        Task {
+        Task { [weak self] in
             @InjectService var cache: SettingsCaching
             if let currentSettings = await cache.getSettings() {
-                settings = UIParametersInfo(parametersInfo: currentSettings)
+                self?.settings = UIParametersInfo(parametersInfo: currentSettings)
             }
 
             @InjectService var cacheObservable: SettingsCacheObservable
-            cancellable = cacheObservable.settingsPublisher
+            self?.cancellable = cacheObservable.settingsPublisher
                 .map { UIParametersInfo(parametersInfo: $0) }
                 .removeDuplicates()
                 .receive(on: RunLoop.main)
