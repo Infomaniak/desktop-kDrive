@@ -82,6 +82,11 @@ void RemoteTemporaryDirectory::createDirectory(const DriveDbId driveDbId, const 
 }
 
 void RemoteTemporaryDirectory::deleteDirectory() {
+    // A directory that was never created on the remote side has nothing to delete: this happens in particular when
+    // the fixture of a suite that was not selected by the test runner --suite option is destroyed, as the fixtures
+    // of all the registered suites are constructed when the test tree is built.
+    if (_dirId.empty()) return;
+
     DeleteJob job(_driveDbId, _dirId, "", "", NodeType::Directory);
     job.setBypassCheck(true);
     CPPUNIT_ASSERT_EQUAL_MESSAGE("~RemoteTemporaryDirectory() failed to delete the directory on remote side.",
