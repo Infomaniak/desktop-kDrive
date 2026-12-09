@@ -85,18 +85,43 @@ public struct SynchroProgressInfo: Hashable, Sendable {
     public let syncStatus: KDC.SyncStatus
     public let syncStep: KDC.SyncStep
     public let syncProgress: SyncProgress
+    public let nbItems: UInt64
 
     public func withSyncStatus(_ newStatus: KDC.SyncStatus) -> SynchroProgressInfo {
-        SynchroProgressInfo(syncStatus: newStatus, syncStep: syncStep, syncProgress: syncProgress)
+        SynchroProgressInfo(syncStatus: newStatus, syncStep: syncStep, syncProgress: syncProgress, nbItems: nbItems)
     }
 
     public static func placeholder(status: KDC.SyncStatus) -> SynchroProgressInfo {
         SynchroProgressInfo(
             syncStatus: status,
             syncStep: .None,
-            syncProgress: SyncProgress(currentFile: 0, totalFiles: 0, completedSize: 0, totalSize: 0, estimatedRemainingTime: 0)
+            syncProgress: SyncProgress(currentFile: 0, totalFiles: 0, completedSize: 0, totalSize: 0,
+                                       estimatedRemainingTime: 0),
+            nbItems: 0
         )
     }
+
+    public var displayStep: SyncProgressDisplayStep {
+        switch syncStep {
+        case .Idle, .UpdateDetection1:
+            return .exploring
+        case .UpdateDetection2, .Reconciliation1, .Reconciliation2, .Reconciliation3, .Reconciliation4, .Propagation1:
+            return .analysing
+        case .Propagation2:
+            return .propagating
+        case .None, .Done, .EnumEnd:
+            return .unknown
+        @unknown default:
+            return .unknown
+        }
+    }
+}
+
+public enum SyncProgressDisplayStep: Sendable, Equatable {
+    case exploring
+    case analysing
+    case propagating
+    case unknown
 }
 
 public struct SyncProgress: Hashable, Sendable {

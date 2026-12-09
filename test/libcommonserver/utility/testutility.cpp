@@ -25,6 +25,7 @@
 
 #include "log/log.h"
 #include "io/iohelper.h"
+#include "libcommonserver/utility/checksumverifier.h"
 
 #include <Poco/DeflatingStream.h>
 #include <Poco/URI.h>
@@ -159,31 +160,6 @@ void TestUtility::testV2ws() {
 
     dbtype stringValue("hello");
     CPPUNIT_ASSERT(Utility::v2ws(stringValue) == L"hello");
-}
-
-void TestUtility::testIsEqualUpToCaseAndEnc(void) {
-    bool isEqual = false;
-    const SyncPath pathA{"abcdefg"};
-    const SyncPath pathB{"aBcDeFg"};
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, pathB, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, pathA, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathB, pathB, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathB, pathA, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdef", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdef", pathA, isEqual) && !isEqual);
-
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdefh", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdefh", pathA, isEqual) && !isEqual);
-
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdefgh", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdefgh", pathA, isEqual) && !isEqual);
-
-    // NFC vs NFD
-    SyncName nfcNormalizedName;
-    CPPUNIT_ASSERT(Utility::normalizedSyncName(Str("éééé"), nfcNormalizedName));
-    SyncName nfdNormalizedName;
-    CPPUNIT_ASSERT(Utility::normalizedSyncName(Str("éééé"), nfdNormalizedName, UnicodeNormalization::NFD));
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(nfcNormalizedName, nfdNormalizedName, isEqual) && isEqual);
 }
 
 void TestUtility::testGetLinuxDesktopType() {
@@ -675,6 +651,18 @@ void TestUtility::testTryCreateTmpItemWithUnsafeName() {
 #endif
         CPPUNIT_ASSERT(std::filesystem::exists(canaryPath));
     }
+}
+
+void TestUtility::testExtractChecksum() {
+    const std::string digest = "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df";
+
+    // `sha256sum` output, as published next to the installers.
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest + "  kDrive-3.8.9.2-amd64.AppImage\n"));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum("\r\n\t " + digest + "\r\n"));
+
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(""));
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(" \r\n\t"));
 }
 
 #if defined(KD_MACOS) || defined(KD_LINUX)

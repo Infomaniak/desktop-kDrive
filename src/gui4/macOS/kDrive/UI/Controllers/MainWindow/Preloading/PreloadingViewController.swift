@@ -18,6 +18,7 @@
 
 import Cocoa
 import InfomaniakDI
+import kDriveCore
 import kDriveCoreUI
 import kDriveResources
 import Lottie
@@ -105,10 +106,15 @@ final class PreloadingViewController: BaseViewController {
 
     private func loadAndPlayAnimation() {
         Task {
-            try await animationView.loadAnimation(themedAnimation: .kDriveLoader)
-
-            animationView.loopMode = .loop
-            animationView.play()
+            do {
+                try await animationView.loadAnimation(themedAnimation: .kDriveLoader)
+                animationView.loopMode = .loop
+                animationView.play()
+            } catch is CancellationError {
+                return
+            } catch {
+                IKLogger.view.error("Failed to load the preloading animation: \(error)")
+            }
         }
     }
 }

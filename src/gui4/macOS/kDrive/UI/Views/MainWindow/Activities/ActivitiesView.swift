@@ -56,6 +56,7 @@ struct ActivitiesView: View {
             ActivityHeaderView(
                 visibleActivities: $visibleActivities,
                 synchroStatus: synchroState.status,
+                syncProgressDescription: synchroState.progressDescription,
                 hasAnyActivity: hasAnyActivity
             )
 
