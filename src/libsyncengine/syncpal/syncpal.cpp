@@ -1713,13 +1713,6 @@ bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide si
 }
 
 ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause) {
-    std::shared_ptr<Node> dummyNodePtr;
-    return handleAccessDeniedItem(relativeLocalPath, deleteNodeLater, dummyNodePtr, dummyNodePtr, cause);
-}
-
-ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                         std::shared_ptr<Node> &localBlacklistedNode,
-                                         std::shared_ptr<Node> &remoteBlacklistedNode, ExitCause cause) {
     if (relativeLocalPath.empty()) {
         LOG_SYNCPAL_WARN(_logger, "Access error on root folder");
         return ExitInfo(ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(localPath()));
@@ -1755,8 +1748,7 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
             if (ioError == IoError::AccessDenied) { // A parent of the file does not have sufficient right
                 LOGW_DEBUG(_logger, L"A parent of " << Utility::formatSyncPath(relativeLocalPath)
                                                     << L"does not have sufficient right, blacklisting the parent item.");
-                return handleAccessDeniedItem(relativeLocalPath.parent_path(), deleteNodeLater, localBlacklistedNode,
-                                              remoteBlacklistedNode, cause);
+                return handleAccessDeniedItem(relativeLocalPath.parent_path(), deleteNodeLater, cause);
             }
         }
     }
@@ -1795,20 +1787,12 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
             return ExitCode::Ok;
         }
 
-        // Populate the outputs with the blacklisted nodes so that the caller can remove the operations that depend
-        // on the failed item (see ExecutorWorker::removeDependentOps).
         // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
         if (!localNodeId.empty()) {
-            if (auto node = localUpdateTree->getNodeById(localNodeId)) {
-                localBlacklistedNode = node;
-            }
             (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
         }
 
         if (!remoteNodeId.empty()) {
-            if (auto node = remoteUpdateTree->getNodeById(remoteNodeId)) {
-                remoteBlacklistedNode = node;
-            }
             (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
         }
     }

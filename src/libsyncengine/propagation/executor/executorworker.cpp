@@ -2331,12 +2331,17 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
 }
 
 ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, const ExitInfo &opsExitInfo) {
-    std::shared_ptr<Node> localBlacklistedNode = nullptr;
-    std::shared_ptr<Node> remoteBlacklistedNode = nullptr;
+    // Remove the operations that depend on the failed item before the item is blacklisted: the pruning relies on the
+    // ancestry of the update tree nodes, which SyncPal::handleAccessDeniedItem breaks when it detaches the blacklisted
+    // subtrees.
+    if (auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
+        return exitInfo;
+    }
+
     if (syncOp->targetSide() == ReplicaSide::Local && syncOp->type() == OperationType::Create) {
         // The item does not exist yet locally, we will only tmpBlacklist the remote item
-        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(syncOp->localCreationTargetPath(), false, localBlacklistedNode,
-                                                                 remoteBlacklistedNode, opsExitInfo.cause());
+        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(syncOp->localCreationTargetPath(), false, opsExitInfo.cause());
             !exitInfo) {
             return exitInfo;
         }
@@ -2345,15 +2350,12 @@ ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, c
         const auto localNode = syncOp->targetSide() == ReplicaSide::Remote ? syncOp->affectedNode() : syncOp->correspondingNode();
         if (!localNode) return ExitCode::LogicError;
 
-        const SyncPath relativeLocalFilePath = localNode->getPath();
-        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(relativeLocalFilePath, false, localBlacklistedNode,
-                                                                 remoteBlacklistedNode, opsExitInfo.cause());
-            !exitInfo) {
+        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(localNode->getPath(), false, opsExitInfo.cause()); !exitInfo) {
             return exitInfo;
         }
     }
     _syncPal->setRestart(true);
-    return removeDependentOps(syncOp, localBlacklistedNode, remoteBlacklistedNode);
+    return ExitCode::Ok;
 }
 
 ExitInfo ExecutorWorker::handleOpsFileNotFound(const SyncOpPtr syncOp, [[maybe_unused]] const ExitInfo &opsExitInfo) {

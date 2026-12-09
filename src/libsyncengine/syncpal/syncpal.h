@@ -322,9 +322,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          */
         [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
                                                       ExitCause cause = ExitCause::FileAccessError);
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                                      std::shared_ptr<Node> &localBlacklistedNode,
-                                                      std::shared_ptr<Node> &remoteBlacklistedNode, ExitCause cause);
 
         //! Handle an access unknown error on an item on the local side.
         /*!

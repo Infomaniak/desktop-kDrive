@@ -794,12 +794,35 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     // Register the nodes in the update trees so that they can be found by ID, like in production.
     _syncPal->updateTree(ReplicaSide::Local)->insertNode(localDir);
     _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteDir);
+    // Insert the corresponding node IDs in the database, so that both replicas of the failed item are blacklisted and
+    // their update tree nodes deleted, like in production.
+    const DbNode dirDbNode(0, 1, Str("dir"), Str("dir"), localDirId, "remote-dir-id", testhelpers::defaultTime,
+                           testhelpers::defaultTime, testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultDirSize);
+    {
+        bool constraintError = false;
+        DbNodeId dirDbNodeId = 0;
+        CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dirDbNode, dirDbNodeId, constraintError));
+    }
 
     const auto failedDeleteOp = std::make_shared<SyncOperation>();
     failedDeleteOp->setAffectedNode(remoteDir);
     failedDeleteOp->setCorrespondingNode(localDir);
     failedDeleteOp->setTargetSide(ReplicaSide::Local);
     failedDeleteOp->setType(OperationType::Delete);
+
+    // A queued edit of a file inside the failed directory also depends on the deletion. Its node gets detached from
+    // the update tree when the blacklisted directory is deleted, so the dependency must be pruned while the ancestry
+    // is still intact.
+    const auto localChildFile =
+            std::make_shared<Node>(ReplicaSide::Local, Str("file.txt"), NodeType::File, OperationType::None, "local-child-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localChildFile->moveTo(localDir));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localChildFile);
+    const auto remoteChildFile =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("file.txt"), NodeType::File, OperationType::None, "remote-child-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteChildFile->moveTo(remoteDir));
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteChildFile);
 
     // An edit of the failed item itself depends on the deletion and must be dropped with it.
     const auto dependentEditOp = std::make_shared<SyncOperation>();
@@ -808,8 +831,15 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     dependentEditOp->setTargetSide(ReplicaSide::Remote);
     dependentEditOp->setType(OperationType::Edit);
 
+    const auto dependentChildOp = std::make_shared<SyncOperation>();
+    dependentChildOp->setAffectedNode(localChildFile);
+    dependentChildOp->setCorrespondingNode(remoteChildFile);
+    dependentChildOp->setTargetSide(ReplicaSide::Remote);
+    dependentChildOp->setType(OperationType::Edit);
+
     (void) _syncPal->_syncOps->pushOp(failedDeleteOp);
     (void) _syncPal->_syncOps->pushOp(dependentEditOp);
+    (void) _syncPal->_syncOps->pushOp(dependentChildOp);
     _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
 
     // The error reported by a failed local deletion ({SystemError, FileAccessError} after remapping of the unclassified
@@ -820,7 +850,9 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
     CPPUNIT_ASSERT(_syncPal->restart());
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Remote));
     CPPUNIT_ASSERT(!opsExist(dependentEditOp));
+    CPPUNIT_ASSERT(!opsExist(dependentChildOp));
 }
 
 void TestExecutorWorker::testCheckAlreadyExcluded() {
