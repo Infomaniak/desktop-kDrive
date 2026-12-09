@@ -37,6 +37,7 @@ public struct FileOpeningDownloadResponse: Codable, Sendable {
 
     public init(downloadId: Int64, finalPath: String) {
         self.downloadId = downloadId
-        self.finalPath = finalPath
+        // The wrapper exposes a read-only wrappedValue: the initialization goes through its backing storage.
+        _finalPath = Base64CodedString(wrappedValue: finalPath)
     }
 }
