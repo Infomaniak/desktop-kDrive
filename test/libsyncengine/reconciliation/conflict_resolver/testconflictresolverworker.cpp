@@ -236,7 +236,7 @@ void TestConflictResolverWorker::testDehydratedPlaceholderStatusAccessError() {
 
     // The conflict on the inaccessible placeholder is reported as a per-item error, the item is temporarily blacklisted on
     // both replicas, and no operation is generated for it. The worker exits without error.
-    CPPUNIT_ASSERT_EQUAL(uint32_t(1), nbErrors);
+    CPPUNIT_ASSERT_EQUAL(uint32_t{1}, nbErrors);
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Local));
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Remote));
