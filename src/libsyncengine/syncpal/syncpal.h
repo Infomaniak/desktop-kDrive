@@ -37,9 +37,11 @@
 
 #include "libparms/db/parmsdb.h"
 
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <unordered_set>
 #include <comm.h>
 
 namespace KDC {
@@ -318,10 +320,15 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          \param relativeLocalPath is the local path of the item.
          \param cause is an optional exit cause returned by the operation that has failed. Used
          only to generate an error message tailored to the context.
+         \param detachedIds is an optional output set, filled with the IDs of the blacklisted nodes and of all their
+         descendants, before they are deleted from the update trees. The blacklisted item can be a parent of
+         \p relativeLocalPath when the access error is caused by a parent directory: the caller can use the IDs to
+         remove the operations that depend on the detached subtrees.
          \return The exit info of the function.
          */
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                                      ExitCause cause = ExitCause::FileAccessError);
+        [[nodiscard]] ExitInfo handleAccessDeniedItem(
+                const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause = ExitCause::FileAccessError,
+                std::optional<std::reference_wrapper<std::unordered_set<NodeId>>> detachedIds = std::nullopt);
 
         //! Handle an access unknown error on an item on the local side.
         /*!
