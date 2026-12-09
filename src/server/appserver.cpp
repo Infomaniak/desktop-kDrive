@@ -2948,7 +2948,11 @@ namespace {
 // the second would replace the result of the first, and the file systems of Windows and macOS would not even
 // distinguish two names differing only by their case.
 std::mutex reservedFileOpeningDestinationsMutex;
-std::set<SyncName> reservedFileOpeningDestinations;
+std::set<SyncName, std::less<>> reservedFileOpeningDestinations;
+
+// The meaningless payload of a file opening reservation token: the token exists only to own its deleter, which
+// erases the reservation of the destination when the download job that holds the token is destroyed.
+struct FileOpeningReservationToken {};
 
 } // namespace
 
@@ -2957,12 +2961,12 @@ SyncName AppServer::destinationReservationKey(const SyncPath &path) {
     // case: lowercasing the native representation of the path gives a key with the same identity. On Linux, the
     // file systems are case sensitive and the lowercasing only makes the key more restrictive.
     SyncName key = path.native();
-    std::transform(key.begin(), key.end(), key.begin(), [](SyncChar c) { return std::tolower(c, std::locale()); });
+    (void) std::transform(key.begin(), key.end(), key.begin(), [](const SyncChar c) { return std::tolower(c, std::locale()); });
     return key;
 }
 
 ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
-                                        const std::set<SyncName> &reservedDestinations) {
+                                        const std::set<SyncName, std::less<>> &reservedDestinations) {
     // Never overwrite an existing item: shift the item file name with an occurrence counter, like a web browser
     // would, until it does not collide with any existing item of the folder. The comparison is insensitive to the
     // case of the file names, as the file systems of the supported platforms may be insensitive to it.
@@ -3038,7 +3042,7 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
         }
 
         SyncPath finalItemPath;
-        SyncName destinationKey;
+        SyncName reservationKey;
         {
             // The destinations of the downloads in flight are reserved: resolve a destination that is neither taken
             // on the file system nor reserved by another download of an item with the same name, and reserve it.
@@ -3051,15 +3055,17 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
                 LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
                 return exitInfo;
             }
-            destinationKey = destinationReservationKey(finalItemPath);
-            (void) reservedFileOpeningDestinations.insert(destinationKey);
+            reservationKey = destinationReservationKey(finalItemPath);
+            (void) reservedFileOpeningDestinations.insert(reservationKey);
         }
         // The reservation is held by the download job itself: it is released when the job is destroyed, once the
         // download has completed or failed, or when a prepared download is dropped because its request failed.
-        const std::shared_ptr<void> destinationReservation(nullptr, [destinationKey = std::move(destinationKey)](void *) {
-            const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
-            (void) reservedFileOpeningDestinations.erase(destinationKey);
-        });
+        std::shared_ptr<FileOpeningReservationToken> destinationReservation(
+                new FileOpeningReservationToken,
+                [reservationKey = std::move(reservationKey)](FileOpeningReservationToken *const) {
+                    const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
+                    (void) reservedFileOpeningDestinations.erase(reservationKey);
+                });
 
         // The temporary files of the downloads are kept out of the destination folder, in a temporary directory
         // purged when the download job is destroyed. All the downloads share one cache directory, like the

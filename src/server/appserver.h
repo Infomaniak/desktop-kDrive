@@ -308,7 +308,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         //! any existing item of `folder`, nor with any of the reserved destinations: the file name is shifted with
         //! an occurrence counter, like a web browser would do. Fails after a bounded number of shifts.
         static ExitInfo nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
-                                            const std::set<SyncName> &reservedDestinations = {});
+                                            const std::set<SyncName, std::less<>> &reservedDestinations = {});
         //! Returns the case-insensitive key of a destination path: its native representation lowercased, like the
         //! file systems of Windows and macOS compare the names of the items of a same folder.
         static SyncName destinationReservationKey(const SyncPath &path);

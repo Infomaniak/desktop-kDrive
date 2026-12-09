@@ -706,7 +706,7 @@ void SyncPal::directDownloadCallback(const UniqueId jobId) {
     finalizeDirectDownload(downloadJob);
 }
 
-void SyncPal::attachDirectDownloadObservers(UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
+void SyncPal::attachDirectDownloadObservers(const UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
                                             const std::function<void(int16_t)> &progressObserver,
                                             const std::function<void(int64_t, int64_t)> &progressSizeObserver) {
     // Registers the observers of a coalesced request onto the in-flight download of `jobId`, so that the request's

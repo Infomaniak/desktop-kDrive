@@ -257,16 +257,16 @@ void TestAppServer::testNonExistingItemPath() {
     // A reserved destination is not selected, even when no item of the folder collides, and shifts the file name
     // like an existing item would. The comparison is insensitive to the case, like the file systems of Windows and
     // macOS.
-    std::set<SyncName> reservedDestinations;
-    reservedDestinations.insert(AppServer::destinationReservationKey(folder / "reserved.txt"));
+    std::set<SyncName, std::less<>> reservedDestinations;
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(folder / "reserved.txt"));
     CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
     CPPUNIT_ASSERT_EQUAL(folder / "reserved (1).txt", result);
-    reservedDestinations.insert(AppServer::destinationReservationKey(folder / "RESERVED (1).txt"));
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(folder / "RESERVED (1).txt"));
     CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
     CPPUNIT_ASSERT_EQUAL(folder / "reserved (2).txt", result);
 
     // The reservation is ignored when it is not under the destination folder.
-    reservedDestinations.insert(AppServer::destinationReservationKey(SyncPath("other_folder") / "reserved (2).txt"));
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(SyncPath("other_folder") / "reserved (2).txt"));
     CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
     CPPUNIT_ASSERT_EQUAL(folder / "reserved (2).txt", result);
 }

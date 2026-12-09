@@ -225,7 +225,7 @@ bool CloudProvider::hydrate(const wchar_t *path) {
     return res;
 }
 
-bool CloudProvider::isFetchRegistered(const wchar_t *filePath) {
+bool CloudProvider::isFetchRegistered(const wchar_t *const filePath) {
     if (!_providerInfo) {
         TRACE_ERROR(L"Not initialized!");
         return false;
@@ -236,8 +236,8 @@ bool CloudProvider::isFetchRegistered(const wchar_t *filePath) {
         return false;
     }
 
-    std::unique_lock<std::mutex> lck(_providerInfo->_fetchMapMutex);
-    return _providerInfo->_fetchMap.find(filePath) != _providerInfo->_fetchMap.end();
+    std::unique_lock lck(_providerInfo->_fetchMapMutex);
+    return _providerInfo->_fetchMap.contains(filePath);
 }
 
 bool CloudProvider::updateTransfer(const wchar_t *filePath, const wchar_t *fromFilePath, LONGLONG completed, bool *canceled,

@@ -247,8 +247,8 @@ DLL_EXP int __cdecl vfsUpdateFetchStatus(const wchar_t *driveId, const wchar_t *
     return S_OK;
 }
 
-DLL_EXP int __cdecl vfsIsFetchRegistered(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath,
-                                         bool *registered) {
+DLL_EXP int32_t __cdecl vfsIsFetchRegistered(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath,
+                                             bool *registered) {
     CloudProvider *cloudProvider = s_cloudProviders[PROVIDERID(driveId, folderId)];
     if (cloudProvider) {
         *registered = cloudProvider->isFetchRegistered(filePath);

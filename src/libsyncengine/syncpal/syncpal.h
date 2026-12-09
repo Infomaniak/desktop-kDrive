@@ -532,7 +532,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         // Register the observers of a coalesced request onto the in-flight download of `jobId`.
         // _directDownloadJobsMapMutex must be locked by the caller.
-        void attachDirectDownloadObservers(UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
+        void attachDirectDownloadObservers(const UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
                                            const std::function<void(int16_t)> &progressObserver,
                                            const std::function<void(int64_t, int64_t)> &progressSizeObserver);
 
