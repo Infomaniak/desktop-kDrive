@@ -9,8 +9,9 @@ inputs:
     description: 'Qt account password for unattended installation'
     required: true
   keychain_password:
-    description: 'The password of the keychain'
-    required: true
+    description: 'Password of the login keychain to unlock. Leave empty when setup_macos_signing provides the keychain.'
+    required: false
+    default: ''
   release_build:
     description: 'If true, run the release build script'
     required: false
@@ -79,6 +80,7 @@ runs:
         shell: bash
 
       - name: Unlock keychain to use the certificate
+        if: inputs.keychain_password != ''
         run : security unlock-keychain -p '${{ inputs.keychain_password }}' login.keychain
         shell: bash
 
@@ -243,7 +245,11 @@ runs:
           source "$(find "${{ github.workspace }}/build-macos/client/conan" -name conanrun.sh -print -quit)"
           mkdir -p ${{ github.workspace }}/build-macos/client/install/sparkle
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "${{ github.workspace }}/build-macos/client/install/kDrive.app" ${{ github.workspace }}/build-macos/client/install/sparkle/kDrive-${{ steps.get-version.outputs.kDrive_version }}.zip
-          generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
+          if [ -n "${SPARKLE_ED_KEY_FILE:-}" ]; then
+            generate_appcast --ed-key-file "$SPARKLE_ED_KEY_FILE" ${{ github.workspace }}/build-macos/client/install/sparkle
+          else
+            generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
+          fi
           sed -e 's/www.infomaniak.com\/drive\/update/download.storage.infomaniak.com\/drive\/desktopclient/' \
               -e 's/sparkle:releaseNotesLink/sparkle:releaseNotesLink xml:lang="en"/' \
               "${{ github.workspace }}/build-macos/client/install/sparkle/desktopclient" > "${{ github.workspace }}/build-macos/client/install/sparkle/update-macos-${{ steps.get-version.outputs.kDrive_version }}.xml"

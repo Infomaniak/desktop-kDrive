@@ -255,7 +255,8 @@ jobs:
   build-MacOS:
     if: ${{ inputs.build_macos != 'Do not build' }}
     needs: [ check-release-notes, check-translations ]
-    runs-on: [ self-hosted, macOS, desktop-kdrive ]
+    runs-on: [ self-hosted, iOS, Powerful ]
+    environment: macos-release
     steps:
       - name: Checkout the PR
         uses: actions/checkout@v6.0.2
@@ -263,15 +264,24 @@ jobs:
           submodules: recursive
       - name: Set up Xcode 27
         uses: ./.github/actions/setup_xcode
+      - name: Set up release signing
+        uses: ./.github/actions/setup_macos_signing
+        with:
+          signing_p12: ${{ secrets.MACOS_SIGNING_P12 }}
+          signing_p12_password: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+          provisioning_profiles: ${{ secrets.MACOS_PROVISIONING_PROFILES }}
+          sparkle_ed_private_key: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
       - name: Build macOS
         uses: ./.github/actions/build_macos
-        with:  
+        with:
           qt_account_email: ${{ secrets.QT_ACCOUNT_EMAIL }}
           qt_account_password: ${{ secrets.QT_ACCOUNT_PASSWORD }}
-          keychain_password: ${{ secrets.KEYCHAIN_PASSWORD }}
-          release_build: true    
+          release_build: true
           release_build_altool_username: ${{ secrets.ALTOOL_USERNAME }}
           release_build_notary_app_password: ${{ secrets.NOTARY_APP_PASSWORD }}
+      - name: Clean up release signing
+        if: always()
+        uses: ./.github/actions/cleanup_macos_signing
 
 # Upload the installer and sentry artifacts
   upload-to-kDrive-and-sentry-Windows:
