@@ -32,6 +32,6 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestServerParameters);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestVfs);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestCommonServer.log");
+int main(int argc, char **argv) {
+    return runTestSuite("_kDriveTestCommonServer.log", std::span(argv, argv + argc));
 }
