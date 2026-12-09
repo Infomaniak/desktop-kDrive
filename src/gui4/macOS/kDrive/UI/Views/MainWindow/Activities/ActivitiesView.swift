@@ -35,6 +35,7 @@ enum VisibleActivities: String, Identifiable, CaseIterable {
 struct ActivitiesView: View {
     @State private var visibleActivities = VisibleActivities.allActivities
 
+    @ObservedObject var mainViewModel: MainViewModel
     @ObservedUISynchroNodes private var nodeContexts: [UISynchroNodeContext]
     @ObservedUISynchroState private var synchroState: UISynchroState
 
@@ -60,9 +61,7 @@ struct ActivitiesView: View {
                 hasAnyActivity: hasAnyActivity
             )
 
-            if synchroState.errorCount > 0 {
-                SynchroErrorsInformationBlockView(errorCount: synchroState.errorCount)
-            }
+            SynchroBannerView(mainViewModel: mainViewModel, errorCount: synchroState.errorCount)
 
             ActivitiesTable(contexts: visibleNodes)
                 .opacity(hasAnyActivity ? 1 : 0)
@@ -81,5 +80,5 @@ struct ActivitiesView: View {
 }
 
 #Preview {
-    ActivitiesView()
+    ActivitiesView(mainViewModel: MainViewModel())
 }

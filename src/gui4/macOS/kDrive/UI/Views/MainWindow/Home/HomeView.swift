@@ -61,11 +61,9 @@ struct HomeView: View {
             GreetingStatusView(name: userName, state: state)
                 .padding(.bottom, AppPadding.padding8)
 
-            if synchroState.errorCount > 0 {
-                SynchroErrorsInformationBlockView(errorCount: synchroState.errorCount)
-            }
+            SynchroBannerView(mainViewModel: mainViewModel, errorCount: synchroState.errorCount)
 
-            if mainViewModel.showOnboarding {
+            if mainViewModel.showOnboarding && synchroState.errorCount == 0 {
                 InformationBlockView(
                     icon: KDriveResources.kdriveFoldersStacked.swiftUIImage,
                     title: KDriveLocalizable.onboardingV4Title,
