@@ -2343,7 +2343,7 @@ ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, c
     // from the failed item, e.g. when a parent directory denies the access and handleAccessDeniedItem escalates to
     // it: the operations queued on the whole detached subtrees must then be removed, not only those depending on the
     // failed item.
-    std::unordered_set<NodeId> detachedIds;
+    NodeSet detachedIds;
     if (syncOp->targetSide() == ReplicaSide::Local && syncOp->type() == OperationType::Create) {
         // The item does not exist yet locally, we will only tmpBlacklist the remote item
         if (ExitInfo exitInfo =
@@ -2534,7 +2534,7 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
     return ExitCode::Ok;
 }
 
-ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::unordered_set<NodeId> &blacklistedIds) {
+ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const NodeSet &blacklistedIds) {
     const std::scoped_lock lock(_opListMutex);
 
     std::list<UniqueId> dependentOps;

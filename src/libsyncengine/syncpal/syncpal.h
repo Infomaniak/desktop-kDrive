@@ -326,9 +326,21 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          remove the operations that depend on the detached subtrees.
          \return The exit info of the function.
          */
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(
-                const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause = ExitCause::FileAccessError,
-                std::optional<std::reference_wrapper<std::unordered_set<NodeId>>> detachedIds = std::nullopt);
+        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
+                                                      ExitCause cause = ExitCause::FileAccessError,
+                                                      std::optional<std::reference_wrapper<NodeSet>> detachedIds = std::nullopt);
+
+        //! Resolve the local and remote node IDs of the item from the live snapshots, when available.
+        [[nodiscard]] ExitInfo resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, NodeId &localNodeId,
+                                                          NodeId &remoteNodeId) const;
+        //! Resolve the local node ID of the item from the file system, and set \p escalateToParent when the access error
+        //! is caused by a parent directory, in which case the caller must handle the parent item instead.
+        [[nodiscard]] ExitInfo resolveLocalNodeIdFromDisk(const SyncPath &relativeLocalPath, NodeId &localNodeId,
+                                                          bool &escalateToParent);
+        //! Collect the IDs of the blacklisted subtrees and delete their nodes from the update trees. Does nothing when
+        //! both node IDs are empty or when the update trees are not available.
+        void detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &remoteNodeId, bool deleteNodeLater,
+                                    NodeSet *detachedIds);
 
         //! Handle an access unknown error on an item on the local side.
         /*!
