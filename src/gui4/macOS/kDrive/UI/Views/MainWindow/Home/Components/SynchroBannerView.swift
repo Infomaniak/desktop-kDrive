@@ -28,13 +28,9 @@ struct SynchroBannerView: View {
         return Array(synchroErrors.values.joined())
     }
 
-    private var onlyHasQuotaExceededErrors: Bool {
-        return !errors.isEmpty && errors.allSatisfy { $0.kind == .quotaExceeded }
-    }
-
     var body: some View {
-        if onlyHasQuotaExceededErrors {
-            if !mainViewModel.isQuotaExceededBannerDismissed {
+        if errors.onlyHasQuotaExceededErrors {
+            if mainViewModel.isQuotaExceededBannerVisible(errors: errors) {
                 QuotaExceededInformationBlockView(drive: mainViewModel.currentDrive) {
                     mainViewModel.dismissQuotaExceededBanner()
                 }
@@ -42,5 +38,11 @@ struct SynchroBannerView: View {
         } else if !errors.isEmpty {
             SynchroErrorsInformationBlockView(errorCount: errors.count)
         }
+    }
+}
+
+extension [SynchroError] {
+    var onlyHasQuotaExceededErrors: Bool {
+        return !isEmpty && allSatisfy { $0.kind == .quotaExceeded }
     }
 }

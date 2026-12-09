@@ -33,14 +33,7 @@ struct StorageSectionView: View {
     let items: [StorageItem]
     let isLocalStorage: Bool
     var drive: UIDrive?
-
-    var showStorageButtonLabel: Bool {
-        guard case .data(let usedBytes, let availableBytes) = storageData, availableBytes > 0 else {
-            return false
-        }
-
-        return Double(usedBytes) >= Double(availableBytes)
-    }
+    var showStorageButtonLabel = false
 
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
@@ -153,7 +146,8 @@ struct StorageSectionView: View {
                 isAdmin: true,
                 hexColor: nil,
                 upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
-            )
+            ),
+            showStorageButtonLabel: true
         )
     }
 }

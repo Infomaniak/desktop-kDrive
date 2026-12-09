@@ -117,6 +117,10 @@ final class MainViewModel: ObservableObject {
         }
     }
 
+    func isQuotaExceededBannerVisible(errors: [SynchroError]) -> Bool {
+        return errors.onlyHasQuotaExceededErrors && !isQuotaExceededBannerDismissed
+    }
+
     func dismissQuotaExceededBanner() {
         isQuotaExceededBannerDismissed = true
     }

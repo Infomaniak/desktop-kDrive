@@ -78,6 +78,7 @@ struct StorageView: View {
     @State private var driveStorageInfo: DriveStorageInfo?
 
     @ObservedObject var mainViewModel: MainViewModel
+    @ObservedSynchroErrors private var synchroErrors
 
     private var storagePublisher: AnyPublisher<IndexedStorageData, Never> {
         storageDataProviding.storageDataPublisher.removeDuplicates().eraseToAnyPublisher()
@@ -220,7 +221,10 @@ struct StorageView: View {
                         storageData: driveStorageData,
                         items: driveStorageItems,
                         isLocalStorage: false,
-                        drive: mainViewModel.currentDrive
+                        drive: mainViewModel.currentDrive,
+                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible(
+                            errors: Array(synchroErrors.values.joined())
+                        )
                     )
                 }
             }
