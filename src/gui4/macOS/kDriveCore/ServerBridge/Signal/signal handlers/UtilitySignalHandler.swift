@@ -63,7 +63,7 @@ struct UtilitySignalHandler {
 
         if SynchroErrorKind(errorInfo: errorInfo) == .quotaExceeded {
             await MainActor.run {
-                NotificationCenter.default.post(name: .quotaExceededErrorAdded, object: nil)
+                NotificationCenter.default.post(name: .quotaExceededErrorAdded, object: Int(errorMetadata.syncDbId))
             }
         }
     }

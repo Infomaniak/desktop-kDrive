@@ -38,7 +38,7 @@ final class MainViewModel: ObservableObject {
 
     @Published private(set) var showOnboarding = false
     @Published private(set) var convertingSynchroIds: Set<Int32> = []
-    @Published private(set) var isQuotaExceededBannerDismissed = false
+    @Published private var quotaExceededBannerDismissedSynchroIds: Set<UISynchro.ID> = []
 
     var isCurrentSynchroConverting: Bool {
         guard let currentSynchro else { return false }
@@ -100,8 +100,9 @@ final class MainViewModel: ObservableObject {
             }
 
         NotificationCenter.default.publisher(for: .quotaExceededErrorAdded)
-            .receiveOnMain(store: &bindStore) { [weak self] _ in
-                self?.isQuotaExceededBannerDismissed = false
+            .compactMap { $0.object as? UISynchro.ID }
+            .receiveOnMain(store: &bindStore) { [weak self] synchroId in
+                self?.quotaExceededBannerDismissedSynchroIds.remove(synchroId)
             }
     }
 
@@ -118,11 +119,13 @@ final class MainViewModel: ObservableObject {
     }
 
     func isQuotaExceededBannerVisible(errors: [SynchroError]) -> Bool {
-        return errors.onlyHasQuotaExceededErrors && !isQuotaExceededBannerDismissed
+        guard let currentSynchro else { return false }
+        return errors.onlyHasQuotaExceededErrors && !quotaExceededBannerDismissedSynchroIds.contains(currentSynchro.id)
     }
 
     func dismissQuotaExceededBanner() {
-        isQuotaExceededBannerDismissed = true
+        guard let currentSynchro else { return }
+        quotaExceededBannerDismissedSynchroIds.insert(currentSynchro.id)
     }
 
     func loadShowOnboarding() {

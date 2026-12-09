@@ -383,4 +383,43 @@ extension SharedDITests.MainViewModelTests {
             "Resolving the blocking error should navigate back to the home tab"
         )
     }
+
+    @Test("Dismissing the quota banner only applies to the selected synchro until a new quota error is added")
+    func quotaBannerDismissalIsScopedToSynchro() async throws {
+        // GIVEN - synchro A is restored on startup and its errors are all quota errors
+        let fixture = try await Fixture(selectedSynchroDbId: CacheData.expectedSynchroDbId)
+        let viewModel = MainViewModel()
+        await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Startup should select synchro A")
+        let quotaErrorInfo = Fixture.makeErrorInfo(
+            synchroDbId: CacheData.expectedSynchroDbId,
+            dbId: 41001,
+            exitCause: .Unknown
+        )
+        let quotaErrors = [SynchroError(kind: .quotaExceeded, metadata: SynchroError(errorInfo: quotaErrorInfo).metadata)]
+        #expect(viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+
+        // WHEN - the user dismisses the banner on synchro A
+        viewModel.dismissQuotaExceededBanner()
+
+        // THEN - it is hidden on synchro A only
+        #expect(!viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+
+        viewModel.setCurrentSynchro(UISynchro(synchro: Fixture.synchroB))
+        await waitFor(viewModel.currentSynchro?.dbId == Int(Fixture.synchroBDbId), "Selecting synchro B should succeed")
+        #expect(viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+
+        viewModel.setCurrentSynchro(UISynchro(synchro: CacheData.expectedSynchro))
+        await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Selecting synchro A should succeed")
+        #expect(!viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+
+        // WHEN - a new quota error is added on synchro A
+        NotificationCenter.default.post(name: .quotaExceededErrorAdded, object: Int(CacheData.expectedSynchroDbId))
+
+        // THEN - the banner is shown again
+        await waitFor(
+            viewModel.isQuotaExceededBannerVisible(errors: quotaErrors),
+            "A new quota error should show the banner again"
+        )
+        withExtendedLifetime(fixture) {}
+    }
 }
