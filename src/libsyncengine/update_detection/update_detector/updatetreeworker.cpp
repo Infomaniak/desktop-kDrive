@@ -1547,16 +1547,17 @@ ExitCode UpdateTreeWorker::tryToMergeTmpNode(const std::shared_ptr<Node> tmpNode
             // Move tmpNode children to its brother
             const auto children = tmpNode->children();
             for (const auto &[__, childNode]: children) {
-                if (!childNode->moveTo(brotherNode, prevNode)) {
+                std::shared_ptr<Node> prevChildNode = nullptr;
+                if (!childNode->moveTo(brotherNode, prevChildNode)) {
                     LOGW_SYNCPAL_WARN(_logger,
                                       L"Error in Node::setParentNode: " << Node::formatNodeWithParent(childNode, brotherNode));
                     return ExitCode::DataError;
                 }
 
-                if (prevNode) {
-                    if (!_updateTree->deleteNode(prevNode)) {
+                if (prevChildNode) {
+                    if (!_updateTree->deleteNode(prevChildNode)) {
                         LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                                           << Node::formatNodeWithParent(prevNode, brotherNode));
+                                                           << Node::formatNodeWithParent(prevChildNode, brotherNode));
                     }
                 }
 
