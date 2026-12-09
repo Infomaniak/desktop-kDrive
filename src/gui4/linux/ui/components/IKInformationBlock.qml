@@ -32,6 +32,9 @@ Rectangle {
     // Lines the subtitle may wrap onto before eliding; one keeps a single eliding line.
     property int subtitleMaximumLineCount: 1
     property int titleTextFormat: Text.PlainText
+    // The title as screen readers read it: without the markup of a styled title.
+    readonly property string plainTitle: root.titleTextFormat === Text.PlainText ? root.title
+                                                                                 : root.title.replace(/<[^>]*>/g, "")
     property color surfaceColor: IKColors.informationBlockSurface
     // The icon tile is shown only when a source is set.
     property url iconSource
@@ -111,6 +114,8 @@ Rectangle {
                     color: IKColors.textPrimary
                     font.pixelSize: IKFonts.bodySize
                     elide: Text.ElideRight
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: root.plainTitle
                 }
 
                 Text {
@@ -121,6 +126,8 @@ Rectangle {
                     wrapMode: root.subtitleMaximumLineCount > 1 ? Text.WordWrap : Text.NoWrap
                     maximumLineCount: root.subtitleMaximumLineCount
                     elide: Text.ElideRight
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                 }
             }
         }
@@ -180,8 +187,17 @@ Rectangle {
                     implicitHeight: IKMainWindow.informationBlockActionButtonHeight
                     radius: IKRadius.r6
                     color: IKColors.actionPrimary
-                    border.width: primaryButton.visualFocus ? IKLinkTokens.focusRingWidth : 0
-                    border.color: IKColors.actionOnPrimary
+
+                    // Drawn outside with a gap: on the button edge, it would blend with the block surface.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -(IKModalTokens.focusRingGap + IKLinkTokens.focusRingWidth)
+                        radius: parent.radius - anchors.margins
+                        color: "transparent"
+                        border.width: IKLinkTokens.focusRingWidth
+                        border.color: IKColors.accentPrimary
+                        visible: primaryButton.visualFocus
+                    }
                 }
 
                 padding: 0
@@ -201,7 +217,7 @@ Rectangle {
                 focusPolicy: Qt.StrongFocus
                 hoverEnabled: true
                 // "Close" alone does not say what is closed: the title tells screen reader users.
-                Accessible.description: root.title
+                Accessible.description: root.plainTitle
                 onClicked: {
                     UserActionLog.action(root.actionId + ".dismiss");
                     root.dismissRequested();
