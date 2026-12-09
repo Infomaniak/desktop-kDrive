@@ -119,6 +119,7 @@ class DownloadJob : public AbstractTokenNetworkJob {
         bool _isHydrated{true};
 
         friend class TestNetworkJobs;
+        friend class TestDownloadJob;
 };
 
 } // namespace KDC

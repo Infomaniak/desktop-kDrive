@@ -36,7 +36,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFormatPath);
         CPPUNIT_TEST(testFormatSyncPath);
         CPPUNIT_TEST(testFormatRequest);
-        CPPUNIT_TEST(testIsEqualUpToCaseAndEnc);
         CPPUNIT_TEST(testStr2HexStr);
         CPPUNIT_TEST(testStrHex2Str);
         CPPUNIT_TEST(testSplitStr);
@@ -54,6 +53,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testTryCreateTmpDir);
         CPPUNIT_TEST(testTryCreateTmpFile);
         CPPUNIT_TEST(testTryCreateTmpItemWithUnsafeName);
+        CPPUNIT_TEST(testExtractChecksum);
 #if defined(KD_MACOS) || defined(KD_LINUX)
         CPPUNIT_TEST(testEscapePath);
 #endif
@@ -74,7 +74,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFormatSyncName();
         void testFormatSyncPath();
         void testFormatRequest();
-        void testIsEqualUpToCaseAndEnc();
         void testGetLinuxDesktopType();
         void testGetAppSupportDir();
         void testStr2HexStr();
@@ -94,6 +93,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testTryCreateTmpDir();
         void testTryCreateTmpFile();
         void testTryCreateTmpItemWithUnsafeName();
+        void testExtractChecksum();
 #if defined(KD_MACOS) || defined(KD_LINUX)
         void testEscapePath();
 #endif

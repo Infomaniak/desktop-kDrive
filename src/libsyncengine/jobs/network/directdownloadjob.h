@@ -21,6 +21,9 @@
 #include "utility/types.h"
 #include "abstractnetworkjob.h"
 
+#include <ios>
+#include <string>
+
 namespace KDC {
 
 class DirectDownloadJob final : public AbstractNetworkJob {
@@ -36,8 +39,16 @@ class DirectDownloadJob final : public AbstractNetworkJob {
          * @param url The URL of the file to be downloaded.
          */
         DirectDownloadJob(SyncPath destinationFilePath, std::string url);
+        /**
+         * @brief Constructor used to keep a small file in memory, without writing it to disk.
+         * @param url The URL of the file to be downloaded.
+         * @param maxContentSize The largest accepted file size: a larger file fails the job.
+         */
+        DirectDownloadJob(std::string url, std::streamsize maxContentSize);
 
         [[nodiscard]] const SyncPath &getDestinationFilePath() const { return _destinationFilePath; }
+        /** Content of the file downloaded in memory. */
+        [[nodiscard]] const std::string &content() const { return _content; }
 
     protected:
         std::string getUrl() override { return _url; }
@@ -46,10 +57,16 @@ class DirectDownloadJob final : public AbstractNetworkJob {
     private:
         ExitInfo handleResponse(std::istream &inputStream) override;
         ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
-        ExitInfo readFromStream(std::istream &is, std::ofstream &output);
+        ExitInfo handleResponseInMemory(std::istream &is);
+        ExitInfo readFromStream(std::istream &is, std::ostream &output);
+        ExitInfo writeChunk(std::ostream &output, const std::string &buffer, std::streamsize size);
 
         const SyncPath _destinationFilePath;
         const std::string _url;
+        const std::streamsize _maxContentSize{-1}; // Positive in memory mode only.
+        std::string _content;
+
+        friend class TestDirectDownloadJob;
 };
 
 } // namespace KDC

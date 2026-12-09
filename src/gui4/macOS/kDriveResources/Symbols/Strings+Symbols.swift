@@ -315,7 +315,7 @@ public enum KDriveLocalizable {
   /// loco:698c6b10661f3226080d11a2
   public static let dialogRemoveAccountTitle = KDriveLocalizable.tr("Localizable", "dialogRemoveAccountTitle", fallback: "Sign out of this account?")
   /// loco:698c7bc013e8b5bced08e614
-  public static let dialogSyncDeletionWarningContent = KDriveLocalizable.tr("Localizable", "dialogSyncDeletionWarningContent", fallback: "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your drive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.")
+  public static let dialogSyncDeletionWarningContent = KDriveLocalizable.tr("Localizable", "dialogSyncDeletionWarningContent", fallback: "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your kDrive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.")
   /// loco:698c7b5c30ae98f0e6043132
   public static let dialogSyncDeletionWarningTitle = KDriveLocalizable.tr("Localizable", "dialogSyncDeletionWarningTitle", fallback: "Remove sync?")
   /// loco:698c8c7d965fc74e3209cbc2
@@ -437,9 +437,9 @@ public enum KDriveLocalizable {
   /// loco:699c5615411d7368440846f8
   public static let errFileRescuedTitle = KDriveLocalizable.tr("Localizable", "errFileRescuedTitle", fallback: "File rescued")
   /// loco:699c74f5a495a84f970d7b72
-  public static let errFileTooBigAdminDescription = KDriveLocalizable.tr("Localizable", "errFileTooBigAdminDescription", fallback: "This file exceeds the maximum allowed size (1 TB).\nContact support to unlock the limit.")
+  public static let errFileTooBigAdminDescription = KDriveLocalizable.tr("Localizable", "errFileTooBigAdminDescription", fallback: "This file exceeds the maximum allowed size (1 TB).")
   /// loco:699c5df989c9f608fc070e34
-  public static let errFileTooBigDescription = KDriveLocalizable.tr("Localizable", "errFileTooBigDescription", fallback: "This file exceeds the maximum allowed size (1 TB).\nContact your administrator to increase the file size limit.")
+  public static let errFileTooBigDescription = KDriveLocalizable.tr("Localizable", "errFileTooBigDescription", fallback: "This file exceeds the maximum allowed size (1 TB).")
   /// loco:699dbc6b6214e7b523066c22
   public static let errFileTooBigTitle = KDriveLocalizable.tr("Localizable", "errFileTooBigTitle", fallback: "File too large")
   /// loco:699c5deb5ae8fa2cd40b6d92
@@ -603,6 +603,16 @@ public enum KDriveLocalizable {
   public static let fileExclusionNotificationWarning = KDriveLocalizable.tr("Localizable", "fileExclusionNotificationWarning", fallback: "A notification informs you when a file is excluded by this rule.")
   /// loco:699c56142c8d937001054c82
   public static let fileExistsErrorTitle = KDriveLocalizable.tr("Localizable", "fileExistsErrorTitle", fallback: "File already exists")
+  /// Downloading %@…
+  public static func fileOpeningDownloadingMessage(_ p1: Any) -> String {
+    return KDriveLocalizable.tr("Localizable", "fileOpeningDownloadingMessage", String(describing: p1), fallback: "Downloading %@…")
+  }
+  /// Downloading the item…
+  public static let fileOpeningHydratingMessage = KDriveLocalizable.tr("Localizable", "fileOpeningHydratingMessage", fallback: "Downloading the item…")
+  /// This item is not synchronized yet. Synchronizing it may take some time.
+  public static let fileOpeningWaitingSyncMessage = KDriveLocalizable.tr("Localizable", "fileOpeningWaitingSyncMessage", fallback: "This item is not synchronized yet. Synchronizing it may take some time.")
+  /// kDrive
+  public static let fileOpeningWindowTitle = KDriveLocalizable.tr("Localizable", "fileOpeningWindowTitle", fallback: "kDrive")
   /// loco:698b00c7f04008f614070e52
   public static let filesToExclude = KDriveLocalizable.tr("Localizable", "filesToExclude", fallback: "Files to exclude")
   /// loco:698b05aa9eefd9ba070ce4a2
@@ -689,7 +699,7 @@ public enum KDriveLocalizable {
   public static let instructionOpenSystemSettingsLink = KDriveLocalizable.tr("Localizable", "instructionOpenSystemSettingsLink", fallback: "System Settings")
   /// loco:6a16da43bc4d91f15c0416e2
   public static let kSuiteOfferUrl = KDriveLocalizable.tr("Localizable", "kSuiteOfferUrl", fallback: "https://www.infomaniak.com/en/ksuite")
-  /// Create and collaborate without limits
+  /// loco:6af2da3aae641c5af1064a12
   public static let ksuiteProBannerDescription = KDriveLocalizable.tr("Localizable", "ksuiteProBannerDescription", fallback: "Create and collaborate without limits")
   /// loco:69a0079a3f0464f2af0a25d3
   public static let labelAccessRightsModified = KDriveLocalizable.tr("Localizable", "labelAccessRightsModified", fallback: "Access rights modified")
@@ -870,13 +880,8 @@ public enum KDriveLocalizable {
   /// loco:6a6c9c2250ca28e030064894
   public static let manyDeleteDialogHardLimitPrimary = KDriveLocalizable.tr("Localizable", "manyDeleteDialogHardLimitPrimary", fallback: "Restore the files")
   /// loco:6a6c9c3be4819f7c890366e2
-  public static func fileOpeningDownloadingMessage(_ p1: Any) -> String {
-    return KDriveLocalizable.tr("Localizable", "fileOpeningDownloadingMessage", String(describing: p1), fallback: "Downloading %@…")
-  }
-  public static let fileOpeningHydratingMessage = KDriveLocalizable.tr("Localizable", "fileOpeningHydratingMessage", fallback: "Downloading the item…")
-  public static let fileOpeningWaitingSyncMessage = KDriveLocalizable.tr("Localizable", "fileOpeningWaitingSyncMessage", fallback: "This item is not synchronized yet. Synchronizing it may take some time.")
-  public static let fileOpeningWindowTitle = KDriveLocalizable.tr("Localizable", "fileOpeningWindowTitle", fallback: "kDrive")
   public static let manyDeleteDialogHardLimitSecondary = KDriveLocalizable.tr("Localizable", "manyDeleteDialogHardLimitSecondary", fallback: "Delete online as well")
+  /// and %@ other items
   public static func manyDeleteDialogOtherPlaceholder(_ p1: Any) -> String {
     return KDriveLocalizable.tr("Localizable", "manyDeleteDialogOtherPlaceholder", String(describing: p1), fallback: "and %@ other items")
   }
@@ -1006,7 +1011,8 @@ public enum KDriveLocalizable {
   public static let onboardingAuthorizationFullDiskDescription = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationFullDiskDescription", fallback: "To complete the installation, you must authorize kDrive to access your:")
   /// loco:693050bab2a2c1990a0d2f04
   public static let onboardingAuthorizationFullDiskTitle = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationFullDiskTitle", fallback: "Authorize access to files")
-  /// We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.
+  /// loco:6b1172f34a8e1f4eab0da8f2
+  ///  * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions.
   public static let onboardingAuthorizationUnverifiedTooltip = KDriveLocalizable.tr("Localizable", "onboardingAuthorizationUnverifiedTooltip", fallback: "We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.")
   /// loco:692406b0258f5599bf01d113
   public static let onboardingDriveSelectionNoDriveDescription = KDriveLocalizable.tr("Localizable", "onboardingDriveSelectionNoDriveDescription", fallback: "Get started for free with my kSuite,\nor choose a plan that suits your needs.")
@@ -1195,6 +1201,16 @@ public enum KDriveLocalizable {
   public static let syncShortStatusPaused = KDriveLocalizable.tr("Localizable", "syncShortStatusPaused", fallback: "Sync is paused")
   /// loco:69ca84494136086fe60cebf2
   public static let syncShortStatusRunning = KDriveLocalizable.tr("Localizable", "syncShortStatusRunning", fallback: "Sync is running")
+  /// loco:6ad232f65d64577ad6084542
+  public static let syncStatusAnalysing = KDriveLocalizable.tr("Localizable", "syncStatusAnalysing", fallback: "Search for Changes")
+  /// loco:6ad232ecab975477a3093ee2
+  public static func syncStatusExploring(_ p1: Any) -> String {
+    return KDriveLocalizable.tr("Localizable", "syncStatusExploring", String(describing: p1), fallback: "Listing files to sync (%@ files listed)")
+  }
+  /// Plural format key: "%3$@ %#@current@ out of %2$@"
+  public static func syncStatusPropagating(_ p1: Int, _ p2: Any, _ p3: Any) -> String {
+    return KDriveLocalizable.tr("Localizable", "syncStatusPropagating", p1, String(describing: p2), String(describing: p3), fallback: "Plural format key: \"%3$@ %#@current@ out of %2$@\"")
+  }
   /// loco:698a08137065b2ad54014e72
   public static let syncSuccessTooltip = KDriveLocalizable.tr("Localizable", "syncSuccessTooltip", fallback: "Synced")
   /// loco:699db0830c3ab713a500b433
