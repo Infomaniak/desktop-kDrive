@@ -21,6 +21,7 @@
 #include "snapshotitem.h"
 #include "snapshotrevisionhandler.h"
 #include "db/dbnode.h"
+#include "libcommonserver/io/iohelper.h"
 
 #include <unordered_map>
 #include <unordered_set>
@@ -50,7 +51,8 @@ class Snapshot {
         bool getChildrenIds(const NodeId &itemId, NodeSet &childrenIds) const;
         NodeSet getDescendantIds(const NodeId &itemId) const;
 
-        ExitInfo getItemId(const SyncPath &path, NodeId &id) const;
+        ExitInfo getItemId(const SyncPath &path, NodeId &id,
+                           [[maybe_unused]] const IoHelper::PathCheckOption option = IoHelper::PathCheckOption::Sensitive) const;
         ExitInfo checkIfPathExists(const SyncPath &path, bool &exists) const;
 
         void ids(NodeSet &ids) const;

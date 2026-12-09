@@ -229,8 +229,18 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
     NTSTATUS status = pzwQueryDirectoryFile(hParent, nullptr, nullptr, nullptr, &iosb, fileInfo, sizeof(fileInfo),
                                             FileIdFullDirectoryInformation, true, &fn, TRUE);
 
-    if (!NT_SUCCESS(status)) {
+    DWORD dwError = GetLastError();
+    // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
+
+        if (!NT_SUCCESS(status)) {
+            ioError = ntStatus2ioError(status);
+        } else if (dwError != 0) {
+            ioError = dWordError2ioError(dwError, logger());
+        }
+        LOGW_DEBUG(logger(), L"Error in zwQueryDirectoryFile: " << Utility::formatIoError(path, ioError));
+
         return false;
     }
 
@@ -332,7 +342,7 @@ bool IoHelper::_getFileStatFn(const SyncPath &path, FileStat *filestat, IoError 
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    if ((CommonUtility::isNTFS(path) && !NT_SUCCESS(status)) || (CommonUtility::isFAT(path) && dwError != 0)) {
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
