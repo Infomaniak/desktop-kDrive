@@ -236,7 +236,7 @@ bool CloudProvider::isFetchRegistered(const wchar_t *const filePath) {
         return false;
     }
 
-    std::unique_lock lck(_providerInfo->_fetchMapMutex);
+    const std::unique_lock lck(_providerInfo->_fetchMapMutex);
     return _providerInfo->_fetchMap.contains(filePath);
 }
 

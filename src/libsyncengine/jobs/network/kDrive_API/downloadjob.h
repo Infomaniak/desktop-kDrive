@@ -78,6 +78,9 @@ class DownloadJob : public AbstractTokenNetworkJob {
         ExitInfo handleResponse(std::istream &is) override;
         void computeHydrationStatus();
         ExitInfo resolveDownloadNeed();
+#if defined(KD_WINDOWS)
+        ExitInfo primeHydrationFetchAndWaitForRegistration();
+#endif
 
         ExitInfo createLink(const std::string &mimeType, const std::string &data);
         bool removeTmpFile();
