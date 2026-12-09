@@ -541,6 +541,31 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUndeletableItem() {
     ParametersCache::instance()->parameters().setMoveToTrash(originalMoveToTrash);
 }
 
+void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUnclassifiedDeleteFailure() {
+    // `IoHelper::deleteItemAtomically` can report an unclassified `SystemError-Unknown` failure, e.g. when the OS
+    // raises an error that the platform error mapping does not know, like in the blocking issue reported in the
+    // support logs (2026-11-26). The job must remap such a failure to a handled file access error so that the
+    // executor temporarily blacklists the item and continues the synchronization instead of aborting it.
+    // A cache directory rooted outside of the item's sync directory makes the guards of
+    // `IoHelper::deleteItemAtomically` reject the atomic rename with an unclassified error, injecting the
+    // incident signature through the real code path.
+    const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUnclassifiedFailure", _localTempDir.path());
+    const SyncPath filePath = temporaryDirectory.path() / "test_file.txt";
+    { std::ofstream ofs(filePath); }
+
+    const LocalTemporaryDirectory unrelatedSyncDirectory("genericHardDeleteUnclassifiedFailure_cacheDir");
+    const auto unrelatedCacheDirectory = std::make_shared<CacheDirectory>(unrelatedSyncDirectory.path());
+
+    GenericLocalDeleteJob deleteJob(_syncPal->localPath(), filePath, unrelatedCacheDirectory,
+                                    GenericLocalDeleteJob::ForceHardDelete::Yes);
+    deleteJob.runSynchronously();
+
+    // Without the remapping, the job would report the unclassified `SystemError-Unknown` failure that aborts the
+    // whole synchronization.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), deleteJob.exitInfo());
+    CPPUNIT_ASSERT(std::filesystem::exists(filePath)); // The item is left unmodified.
+}
+
 void KDC::TestLocalJobs::testGenericLocalDeleteJobDeleteFailureExitInfo() {
     // The failure witnessed in the support logs (2026-11-26), an unclassified SystemError-Unknown raised by a failed
     // hard deletion, must be remapped to a handled file access error.
