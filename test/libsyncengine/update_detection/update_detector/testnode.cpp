@@ -53,9 +53,9 @@ void TestNode::testIsParentOf() {
 }
 
 namespace {
-std::shared_ptr<Node> makeDirNode(const SyncName &name, const std::optional<NodeId> &id,
-                                  const OperationType op = OperationType::None) {
-    return std::make_shared<Node>(std::nullopt, ReplicaSide::Local, name, NodeType::Directory, op, id, 0, 0, 12345);
+std::shared_ptr<Node> makeNode(const SyncName &name, const NodeType type, const std::optional<NodeId> &id,
+                               const OperationType op = OperationType::None) {
+    return std::make_shared<Node>(std::nullopt, ReplicaSide::Local, name, type, op, id, 0, 0, 12345);
 }
 } // namespace
 
@@ -63,9 +63,9 @@ std::shared_ptr<Node> makeDirNode(const SyncName &name, const std::optional<Node
 void TestNode::testMoveTo() {
     // Nominal move to a new parent.
     {
-        const auto oldParentNode = makeDirNode(Str("Old"), "old");
-        const auto newParentNode = makeDirNode(Str("New"), "new");
-        const auto node = makeDirNode(Str("Node"), "node");
+        const auto oldParentNode = makeNode(Str("Old"), NodeType::Directory, "old");
+        const auto newParentNode = makeNode(Str("New"), NodeType::Directory, "new");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, "node");
         CPPUNIT_ASSERT(node->moveTo(oldParentNode));
         CPPUNIT_ASSERT(node->parentNode() == oldParentNode);
         CPPUNIT_ASSERT(oldParentNode->children().size() == 1);
@@ -79,8 +79,8 @@ void TestNode::testMoveTo() {
 
     // Null parent detaches the node.
     {
-        const auto parentNode = makeDirNode(Str("Parent"), "parent");
-        const auto node = makeDirNode(Str("Node"), "node");
+        const auto parentNode = makeNode(Str("Parent"), NodeType::Directory, "parent");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, "node");
         CPPUNIT_ASSERT(node->moveTo(parentNode));
         CPPUNIT_ASSERT(node->moveTo(nullptr));
         CPPUNIT_ASSERT(!node->parentNode());
@@ -89,8 +89,8 @@ void TestNode::testMoveTo() {
 
     // Move to the current parent is a no-op.
     {
-        const auto parentNode = makeDirNode(Str("Parent"), "parent");
-        const auto node = makeDirNode(Str("Node"), "node");
+        const auto parentNode = makeNode(Str("Parent"), NodeType::Directory, "parent");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, "node");
         CPPUNIT_ASSERT(node->moveTo(parentNode));
         CPPUNIT_ASSERT(node->moveTo(parentNode));
         CPPUNIT_ASSERT(node->parentNode() == parentNode);
@@ -101,8 +101,8 @@ void TestNode::testMoveTo() {
 #ifdef NDEBUG
     // Node without ID.
     {
-        const auto parentNode = makeDirNode(Str("Parent"), "parent");
-        const auto node = makeDirNode(Str("Node"), std::nullopt);
+        const auto parentNode = makeNode(Str("Parent"), NodeType::Directory, "parent");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, std::nullopt);
         CPPUNIT_ASSERT(!node->moveTo(parentNode));
         CPPUNIT_ASSERT(!node->parentNode());
         CPPUNIT_ASSERT(parentNode->children().empty());
@@ -110,16 +110,16 @@ void TestNode::testMoveTo() {
 
     // Parent is the node itself.
     {
-        const auto node = makeDirNode(Str("Node"), "node");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, "node");
         CPPUNIT_ASSERT(!node->moveTo(node));
         CPPUNIT_ASSERT(!node->parentNode());
     }
 
     // Parent is a descendant of the node.
     {
-        const auto node = makeDirNode(Str("Node"), "node");
-        const auto childNode = makeDirNode(Str("Child"), "child");
-        const auto grandChildNode = makeDirNode(Str("GrandChild"), "grandchild");
+        const auto node = makeNode(Str("Node"), NodeType::Directory, "node");
+        const auto childNode = makeNode(Str("Child"), NodeType::Directory, "child");
+        const auto grandChildNode = makeNode(Str("GrandChild"), NodeType::Directory, "grandchild");
         CPPUNIT_ASSERT(childNode->moveTo(node));
         CPPUNIT_ASSERT(grandChildNode->moveTo(childNode));
 
@@ -133,12 +133,12 @@ void TestNode::testMoveTo() {
 void TestNode::testMoveToSameChildId() {
     // Compatible events (Move + Edit): the nodes are merged and the existing one is detached.
     {
-        const auto parentNode = makeDirNode(Str("Parent"), "parent");
-        const auto existingNode = std::make_shared<Node>(std::nullopt, ReplicaSide::Local, Str("Existing"), NodeType::Directory,
-                                                         OperationType::Move, "same", 0, 0, 12345,
-                                                         Node::MoveOriginInfos(SyncPath("Origin/Existing"), "origin"));
+        const auto parentNode = makeNode(Str("Parent"), NodeType::Directory, "parent");
+        const auto existingNode =
+                std::make_shared<Node>(std::nullopt, ReplicaSide::Local, Str("Existing"), NodeType::File, OperationType::Move,
+                                       "same", 0, 0, 12345, Node::MoveOriginInfos(SyncPath("Origin/Existing"), "origin"));
         CPPUNIT_ASSERT(existingNode->moveTo(parentNode));
-        const auto node = makeDirNode(Str("Node"), "same", OperationType::Edit);
+        const auto node = makeNode(Str("Node"), NodeType::File, "same", OperationType::Edit);
 
         std::shared_ptr<Node> prevNode = nullptr;
         CPPUNIT_ASSERT(node->moveTo(parentNode, prevNode));
@@ -154,10 +154,10 @@ void TestNode::testMoveToSameChildId() {
 #ifdef NDEBUG
     // Incompatible events: the move is refused and nothing changes.
     {
-        const auto parentNode = makeDirNode(Str("Parent"), "parent");
-        const auto existingNode = makeDirNode(Str("Existing"), "same", OperationType::Create);
+        const auto parentNode = makeNode(Str("Parent"), NodeType::Directory, "parent");
+        const auto existingNode = makeNode(Str("Existing"), NodeType::File, "same", OperationType::Create);
         CPPUNIT_ASSERT(existingNode->moveTo(parentNode));
-        const auto node = makeDirNode(Str("Node"), "same", OperationType::Create);
+        const auto node = makeNode(Str("Node"), NodeType::File, "same", OperationType::Create);
 
         std::shared_ptr<Node> prevNode = nullptr;
         CPPUNIT_ASSERT(!node->moveTo(parentNode, prevNode));
