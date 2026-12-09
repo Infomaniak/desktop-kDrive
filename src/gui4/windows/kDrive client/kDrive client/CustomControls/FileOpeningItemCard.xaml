@@ -30,12 +30,20 @@
     <Border CornerRadius="{StaticResource Infomaniak.Style.CornerRadius.Uniform.M}"
             Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
             Padding="{StaticResource Infomaniak.Style.Thickness.Uniform.M}">
-        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Infomaniak.Style.Spacing.S}">
-            <controls:SvgIcon Width="40"
+        <!-- The Auto/* columns constrain the text column to the remaining card width: a horizontal StackPanel would
+             measure it with an unbounded width, and the CharacterEllipsis trimming of the TextBlocks below would
+             never engage (long names and paths would be clipped instead of truncated). -->
+        <Grid ColumnSpacing="{StaticResource Infomaniak.Style.Spacing.S}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <controls:SvgIcon Grid.Column="0"
+                              Width="40"
                               Height="40"
                               VerticalAlignment="Center"
                               ResourceKey="{Binding ItemName, Converter={StaticResource FilePathToIconResourceKeyConverter}}" />
-            <StackPanel VerticalAlignment="Center" Spacing="{StaticResource Infomaniak.Style.Spacing.XXS}">
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Infomaniak.Style.Spacing.XXS}">
                 <TextBlock Text="{Binding ItemName}"
                            Style="{StaticResource Infomaniak.Style.TextBlock.BodyStrong}"
                            TextTrimming="CharacterEllipsis" />
@@ -44,6 +52,6 @@
                            TextTrimming="CharacterEllipsis"
                            Visibility="{Binding HasItemPath, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </StackPanel>
-        </StackPanel>
+        </Grid>
     </Border>
 </UserControl>
