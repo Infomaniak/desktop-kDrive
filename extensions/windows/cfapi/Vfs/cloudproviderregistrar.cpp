@@ -26,6 +26,7 @@
 #include <winrt/Windows.Security.Cryptography.h>
 #include <filesystem>
 #include <future>
+#include <thread>
 
 namespace winrt {
 using namespace Windows::Foundation;
@@ -37,18 +38,26 @@ using namespace Windows::Security::Cryptography;
 } // namespace winrt
 
 namespace {
-winrt::StorageFolder getStorageFolder(const wchar_t *folderPath) {
-    // Both registration paths can be called from an STA thread.
-    return std::async(std::launch::async,
-                      [path = std::wstring(folderPath)] {
-                          struct MtaApartment {
-                                  MtaApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
-                                  ~MtaApartment() { winrt::uninit_apartment(); }
-                          } apartment;
+class MtaApartment {
+    public:
+        MtaApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
+        ~MtaApartment() { winrt::uninit_apartment(); }
 
-                          return winrt::StorageFolder::GetFolderFromPathAsync(path).get();
-                      })
-            .get();
+        MtaApartment(const MtaApartment &) = delete;
+        MtaApartment &operator=(const MtaApartment &) = delete;
+        MtaApartment(MtaApartment &&) = delete;
+        MtaApartment &operator=(MtaApartment &&) = delete;
+};
+
+winrt::StorageFolder getStorageFolder(const wchar_t *const folderPath) {
+    std::packaged_task<winrt::StorageFolder()> folderTask([path = std::wstring(folderPath)] {
+        const MtaApartment apartment;
+        return winrt::StorageFolder::GetFolderFromPathAsync(path).get();
+    });
+    auto folderFuture = folderTask.get_future();
+    std::thread folderThread(std::move(folderTask));
+    folderThread.join();
+    return folderFuture.get();
 }
 } // namespace
 
@@ -323,7 +332,7 @@ void CloudProviderRegistrar::updateRegistration(const ProviderInfo *providerInfo
     const std::wstring syncRootID = getSyncRootId(providerInfo);
     try {
         const auto infoOld = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
-        auto info = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
+        const auto info = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
 
         info.Path(getStorageFolder(providerInfo->folderPath()));
         info.DisplayNameResource(providerInfo->folderName());
