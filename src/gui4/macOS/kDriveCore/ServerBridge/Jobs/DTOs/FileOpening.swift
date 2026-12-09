@@ -33,7 +33,7 @@ struct FileOpeningDownloadQuery: Codable, Sendable {
 /// FILE_OPENING_DOWNLOAD_STATE signals, and the path into which the item is downloaded.
 public struct FileOpeningDownloadResponse: Codable, Sendable {
     public let downloadId: Int64
-    public let finalPath: String
+    @Base64CodedString public var finalPath: String
 
     public init(downloadId: Int64, finalPath: String) {
         self.downloadId = downloadId
