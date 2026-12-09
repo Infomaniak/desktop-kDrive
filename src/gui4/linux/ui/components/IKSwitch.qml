@@ -51,14 +51,23 @@ T.CheckBox {
     }
     background: Item {}
     contentItem: Item {
+        // Drawn around the track with a gap: on the track, it would blend with the checked color.
+        Rectangle {
+            anchors.centerIn: parent
+            width: IKSettings.switchWidth + 2 * (IKSettings.switchFocusRingGap + IKSettings.switchFocusRingWidth)
+            height: IKSettings.switchHeight + 2 * (IKSettings.switchFocusRingGap + IKSettings.switchFocusRingWidth)
+            radius: height / 2
+            color: "transparent"
+            border.width: IKSettings.switchFocusRingWidth
+            border.color: IKColors.accentPrimary
+            visible: root.visualFocus
+        }
         Rectangle {
             anchors.centerIn: parent
             width: IKSettings.switchWidth
             height: IKSettings.switchHeight
             radius: height / 2
             color: !root.enabled ? IKColors.actionDisabled : root.value ? IKColors.actionPrimary : IKColors.textTertiary
-            border.width: root.visualFocus ? 2 : 0
-            border.color: IKColors.accentPrimary
             Rectangle {
                 x: root.value ? parent.width - width - IKSettings.switchInset : IKSettings.switchInset
                 y: IKSettings.switchInset

@@ -47,6 +47,8 @@ QtObject {
     readonly property real switchWidth: 36
     readonly property real switchHeight: 20
     readonly property real switchInset: 2
+    readonly property real switchFocusRingWidth: 2
+    readonly property real switchFocusRingGap: 2
     readonly property real comboWidth: 150
     readonly property real textFieldHeight: 36
     readonly property real informationDialogWidth: 454
