@@ -946,13 +946,13 @@ void TestExecutorWorker::testForbiddenCreateCancelsDependentOps() {
         CPPUNIT_ASSERT(grandchild->moveTo(child));
         CPPUNIT_ASSERT(sibling->moveTo(tree->rootNode()));
 
-        const auto makeCreateOp = [&](const std::shared_ptr<Node> &node) {
+        const auto makeCreateOp = [this, tree, side](const std::shared_ptr<Node> &node) {
             tree->insertNode(node);
             auto op = std::make_shared<SyncOperation>();
             op->setAffectedNode(node);
             op->setType(OperationType::Create);
             op->setTargetSide(side == ReplicaSide::Local ? ReplicaSide::Remote : ReplicaSide::Local);
-            _syncPal->_syncOps->pushOp(op);
+            CPPUNIT_ASSERT(_syncPal->_syncOps->pushOp(op));
             return op;
         };
         const auto parentOp = makeCreateOp(parent);
