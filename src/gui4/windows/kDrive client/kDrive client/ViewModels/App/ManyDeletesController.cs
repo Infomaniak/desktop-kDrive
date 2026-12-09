@@ -216,9 +216,6 @@ namespace Infomaniak.kDrive.ViewModels
                         return;
                     }
 
-                    if (action == ManyDeletesUserAction.Dismissed)
-                        continue;
-
                     if (!await AcknowledgeManyDeletes(notification, action.Value))
                         return;
                 }

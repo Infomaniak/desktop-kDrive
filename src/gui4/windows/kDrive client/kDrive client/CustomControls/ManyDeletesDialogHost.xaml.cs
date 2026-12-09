@@ -22,6 +22,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Threading.Tasks;
+using Windows.Globalization;
 
 namespace Infomaniak.kDrive.CustomControls
 {
@@ -128,7 +129,7 @@ namespace Infomaniak.kDrive.CustomControls
                 return;
 
             ManyDeletesUserAction userAction = ContentDialogResultToUserAction(e.Result, Notification);
-            if (!userAction.HasFlag(ManyDeletesUserAction.Close) && !userAction.HasFlag(ManyDeletesUserAction.Dismissed) && !_controller.IsDismissing)
+            if (Notification.IsHardLimit && !userAction.HasFlag(ManyDeletesUserAction.Close) && !_controller.IsDismissing)
                 e.Cancel = true;
         }
 
