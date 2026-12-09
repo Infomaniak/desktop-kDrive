@@ -1547,10 +1547,18 @@ ExitCode UpdateTreeWorker::tryToMergeTmpNode(const std::shared_ptr<Node> tmpNode
             // Move tmpNode children to its brother
             const auto children = tmpNode->children();
             for (const auto &[__, childNode]: children) {
-                if (!childNode->moveTo(brotherNode)) {
+                std::shared_ptr<Node> prevNode = nullptr;
+                if (!childNode->moveTo(brotherNode, prevNode)) {
                     LOGW_SYNCPAL_WARN(_logger,
                                       L"Error in Node::setParentNode: " << Node::formatNodeWithParent(childNode, brotherNode));
                     return ExitCode::DataError;
+                }
+
+                if (prevNode) {
+                    if (!_updateTree->deleteNode(prevNode)) {
+                        LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
+                                                           << Node::formatNodeWithParent(prevNode, brotherNode));
+                    }
                 }
 
                 LOGW_SYNCPAL_DEBUG(
@@ -1603,10 +1611,18 @@ ExitCode UpdateTreeWorker::updateTmpNode(const std::shared_ptr<Node> tmpNode, st
             // Update children list
             const auto children = prevNode->children();
             for (const auto &[_, childNode]: children) {
-                if (!childNode->moveTo(tmpNode)) {
+                std::shared_ptr<Node> prevNode = nullptr;
+                if (!childNode->moveTo(tmpNode, prevNode)) {
                     LOGW_SYNCPAL_WARN(_logger,
                                       L"Error in Node::setParentNode: " << Node::formatNodeWithParent(childNode, tmpNode));
                     return ExitCode::DataError;
+                }
+
+                if (prevNode) {
+                    if (!_updateTree->deleteNode(prevNode)) {
+                        LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
+                                                           << Node::formatNodeWithParent(prevNode, tmpNode));
+                    }
                 }
 
                 LOGW_SYNCPAL_DEBUG(
