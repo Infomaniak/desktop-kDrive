@@ -226,8 +226,7 @@ class OpenFileJob : public SyncJob {
 
         //! The requested item may have been created on the remote side recently: keep resolving it during
         //! `_syncWaitTimeout` (10 minutes by default) before giving up.
-        std::chrono::milliseconds _syncWaitTimeout{std::chrono::minutes(
-                1)}; // TEMPORARY: 10 min in production, lowered to 1 min for testing (revert before merging).
+        std::chrono::milliseconds _syncWaitTimeout{std::chrono::minutes(10)};
 
         Outcome _outcome{Outcome::Failed};
 
