@@ -181,8 +181,17 @@ Rectangle {
                     implicitHeight: IKMainWindow.informationBlockActionButtonHeight
                     radius: IKRadius.r6
                     color: IKColors.actionPrimary
-                    border.width: primaryButton.visualFocus ? IKLinkTokens.focusRingWidth : 0
-                    border.color: IKColors.actionOnPrimary
+
+                    // Drawn outside with a gap: on the button edge, it would blend with the block surface.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -(IKModalTokens.focusRingGap + IKLinkTokens.focusRingWidth)
+                        radius: parent.radius - anchors.margins
+                        color: "transparent"
+                        border.width: IKLinkTokens.focusRingWidth
+                        border.color: IKColors.accentPrimary
+                        visible: primaryButton.visualFocus
+                    }
                 }
 
                 padding: 0
