@@ -21,13 +21,11 @@
 #include "libcommonserver/utility/utility.h"
 #include "utility/logiffail.h"
 
-#include <unordered_set>
-
 namespace KDC {
 
 namespace {
 // Collect the ids of the provided node and of all its descendants.
-void collectSubtreeNodeIds(const std::shared_ptr<Node> &node, std::unordered_set<NodeId> &ids) {
+void collectSubtreeNodeIds(const std::shared_ptr<Node> &node, NodeSet &ids) {
     if (!node) return;
     if (const auto &id = node->id(); id.has_value()) (void) ids.insert(*id);
     for (const auto &[_, child]: node->children()) {
@@ -177,7 +175,7 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
 
         // Collect the ids of the blacklisted item and of its descendants, to discard the queued conflicts referencing
         // them: those conflicts must not be solved during this pass.
-        std::unordered_set<NodeId> blacklistedNodeIds;
+        NodeSet blacklistedNodeIds;
         collectSubtreeNodeIds(localNode, blacklistedNodeIds);
         collectSubtreeNodeIds(conflict.remoteNode(), blacklistedNodeIds);
 
