@@ -70,12 +70,16 @@ void LocalTemporaryDirectory::createDirectory() {
     woss << std::put_time(&tm, "%Y%m%d_%H%M%S");
 
     const auto basePath = _inputPath.empty() ? std::filesystem::temp_directory_path() : _inputPath;
-    _path = basePath / ("kdrive_" + _testType + "_unit_tests_" + woss.str());
+    // CppUnit constructs the fixture of every registered test before running the first test, so several directories can be
+    // created within the same second. A timestamp alone does not provide unique names: append a random suffix.
+    _path = basePath /
+            ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + CommonUtility::generateRandomStringAlphaNum());
     int retryCount = 0;
     const int maxRetry = 100;
     while (!std::filesystem::create_directory(_path) && retryCount < maxRetry) {
         retryCount++;
-        _path = basePath / ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + std::to_string(retryCount));
+        _path = basePath /
+                ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + CommonUtility::generateRandomStringAlphaNum());
     }
 
     if (retryCount == maxRetry) {
