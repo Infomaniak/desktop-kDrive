@@ -776,18 +776,24 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
 
     // A remote directory deletion to propagate locally, as in the blocking issue reported in the support logs
     // (2026-11-26): the local folder could not be deleted and the sync was aborted instead of skipping the item.
+    // The item exists on disk and the local node uses the ID reported by the file system, like in production, so
+    // that the blacklisted node can be found in the update tree and the dependent operations removed.
+    const SyncPath localDirPath = _localTempDir.path() / "dir";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(localDirPath));
+    NodeId localDirId;
+    CPPUNIT_ASSERT(IoHelper::getNodeId(localDirPath, localDirId));
+
     const auto localDir =
-            std::make_shared<Node>(ReplicaSide::Local, Str("dir"), NodeType::Directory, OperationType::None, "local-dir-id",
+            std::make_shared<Node>(ReplicaSide::Local, Str("dir"), NodeType::Directory, OperationType::None, localDirId,
                                    testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
     CPPUNIT_ASSERT(localDir->moveTo(localRoot));
     const auto remoteDir =
             std::make_shared<Node>(ReplicaSide::Remote, Str("dir"), NodeType::Directory, OperationType::None, "remote-dir-id",
                                    testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
     CPPUNIT_ASSERT(remoteDir->moveTo(remoteRoot));
-
-    // The item exists on disk so that it can be temporarily blacklisted by its local node ID.
-    const SyncPath localDirPath = _localTempDir.path() / "dir";
-    CPPUNIT_ASSERT(std::filesystem::create_directory(localDirPath));
+    // Register the nodes in the update trees so that they can be found by ID, like in production.
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localDir);
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteDir);
 
     const auto failedDeleteOp = std::make_shared<SyncOperation>();
     failedDeleteOp->setAffectedNode(remoteDir);
@@ -795,7 +801,15 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     failedDeleteOp->setTargetSide(ReplicaSide::Local);
     failedDeleteOp->setType(OperationType::Delete);
 
+    // An edit of the failed item itself depends on the deletion and must be dropped with it.
+    const auto dependentEditOp = std::make_shared<SyncOperation>();
+    dependentEditOp->setAffectedNode(localDir);
+    dependentEditOp->setCorrespondingNode(remoteDir);
+    dependentEditOp->setTargetSide(ReplicaSide::Remote);
+    dependentEditOp->setType(OperationType::Edit);
+
     (void) _syncPal->_syncOps->pushOp(failedDeleteOp);
+    (void) _syncPal->_syncOps->pushOp(dependentEditOp);
     _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
 
     // The error reported by a failed local deletion ({SystemError, FileAccessError} after remapping of the unclassified
@@ -806,6 +820,7 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
     CPPUNIT_ASSERT(_syncPal->restart());
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(!opsExist(dependentEditOp));
 }
 
 void TestExecutorWorker::testCheckAlreadyExcluded() {
