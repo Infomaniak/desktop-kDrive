@@ -2482,7 +2482,14 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp) {
 
 ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::shared_ptr<Node> localNode,
                                             const std::shared_ptr<Node> remoteNode) {
-    const auto match = [this, syncOp, &localNode, &remoteNode](const SyncOpPtr &syncOp2) {
+    const auto logDependentOperation = [this, syncOp](const SyncOpPtr &syncOp2, const std::shared_ptr<Node> &node,
+                                                      const SyncName &nodeName) {
+        LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
+                                                 << L" because it depends on " << syncOp->type() << L" operation on "
+                                                 << Utility::formatSyncName(node->name()) << L" which failed.");
+    };
+
+    const auto match = [&localNode, &remoteNode, &logDependentOperation](const SyncOpPtr &syncOp2) {
         const auto localNode2 =
                 syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
         const auto remoteNode2 =
@@ -2491,16 +2498,12 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
         if (nodeName.empty()) nodeName = remoteNode2 ? remoteNode2->name() : SyncName();
 
         if (localNode && localNode2 && (localNode->isParentOf(localNode2) || localNode == localNode2)) {
-            LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
-                                                     << L" because it depends on " << syncOp->type() << L" operation on "
-                                                     << Utility::formatSyncName(localNode->name()) << L" which failed.");
+            logDependentOperation(syncOp2, localNode, nodeName);
             return true;
         }
 
         if (remoteNode && remoteNode2 && (remoteNode->isParentOf(remoteNode2) || remoteNode == remoteNode2)) {
-            LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
-                                                     << L" because it depends on " << syncOp->type() << L" operation on "
-                                                     << Utility::formatSyncName(remoteNode->name()) << L" which failed.");
+            logDependentOperation(syncOp2, remoteNode, nodeName);
             return true;
         }
 
