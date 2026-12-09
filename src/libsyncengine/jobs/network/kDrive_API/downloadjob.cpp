@@ -429,8 +429,13 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         return {ExitCode::LogicError, ExitCause::InvalidArgument};
     }
 
+    // The operations below apply to the destination file and validate their paths against its containment root: the
+    // sync directory for the downloads of a sync, or the destination folder for the downloads that target no sync
+    // directory (the file opening fallback downloads), whose temporary files live in the cache directory instead.
+    const auto containmentRoot = effectiveContainmentRoot();
+
     // Delete in case it already exists (EDIT operation)
-    (void) IoHelper::deleteItem(_fileDownloadInfo.localPath, _cacheDirectory->syncDirectoryPath());
+    (void) IoHelper::deleteItem(_fileDownloadInfo.localPath, containmentRoot);
 
     if (mimeType == mimeTypeSymlink || mimeType == mimeTypeSymlinkFolder) {
         // Create symlink
@@ -445,8 +450,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
 
         bool isFolder = mimeType == mimeTypeSymlinkFolder;
         IoError ioError = IoError::Success;
-        if (!IoHelper::createSymlink(targetPath, _fileDownloadInfo.localPath, isFolder, ioError,
-                                     _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createSymlink(targetPath, _fileDownloadInfo.localPath, isFolder, ioError, containmentRoot)) {
             LOGW_WARN(_logger, L"Failed to create symlink: " << Utility::formatIoError(targetPath, ioError));
             if (ioError == IoError::NoSuchFileOrDirectory) {
                 LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -478,7 +482,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         }
 
         IoError ioError = IoError::Success;
-        if (!IoHelper::createJunction(data, _fileDownloadInfo.localPath, ioError, _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createJunction(data, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
             LOGW_WARN(_logger, L"Failed to create junction: " << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
             if (ioError == IoError::NoSuchFileOrDirectory) {
                 LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -496,7 +500,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         LOGW_DEBUG(_logger, L"Create alias: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
 
         IoError ioError = IoError::Success;
-        if (!IoHelper::createAlias(data, _fileDownloadInfo.localPath, ioError, _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createAlias(data, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
             LOGW_DEBUG(_logger,
                        L"Error in IoHelper::createAlias: " << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
             if (ioError == IoError::Unknown) {
@@ -538,8 +542,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
                     assert(ioError == IoError::Success); // For every other error type, an error should have been returned.
                     assert(!data2.empty());
 
-                    if (!IoHelper::createAlias(data2, _fileDownloadInfo.localPath, ioError,
-                                               _cacheDirectory->syncDirectoryPath())) {
+                    if (!IoHelper::createAlias(data2, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
                         LOGW_WARN(_logger, L"Error in IoHelper::createAlias: "
                                                    << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
                         return {ExitCode::SystemError, ExitCause::OperationCanceled};
