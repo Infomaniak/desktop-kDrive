@@ -66,15 +66,9 @@ Button {
         }
         return role === IKModalButton.Destructive ? IKColors.actionOnDestructive : IKColors.actionOnPrimary;
     }
-    readonly property color focusBorderColor: {
-        if (role === IKModalButton.Secondary || role === IKModalButton.Tonal) {
-            return IKColors.accentPrimary;
-        }
-        if (role === IKModalButton.Destructive || role === IKModalButton.DestructiveSecondary) {
-            return IKColors.actionDestructive;
-        }
-        return IKColors.actionOnPrimary;
-    }
+    readonly property color focusRingColor: role === IKModalButton.Destructive || role === IKModalButton.DestructiveSecondary
+                                            ? IKColors.actionDestructive
+                                            : IKColors.accentPrimary
 
     // A held key must not repeat the action.
     function activateFromKey(event) {
@@ -164,29 +158,39 @@ Button {
         }
     }
 
-    background: Rectangle {
-        radius: IKRadius.r6
-        color: {
-            if (root.role === IKModalButton.Tonal)
-                return root.hovered || root.down ? IKColors.surfaceTertiary : IKColors.toolbarControlSurface;
-            if (root.role === IKModalButton.Secondary) {
-                return root.hovered || root.down ? IKColors.modalSecondaryActionHover : "transparent";
+    background: Item {
+        Rectangle {
+            anchors.fill: parent
+            radius: IKRadius.r6
+            color: {
+                if (root.role === IKModalButton.Tonal)
+                    return root.hovered || root.down ? IKColors.surfaceTertiary : IKColors.toolbarControlSurface;
+                if (root.role === IKModalButton.Secondary) {
+                    return root.hovered || root.down ? IKColors.modalSecondaryActionHover : "transparent";
+                }
+                if (root.role === IKModalButton.DestructiveSecondary) {
+                    return root.hovered || root.down ? IKColors.modalSecondaryActionHover : "transparent";
+                }
+                if (root.role === IKModalButton.Destructive) {
+                    return root.down ? IKColors.actionDestructivePressed : IKColors.actionDestructive;
+                }
+                return IKColors.actionPrimary;
             }
-            if (root.role === IKModalButton.DestructiveSecondary) {
-                return root.hovered || root.down ? IKColors.modalSecondaryActionHover : "transparent";
-            }
-            if (root.role === IKModalButton.Destructive) {
-                return root.down ? IKColors.actionDestructivePressed : IKColors.actionDestructive;
-            }
-            return IKColors.actionPrimary;
+            opacity: root.down ? IKModalTokens.pressedOpacity : root.hovered ? IKModalTokens.hoverOpacity : 1
+            // Tonal keeps the toolbar control outline: its fill alone is too close to the page surface.
+            border.width: root.role === IKModalButton.Secondary || root.role === IKModalButton.Tonal ? IKModalTokens.borderWidth : 0
+            border.color: IKColors.modalBorder
         }
-        opacity: root.down ? IKModalTokens.pressedOpacity : root.hovered ? IKModalTokens.hoverOpacity : 1
-        // Tonal keeps the toolbar control outline: its fill alone is too close to the page surface.
-        border.width: root.visualFocus
-                      ? IKModalTokens.focusBorderWidth
-                      : root.role === IKModalButton.Secondary || root.role === IKModalButton.Tonal
-                        ? IKModalTokens.borderWidth
-                        : 0
-        border.color: root.visualFocus ? root.focusBorderColor : IKColors.modalBorder
+
+        // Drawn outside with a gap: on the button edge, it would blend with the fill or the page.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -(IKModalTokens.focusRingGap + IKModalTokens.focusBorderWidth)
+            radius: IKRadius.r6 - anchors.margins
+            color: "transparent"
+            border.width: IKModalTokens.focusBorderWidth
+            border.color: root.focusRingColor
+            visible: root.visualFocus
+        }
     }
 }
