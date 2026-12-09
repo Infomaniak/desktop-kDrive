@@ -194,6 +194,64 @@ void TestConflictResolverWorker::testMoveCreateDehydratedPlaceholder() {
     CPPUNIT_ASSERT_EQUAL(lNodeAAA, op->correspondingNode());
 }
 
+void TestConflictResolverWorker::testDehydratedPlaceholderStatusAccessError() {
+    // Simulate edit of file A/AA/AAA on both replicas
+    const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");
+    lNodeAAA->setChangeEvents(OperationType::Edit);
+    const auto rNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Remote, "aaa");
+    rNodeAAA->setChangeEvents(OperationType::Edit);
+
+    // Since the methods needed for tests are mocked, we can put any VirtualFileMode type. It just needs to be different from
+    // VirtualFileMode::Off
+    _syncPal->setVfsMode(VirtualFileMode::Mac);
+
+    // Simulate an access error when retrieving the placeholder status of A/AA/AAA
+    const auto aaaFileName = lNodeAAA->getPath().filename();
+    _mockVfs->setMockStatus([&aaaFileName](const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+        if (absolutePath.filename() == aaaFileName) {
+            return {ExitCode::SystemError, ExitCause::FileAccessError};
+        }
+        vfsStatus.isPlaceholder = false;
+        vfsStatus.isHydrated = true;
+        vfsStatus.isSyncing = false;
+        vfsStatus.progress = 0;
+        return ExitCode::Ok;
+    });
+
+    uint32_t nbErrors = 0;
+    _syncPal->setAddErrorCallback([&nbErrors]([[maybe_unused]] const Error &error) { ++nbErrors; });
+
+    // The resolution of the other conflicts must not be impacted, here a CreateCreate conflict on A/AA/AAB
+    const auto lNodeAAB = _testSituationGenerator.createNode(ReplicaSide::Local, NodeType::File, "aab", "aa");
+    const auto rNodeAAB = _testSituationGenerator.createNode(ReplicaSide::Remote, NodeType::File, "aab", "aa");
+
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit));
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAB, rNodeAAB, ConflictType::CreateCreate));
+
+    // The path must be retrieved before executing the worker: blacklisting the item detaches it from the update tree, which
+    // changes the value returned by Node::getPath().
+    const auto aaaPath = lNodeAAA->getPath();
+
+    _syncPal->_conflictResolverWorker->execute();
+
+    // The conflict on the inaccessible placeholder is reported as a per-item error, the item is temporarily blacklisted on
+    // both replicas, and no operation is generated for it. The worker exits without error.
+    CPPUNIT_ASSERT_EQUAL(uint32_t(1), nbErrors);
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Remote));
+
+    // The other conflict has been resolved as usual.
+    CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(1), _syncPal->_syncOps->size());
+    const auto opId = _syncPal->_syncOps->opSortedList().front();
+    const auto op = _syncPal->_syncOps->getOp(opId);
+    CPPUNIT_ASSERT_EQUAL(ReplicaSide::Local, op->targetSide());
+    CPPUNIT_ASSERT_EQUAL(OperationType::Move, op->type());
+    CPPUNIT_ASSERT(!op->newName().empty());
+    CPPUNIT_ASSERT_EQUAL(lNodeAAB, op->correspondingNode());
+    CPPUNIT_ASSERT_EQUAL(rNodeAAB, op->affectedNode());
+}
+
 void TestConflictResolverWorker::testOmitEditDelete() {
     // Simulate edit of file A/AA/AAA on local replica
     const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");

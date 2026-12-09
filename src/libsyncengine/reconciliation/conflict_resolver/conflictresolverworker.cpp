@@ -30,12 +30,12 @@ ConflictResolverWorker::ConflictResolverWorker(std::shared_ptr<SyncPal> syncPal,
 void ConflictResolverWorker::execute() {
     LOG_SYNCPAL_DEBUG(_logger, "Worker started: name=" << name());
 
-    auto exitCode = ExitCode::Ok;
+    ExitInfo exitInfo = ExitCode::Ok;
     _syncPal->syncOps()->startUpdate();
 
     do {
         bool continueSolving = false;
-        exitCode = generateOperations(_syncPal->conflictQueue()->top(), continueSolving);
+        exitInfo = generateOperations(_syncPal->conflictQueue()->top(), continueSolving);
 
         if (continueSolving) {
             _syncPal->conflictQueue()->pop();
@@ -43,16 +43,21 @@ void ConflictResolverWorker::execute() {
             _syncPal->conflictQueue()->clear();
             break;
         }
-    } while (!_syncPal->conflictQueue()->empty() || exitCode != ExitCode::Ok);
+    } while (!_syncPal->conflictQueue()->empty() || exitInfo.code() != ExitCode::Ok);
 
     // The sync must be restarted after the execution of the operations that resolve the conflict
     _syncPal->setRestart(true);
 
+    if (!exitInfo) {
+        // Keep the error cause, so that SyncPalWorker can apply the adequate error handling policy.
+        LOG_SYNCPAL_WARN(_logger, "Error in ConflictResolverWorker: " << exitInfo);
+        setExitCause(exitInfo.cause());
+    }
     LOG_SYNCPAL_DEBUG(_logger, "Worker stopped: name=" << name());
-    setDone(exitCode);
+    setDone(exitInfo.code());
 }
 
-ExitCode ConflictResolverWorker::generateOperations(const Conflict &conflict, bool &continueSolving) {
+ExitInfo ConflictResolverWorker::generateOperations(const Conflict &conflict, bool &continueSolving) {
     LOGW_SYNCPAL_INFO(_logger, L"Solving " << conflict.type() << L" conflict for items "
                                            << Utility::formatSyncName(conflict.node()->name()) << L" ("
                                            << CommonUtility::s2ws(*conflict.node()->id()) << L") and "
@@ -60,58 +65,58 @@ ExitCode ConflictResolverWorker::generateOperations(const Conflict &conflict, bo
                                            << CommonUtility::s2ws(*conflict.otherNode()->id()) << L")");
 
     continueSolving = false;
-    if (auto exitCode = handleConflictOnDehydratedPlaceholder(conflict, continueSolving); exitCode != ExitCode::Ok) {
-        LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnDehydratedPlaceholder: code=" << exitCode);
-        return exitCode;
+    if (auto exitInfo = handleConflictOnDehydratedPlaceholder(conflict, continueSolving); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnDehydratedPlaceholder: " << exitInfo);
+        return exitInfo;
     }
 
     if (continueSolving) return ExitCode::Ok;
 
     if (auto exitInfo = handleConflictOnOmittedEdit(conflict, continueSolving); !exitInfo) {
         LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnOmittedEdit: " << exitInfo);
-        return exitInfo.code();
+        return exitInfo;
     }
 
     if (continueSolving) return ExitCode::Ok;
 
-    ExitCode exitCode = ExitCode::Ok;
+    ExitInfo exitInfo = ExitCode::Ok;
     switch (conflict.type()) {
         case ConflictType::MoveCreate: {
-            generateMoveCreateConflictOperation(conflict, continueSolving);
+            exitInfo = generateMoveCreateConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::CreateCreate:
         case ConflictType::EditEdit: {
-            exitCode = generateLocalRenameOperation(conflict, continueSolving);
+            exitInfo = generateLocalRenameOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::EditDelete: {
-            exitCode = generateEditDeleteConflictOperation(conflict, continueSolving);
+            exitInfo = generateEditDeleteConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::MoveDelete: {
-            exitCode = generateMoveDeleteConflictOperation(conflict, continueSolving);
+            exitInfo = generateMoveDeleteConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::MoveParentDelete:
         case ConflictType::CreateParentDelete: {
-            exitCode = generateParentDeleteConflictOperation(conflict);
+            exitInfo = generateParentDeleteConflictOperation(conflict);
             break;
         }
         case ConflictType::MoveMoveSource:
         case ConflictType::MoveMoveDest:
         case ConflictType::MoveMoveCycle: {
-            exitCode = generateUndoMoveOperation(conflict, conflict.localNode());
+            exitInfo = generateUndoMoveOperation(conflict, conflict.localNode());
             break;
         }
         default: {
             LOG_SYNCPAL_WARN(_logger, "Unknown conflict type: " << conflict.type());
-            exitCode = ExitCode::DataError;
+            exitInfo = ExitCode::DataError;
             break;
         }
     }
 
-    return exitCode;
+    return exitInfo;
 }
 
 ExitInfo ConflictResolverWorker::handleConflictOnOmittedEdit(const Conflict &conflict, bool &continueSolving) {
@@ -141,7 +146,7 @@ ExitInfo ConflictResolverWorker::handleConflictOnOmittedEdit(const Conflict &con
     return ExitCode::Ok;
 }
 
-ExitCode ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving) {
+ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving) {
     if (_syncPal->vfsMode() == VirtualFileMode::Off) return ExitCode::Ok;
 
     const auto localNode = conflict.localNode();
@@ -150,9 +155,24 @@ ExitCode ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
     VfsStatus vfsStatus;
     const auto moveNodeRelativePath = localNode->getPath();
     if (const auto exitInfo = _syncPal->vfs()->status(_syncPal->syncInfo().localPath / moveNodeRelativePath, vfsStatus);
-        exitInfo.code() != ExitCode::Ok) {
-        LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath));
-        return exitInfo;
+        !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath) << L": "
+                                                                         << exitInfo);
+
+        // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
+        // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
+        std::shared_ptr<Node> localBlacklistedNode = nullptr;
+        std::shared_ptr<Node> remoteBlacklistedNode = nullptr;
+        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, false, localBlacklistedNode,
+                                                              remoteBlacklistedNode, exitInfo.cause());
+            !res) {
+            LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
+            return res;
+        }
+
+        // The conflicting item could not be processed and will be reevaluated on next sync.
+        continueSolving = true;
+        return ExitCode::Ok;
     }
     if (vfsStatus.isPlaceholder && !vfsStatus.isHydrated && !vfsStatus.isSyncing) {
         // Local node is a dehydrated placeholder, remove it so it will be detected as new on next sync (if still present on
