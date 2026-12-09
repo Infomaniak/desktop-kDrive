@@ -20,6 +20,7 @@
 
 #include "app/cache/appcache.h"
 #include "app/cache/syncerrorsprojection.h"
+#include "app/desktop/systemcolorscheme.h"
 #include "app/useractions/useractionlog.h"
 #include "libcommon/utility/cstypes.h"
 
@@ -27,7 +28,6 @@
 #include <QApplication>
 #include <QIcon>
 #include <QLoggingCategory>
-#include <QStyleHints>
 #include <QWindow>
 #include <QTimer>
 
@@ -142,14 +142,14 @@ std::optional<TrayIconVariant> readTrayIconVariantOverride() {
 }
 
 // Linux exposes no panel background color, so the choice relies on the desktop and the system color scheme.
-TrayIconVariant resolveAutomaticTrayIconVariant(QString &source) {
+TrayIconVariant resolveAutomaticTrayIconVariant(const SystemColorScheme &systemColorScheme, QString &source) {
     // The GNOME top bar stays dark whatever the color scheme.
     if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"GNOME"_s, Qt::CaseInsensitive)) {
         source = u"GNOME top bar"_s;
         return TrayIconVariant::White;
     }
 
-    switch (QGuiApplication::styleHints()->colorScheme()) {
+    switch (systemColorScheme.colorScheme()) {
         case Qt::ColorScheme::Light:
             source = u"system color scheme"_s;
             return TrayIconVariant::Black;
@@ -174,9 +174,11 @@ bool isSyncStatus(const SyncStatus status) {
 
 } // namespace
 
-SystemTrayController::SystemTrayController(UserActionLog &userActionLog, QObject *const parent) :
+SystemTrayController::SystemTrayController(UserActionLog &userActionLog, const SystemColorScheme &systemColorScheme,
+                                           QObject *const parent) :
     QObject(parent),
-    _userActionLog(userActionLog) {
+    _userActionLog(userActionLog),
+    _systemColorScheme(systemColorScheme) {
     _trayAvailabilityRetryTimer.setSingleShot(true);
     _trayAvailabilityRetryTimer.setInterval(trayAvailabilityRetryIntervalMs);
     (void) connect(&_trayAvailabilityRetryTimer, &QTimer::timeout, this, &SystemTrayController::attemptTrayActivation);
@@ -338,17 +340,17 @@ void SystemTrayController::initializeIconVariant() {
     }
 
     QString source;
-    _iconVariant = resolveAutomaticTrayIconVariant(source);
+    _iconVariant = resolveAutomaticTrayIconVariant(_systemColorScheme, source);
     qCInfo(lcSystemTrayController) << "System tray icon variant selected | variant:" << toQString(_iconVariant)
                                    << "| source:" << source;
 
-    (void) connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
+    (void) connect(&_systemColorScheme, &SystemColorScheme::colorSchemeChanged, this,
                    &SystemTrayController::updateAutomaticIconVariant);
 }
 
 void SystemTrayController::updateAutomaticIconVariant() {
     QString source;
-    const TrayIconVariant variant = resolveAutomaticTrayIconVariant(source);
+    const TrayIconVariant variant = resolveAutomaticTrayIconVariant(_systemColorScheme, source);
     if (variant == _iconVariant) {
         return;
     }

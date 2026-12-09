@@ -25,6 +25,7 @@
 #include "app/cache/syncerrorsprojection.h"
 #include "app/cache/parametersstore.h"
 #include "app/desktop/notificationservice.h"
+#include "app/desktop/systemcolorscheme.h"
 #include "app/dialogs/manydeletescontroller.h"
 #include "app/mainwindow/activitiescontroller.h"
 #include "app/mainwindow/blockingerrorcontroller.h"
@@ -178,7 +179,8 @@ class AppClientLinux : public QApplication {
                 _cachePopulator, _appCache, _serverCommService, _userService, _syncService, _serviceEventBus, this};
         DriveService _driveService{_serverCommService, _serviceActionTracker, _serviceEventBus, this};
         WindowDecorationController _windowDecorationController{this};
-        SystemTrayController _systemTrayController{_userActionLog, this};
+        SystemColorScheme _systemColorScheme{this};
+        SystemTrayController _systemTrayController{_userActionLog, _systemColorScheme, this};
         NetworkStatusObserver _networkStatusObserver{this};
         SyncProgressState _syncProgressState{_mainSelectionStore, this};
         HomeController _homeController{_appCache,          _mainSelectionStore, _syncErrorsProjection,

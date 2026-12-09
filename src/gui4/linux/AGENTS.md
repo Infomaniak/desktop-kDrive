@@ -95,7 +95,10 @@ code. When the user corrects a working rule, add it to the matching section in o
   property and released after the closing transition; late responses then reach a dead `QPointer`.
 - App-global modals live in `GlobalModalHost`; contextual modals instantiate `IKModal` in their own window.
 - Register C++ types for QML in `AppClientLinux::setupQmlEngine`: Qt skips `QML_ELEMENT` / `QML_SINGLETON` once
-  `kDrive.UI` holds manual registrations. The exception is `UserActionLog`, provided before any manual registration.
+  `kDrive.UI` holds manual registrations. The exceptions are the external singletons (`UserActionLog`,
+  `SystemColorScheme`), provided before any manual registration.
+- Follow the desktop color scheme through `SystemColorScheme`, never `QStyleHints::colorScheme()`: Qt keeps the app
+  dark after GNOME returns to light.
 - Design storage and presentation contracts for the final feature: an inactive UI keeps the model state it will need.
 
 ## QML Conventions And Pitfalls
