@@ -96,8 +96,9 @@ bool Node::moveTo(std::shared_ptr<Node> parentNode, std::shared_ptr<Node> &prevN
         return false;
     } else if (const auto it = parentNode->children().find(*_id);
                it != parentNode->children().end() && it->second.get() != this) {
-        if ((it->second->changeEvents() == OperationType::Move && changeEvents() == OperationType::Edit) ||
-            (it->second->changeEvents() == OperationType::Edit && changeEvents() == OperationType::Move)) {
+        if (it->second->type() == NodeType::File &&
+            ((it->second->changeEvents() == OperationType::Move && changeEvents() == OperationType::Edit) ||
+             (it->second->changeEvents() == OperationType::Edit && changeEvents() == OperationType::Move))) {
             // Merging nodes is only possible if one of them is associated with a "Move" event and the other with an "Edit" event.
             prevNode = it->second;
         } else {
