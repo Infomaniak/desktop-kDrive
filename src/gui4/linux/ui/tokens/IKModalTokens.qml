@@ -51,6 +51,8 @@ QtObject {
     readonly property real fileListTooltipMaximumWidth: 400
     readonly property real borderWidth: 1
     readonly property real focusBorderWidth: 2
+    // Space between a button and its focus ring.
+    readonly property real focusRingGap: 2
     readonly property real disabledOpacity: 0.55
     readonly property real hoverOpacity: 0.92
     readonly property real pressedOpacity: 0.82
