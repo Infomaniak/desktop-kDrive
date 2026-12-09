@@ -85,7 +85,8 @@ struct StorageSectionView: View {
                             }
                         }
                         .buttonStyle(.borderless)
-                        .help(KDriveLocalizable.buttonAddStorage)
+                        .help(KDriveLocalizable.buttonUpgradeSubscription)
+                        .accessibilityLabel(Text(KDriveLocalizable.buttonUpgradeSubscription))
                     }
                 }
 
