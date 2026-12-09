@@ -2482,20 +2482,7 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp) {
 
 ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::shared_ptr<Node> localNode,
                                             const std::shared_ptr<Node> remoteNode) {
-    const std::scoped_lock lock(_opListMutex);
-
-    std::list<UniqueId> dependentOps;
-    for (const auto &opId: _opList) {
-        const SyncOpPtr syncOp2 = _syncPal->_syncOps->getOp(opId);
-        if (!syncOp2) {
-            LOGW_SYNCPAL_WARN(_logger, L"Operation doesn't exist anymore: id=" << opId);
-            continue;
-        }
-
-        if (syncOp2 == syncOp) {
-            continue; // Skip the operation that failed
-        }
-
+    const auto match = [this, syncOp, &localNode, &remoteNode](const SyncOpPtr &syncOp2) {
         const auto localNode2 =
                 syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
         const auto remoteNode2 =
@@ -2507,34 +2494,49 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
             LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
                                                      << L" because it depends on " << syncOp->type() << L" operation on "
                                                      << Utility::formatSyncName(localNode->name()) << L" which failed.");
-
-            dependentOps.push_back(opId);
-            continue;
+            return true;
         }
 
         if (remoteNode && remoteNode2 && (remoteNode->isParentOf(remoteNode2) || remoteNode == remoteNode2)) {
             LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
                                                      << L" because it depends on " << syncOp->type() << L" operation on "
                                                      << Utility::formatSyncName(remoteNode->name()) << L" which failed.");
-
-            dependentOps.push_back(opId);
+            return true;
         }
-    }
 
-    for (const auto &opId: dependentOps) {
-        _opList.remove(opId);
-    }
-    for (const auto &opId: dependentOps) {
-        removeDependentOps(_syncPal->_syncOps->getOp(opId));
-    }
-    if (!dependentOps.empty()) {
-        LOGW_SYNCPAL_DEBUG(_logger, L"Removed " << dependentOps.size() << L" dependent operations.");
-    }
+        return false;
+    };
 
-    return ExitCode::Ok;
+    return removeDependentOpsIf(syncOp, match, true);
 }
 
 ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const NodeSet &blacklistedIds) {
+    const auto match = [this, &blacklistedIds](const SyncOpPtr &syncOp2) {
+        const auto localNode2 =
+                syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
+        const auto remoteNode2 =
+                syncOp2->affectedNode()->side() == ReplicaSide::Remote ? syncOp2->affectedNode() : syncOp2->correspondingNode();
+
+        const bool dependsOnBlacklistedSubtree =
+                (localNode2 && localNode2->id() && blacklistedIds.contains(*localNode2->id())) ||
+                (remoteNode2 && remoteNode2->id() && blacklistedIds.contains(*remoteNode2->id()));
+        if (!dependsOnBlacklistedSubtree) {
+            return false;
+        }
+
+        SyncName nodeName = localNode2 ? localNode2->name() : SyncName();
+        if (nodeName.empty()) nodeName = remoteNode2 ? remoteNode2->name() : SyncName();
+        LOGW_SYNCPAL_DEBUG(_logger, L"Removing "
+                                            << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
+                                            << L" because it depends on an item that has been detached from the update trees.");
+        return true;
+    };
+
+    return removeDependentOpsIf(syncOp, match, false);
+}
+
+ExitInfo ExecutorWorker::removeDependentOpsIf(SyncOpPtr syncOp, const std::function<bool(const SyncOpPtr &)> &match,
+                                              bool recurseIntoRemovedOps) {
     const std::scoped_lock lock(_opListMutex);
 
     std::list<UniqueId> dependentOps;
@@ -2549,32 +2551,23 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const NodeSe
             continue; // Skip the operation that failed
         }
 
-        const auto localNode2 =
-                syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
-        const auto remoteNode2 =
-                syncOp2->affectedNode()->side() == ReplicaSide::Remote ? syncOp2->affectedNode() : syncOp2->correspondingNode();
-
-        const bool dependsOnBlacklistedSubtree =
-                (localNode2 && localNode2->id() && blacklistedIds.contains(*localNode2->id())) ||
-                (remoteNode2 && remoteNode2->id() && blacklistedIds.contains(*remoteNode2->id()));
-        if (!dependsOnBlacklistedSubtree) {
-            continue;
+        if (match(syncOp2)) {
+            dependentOps.push_back(opId);
         }
-
-        SyncName nodeName = localNode2 ? localNode2->name() : SyncName();
-        if (nodeName.empty()) nodeName = remoteNode2 ? remoteNode2->name() : SyncName();
-        LOGW_SYNCPAL_DEBUG(_logger, L"Removing "
-                                            << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
-                                            << L" because it depends on an item that has been detached from the update trees.");
-
-        dependentOps.push_back(opId);
     }
 
     for (const auto &opId: dependentOps) {
-        (void) _opList.remove(opId);
+        _opList.remove(opId);
     }
+
+    if (recurseIntoRemovedOps) {
+        for (const auto &opId: dependentOps) {
+            removeDependentOps(_syncPal->_syncOps->getOp(opId));
+        }
+    }
+
     if (!dependentOps.empty()) {
-        LOGW_SYNCPAL_DEBUG(_logger, L"Removed " << dependentOps.size() << L" operations depending on the blacklisted subtrees.");
+        LOGW_SYNCPAL_DEBUG(_logger, L"Removed " << dependentOps.size() << L" dependent operations.");
     }
 
     return ExitCode::Ok;
