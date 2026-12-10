@@ -109,11 +109,15 @@ extension SharedDITests.MainViewModelTests {
             )
         }
 
-        static func makeQuotaExceededErrorInfo(synchroDbId: Int32, dbId: Int32) -> ErrorInfo {
+        static func makeQuotaExceededErrorInfo(
+            synchroDbId: Int32,
+            dbId: Int32,
+            time: TimeInterval = Date().timeIntervalSince1970
+        ) -> ErrorInfo {
             ErrorInfo(
                 dbId: dbId,
                 synchroDbId: synchroDbId,
-                time: Date().timeIntervalSince1970,
+                time: time,
                 level: .Node,
                 functionName: "",
                 workerName: "",
@@ -407,7 +411,7 @@ extension SharedDITests.MainViewModelTests {
         )
     }
 
-    @Test("Dismissing the quota banner only applies to the selected synchro until a new quota error is added")
+    @Test("Dismissing the quota banner only applies to the selected synchro until a quota error occurs again")
     func quotaBannerDismissalIsScopedToSynchro() async throws {
         // GIVEN - synchro A is restored on startup with a quota error
         let fixture = try await Fixture(selectedSynchroDbId: CacheData.expectedSynchroDbId)
@@ -441,19 +445,19 @@ extension SharedDITests.MainViewModelTests {
         )
         #expect(!viewModel.isQuotaExceededBannerVisible())
 
-        // WHEN - a new quota error is added to synchro A's cache
-        let newQuotaErrorInfo = Fixture.makeQuotaExceededErrorInfo(
+        // WHEN - the server reports the same quota error again: it keeps its id and refreshes its time
+        let recurringQuotaErrorInfo = Fixture.makeQuotaExceededErrorInfo(
             synchroDbId: CacheData.expectedSynchroDbId,
-            dbId: 41002
+            dbId: quotaErrorInfo.dbId,
+            time: quotaErrorInfo.time + 60
         )
-        try await fixture.cache.addOrUpdateError(newQuotaErrorInfo)
+        try await fixture.cache.addOrUpdateError(recurringQuotaErrorInfo)
 
         // THEN - the banner is shown again
         await waitFor(
             viewModel.isQuotaExceededBannerVisible(),
-            "A new quota error should show the banner again"
+            "A recurring quota error should show the banner again"
         )
-        #expect(viewModel.isQuotaExceededBannerVisible())
 
         // A non-quota error should take precedence over the quota banner.
         let otherErrorInfo = Fixture.makeErrorInfo(

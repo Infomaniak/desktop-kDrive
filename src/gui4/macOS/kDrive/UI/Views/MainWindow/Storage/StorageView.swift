@@ -78,7 +78,6 @@ struct StorageView: View {
     @State private var driveStorageInfo: DriveStorageInfo?
 
     @ObservedObject var mainViewModel: MainViewModel
-    @ObservedSynchroErrors private var synchroErrors
 
     private var storagePublisher: AnyPublisher<IndexedStorageData, Never> {
         storageDataProviding.storageDataPublisher.removeDuplicates().eraseToAnyPublisher()
