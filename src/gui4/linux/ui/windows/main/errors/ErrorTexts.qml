@@ -32,7 +32,7 @@ QtObject {
         }
 
         const translation = qsTrId(id);
-        let result = count > 0 ? translation.arg(count.toLocaleString(Qt.locale(), "f", 0)) : translation;
+        let result = count > 0 ? translation.arg(count.toLocaleString(Qt.locale(Qt.uiLanguage), "f", 0)) : translation;
         const nodeLabel = nodeLabelId ? qsTrId(nodeLabelId) : "";
         for (let index = 0; index < argCount; ++index) {
             result = result.arg(nodeLabel);
