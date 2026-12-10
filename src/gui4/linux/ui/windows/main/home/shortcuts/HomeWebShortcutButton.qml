@@ -29,9 +29,7 @@ Button {
     // Stable, language-independent id of the action in the user action log (see UserActionLog).
     required property string actionId
 
-    implicitWidth: leftPadding + leadingIcon.width + IKSpacing.s8 + shortcutLabel.implicitWidth
-                   + IKMainWindow.homeShortcutExternalIconSpacing
-                   + externalIcon.width + rightPadding
+    implicitWidth: leftPadding + leadingIcon.width + IKSpacing.s8 + shortcutLabel.implicitWidth + rightPadding
     implicitHeight: IKMainWindow.homeShortcutHeight
     leftPadding: IKSpacing.s8
     rightPadding: IKSpacing.s8
@@ -40,39 +38,27 @@ Button {
     onClicked: UserActionLog.action(actionId)
 
     contentItem: Row {
-        spacing: IKMainWindow.homeShortcutExternalIconSpacing
+        spacing: IKSpacing.s8
 
-        Row {
-            width: Math.max(0, parent.width - externalIcon.width - parent.spacing)
+        IKTintedIcon {
+            id: leadingIcon
+
+            width: 14
+            height: 14
             anchors.verticalCenter: parent.verticalCenter
-            spacing: IKSpacing.s8
-
-            IKTintedIcon {
-                id: leadingIcon
-
-                width: 14
-                height: 14
-                anchors.verticalCenter: parent.verticalCenter
-                source: root.glyphSource
-                color: IKColors.accentPrimary
-            }
-
-            Text {
-                id: shortcutLabel
-
-                width: Math.max(0, parent.width - leadingIcon.width - parent.spacing)
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.text
-                color: IKColors.textSecondary
-                font.pixelSize: IKFonts.bodySize
-                wrapMode: Text.NoWrap
-            }
+            source: root.glyphSource
+            color: IKColors.accentPrimary
         }
 
-        IKExternalLinkIcon {
-            id: externalIcon
+        Text {
+            id: shortcutLabel
 
+            width: Math.max(0, parent.width - leadingIcon.width - parent.spacing)
             anchors.verticalCenter: parent.verticalCenter
+            text: root.text
+            color: IKColors.textSecondary
+            font.pixelSize: IKFonts.bodySize
+            wrapMode: Text.NoWrap
         }
     }
 

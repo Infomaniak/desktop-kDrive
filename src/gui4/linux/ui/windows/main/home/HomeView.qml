@@ -86,7 +86,6 @@ Item {
             subtitle: qsTrId("onboardingV4Subtitle")
             iconSource: "qrc:/assets/main/home/kdrive-product.svg"
             primaryActionText: qsTrId("onboardingV4Faq")
-            primaryActionExternal: true
             dismissText: qsTrId("buttonClose")
             actionId: "main.home.v4OnboardingBanner.faq"
             visible: root.controller.banner === HomeController.V4Onboarding

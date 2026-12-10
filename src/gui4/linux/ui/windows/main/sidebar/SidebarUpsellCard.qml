@@ -174,8 +174,7 @@ Item {
             Layout.topMargin: IKMainWindow.upsellCardActionSpacing
             // A long translation elides instead of widening the card content.
             Layout.maximumWidth: content.width
-            implicitWidth: upgradeLabel.implicitWidth + IKMainWindow.informationBlockExternalIconSpacing
-                           + upgradeExternalIcon.width + 2 * IKMainWindow.upsellButtonHorizontalPadding
+            implicitWidth: upgradeLabel.implicitWidth + 2 * IKMainWindow.upsellButtonHorizontalPadding
             implicitHeight: IKMainWindow.upsellButtonHeight
             padding: 0
             leftPadding: IKMainWindow.upsellButtonHorizontalPadding
@@ -193,33 +192,15 @@ Item {
                 root.upgradeRequested();
             }
 
-            contentItem: Item {
-                id: upgradeContent
+            contentItem: Text {
+                id: upgradeLabel
 
-                Row {
-                    anchors.centerIn: parent
-                    spacing: IKMainWindow.informationBlockExternalIconSpacing
-
-                    Text {
-                        id: upgradeLabel
-
-                        // Width is taken from the content Item rather than from the Row, whose implicit width this feeds.
-                        width: Math.min(implicitWidth, Math.max(0, upgradeContent.width
-                                                                - IKMainWindow.informationBlockExternalIconSpacing
-                                                                - upgradeExternalIcon.width))
-                        text: upgradeButton.text
-                        color: upgradeButton.labelColor
-                        font.pixelSize: IKFonts.bodySize
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-                    IKExternalLinkIcon {
-                        id: upgradeExternalIcon
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: upgradeButton.labelColor
-                    }
-                }
+                text: upgradeButton.text
+                color: upgradeButton.labelColor
+                font.pixelSize: IKFonts.bodySize
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
             }
 
             background: Rectangle {

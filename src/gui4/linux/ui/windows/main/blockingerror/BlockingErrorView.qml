@@ -165,8 +165,6 @@ Item {
             IKModalButton {
                 visible: root.kind !== BlockingErrors.WakingUp
                 text: root.actionText()
-                // Waking the drive up and renewing the subscription happen on the web.
-                external: root.kind === BlockingErrors.Asleep || root.renewsOnWeb
                 busy: root.restartsSync() && root.controller.actionPending
                 actionId: root.screenId + "." + root.actionName()
                 onClicked: root.controller.triggerAction()

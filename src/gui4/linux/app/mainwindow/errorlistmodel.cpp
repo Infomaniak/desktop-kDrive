@@ -75,21 +75,6 @@ bool isActionShown(const SyncErrorAction action) {
     }
 }
 
-// Whether the action opens the web browser. A rename opens the item online only when the server knows it.
-bool opensBrowser(const SyncErrorAction action, const Error &error) {
-    switch (action) {
-        case SyncErrorAction::Rename:
-            return !error.remoteNodeId().empty();
-        case SyncErrorAction::ManageStorage:
-        case SyncErrorAction::RenewSubscription:
-        case SyncErrorAction::WakeUp:
-        case SyncErrorAction::ContactSupport:
-            return true;
-        default:
-            return false;
-    }
-}
-
 // Rows are sorted by section, then by database id: an error the server detects again keeps its place.
 bool isBefore(const auto &lhs, const auto &rhs) {
     return std::tie(lhs.section, lhs.errorDbId) < std::tie(rhs.section, rhs.errorDbId);
@@ -265,8 +250,6 @@ QVariant ErrorListModel::data(const QModelIndex &index, const int role) const {
             return row.actionLabelId;
         case ActionLabelArgCountRole:
             return static_cast<int32_t>(row.actionLabelArgCount);
-        case ActionExternalRole:
-            return row.actionExternal;
         case ActionPendingRole:
             return row.actionPending;
         case KindIdRole:
@@ -296,7 +279,6 @@ QHash<int, QByteArray> ErrorListModel::roleNames() const {
             {TechnicalDetailsRole, "technicalDetails"},
             {ActionLabelIdRole, "actionLabelId"},
             {ActionLabelArgCountRole, "actionLabelArgCount"},
-            {ActionExternalRole, "actionExternal"},
             {ActionPendingRole, "actionPending"},
             {KindIdRole, "kindId"},
     };
@@ -451,7 +433,6 @@ ErrorListModel::Row ErrorListModel::makeErrorRow(const ClassifiedSyncError &clas
     if (isActionShown(presentation.action)) {
         row.actionLabelId = textId(presentation.actionLabel.id);
         row.actionLabelArgCount = presentation.actionLabel.nodeLabelArgs;
-        row.actionExternal = opensBrowser(presentation.action, error);
         row.actionPending = isActionPending(presentation.action);
     }
     return row;
@@ -514,7 +495,6 @@ void ErrorListModel::updateRow(const int32_t rowIndex, Row nextRow) {
     addRoleIf(row.technicalDetails != nextRow.technicalDetails, TechnicalDetailsRole);
     addRoleIf(row.actionLabelId != nextRow.actionLabelId, ActionLabelIdRole);
     addRoleIf(row.actionLabelArgCount != nextRow.actionLabelArgCount, ActionLabelArgCountRole);
-    addRoleIf(row.actionExternal != nextRow.actionExternal, ActionExternalRole);
     addRoleIf(row.actionPending != nextRow.actionPending, ActionPendingRole);
     addRoleIf(row.kindId != nextRow.kindId, KindIdRole);
 

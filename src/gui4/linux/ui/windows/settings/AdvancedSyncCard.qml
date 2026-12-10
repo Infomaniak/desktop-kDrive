@@ -189,7 +189,6 @@ Rectangle {
 
                     Layout.maximumWidth: root.width * IKSettings.driveManagementPathMaxWidthRatio
                     text: root.remoteFolderName
-                    external: true
                     Accessible.name: qsTrId("labelRemoteLocation") + " " + root.remotePath
                     actionId: root.actionIdPrefix + ".openRemoteFolder"
                     actionDetails: ({ syncDbId: root.syncDbId })
