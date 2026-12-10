@@ -45,7 +45,13 @@ Item {
     Accessible.name: root.name
     Accessible.description: root.path
     Accessible.selected: root.keyboardCurrent
-    Accessible.onPressAction: root.chooseRequested(root.rowId)
+    Accessible.onPressAction: {
+        if (root.actionPending) {
+            return;
+        }
+        UserActionLog.action("main.conflicts.list.chooseVersion", { rowId: root.rowId, source: "accessibility" });
+        root.chooseRequested(root.rowId);
+    }
 
     Rectangle {
         anchors.fill: parent

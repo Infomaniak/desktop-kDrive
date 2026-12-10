@@ -151,6 +151,17 @@ Rectangle {
             treeView.positionViewAtRow(targetRow, TableView.Contain);
         }
 
+        // Logs an arrow key expanding or collapsing a row, as the disclosure button does; a row without children has
+        // no disclosure, so nothing is logged for it.
+        function logDisclosureFromKeyboard(row: int, disclosureAction: string): void {
+            const item = treeView.itemAtCell(Qt.point(0, row));
+            if (!item || !item.isTreeNode || !item.hasChildren) {
+                return;
+            }
+            UserActionLog.action(root.actionIdPrefix + "." + disclosureAction,
+                                 { depth: treeView.depth(row), source: "keyboard" });
+        }
+
         function placeInitialCurrentRow(): void {
             if (treeView.activeFocus && treeView.cursorRow() < 0) {
                 treeView.moveCurrentToRow(0);
@@ -223,6 +234,7 @@ Rectangle {
                 return;
             }
             if (treeView.isExpanded(row)) {
+                treeView.logDisclosureFromKeyboard(row, "collapse");
                 treeView.collapse(row);
                 return;
             }
@@ -234,6 +246,7 @@ Rectangle {
                 return;
             }
             if (!treeView.isExpanded(row)) {
+                treeView.logDisclosureFromKeyboard(row, "expand");
                 treeView.expand(row);
                 return;
             }

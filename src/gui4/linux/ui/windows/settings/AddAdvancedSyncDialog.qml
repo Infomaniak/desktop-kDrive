@@ -30,6 +30,8 @@ IKModal {
     required property var controller
     required property color driveColor
     property Item returnFocusItem: null
+    // Page logged as a screen of the dialog.
+    readonly property string pageName: root.controller.locationPickerOpen ? "picker" : "folders"
 
     signal fallbackFocusRequested
     signal released
@@ -177,6 +179,12 @@ IKModal {
     title: root.controller.locationPickerOpen ? qsTrId("addAdvancedSyncRemoteFolderPageTitle")
                                               : qsTrId("addAdvancedSyncDialogTitle")
     initialFocusItem: localSection.button
+    onOpened: UserActionLog.screen(root.dialogId + "." + root.pageName)
+    onPageNameChanged: {
+        if (root.opened) {
+            UserActionLog.screen(root.dialogId + "." + root.pageName);
+        }
+    }
     onDismissRequested: root.controller.cancelCurrentPage()
     onClosed: {
         if (root.returnFocusItem && root.returnFocusItem.enabled && root.returnFocusItem.visible) {

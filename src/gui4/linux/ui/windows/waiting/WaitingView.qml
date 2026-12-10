@@ -18,9 +18,24 @@
 
 import QtQuick
 import QtQuick.VectorImage
+import QtQuick.Window
 import kDrive.UI
 
 Item {
+    id: root
+
+    // The view can be created while the window is in the tray: it is logged each time it becomes visible.
+    readonly property bool shown: root.visible && root.Window.window !== null && root.Window.window.visible
+
+    function logScreenIfShown() {
+        if (root.shown) {
+            UserActionLog.screen("main.waiting");
+        }
+    }
+
+    onShownChanged: root.logScreenIfShown()
+    Component.onCompleted: root.logScreenIfShown()
+
     Column {
         anchors.centerIn: parent
         spacing: IKWaiting.contentSpacing

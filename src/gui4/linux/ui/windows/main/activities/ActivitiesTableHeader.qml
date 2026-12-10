@@ -101,6 +101,8 @@ Item {
             id: resizeHandle
 
             property real previousX: 0
+            // Whether the current press dragged the separator, logged once on release rather than on every move.
+            property bool dragged: false
 
             anchors.top: parent.top
             anchors.right: parent.right
@@ -109,18 +111,30 @@ Item {
             visible: cell.resizable
             cursorShape: Qt.SplitHCursor
             preventStealing: true
-            onPressed: mouse => previousX = resizeHandle.mapToItem(root, mouse.x, 0).x
+            onPressed: mouse => {
+                previousX = resizeHandle.mapToItem(root, mouse.x, 0).x;
+                dragged = false;
+            }
             onPositionChanged: mouse => {
                 if (!pressed) {
                     return;
                 }
+                dragged = true;
                 const currentX = resizeHandle.mapToItem(root, mouse.x, 0).x;
                 const delta = currentX - previousX;
                 previousX = currentX;
                 root.resizeRequested(delta);
             }
+            onReleased: {
+                if (dragged) {
+                    UserActionLog.action("main.activities.table.resizeColumn");
+                }
+            }
             // Like a spreadsheet column separator: double-clicking restores the default name/folder split.
-            onDoubleClicked: root.resetRequested()
+            onDoubleClicked: {
+                UserActionLog.action("main.activities.table.resetColumn");
+                root.resetRequested();
+            }
         }
     }
 }
