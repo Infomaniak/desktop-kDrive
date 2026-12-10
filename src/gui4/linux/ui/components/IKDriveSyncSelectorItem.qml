@@ -94,10 +94,11 @@ Button {
 
     implicitHeight: IKMainWindow.syncSelectorItemHeight(hasSubtitle)
     padding: 0
-    enabled: interactive
+    // Stays enabled when not interactive, so the pointer can still reveal a truncated name in the tooltip.
     focusPolicy: interactive ? Qt.StrongFocus : Qt.NoFocus
     hoverEnabled: interactive
     text: hasSubtitle ? title + ", " + subtitle : title
+    Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.description: accessibleStatusDescription
     onClicked: {
         UserActionLog.action(actionId, actionDetails);
@@ -195,7 +196,8 @@ Button {
 
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
+        // Swallows the clicks of a non-interactive entry, which then never presses nor triggers.
+        acceptedButtons: root.interactive ? Qt.NoButton : Qt.AllButtons
     }
 
     HoverHandler {
@@ -203,7 +205,7 @@ Button {
     }
 
     IKToolTip {
-        targetButton: root
+        targetButton: root.interactive ? root : null
         showRequested: root.truncatedText.length > 0
         text: root.truncatedText
     }
