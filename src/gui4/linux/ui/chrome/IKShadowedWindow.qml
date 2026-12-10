@@ -20,12 +20,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Templates as T
 import kDrive.UI
 
-Window {
+// An ApplicationWindow carries a locale, which its controls and popups inherit and screen readers use to pick a voice.
+T.ApplicationWindow {
     id: root
 
-    default property alias contentData: contentHost.data
+    default property alias windowContentData: contentHost.data
     property alias headerBackgroundData: windowHeader.backgroundData
     property alias headerData: windowHeader.contentData
     // Stable id of the window in the user action log (see UserActionLog): it logs its showing, hiding and closing.
@@ -111,6 +113,8 @@ Window {
     }
 
     flags: customShadowActive ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
+    // Follows the language of the interface, which is applied once the parameters arrive, after the window opens.
+    locale: Qt.locale(Qt.uiLanguage)
     color: customShadowActive ? "transparent" : surfaceColor
     width: contentWidth + 2 * reservedShadowMargin
     height: contentHeight + reservedHeaderHeight + 2 * reservedShadowMargin
