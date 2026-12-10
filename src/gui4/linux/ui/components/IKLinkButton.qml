@@ -38,11 +38,14 @@ Button {
     readonly property real externalIconAllowance: external ? externalIcon.width + IKLinkTokens.externalIconSpacing : 0
 
     enabled: actionEnabled
-    padding: 0
-    // The Basic style adds 2 px to the padding: the width, computed from the label alone, would elide it.
-    horizontalPadding: 0
-    implicitWidth: Math.ceil(labelMetrics.advanceWidth) + externalIconAllowance
-    implicitHeight: Math.max(linkText.implicitHeight, IKLinkTokens.minimumHeight)
+    // Room for the focus ring inside the control: drawn outside, it would overlap a neighbor or be clipped by a scroll view.
+    // Set side by side: the Basic style adds 2 px to a plain padding, and the label-based width would then elide it.
+    leftPadding: IKLinkTokens.focusRingHorizontalGap + IKLinkTokens.focusRingWidth
+    rightPadding: IKLinkTokens.focusRingHorizontalGap + IKLinkTokens.focusRingWidth
+    topPadding: IKLinkTokens.focusRingVerticalGap + IKLinkTokens.focusRingWidth
+    bottomPadding: IKLinkTokens.focusRingVerticalGap + IKLinkTokens.focusRingWidth
+    implicitWidth: Math.ceil(labelMetrics.advanceWidth) + externalIconAllowance + leftPadding + rightPadding
+    implicitHeight: Math.max(linkText.implicitHeight, IKLinkTokens.minimumHeight) + topPadding + bottomPadding
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     onClicked: UserActionLog.action(root.actionId, root.actionDetails)
@@ -58,10 +61,11 @@ Button {
 
     // The control sizes background and contentItem itself, so neither is anchored here.
     background: Rectangle {
-        radius: IKRadius.r4
+        radius: IKRadius.r6
         color: "transparent"
-        border.width: root.visualFocus ? IKLinkTokens.focusRingWidth : 0
+        border.width: IKLinkTokens.focusRingWidth
         border.color: IKColors.accentPrimary
+        visible: root.visualFocus
     }
 
     contentItem: Item {
