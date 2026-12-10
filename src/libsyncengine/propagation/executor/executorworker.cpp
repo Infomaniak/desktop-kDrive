@@ -380,26 +380,18 @@ ExitInfo ExecutorWorker::handleCreateOp(SyncOpPtr syncOp, std::shared_ptr<SyncJo
         bool exists = false;
         if (auto ioError = IoError::Success;
             !IoHelper::checkIfPathExists(absoluteLocalFilePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
-            LOGW_WARN(_logger, L"Error in Utility::checkIfPathExists: " << Utility::formatSyncPath(absoluteLocalFilePath));
+            LOGW_SYNCPAL_WARN(_logger,
+                              L"Error in Utility::checkIfPathExists: " << Utility::formatSyncPath(absoluteLocalFilePath));
             return ExitCode::SystemError;
         }
-        if (!exists) return {ExitCode::DataError, ExitCause::NotFound};
+        if (!exists) return {ExitCode::SystemError, ExitCause::NotFound};
 
         // Ignore operation
-        if (SyncFileItem syncItem; _syncPal->getSyncFileItem(relativeLocalFilePath, syncItem)) {
-            const Error err(_syncPal->syncDbId(), syncItem.localNodeId().value_or(""), syncItem.remoteNodeId().value_or(""),
-                            syncItem.type(), syncItem.path(), syncItem.conflict(), syncItem.inconsistency(), CancelType::Create);
-            _syncPal->addError(err);
+        if (const ExitInfo exitInfo = handleForbiddenAction(syncOp, relativeLocalFilePath, ignored); !exitInfo) {
+            LOGW_SYNCPAL_WARN(_logger, L"Error in handleForbiddenAction: " << Utility::formatSyncPath(absoluteLocalFilePath)
+                                                                           << L" " << exitInfo);
+            return exitInfo;
         }
-
-        if (const std::shared_ptr<UpdateTree> sourceUpdateTree = affectedUpdateTree(syncOp);
-            !sourceUpdateTree->deleteNode(syncOp->affectedNode())) {
-            LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                               << Utility::formatSyncName(syncOp->affectedNode()->name()));
-            return ExitCode::DataError;
-        }
-
-        ignored = true;
         LOGW_SYNCPAL_INFO(_logger,
                           L"Forbidden destination, operation ignored: " << Utility::formatSyncPath(absoluteLocalFilePath));
         return {ExitCode::Ok, ExitCause::OperationCanceled};
@@ -1564,6 +1556,14 @@ ExitInfo ExecutorWorker::handleFinishedJob(std::shared_ptr<SyncJob> job, SyncOpP
 ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath &relativeLocalPath, bool &ignored) {
     ignored = false;
     const SyncPath absoluteLocalFilePath = _syncPal->localPath() / relativeLocalPath;
+
+    // Cancel dependent operations before detaching their nodes from the update trees.
+    if (const auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger, L"Error in ExecutorWorker::removeDependentOps for item: "
+                                           << Utility::formatSyncPath(relativeLocalPath) << L" " << exitInfo);
+        return exitInfo;
+    }
+
     bool removeFromDb = true;
     CancelType cancelType = CancelType::None;
     switch (syncOp->type()) {
@@ -1572,10 +1572,14 @@ ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath 
             cancelType = CancelType::Create;
             ignored = true;
             removeFromDb = false;
-            if (const std::shared_ptr<UpdateTree> sourceUpdateTree = affectedUpdateTree(syncOp);
-                !sourceUpdateTree->deleteNode(syncOp->affectedNode())) {
-                LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                                   << Utility::formatSyncName(syncOp->affectedNode()->name()));
+
+            LOGW_SYNCPAL_DEBUG(_logger, L"blacklisting item " << Utility::formatSyncPath(relativeLocalPath));
+            _syncPal->blacklistTemporarily(syncOp->affectedNode()->id().value(), relativeLocalPath,
+                                           syncOp->affectedNode()->side());
+
+            // Clear update tree
+            if (!deleteOpNodes(syncOp)) {
+                LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
                 return ExitCode::DataError;
             }
             break;
