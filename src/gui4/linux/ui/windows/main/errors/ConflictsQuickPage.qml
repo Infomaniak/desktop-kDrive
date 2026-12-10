@@ -33,7 +33,7 @@ FocusScope {
 
     required property var controller
 
-    readonly property string countText: root.controller.count.toLocaleString(Qt.locale(), "f", 0)
+    readonly property string countText: root.controller.count.toLocaleString(Qt.locale(Qt.uiLanguage), "f", 0)
     readonly property var strategies: [
         {
             "strategy": ConflictsPageController.MostRecent,

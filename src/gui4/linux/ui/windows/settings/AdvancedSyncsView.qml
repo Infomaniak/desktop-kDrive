@@ -135,4 +135,8 @@ ScrollView {
             onClicked: root.addSyncRequested(addSyncButton)
         }
     }
+
+    IKFocusFollower {
+        flickable: root.contentItem as Flickable
+    }
 }

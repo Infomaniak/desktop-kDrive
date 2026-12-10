@@ -48,7 +48,7 @@ ScrollView {
         keyboardFocusRow = -1;
 
         // Keep a keyboard focus the user moved elsewhere during the save.
-        const focusedControl = root.Window.window ? root.Window.window.activeFocusItem as Control : null;
+        const focusedControl = root.ApplicationWindow.window ? root.ApplicationWindow.window.activeFocusControl as Control : null;
         if (focusedControl && focusedControl.visualFocus) {
             return;
         }
@@ -296,5 +296,9 @@ ScrollView {
                 }
             }
         }
+    }
+
+    IKFocusFollower {
+        flickable: root.contentItem as Flickable
     }
 }

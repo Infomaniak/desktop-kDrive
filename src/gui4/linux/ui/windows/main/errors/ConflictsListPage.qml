@@ -66,7 +66,7 @@ FocusScope {
 
             Text {
                 Layout.fillWidth: true
-                text: qsTrId("labelManyConflictTitle").arg(root.controller.count.toLocaleString(Qt.locale(), "f", 0))
+                text: qsTrId("labelManyConflictTitle").arg(root.controller.count.toLocaleString(Qt.locale(Qt.uiLanguage), "f", 0))
                 textFormat: Text.PlainText
                 color: IKColors.textPrimary
                 font.pixelSize: IKFonts.bodySize

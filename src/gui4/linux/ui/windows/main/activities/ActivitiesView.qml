@@ -62,6 +62,8 @@ Item {
         id: stack
 
         anchors.fill: parent
+        // Screen readers announce a StackView as an empty layered pane each time the focus enters it: only its pages are read.
+        Accessible.ignored: true
 
         // A page change during a transition is applied once it ends.
         onBusyChanged: {

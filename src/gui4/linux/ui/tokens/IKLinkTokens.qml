@@ -22,5 +22,8 @@ import QtQuick
 QtObject {
     readonly property real minimumHeight: 20
     readonly property real focusRingWidth: 2
+    // Space between the label and its focus ring.
+    readonly property real focusRingHorizontalGap: IKSpacing.s4
+    readonly property real focusRingVerticalGap: 2
     readonly property real externalIconSpacing: IKSpacing.s4
 }

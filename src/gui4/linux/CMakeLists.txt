@@ -336,6 +336,7 @@ set(GUI_QML_FILES # .qml files for the app
         ui/components/IKCheckBox.qml
         ui/components/IKConfirmationDialog.qml
         ui/components/IKDriveIcon.qml
+        ui/components/IKFocusFollower.qml
         ui/components/IKLinkButton.qml
         ui/components/IKLoadingSpinner.qml
         ui/components/IKModal.qml

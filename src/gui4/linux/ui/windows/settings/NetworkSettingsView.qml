@@ -222,4 +222,8 @@ ScrollView {
             Accessible.role: Accessible.AlertMessage
         }
     }
+
+    IKFocusFollower {
+        flickable: root.contentItem as Flickable
+    }
 }
