@@ -130,6 +130,7 @@ code. When the user corrects a working rule, add it to the matching section in o
   nor give its content a second `Dialog` role.
 - Qt never exposes a `Text` to screen readers: an informative one declares `Accessible.StaticText` and a plain-text
   `Accessible.name`. `Accessible.announce` only while `Window.active`, never for a continuously changing state.
+- A scrolled view declares an `IKFocusFollower`, and a `StackView` sets `Accessible.ignored: true`.
 - Size a fixed-width column from the widest localized strings the model exposes and from its header label
   (`maxTextWidth`, `TextMetrics`).
 - Generated Lottie animations: read [`ui/LOTTIE_ANIMATIONS.md`](ui/LOTTIE_ANIMATIONS.md) before generating, regenerating
