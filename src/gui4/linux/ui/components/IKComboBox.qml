@@ -34,7 +34,8 @@ ComboBox {
     rightPadding: IKSettings.iconButtonSize
     font.pixelSize: IKFonts.bodySize
     focusPolicy: Qt.StrongFocus
-    Accessible.name: accessibleName
+    // Qt reads the current value as the name of a combo box: an explicit label must carry it too.
+    Accessible.name: displayText.length > 0 ? accessibleName + ", " + displayText : accessibleName
     onActivated: index => UserActionLog.action(actionId, Object.assign({}, actionDetails, { value: valueAt(index) }))
     contentItem: Text {
         text: root.displayText
