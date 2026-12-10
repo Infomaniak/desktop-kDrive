@@ -204,7 +204,8 @@ namespace Infomaniak.kDrive
             // Replace literal \r\n with real newlines
             localizedString = localizedString.Replace("\\r\\n", Environment.NewLine);
 
-            // Replace each %@ with {0}, {1}, etc. for string formatting
+            // Replace each %@ or %lld with {0}, {1}, etc. for string formatting
+            localizedString = localizedString.Replace("%lld", "%@");
             const string macOSPlaceholder = "%@";
             int argIndex = 0;
             while (localizedString.Contains(macOSPlaceholder))
