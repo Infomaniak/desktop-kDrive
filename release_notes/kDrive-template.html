@@ -33,12 +33,16 @@
         <li>Fixed a synchronization loop that could occur after an item was edited and moved.</li>
         <li>Fixed a crash that could occur during the deletion of a synchronization.</li>
         <li>Fixed an issue that could occur when renaming an item by changing only its case.</li>
+        <li>Fixed a crash that could occur during the synchronization when an action is not permitted.</li>
         <li data-os="macos">Fixed a navigation issue when opening the preferences window from the Home view.</li>
         <li data-os="macos">Improved the accessibility of the Home view buttons.</li>
+        <li data-os="macos">Fixed the plural forms used in the delete confirmation dialog and in synchronization error messages.</li>
         <li data-os="win">Fixed a startup failure that could occur when the Windows notification service is unavailable.</li>
         <li data-os="win">Fixed the synchronization of items whose name ends with a shell folder suffix (.GUID).</li>
         <li data-os="win">Fixed file replacement and repeated modification detection on exFAT drives.</li>
         <li data-os="win">Fixed the Lite Sync installation when the PowerShell script execution policy is set to AllSigned.</li>
+        <li data-os="win">Fixed the handling of combined choices in the many-deletions dialog: opening the trash works even when choosing not to show the warning again.</li>
+        <li data-os="win">Fixed the name, path and icon of a synchronized folder not being refreshed in File Explorer.</li>
     </ul>
 </body>
 </html>
