@@ -63,10 +63,13 @@ NotificationService::NotificationService(QObject *const parent) :
         finishedWatcher->deleteLater();
         const QDBusPendingReply<QStringList> reply = *finishedWatcher;
         if (reply.isError()) {
+            qCInfo(lcNotificationService) << "Notification server capabilities unavailable | error:" << reply.error().name()
+                                          << reply.error().message();
             return;
         }
 
         _bodyMarkup = reply.value().contains(bodyMarkupCapability);
+        qCDebug(lcNotificationService) << "Notification server capabilities | capabilities:" << reply.value();
     });
 }
 
@@ -104,6 +107,8 @@ void NotificationService::show(const QString &summary, const QString &body, cons
                        }
 
                        const uint32_t notificationId = reply.value();
+                       qCDebug(lcNotificationService)
+                               << "Notification shown | id:" << notificationId << "/ action:" << static_cast<int32_t>(action);
                        self->_actionByNotification[notificationId] = action;
                        self->_notificationByAction[action] = notificationId;
                    });
@@ -117,6 +122,7 @@ void NotificationService::handleActivationToken(const uint notificationId, const
         return;
     }
 
+    qCDebug(lcNotificationService) << "Notification activation token received | id:" << notificationId;
     (void) qputenv("XDG_ACTIVATION_TOKEN", activationToken.toUtf8());
 }
 
@@ -131,11 +137,13 @@ void NotificationService::handleActionInvoked(const uint notificationId, const Q
 }
 
 void NotificationService::handleNotificationClosed(const uint notificationId, const uint reason) {
-    (void) reason;
     const auto it = _actionByNotification.find(notificationId);
     if (it == _actionByNotification.end()) {
         return;
     }
+
+    // Reasons of the specification: 1 expired, 2 dismissed by the user, 3 closed by the app, 4 undefined.
+    qCDebug(lcNotificationService) << "Notification closed | id:" << notificationId << "/ reason:" << reason;
 
     if (const auto shown = _notificationByAction.find(it->second);
         shown != _notificationByAction.end() && shown->second == notificationId) {
