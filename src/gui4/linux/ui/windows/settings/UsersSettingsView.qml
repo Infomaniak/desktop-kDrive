@@ -212,4 +212,8 @@ Flickable {
             }
         }
     }
+
+    IKFocusFollower {
+        flickable: root
+    }
 }

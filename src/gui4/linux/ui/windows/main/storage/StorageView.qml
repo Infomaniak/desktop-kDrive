@@ -62,6 +62,10 @@ Item {
         topPadding: IKSpacing.s32
         bottomPadding: IKSpacing.s24
 
+        IKFocusFollower {
+            flickable: scrollView.contentItem as Flickable
+        }
+
         Column {
             width: scrollView.availableWidth
             spacing: IKStorage.cardSpacing

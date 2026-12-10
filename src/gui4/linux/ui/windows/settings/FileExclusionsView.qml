@@ -297,4 +297,8 @@ ScrollView {
             }
         }
     }
+
+    IKFocusFollower {
+        flickable: root.contentItem as Flickable
+    }
 }
