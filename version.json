@@ -4,7 +4,7 @@
       "major": 3,
       "minor": 9,
       "patch": 1,
-      "build": 1,
+      "build": 2,
       "year": 2026
     },
     "macOS": {
@@ -12,7 +12,6 @@
       "minor": 1,
       "patch": 1,
       "build": 3,
-
       "year": 2026
     },
     "Windows": {
@@ -20,7 +19,6 @@
       "minor": 1,
       "patch": 1,
       "build": 3,
-
       "year": 2026
     }
   }
