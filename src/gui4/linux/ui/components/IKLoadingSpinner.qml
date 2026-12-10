@@ -72,6 +72,7 @@ Item {
         to: 1
         duration: root.cycleDuration
         loops: Animation.Infinite
-        running: root.visible
+        // `visible` ignores the window: a hidden window would keep the animation timer waking the app.
+        running: root.visible && root.Window.window !== null && root.Window.window.visible
     }
 }
