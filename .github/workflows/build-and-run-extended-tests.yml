@@ -50,18 +50,6 @@ jobs:
         run : echo Path=%Path%>> %GITHUB_ENV%
         shell: cmd
 
-      - name: Check Windows Search for VFS tests
-        shell: powershell
-        run: |
-          $search = Get-Service -Name WSearch -ErrorAction Stop
-          if ($search.StartType -eq 'Disabled') {
-            throw 'Windows Search (WSearch) is disabled. Enable it on this runner before running the Windows VFS tests.'
-          }
-          if ($search.Status -ne 'Running') {
-            Start-Service -InputObject $search -ErrorAction Stop
-            $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
-          }
-
       - name: Checkout the code
         uses: actions/checkout@v6.0.2
         with:
@@ -106,7 +94,32 @@ jobs:
           # & "cov01.exe" "-1" # coverage on
           # & "cov01.exe" "-s" # show status
 
-          ./infomaniak-build-tools/run-tests.ps1
+          $search = Get-Service -Name WSearch -ErrorAction Stop
+          $wasStopped = $search.Status -eq 'Stopped'
+          $enabledForTests = $false
+          try {
+            if ($search.StartType -eq 'Disabled') {
+              Write-Host 'Temporarily enabling Windows Search (WSearch) for VFS tests.'
+              Set-Service -Name WSearch -StartupType Manual -ErrorAction Stop
+              $enabledForTests = $true
+            }
+            if ($search.Status -ne 'Running') {
+              Start-Service -InputObject $search -ErrorAction Stop
+              $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+            }
+
+            ./infomaniak-build-tools/run-tests.ps1
+            $testExitCode = $LASTEXITCODE
+          } finally {
+            if ($enabledForTests) {
+              $restore = @{ Name = 'WSearch'; StartupType = 'Disabled'; ErrorAction = 'Stop' }
+              if ($wasStopped) {
+                $restore.Status = 'Stopped'
+              }
+              Set-Service @restore
+            }
+          }
+          exit $testExitCode
 
       # - name: Compute code coverage
       #  run : |
