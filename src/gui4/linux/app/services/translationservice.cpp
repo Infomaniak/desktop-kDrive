@@ -100,6 +100,14 @@ TranslationService::TranslationService(ParametersStore &parametersStore, QObject
     });
 }
 
+void TranslationService::setEngine(QQmlEngine *const engine) {
+    _qmlEngine = engine;
+    if (_qmlEngine) {
+        // QML binds the window locale to Qt.uiLanguage: screen readers pick their voice from it.
+        _qmlEngine->setUiLanguage(QLocale().name());
+    }
+}
+
 void TranslationService::initialize() {
     if (!_baseTranslator.load(u"client_en"_s, u":/i18n"_s) || !QCoreApplication::installTranslator(&_baseTranslator)) {
         qCWarning(lcTranslationService) << "English fallback catalog unavailable";
@@ -136,6 +144,7 @@ void TranslationService::applyLanguage(const Language language) {
     if (_qmlEngine) {
         // The engine is intentionally null during the initial language application, as translations are installed before any QML
         // components are loaded.
+        _qmlEngine->setUiLanguage(locale.name());
         _qmlEngine->retranslate();
     }
 
