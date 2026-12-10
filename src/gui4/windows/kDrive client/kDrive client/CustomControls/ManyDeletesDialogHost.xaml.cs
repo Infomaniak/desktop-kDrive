@@ -129,7 +129,14 @@ namespace Infomaniak.kDrive.CustomControls
                 return;
 
             ManyDeletesUserAction userAction = ContentDialogResultToUserAction(e.Result, Notification);
-            if (Notification.IsHardLimit && !userAction.HasFlag(ManyDeletesUserAction.Close) && !_controller.IsDismissing)
+
+            if (_controller.IsDismissing)
+                return; // A notification with higher priority arrived, the dialog is being closed programmatically.
+
+            if (Notification.IsHardLimit && !userAction.HasFlag(ManyDeletesUserAction.Close))
+                e.Cancel = true;
+
+            if (!userAction.HasFlag(ManyDeletesUserAction.Close) && !userAction.HasFlag(ManyDeletesUserAction.Dismissed))
                 e.Cancel = true;
         }
 
