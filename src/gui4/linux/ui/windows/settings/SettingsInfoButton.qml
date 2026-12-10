@@ -31,12 +31,15 @@ ToolButton {
     property var actionDetails: ({})
     // Setting the button explains, appended to the name read by screen readers so that the info buttons of a page differ.
     property string subject: ""
+    // A button whose tooltip holds the explanation keeps the common name; screen readers read the tooltip as its description.
+    readonly property string defaultText: qsTrId("accessibilityMoreInformation")
     implicitWidth: IKSettings.iconButtonSize
     implicitHeight: IKSettings.iconButtonSize
-    text: qsTrId("accessibilityMoreInformation")
+    text: defaultText
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    Accessible.name: subject.length > 0 ? text + ", " + subject : text
+    Accessible.name: subject.length > 0 ? defaultText + ", " + subject : text
+    Accessible.description: subject.length > 0 && text !== defaultText ? text : ""
     onClicked: UserActionLog.action(actionId, actionDetails)
     contentItem: Item {
         IKTintedIcon {

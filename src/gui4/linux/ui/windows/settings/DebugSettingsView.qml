@@ -90,6 +90,7 @@ ScrollView {
                 description: qsTrId("extendedLogDescription")
                 SettingsInfoButton {
                     text: qsTrId("extendedLogWarning")
+                    subject: qsTrId("extendedLogSetting")
                     actionId: root.screenId + ".extendedLogInfo"
                 }
                 IKSwitch {
