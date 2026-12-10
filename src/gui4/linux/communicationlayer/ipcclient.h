@@ -23,6 +23,7 @@
 #include "libcommon/utility/types.h"
 
 #include <cstdint>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -33,6 +34,7 @@
 #include <Poco/Dynamic/Struct.h>
 
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace KDC {
@@ -90,6 +92,14 @@ class IpcClient : public QObject {
         std::string _readBuffer;
         int32_t _nextId{0};
         QHash<int32_t, ResponseCallback> _pendingCallbacks;
+        struct PendingRequest {
+                qint64 sentAtMs{0}; // From `_requestClock`, to log the request duration.
+                // Parameters of a request sent while the extended logs were off, written with its response if they are on.
+                std::optional<Poco::DynamicStruct> unloggedParams;
+        };
+
+        QElapsedTimer _requestClock;
+        QHash<int32_t, PendingRequest> _pendingRequests;
         bool _hasConnectedOnce{false};
         bool _disconnectionExpected{false};
         uint32_t _initialConnectionAttemptCount{0};
