@@ -1574,7 +1574,7 @@ ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath 
             removeFromDb = false;
 
             LOGW_SYNCPAL_DEBUG(_logger, L"blacklisting item " << Utility::formatSyncPath(relativeLocalPath));
-            _syncPal->blacklistTemporarily(syncOp->affectedNode()->id().value(), relativeLocalPath,
+            _syncPal->blacklistTemporarily(syncOp->affectedNode()->id().value_or(""), relativeLocalPath,
                                            syncOp->affectedNode()->side());
 
             // Clear update tree
