@@ -21,6 +21,7 @@
 #include "../libcommon/utility/utility.h"
 #import "../../extensions/MacOSX/kDriveFinderSync/kDriveModel/NSXPCConnection+LoginItem.h"
 #include "../../extensions/MacOSX/kDriveFinderSync/LoginItemAgent/xpcLoginItemProtocol.h"
+#include "../../extensions/MacOSX/kDriveFinderSync/LoginItemAgent/xpcPeerValidation.h"
 
 class AbstractCommChannelPrivate;
 class AbstractCommServerPrivate;

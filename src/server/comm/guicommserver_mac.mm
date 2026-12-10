@@ -184,6 +184,11 @@ static NSNumber *lastRequestId = @0;
 }
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
+    if (!KDXPCShouldAcceptConnection(newConnection)) {
+        NSLog(@"[KD] Connection with gui rejected");
+        return NO;
+    }
+
     auto *channelPrivate = new GuiCommChannelPrivate(newConnection);
     auto *server = (KDC::GuiCommServer *) self.wrapper->publicPtr;
 
