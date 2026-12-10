@@ -147,6 +147,8 @@ Item {
         anchors.fill: parent
         clip: true
         initialItem: root.initialItem
+        // Screen readers announce a StackView as an empty layered pane each time the focus enters it: only its pages are read.
+        Accessible.ignored: true
 
         onBusyChanged: {
             if (busy) {
