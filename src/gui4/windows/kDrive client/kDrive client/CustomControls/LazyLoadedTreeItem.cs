@@ -21,7 +21,6 @@ using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -127,9 +126,32 @@ namespace Infomaniak.kDrive.CustomControls
         where TSelf : LazyLoadedTreeItem<TSelf>
     {
         #region Public properties
-        public ObservableCollection<TSelf> Children { get; } = [];
+        public SortedObservableCollection<TSelf> Children { get; } = new(IsBefore);
         public TSelf? ParentItem { get; }
         #endregion
+
+        // Ordering: temporary items (no node), common documents, shared folder, alphabetical, then access denied folders.
+        private static int SortRank(TSelf item)
+        {
+            if (item.Node is null)
+                return 0;
+            if (item.IsCommonDocuments)
+                return 1;
+            if (item.IsShared)
+                return 2;
+            if (item.Node.AccessDenied)
+                return 4;
+            return 3;
+        }
+
+        private static bool IsBefore(TSelf a, TSelf b)
+        {
+            int rankA = SortRank(a);
+            int rankB = SortRank(b);
+            if (rankA != rankB)
+                return rankA < rankB;
+            return string.Compare(a.Node?.Name, b.Node?.Name, System.StringComparison.CurrentCultureIgnoreCase) < 0;
+        }
 
         protected LazyLoadedTreeItem(TSelf? parentItem)
         {
