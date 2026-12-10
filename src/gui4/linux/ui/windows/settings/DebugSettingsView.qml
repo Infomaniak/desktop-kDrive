@@ -156,6 +156,8 @@ ScrollView {
                              && (failed || root.controller.lastSuccessfulUploadText.length > 0)
                     text: failed ? qsTrId("logsUploadErrorTooltip")
                                  : qsTrId("logsUploadSuccess") + "\n" + root.controller.lastSuccessfulUploadText
+                    // Screen readers drop a name that spans two lines.
+                    Accessible.name: text.replace("\n", " ")
                     iconSource: failed ? "qrc:/assets/main/triangle-alert.svg"
                                        : "qrc:/assets/main/activities/status-synchronized-outline.svg"
                     iconColor: failed ? IKColors.statusStrongWarning : IKColors.statusMediumSuccess
