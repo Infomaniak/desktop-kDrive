@@ -419,14 +419,21 @@ void TestIntegration::testExclusionTemplates() {
     auto fileLocalId = std::to_string(filestat.inode);
     CPPUNIT_ASSERT(std::filesystem::exists(excludedFilePath));
 
+    auto &templateCache = *ExclusionTemplateCache::instance();
+    auto templateList = templateCache.exclusionTemplates(false);
+    const auto applyTemplates = [&] {
+        _syncPal->stop();
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, templateCache.update(false, templateList));
+        // The remote observer keeps its snapshot across restarts. Rebuild it with the new rules.
+        _syncPal->forceInvalidateSnapshots();
+        CPPUNIT_ASSERT(ExcludeListPropagator(_syncPal).runSynchronously());
+        _syncPal->start();
+        waitForSyncToBeIdle(std::source_location::current());
+    };
+
     // Add the exclusion template.
-    auto templateList = ExclusionTemplateCache::instance()->exclusionTemplates(false);
     (void) templateList.emplace_back("*" + testName.filename().string() + "*");
-    (void) ExclusionTemplateCache::instance()->update(false, templateList);
-    _syncPal->stop();
-    (void) ExcludeListPropagator(_syncPal).runSynchronously();
-    _syncPal->start();
-    waitForSyncToBeIdle(std::source_location::current());
+    applyTemplates();
 
     CPPUNIT_ASSERT(std::filesystem::exists(excludedFilePath)); // We do not remove the local file.
     CPPUNIT_ASSERT(!_syncPal->liveSnapshot(ReplicaSide::Local).exists(fileLocalId));
@@ -504,11 +511,7 @@ void TestIntegration::testExclusionTemplates() {
 
     // Remove the exclusion template.
     (void) templateList.pop_back();
-    (void) ExclusionTemplateCache::instance()->update(false, templateList);
-    _syncPal->stop();
-    (void) ExcludeListPropagator(_syncPal).runSynchronously();
-    _syncPal->start();
-    waitForSyncToBeIdle(std::source_location::current());
+    applyTemplates();
     CPPUNIT_ASSERT(_syncPal->liveSnapshot(ReplicaSide::Remote).exists(fileRemoteId));
     // Local file ID has changed again.
     CPPUNIT_ASSERT(!_syncPal->liveSnapshot(ReplicaSide::Local).exists(fileLocalId));

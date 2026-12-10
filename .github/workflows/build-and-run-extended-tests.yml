@@ -50,6 +50,18 @@ jobs:
         run : echo Path=%Path%>> %GITHUB_ENV%
         shell: cmd
 
+      - name: Check Windows Search for VFS tests
+        shell: powershell
+        run: |
+          $search = Get-Service -Name WSearch -ErrorAction Stop
+          if ($search.StartType -eq 'Disabled') {
+            throw 'Windows Search (WSearch) is disabled. Enable it on this runner before running the Windows VFS tests.'
+          }
+          if ($search.Status -ne 'Running') {
+            Start-Service -InputObject $search -ErrorAction Stop
+            $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+          }
+
       - name: Checkout the code
         uses: actions/checkout@v6.0.2
         with:
