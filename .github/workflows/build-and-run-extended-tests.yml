@@ -94,32 +94,56 @@ jobs:
           # & "cov01.exe" "-1" # coverage on
           # & "cov01.exe" "-s" # show status
 
+          # The VFS tests need Windows Search: enable it and leave it enabled.
           $search = Get-Service -Name WSearch -ErrorAction Stop
-          $wasStopped = $search.Status -eq 'Stopped'
-          $enabledForTests = $false
+          if ($search.StartType -eq 'Disabled') {
+            Write-Host 'Enabling Windows Search (WSearch) for VFS tests.'
+            Set-Service -Name WSearch -StartupType Manual -ErrorAction Stop
+          }
+          if ($search.Status -ne 'Running') {
+            Start-Service -InputObject $search -ErrorAction Stop
+            $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+          }
+
+          # Windows only lists a sync root registered by a packaged extension, so install the freshly built one.
+          $bundle = Get-ChildItem -Path build-windows/vfs_appx_directory -Filter *.msixbundle -Recurse -ErrorAction Stop |
+            Select-Object -First 1
+          if (-not $bundle) { throw 'Extension package (.msixbundle) not found in build-windows/vfs_appx_directory.' }
+          $cert = (Get-AuthenticodeSignature -FilePath $bundle.FullName).SignerCertificate
+          if (-not $cert) { throw "Extension package $($bundle.FullName) is not signed." }
+
+          $rootStore = New-Object System.Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine')
+          $certAdded = $false
+          $preexistingPackages = @(Get-AppxPackage -Name Infomaniak.kDrive.Extension | ForEach-Object PackageFullName)
+          $testExitCode = 1
           try {
-            if ($search.StartType -eq 'Disabled') {
-              Write-Host 'Temporarily enabling Windows Search (WSearch) for VFS tests.'
-              Set-Service -Name WSearch -StartupType Manual -ErrorAction Stop
-              $enabledForTests = $true
+            $rootStore.Open('ReadWrite')
+            if (-not $rootStore.Certificates.Contains($cert)) {
+              $rootStore.Add($cert)
+              $certAdded = $true
             }
-            if ($search.Status -ne 'Running') {
-              Start-Service -InputObject $search -ErrorAction Stop
-              $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
-            }
+            $rootStore.Close()
+
+            Write-Host "Installing extension package $($bundle.Name)."
+            Add-AppxPackage -Path $bundle.FullName -ForceApplicationShutdown -ForceUpdateFromAnyVersion -ErrorAction Stop
 
             ./infomaniak-build-tools/run-tests.ps1
             $testExitCode = $LASTEXITCODE
           } finally {
-            if ($enabledForTests) {
-              $restore = @{ Name = 'WSearch'; StartupType = 'Disabled'; ErrorAction = 'Stop' }
-              if ($wasStopped) {
-                $restore.Status = 'Stopped'
+            Get-AppxPackage -Name Infomaniak.kDrive.Extension |
+              Where-Object { $preexistingPackages -notcontains $_.PackageFullName } |
+              ForEach-Object {
+                Write-Host "Removing extension package $($_.PackageFullName)."
+                Remove-AppxPackage -Package $_.PackageFullName
               }
-              Set-Service @restore
+            if ($certAdded) {
+              $rootStore.Open('ReadWrite')
+              $rootStore.Remove($cert)
+              $rootStore.Close()
             }
           }
           exit $testExitCode
+        shell: powershell
 
       # - name: Compute code coverage
       #  run : |
