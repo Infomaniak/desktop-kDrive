@@ -230,7 +230,7 @@ SyncOpPtr TestExecutorWorker::generateSyncOperationWithNestedNodes(const DbNodeI
 class ExecutorWorkerMock : public ExecutorWorker {
     public:
         ExecutorWorkerMock(std::shared_ptr<SyncPal> syncPal, const std::string &name, const std::string &shortName) :
-            ExecutorWorker(syncPal, name, shortName) {};
+            ExecutorWorker(syncPal, name, shortName){};
 
         using ArgsMap = std::map<std::shared_ptr<Node>, std::shared_ptr<Node>>;
         void setCorrespondingNodeInOtherTree(ArgsMap nodeMap) { _correspondingNodeInOtherTree = nodeMap; };
@@ -944,6 +944,118 @@ void TestExecutorWorker::testHandleLocalCreateAccessErrorWithEscalation() {
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Local));
     CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Remote));
     CPPUNIT_ASSERT(!opsExist(dependentSiblingOp));
+#endif
+}
+
+void TestExecutorWorker::testHandleLocalCreateAccessErrorWithMovedDestination() {
+#if defined(KD_MACOS) || defined(KD_LINUX)
+    _syncPal->_syncOps->clear();
+    _syncPal->setRestart(false);
+
+    const auto localRoot = _syncPal->updateTree(ReplicaSide::Local)->rootNode();
+    const auto remoteRoot = _syncPal->updateTree(ReplicaSide::Remote)->rootNode();
+
+    // Creating `A/a` locally fails because the parent directory `A` denies the traversal:
+    // SyncPal::handleAccessDeniedItem escalates to `A`, blacklists it on both replicas and detaches its whole
+    // subtree from the update trees.
+    const SyncPath localDirPath = _localTempDir.path() / "A";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(localDirPath));
+    NodeId localDirId;
+    CPPUNIT_ASSERT(IoHelper::getNodeId(localDirPath, localDirId));
+    std::error_code ec;
+    std::filesystem::permissions(localDirPath, std::filesystem::perms::none, ec);
+    CPPUNIT_ASSERT(!ec);
+
+    const auto localDir =
+            std::make_shared<Node>(ReplicaSide::Local, Str("A"), NodeType::Directory, OperationType::None, localDirId,
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localDir->moveTo(localRoot));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localDir);
+    const auto remoteDir =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("A"), NodeType::Directory, OperationType::None, "remote-A-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteDir->moveTo(remoteRoot));
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteDir);
+
+    // The remote item whose local creation has failed, and a remote sibling queued for a move to `B/b`.
+    const auto remoteAItem =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("a"), NodeType::File, OperationType::None, "remote-a-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteAItem->moveTo(remoteDir));
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteAItem);
+    const auto remoteMovedItem =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("b"), NodeType::File, OperationType::None, "remote-b-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteMovedItem->moveTo(remoteDir));
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteMovedItem);
+
+    // The destination of the queued move, attached outside the blacklisted subtree, and the queued upload of a new
+    // local item under it: its remote parent only exists once the move is propagated.
+    const auto localDestinationDir =
+            std::make_shared<Node>(ReplicaSide::Local, Str("B"), NodeType::Directory, OperationType::None, "local-B-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localDestinationDir->moveTo(localRoot));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localDestinationDir);
+    const auto localDestinationItem =
+            std::make_shared<Node>(ReplicaSide::Local, Str("b"), NodeType::File, OperationType::None, "local-b-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localDestinationItem->moveTo(localDestinationDir));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localDestinationItem);
+    const auto localNewItem =
+            std::make_shared<Node>(ReplicaSide::Local, Str("c"), NodeType::File, OperationType::None, "local-c-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localNewItem->moveTo(localDestinationItem));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localNewItem);
+
+    // The remote counterpart of `A`, so that both replicas are blacklisted like in production.
+    const DbNode dirDbNode(0, 1, Str("A"), Str("A"), localDirId, "remote-A-id", testhelpers::defaultTime,
+                           testhelpers::defaultTime, testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultDirSize);
+    {
+        bool constraintError = false;
+        DbNodeId dirDbNodeId = 0;
+        CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dirDbNode, dirDbNodeId, constraintError));
+    }
+
+    const auto failedCreateOp = std::make_shared<SyncOperation>();
+    failedCreateOp->setTargetSide(ReplicaSide::Local);
+    failedCreateOp->setType(OperationType::Create);
+    failedCreateOp->setLocalCreationTargetPath(SyncPath("A") / "a");
+    failedCreateOp->setAffectedNode(remoteAItem);
+
+    // A queued move whose source is inside the blacklisted subtree and whose destination is attached elsewhere.
+    const auto dependentMoveOp = std::make_shared<SyncOperation>();
+    dependentMoveOp->setTargetSide(ReplicaSide::Remote);
+    dependentMoveOp->setType(OperationType::Move);
+    dependentMoveOp->setAffectedNode(remoteMovedItem);
+    dependentMoveOp->setCorrespondingNode(localDestinationItem);
+
+    // An upload of a new local item under the destination of the move: it depends on the move, not on the
+    // blacklisted subtree.
+    const auto dependentUploadOp = std::make_shared<SyncOperation>();
+    dependentUploadOp->setTargetSide(ReplicaSide::Remote);
+    dependentUploadOp->setType(OperationType::Create);
+    dependentUploadOp->setAffectedNode(localNewItem);
+
+    (void) _syncPal->_syncOps->pushOp(failedCreateOp);
+    (void) _syncPal->_syncOps->pushOp(dependentMoveOp);
+    (void) _syncPal->_syncOps->pushOp(dependentUploadOp);
+    _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
+
+    // The error reported by the failed local creation: the executor must blacklist the escalated parent directory,
+    // restart the sync, and drop both the move and the upload that depends on it.
+    const auto exitInfo =
+            _executorWorker->handleExecutorError(failedCreateOp, {ExitCode::SystemError, ExitCause::FileAccessError});
+
+    // Restore the permissions so that the temporary directory can be removed, whatever the assertions below do.
+    std::filesystem::permissions(localDirPath, std::filesystem::perms::owner_all, ec);
+    CPPUNIT_ASSERT(!ec);
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(localDir->getPath(), ReplicaSide::Remote));
+    CPPUNIT_ASSERT(!opsExist(dependentMoveOp));
+    CPPUNIT_ASSERT(!opsExist(dependentUploadOp));
 #endif
 }
 

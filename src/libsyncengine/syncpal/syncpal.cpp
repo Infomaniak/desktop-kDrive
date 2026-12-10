@@ -1771,7 +1771,7 @@ ExitInfo SyncPal::resolveLocalNodeIdFromDisk(const SyncPath &relativeLocalPath, 
 }
 
 void SyncPal::detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &remoteNodeId, bool deleteNodeLater,
-                                     NodeSet *detachedIds) {
+                                     BlacklistedSubtreeIds *detachedIds) {
     if (localNodeId.empty() && remoteNodeId.empty()) {
         return;
     }
@@ -1787,21 +1787,21 @@ void SyncPal::detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &re
     // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
     if (!localNodeId.empty()) {
         if (detachedIds) {
-            collectSubtreeNodeIds(localUpdateTree->getNodeById(localNodeId), *detachedIds);
+            collectSubtreeNodeIds(localUpdateTree->getNodeById(localNodeId), detachedIds->localIds);
         }
         (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
     }
 
     if (!remoteNodeId.empty()) {
         if (detachedIds) {
-            collectSubtreeNodeIds(remoteUpdateTree->getNodeById(remoteNodeId), *detachedIds);
+            collectSubtreeNodeIds(remoteUpdateTree->getNodeById(remoteNodeId), detachedIds->remoteIds);
         }
         (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
     }
 }
 
 ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause,
-                                         std::optional<std::reference_wrapper<NodeSet>> detachedIds) {
+                                         std::optional<std::reference_wrapper<BlacklistedSubtreeIds>> detachedIds) {
     if (relativeLocalPath.empty()) {
         LOG_SYNCPAL_WARN(_logger, "Access error on root folder");
         return ExitInfo(ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(localPath()));
@@ -1854,7 +1854,7 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
         _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
     }
 
-    NodeSet *const detachedIdsPtr = detachedIds ? &detachedIds->get() : nullptr;
+    BlacklistedSubtreeIds *const detachedIdsPtr = detachedIds ? &detachedIds->get() : nullptr;
     detachBlacklistedNodes(localNodeId, remoteNodeId, deleteNodeLater, detachedIdsPtr);
 
     return ExitCode::Ok;

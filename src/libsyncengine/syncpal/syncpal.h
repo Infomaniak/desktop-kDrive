@@ -50,6 +50,13 @@ class BlacklistPropagator;
 class ExcludeListPropagator;
 class ConflictingFilesCorrector;
 
+//! The IDs of the subtrees detached from the update trees for a blacklisted item, separated by replica: local and
+//! remote node IDs are not part of a shared namespace.
+struct BlacklistedSubtreeIds {
+        NodeSet localIds;
+        NodeSet remoteIds;
+};
+
 class SyncPalWorker;
 class FileSystemObserverWorker;
 class ComputeFSOperationWorker;
@@ -321,14 +328,14 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          \param cause is an optional exit cause returned by the operation that has failed. Used
          only to generate an error message tailored to the context.
          \param detachedIds is an optional output set, filled with the IDs of the blacklisted nodes and of all their
-         descendants, before they are deleted from the update trees. The blacklisted item can be a parent of
-         \p relativeLocalPath when the access error is caused by a parent directory: the caller can use the IDs to
+         descendants, per replica, before they are deleted from the update trees. The blacklisted item can be a parent
+         of \p relativeLocalPath when the access error is caused by a parent directory: the caller can use the IDs to
          remove the operations that depend on the detached subtrees.
          \return The exit info of the function.
          */
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                                      ExitCause cause = ExitCause::FileAccessError,
-                                                      std::optional<std::reference_wrapper<NodeSet>> detachedIds = std::nullopt);
+        [[nodiscard]] ExitInfo handleAccessDeniedItem(
+                const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause = ExitCause::FileAccessError,
+                std::optional<std::reference_wrapper<BlacklistedSubtreeIds>> detachedIds = std::nullopt);
 
         //! Resolve the local and remote node IDs of the item from the live snapshots, when available.
         [[nodiscard]] ExitInfo resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, NodeId &localNodeId,
@@ -340,7 +347,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         //! Collect the IDs of the blacklisted subtrees and delete their nodes from the update trees. Does nothing when
         //! both node IDs are empty or when the update trees are not available.
         void detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &remoteNodeId, bool deleteNodeLater,
-                                    NodeSet *detachedIds);
+                                    BlacklistedSubtreeIds *detachedIds);
 
         //! Handle an access unknown error on an item on the local side.
         /*!

@@ -41,6 +41,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandlePathContainsSymlinkError);
         CPPUNIT_TEST(testHandleLocalDeleteAccessError);
         CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithEscalation);
+        CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithMovedDestination);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
         CPPUNIT_TEST_SUITE_END();
@@ -64,6 +65,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testHandlePathContainsSymlinkError();
         void testHandleLocalDeleteAccessError();
         void testHandleLocalCreateAccessErrorWithEscalation();
+        void testHandleLocalCreateAccessErrorWithMovedDestination();
         void testCheckAlreadyExcluded();
         void testLateJobCallbacksAfterStop();
 

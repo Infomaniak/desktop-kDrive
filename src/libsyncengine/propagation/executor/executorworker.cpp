@@ -2347,7 +2347,7 @@ ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, c
     // from the failed item, e.g. when a parent directory denies the access and handleAccessDeniedItem escalates to
     // it: the operations queued on the whole detached subtrees must then be removed, not only those depending on the
     // failed item.
-    NodeSet detachedIds;
+    BlacklistedSubtreeIds detachedIds;
     if (syncOp->targetSide() == ReplicaSide::Local && syncOp->type() == OperationType::Create) {
         // The item does not exist yet locally, we will only tmpBlacklist the remote item
         if (ExitInfo exitInfo =
@@ -2367,7 +2367,7 @@ ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, c
     }
     _syncPal->setRestart(true);
 
-    if (!detachedIds.empty()) {
+    if (!detachedIds.localIds.empty() || !detachedIds.remoteIds.empty()) {
         if (auto exitInfo = removeDependentOps(syncOp, detachedIds); !exitInfo) {
             LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
             return exitInfo;
@@ -2517,16 +2517,17 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
     return removeDependentOpsIf(syncOp, match, true);
 }
 
-ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const NodeSet &blacklistedIds) {
-    const auto match = [this, &blacklistedIds](const SyncOpPtr &syncOp2) {
+ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const BlacklistedSubtreeIds &blacklistedSubtreeIds) {
+    const auto match = [this, &blacklistedSubtreeIds](const SyncOpPtr &syncOp2) {
         const auto localNode2 =
                 syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
         const auto remoteNode2 =
                 syncOp2->affectedNode()->side() == ReplicaSide::Remote ? syncOp2->affectedNode() : syncOp2->correspondingNode();
 
+        // Local and remote node IDs are not part of a shared namespace: compare each node against its own replica's set.
         const bool dependsOnBlacklistedSubtree =
-                (localNode2 && localNode2->id() && blacklistedIds.contains(*localNode2->id())) ||
-                (remoteNode2 && remoteNode2->id() && blacklistedIds.contains(*remoteNode2->id()));
+                (localNode2 && localNode2->id() && blacklistedSubtreeIds.localIds.contains(*localNode2->id())) ||
+                (remoteNode2 && remoteNode2->id() && blacklistedSubtreeIds.remoteIds.contains(*remoteNode2->id()));
         if (!dependsOnBlacklistedSubtree) {
             return false;
         }
@@ -2539,7 +2540,9 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const NodeSe
         return true;
     };
 
-    return removeDependentOpsIf(syncOp, match, false);
+    // The recursion also removes the operations that depend on the removed operations through a still-attached
+    // counterpart, e.g. an upload under the destination of a removed move.
+    return removeDependentOpsIf(syncOp, match, true);
 }
 
 ExitInfo ExecutorWorker::removeDependentOpsIf(SyncOpPtr syncOp, const std::function<bool(const SyncOpPtr &)> &match,
