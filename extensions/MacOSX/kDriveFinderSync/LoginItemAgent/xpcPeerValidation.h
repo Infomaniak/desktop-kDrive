@@ -72,7 +72,8 @@ static inline NSString *KDXPCPeerRequirement(void) {
 }
 
 static inline BOOL KDXPCPeerValidationIsEnforced(void) {
-#if defined(DEBUG) && DEBUG
+    // Server (CMake, ObjC++) signals Debug with !NDEBUG; Xcode targets use DEBUG.
+#if (defined(DEBUG) && DEBUG) || (defined(__cplusplus) && !defined(NDEBUG))
     return NO;
 #else
     return KDXPCPeerRequirement() != nil;
