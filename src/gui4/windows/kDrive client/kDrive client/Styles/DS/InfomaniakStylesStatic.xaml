@@ -97,7 +97,9 @@
     <x:String x:Key="Infomaniak.DS.Icons.Documents.file-circle-plus">ms-appx:///Assets/DS/Icons/Documents/file-circle-plus.svg</x:String>
     <x:String x:Key="Infomaniak.DS.Icons.Documents.folder-block">ms-appx:///Assets/DS/Icons/Documents/folder-block.svg</x:String>
     <x:String x:Key="Infomaniak.DS.Icons.Documents.folder-share">ms-appx:///Assets/DS/Icons/Documents/folder-share.svg</x:String>
-    <x:String x:Key="Infomaniak.DS.Icons.folder-circle-arrow-right">ms-appx:///Assets/DS/Icons/Documents/folder-circle-arrow-right.svg</x:String>
+    <x:String x:Key="Infomaniak.DS.Icons.Documents.folder-users">ms-appx:///Assets/DS/Icons/Documents/folder-users.svg</x:String>
+    <x:String x:Key="Infomaniak.DS.Icons.Documents.folder-lock">ms-appx:///Assets/DS/Icons/Documents/folder-lock.svg</x:String>
+    <x:String x:Key="Infomaniak.DS.Icons.Documents.folder-circle-arrow-right">ms-appx:///Assets/DS/Icons/Documents/folder-circle-arrow-right.svg</x:String>
     <x:String x:Key="Infomaniak.DS.Icons.Documents.folder">ms-appx:///Assets/DS/Icons/Documents/folder.svg</x:String>
 
     <!-- Devices -->

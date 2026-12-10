@@ -19,6 +19,7 @@ using Infomaniak.kDrive.ServerCommunication.Interfaces;
 using Infomaniak.kDrive.Types;
 using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
@@ -67,6 +68,29 @@ namespace Infomaniak.kDrive.CustomControls
         {
             get => _isSelected;
             set => SetPropertyInUIThread(ref _isSelected, value);
+        }
+
+        public bool IsCommonDocuments { get => Node is not null && Node.ParentNodeId == App.Constants.Sync.RootNodeId && Node.Name == App.Constants.Sync.CommonDocumentsFolderName; }
+
+        public bool IsShared { get => Node is not null && Node.ParentNodeId == App.Constants.Sync.RootNodeId && Node.Name == App.Constants.Sync.SharedFolderName; }
+        public string IconUri
+        {
+            get
+            {
+                string ressourceKey = "";
+                if (IsCommonDocuments)
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-users";
+                else if (IsShared)
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-share";
+                else
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-outline";
+
+
+                var application = Application.Current;
+                if (application is not null && application.Resources.ContainsKey(ressourceKey))
+                    return application.Resources[ressourceKey] as string ?? "";
+                return "";
+            }
         }
         #endregion
 
