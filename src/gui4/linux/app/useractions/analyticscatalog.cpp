@@ -178,6 +178,7 @@ void addSettingsEvents(QHash<QString, Event> &events) {
     addEvents(events, u"settings.general"_s, u"generalSettingsPage"_s,
               {{u"language"_s, u"changeLanguage"_s},
                {u"downloadUpdate"_s, u"startUpdate"_s},
+               {u"releaseInfoDialog.download"_s, u"startUpdate"_s},
                {u"betaProgramDialog.validate"_s, u"changeReleaseChannel"_s},
                {u"support"_s, u"openSupportWeb"_s},
                {u"feedback"_s, u"openFeedbackWeb"_s}});
@@ -241,6 +242,7 @@ std::optional<Event> eventForActionVariant(const QString &actionId, const Action
               {{u"localAccess"_s, {u"errors"_s, u"fileAccessErrorOpenFolder"_s, {}}},
                {u"syncDirNotFound"_s, {u"errors"_s, u"syncDirAccessErrorOpenFolder"_s, {}}},
                {u"syncDirDiskMissing"_s, {u"errors"_s, u"syncDirDiskMissingRestartSync"_s, {}}},
+               {u"iNotifyWatches"_s, {u"errors"_s, u"notEnoughINotifyWatchesRestartSync"_s, {}}},
                {u"syncDirChangedLocally"_s, {u"errors"_s, u"syncDirChangedRecreate"_s, {}}},
                {u"syncDirChangedRemotely"_s, {u"errors"_s, u"syncDirChangedRecreate"_s, {}}}}}},
             {u"main.toolbar.back"_s,

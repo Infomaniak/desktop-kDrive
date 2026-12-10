@@ -272,6 +272,7 @@ T.Dialog {
                     if (currentIndex >= count - 1) {
                         // Keeps the footer Retry reachable from the keyboard.
                         if (root.controller.nextPageFailed) {
+                            UserActionLog.action(root.actionIdPrefix + ".retryNextPage", { source: "keyboard" });
                             root.controller.retry();
                         } else {
                             root.controller.loadMore();
