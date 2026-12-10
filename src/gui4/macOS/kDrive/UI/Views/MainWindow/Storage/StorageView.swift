@@ -222,9 +222,7 @@ struct StorageView: View {
                         items: driveStorageItems,
                         isLocalStorage: false,
                         drive: mainViewModel.currentDrive,
-                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible(
-                            errors: Array(synchroErrors.values.joined())
-                        )
+                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
                     )
                 }
             }

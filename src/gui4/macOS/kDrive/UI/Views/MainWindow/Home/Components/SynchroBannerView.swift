@@ -22,15 +22,14 @@ import SwiftUI
 /// Shows the quota exceeded banner when every synchro error is a quota error, the synchro errors banner otherwise.
 struct SynchroBannerView: View {
     @ObservedObject var mainViewModel: MainViewModel
-    @ObservedSynchroErrors private var synchroErrors
 
     private var errors: [SynchroError] {
-        return Array(synchroErrors.values.joined())
+        return mainViewModel.currentSynchroErrors
     }
 
     var body: some View {
         if errors.onlyHasQuotaExceededErrors {
-            if mainViewModel.isQuotaExceededBannerVisible(errors: errors) {
+            if mainViewModel.isQuotaExceededBannerVisible() {
                 QuotaExceededInformationBlockView(drive: mainViewModel.currentDrive) {
                     mainViewModel.dismissQuotaExceededBanner()
                 }
