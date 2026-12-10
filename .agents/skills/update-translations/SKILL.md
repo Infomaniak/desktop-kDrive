@@ -125,6 +125,28 @@ whole `<data>` block in `.resw` — everywhere or nowhere, or the next import le
 Loco asset itself stays: unused keys come back on every import until the code uses them again; that is expected and
 must be said in the report.
 
+### Plural asset naming (Loco)
+
+Loco maps plural forms by **position** in the locale's CLDR form list, not by asset ID, so the ID is only a label;
+use this convention for every plural key (macOS `.stringsdict`, tag `macOS-stringsdict`):
+
+| Asset ID | English / French / other 2-form languages | Polish |
+| --- | --- | --- |
+| `<key>` (singular, no suffix) | `one` | `one` |
+| `<key>-plural` (simple plural) | `other` | `few` |
+| `<key>-plural-many` | blank | `many` |
+| `<key>-plural-other` | blank | `other` |
+
+- Every plural key has the singular and `-plural` forms in all languages; `-plural-many` and `-plural-other` exist
+  only for languages that need them (Polish) and stay blank elsewhere. Never create `-plural-few`, `-plural2`,
+  `-plural-2`, etc.
+- Rename a plural asset with mcp-loco `update_asset` (`newId`); the link to its parent key is preserved. Renaming does
+  not change the exported files (IDs are not exported), so no re-import is needed.
+- A new language must have its CLDR form order checked in Loco before relying on this mapping (e.g. Arabic starts
+  with `zero`).
+- The committed `.stringsdict` files carry hand-edited content (e.g. `syncStatusPropagating`), so do not blindly
+  overwrite them with a full import: review the diff and revert what is unrelated.
+
 ### Scoped run (default)
 
 Work only on the keys the PR adds or changes:

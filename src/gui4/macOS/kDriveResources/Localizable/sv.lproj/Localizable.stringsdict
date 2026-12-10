@@ -35,11 +35,27 @@
         <key>NSStringFormatSpecTypeKey</key>
         <string>NSStringPluralRuleType</string>
         <key>NSStringFormatValueTypeKey</key>
-        <string>d</string>
+        <string>lld</string>
         <key>one</key>
         <string>Du har **ett synkroniseringsfel**</string>
         <key>other</key>
-        <string>Du har **%d synkroniseringsfel**</string>
+        <string>Du har **%lld synkroniseringsfel**</string>
+      </dict>
+    </dict>
+    <key>manyDeleteDialogOtherPlaceholder</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@value@</string>
+      <key>value</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>och ytterligare en del</string>
+        <key>other</key>
+        <string>och %lld andra saker</string>
       </dict>
     </dict>
     <key>syncStatusPropagating</key>
