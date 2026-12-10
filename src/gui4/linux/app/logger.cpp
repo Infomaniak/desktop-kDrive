@@ -79,8 +79,28 @@ static QString formatLogMessageWithShortFile(const QtMsgType type, const QMessag
         const SyncPath filePath(ctx.file);
         fileName = filePath.filename();
     }
+
+    // Our own categories are known from the file name; the others (Qt, QML) are named to be told apart.
+    QString displayedMessage = message;
+    if (ctx.category != nullptr) {
+        if (const QString category = QString::fromUtf8(ctx.category);
+            category != QStringLiteral("gui.v4") && !category.startsWith(QStringLiteral("gui.v4."))) {
+            (void) displayedMessage.prepend(QStringLiteral("[%1] ").arg(category));
+        }
+    }
+
     const QMessageLogContext ctxNew(fileName.c_str(), ctx.line, ctx.function, ctx.category);
-    return qFormatLogMessage(type, ctxNew, message);
+    QString formattedMessage = qFormatLogMessage(type, ctxNew, displayedMessage);
+
+    // Qt internal messages have no location: drop the empty " :0 - " the pattern leaves.
+    if (fileName.empty() && ctx.line == 0) {
+        static const auto missingLocation = QStringLiteral(" :0 - ");
+        if (const qsizetype position = formattedMessage.indexOf(missingLocation); position >= 0) {
+            (void) formattedMessage.replace(position, missingLocation.size(), QStringLiteral(" "));
+        }
+    }
+
+    return formattedMessage;
 }
 
 static QString formatSentryBreadcrumb(const QMessageLogContext &ctx, const QString &message) {
@@ -236,7 +256,16 @@ QString Logger::logAppName() {
 }
 
 void Logger::enableLog() {
-    QLoggingCategory::setFilterRules(QStringLiteral("*=false\ngui.v4.*=true"));
+    // Every category logs from Info up, except Qt from Warning up: its Info messages are internal traces. Debug messages
+    // only come from our own categories and QML. The Wayland text input warns on every focus change without consequence.
+    QLoggingCategory::setFilterRules(
+            QStringLiteral("*=true\n"
+                           "*.debug=false\n"
+                           "qt.*.info=false\n"
+                           "gui.*.debug=true\n"
+                           "qml.debug=true\n"
+                           "qml.*.debug=true\n"
+                           "qt.qpa.wayland.textinput.warning=false"));
     SyncPath path;
     (void) CommonUtility::logDirectoryPath(path);
     const QString logDirPath = Path2QStr(path);
