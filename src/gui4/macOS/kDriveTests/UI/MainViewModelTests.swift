@@ -109,6 +109,28 @@ extension SharedDITests.MainViewModelTests {
             )
         }
 
+        static func makeQuotaExceededErrorInfo(synchroDbId: Int32, dbId: Int32) -> ErrorInfo {
+            ErrorInfo(
+                dbId: dbId,
+                synchroDbId: synchroDbId,
+                time: Date().timeIntervalSince1970,
+                level: .Node,
+                functionName: "",
+                workerName: "",
+                exitCode: .BackError,
+                exitCause: .QuotaExceeded,
+                localNodeId: "",
+                remoteNodeId: "",
+                nodeType: .File,
+                path: "",
+                conflictType: .None,
+                cancelType: .None,
+                inconsistencyType: .None,
+                destinationPath: "",
+                autoResolved: false
+            )
+        }
+
         static func makeConflict(synchroDbId: Int32, dbId: Int32) -> ErrorInfo {
             ErrorInfo(
                 dbId: dbId,
@@ -134,6 +156,7 @@ extension SharedDITests.MainViewModelTests {
         let cache = ServerCoherentCache()
         let conversions = VFSConversionCache()
         let router = MainViewRouter(defaultTab: .home)
+        let synchroErrorsObserver = SynchroErrorsObserver()
 
         private var restorations: [() -> Void] = []
 
@@ -153,7 +176,7 @@ extension SharedDITests.MainViewModelTests {
             register(MainViewRouter.self, service: router)
             register(UISynchroStateObserving.self, service: UISynchroStateObserver())
             register(UISynchroNodesObserving.self, service: UISynchroNodesObserver())
-            register(SynchroErrorsObserving.self, service: SynchroErrorsObserver())
+            register(SynchroErrorsObserving.self, service: synchroErrorsObserver)
 
             await cache.addUser(CacheData.expectedUser)
             try await cache.addOrUpdateAccount(CacheData.expectedAccount)
@@ -386,17 +409,20 @@ extension SharedDITests.MainViewModelTests {
 
     @Test("Dismissing the quota banner only applies to the selected synchro until a new quota error is added")
     func quotaBannerDismissalIsScopedToSynchro() async throws {
-        // GIVEN - synchro A is restored on startup and its errors are all quota errors
+        // GIVEN - synchro A is restored on startup with a quota error
         let fixture = try await Fixture(selectedSynchroDbId: CacheData.expectedSynchroDbId)
-        let viewModel = MainViewModel()
-        await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Startup should select synchro A")
-        let quotaErrorInfo = Fixture.makeErrorInfo(
+        let quotaErrorInfo = Fixture.makeQuotaExceededErrorInfo(
             synchroDbId: CacheData.expectedSynchroDbId,
-            dbId: 41001,
-            exitCause: .Unknown
+            dbId: 41001
         )
-        let quotaErrors = [SynchroError(kind: .quotaExceeded, metadata: SynchroError(errorInfo: quotaErrorInfo).metadata)]
-        #expect(viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+        let quotaErrors = [SynchroError(errorInfo: quotaErrorInfo)]
+        try await fixture.cache.addOrUpdateError(quotaErrorInfo)
+
+        let viewModel = MainViewModel()
+        await waitFor(
+            viewModel.isQuotaExceededBannerVisible(errors: quotaErrors),
+            "The quota banner should appear for the selected synchro"
+        )
 
         // WHEN - the user dismisses the banner on synchro A
         viewModel.dismissQuotaExceededBanner()
@@ -406,19 +432,41 @@ extension SharedDITests.MainViewModelTests {
 
         viewModel.setCurrentSynchro(UISynchro(synchro: Fixture.synchroB))
         await waitFor(viewModel.currentSynchro?.dbId == Int(Fixture.synchroBDbId), "Selecting synchro B should succeed")
-        #expect(viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+        #expect(!viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
 
         viewModel.setCurrentSynchro(UISynchro(synchro: CacheData.expectedSynchro))
         await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Selecting synchro A should succeed")
+        await waitFor(
+            fixture.synchroErrorsObserver.synchroErrors.values.joined().contains { $0.id == quotaErrorInfo.id },
+            "Synchro A's quota error should be observed again"
+        )
         #expect(!viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
 
-        // WHEN - a new quota error is added on synchro A
-        NotificationCenter.default.post(name: .quotaExceededErrorAdded, object: Int(CacheData.expectedSynchroDbId))
+        // WHEN - a new quota error is added to synchro A's cache
+        let newQuotaErrorInfo = Fixture.makeQuotaExceededErrorInfo(
+            synchroDbId: CacheData.expectedSynchroDbId,
+            dbId: 41002
+        )
+        try await fixture.cache.addOrUpdateError(newQuotaErrorInfo)
+        let allQuotaErrors = quotaErrors + [SynchroError(errorInfo: newQuotaErrorInfo)]
 
         // THEN - the banner is shown again
         await waitFor(
-            viewModel.isQuotaExceededBannerVisible(errors: quotaErrors),
+            viewModel.isQuotaExceededBannerVisible(errors: allQuotaErrors),
             "A new quota error should show the banner again"
+        )
+        #expect(viewModel.isQuotaExceededBannerVisible(errors: quotaErrors))
+
+        // A non-quota error should take precedence even while the view still holds its previous error list.
+        let otherErrorInfo = Fixture.makeErrorInfo(
+            synchroDbId: CacheData.expectedSynchroDbId,
+            dbId: 41003,
+            exitCause: .Unknown
+        )
+        try await fixture.cache.addOrUpdateError(otherErrorInfo)
+        await waitFor(
+            !viewModel.isQuotaExceededBannerVisible(errors: allQuotaErrors),
+            "The quota banner should hide when a non-quota error is added"
         )
         withExtendedLifetime(fixture) {}
     }

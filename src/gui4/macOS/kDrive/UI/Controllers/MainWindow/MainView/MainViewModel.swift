@@ -40,6 +40,9 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var convertingSynchroIds: Set<Int32> = []
     @Published private var quotaExceededBannerDismissedSynchroIds: Set<UISynchro.ID> = []
 
+    private var shouldIgnoreNextSynchroErrorsUpdate = false
+    private var quotaErrorIdsBySynchroId = [UISynchro.ID: Set<Int>]()
+
     var isCurrentSynchroConverting: Bool {
         guard let currentSynchro else { return false }
         return convertingSynchroIds.contains(Int32(currentSynchro.dbId))
@@ -54,6 +57,7 @@ final class MainViewModel: ObservableObject {
 
             synchroStateObserver.observeSynchro(currentSynchroContext.synchro.id)
             synchroNodesObserver.observeSynchro(currentSynchroContext.synchro.id)
+            shouldIgnoreNextSynchroErrorsUpdate = true
             synchroErrorsObserver.observeSynchro(currentSynchroContext.synchro.id)
         }
     }
@@ -99,10 +103,9 @@ final class MainViewModel: ObservableObject {
                 self?.handleUpdatedSynchroContexts(synchroContext)
             }
 
-        NotificationCenter.default.publisher(for: .quotaExceededErrorAdded)
-            .compactMap { $0.object as? UISynchro.ID }
-            .receiveOnMain(store: &bindStore) { [weak self] synchroId in
-                self?.quotaExceededBannerDismissedSynchroIds.remove(synchroId)
+        synchroErrorsObserver.synchroErrorsPublisher
+            .receiveOnMain(store: &bindStore) { [weak self] errors in
+                self?.handleUpdatedSynchroErrors(errors)
             }
     }
 
@@ -120,6 +123,14 @@ final class MainViewModel: ObservableObject {
 
     func isQuotaExceededBannerVisible(errors: [SynchroError]) -> Bool {
         guard let currentSynchro else { return false }
+        let displayedErrorIds = Set(errors.map(\.id))
+        let observedErrors = Array(synchroErrorsObserver.synchroErrors.values.joined())
+        let observedErrorIds = Set(observedErrors.map(\.id))
+        guard displayedErrorIds.isSubset(of: observedErrorIds) else { return false }
+
+        let newlyObservedErrors = observedErrors.filter { !displayedErrorIds.contains($0.id) }
+        guard newlyObservedErrors.allSatisfy({ $0.kind == .quotaExceeded }) else { return false }
+
         return errors.onlyHasQuotaExceededErrors && !quotaExceededBannerDismissedSynchroIds.contains(currentSynchro.id)
     }
 
@@ -145,6 +156,24 @@ final class MainViewModel: ObservableObject {
     private func handleUpdatedSynchroContexts(_ context: UIIndexedSynchroContext) {
         updateCurrentSynchro(context)
         updateRouterTabForCurrentSynchro()
+    }
+
+    private func handleUpdatedSynchroErrors(_ errors: [UISynchroErrorCategory: [SynchroError]]) {
+        guard let currentSynchro else { return }
+
+        if shouldIgnoreNextSynchroErrorsUpdate {
+            shouldIgnoreNextSynchroErrorsUpdate = false
+            return
+        }
+
+        let quotaErrorIds = Set(errors.values.joined().filter { $0.kind == .quotaExceeded }.map(\.id))
+        let previousQuotaErrorIds = quotaErrorIdsBySynchroId[currentSynchro.id, default: []]
+
+        if !quotaErrorIds.subtracting(previousQuotaErrorIds).isEmpty {
+            quotaExceededBannerDismissedSynchroIds.remove(currentSynchro.id)
+        }
+
+        quotaErrorIdsBySynchroId[currentSynchro.id] = quotaErrorIds
     }
 
     private func updateRouterTabForCurrentSynchro() {
