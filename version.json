@@ -3,22 +3,22 @@
     "Linux": {
       "major": 3,
       "minor": 9,
-      "patch": 0,
-      "build": 3,
+      "patch": 1,
+      "build": 2,
       "year": 2026
     },
     "macOS": {
       "major": 4,
       "minor": 1,
-      "patch": 0,
-      "build": 5,
+      "patch": 1,
+      "build": 2,
       "year": 2026
     },
     "Windows": {
       "major": 4,
       "minor": 1,
-      "patch": 0,
-      "build": 3,
+      "patch": 1,
+      "build": 2,
       "year": 2026
     }
   }
