@@ -19,21 +19,28 @@
 #include "ipcclient.h"
 
 #include "tlscerthelper.h"
+#include "app/logger.h"
 #include "app/services/sentryservice.h"
 #include "libcommon/commjson.h"
 #include "libcommon/utility/utility.h"
 #include "libcommon/utility/types.h"
 
+#include <QByteArray>
 #include <QLoggingCategory>
 #include <QSslConfiguration>
 #include <QString>
+#include <QStringDecoder>
 
 #include <Poco/Dynamic/Struct.h>
 
+#include <algorithm>
+#include <array>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <string_view>
+#include <typeinfo>
 #include <utility>
 
 #include <malloc.h>
@@ -44,17 +51,108 @@ namespace {
 constexpr uint16_t initialConnectionRetryDelayMs = 2000;
 constexpr uint8_t initialConnectionLogEveryAttempts = 10;
 constexpr size_t largeReadBufferCapacity = 8 * 1024 * 1024; // 8 MiB
+constexpr size_t maxLoggedPayloadSize = 4096;
+constexpr char redactedPayloadValue[] = "<redacted>";
+// Secrets kept out of the logs: the login authorization code and its verifier, and the proxy password.
+constexpr std::array<std::string_view, 3> redactedPayloadKeys{msgParamAuthCode, msgParamCodeVerifier, "pwd"};
 } // namespace
 
 namespace KDC {
 
 using namespace Qt::StringLiterals;
 
+namespace {
+
+/**
+ * Decoded form of an IPC string, which `CommonUtility::writeValueToStruct` always encodes in base64. Text is shown as is,
+ * binary data (avatars) by its size; a value that is not base64 is kept unchanged.
+ */
+std::string readablePayloadString(const std::string &value) {
+    const auto decoding =
+            QByteArray::fromBase64Encoding(QByteArray::fromStdString(value), QByteArray::AbortOnBase64DecodingErrors);
+    if (!decoding) {
+        return value;
+    }
+
+    const QByteArray &decoded = *decoding;
+    QStringDecoder utf8Decoder(QStringDecoder::Utf8);
+    const QString text = utf8Decoder(decoded);
+    const bool hasControlCharacter = std::ranges::any_of(text, [](const QChar character) {
+        return character.unicode() < 0x20 && character != u'\n' && character != u'\r' && character != u'\t';
+    });
+    if (utf8Decoder.hasError() || hasControlCharacter) {
+        return u"<binary, %1 bytes>"_s.arg(decoded.size()).toStdString();
+    }
+
+    return decoded.toStdString();
+}
+
+Poco::Dynamic::Var readablePayloadValue(const Poco::Dynamic::Var &value);
+
+/** Copy of an IPC payload object for the logs, at any depth: strings decoded, values of `redactedPayloadKeys` masked. */
+Poco::DynamicStruct readablePayload(Poco::DynamicStruct members) {
+    for (auto &[key, member]: members) {
+        if (std::ranges::find(redactedPayloadKeys, key) != redactedPayloadKeys.end()) {
+            member = std::string(redactedPayloadValue);
+        } else {
+            member = readablePayloadValue(member);
+        }
+    }
+
+    return members;
+}
+
+Poco::Dynamic::Var readablePayloadValue(const Poco::Dynamic::Var &value) {
+    if (value.type() == typeid(std::string)) {
+        return readablePayloadString(value.extract<std::string>());
+    }
+
+    if (value.type() == typeid(Poco::DynamicStruct)) {
+        return readablePayload(value.extract<Poco::DynamicStruct>());
+    }
+
+    if (value.type() == typeid(Poco::Dynamic::Array)) {
+        auto items = value.extract<Poco::Dynamic::Array>();
+        for (auto &item: items) {
+            item = readablePayloadValue(item);
+        }
+        return items;
+    }
+
+    return value;
+}
+
+/** IPC payload as JSON for the extended logs: readable and without secrets, cut past `maxLoggedPayloadSize` bytes. */
+QString payloadForLog(const Poco::DynamicStruct &params) {
+    const std::string json = Poco::Dynamic::structToString(readablePayload(params));
+    if (json.size() <= maxLoggedPayloadSize) {
+        return QString::fromStdString(json);
+    }
+
+    const QString truncatedJson = QString::fromUtf8(json.data(), static_cast<qsizetype>(maxLoggedPayloadSize));
+    return u"%1… (truncated, %2 bytes)"_s.arg(truncatedJson).arg(static_cast<qsizetype>(json.size()));
+}
+
+/**
+ * `/ <label>: <payload>` field of an IPC log line, empty while the extended logs are off. It starts with
+ * `Logger::fileOnlyMarker`: payloads carry user data and stay out of the Sentry breadcrumbs.
+ */
+QString payloadLogField(const char *const label, const Poco::DynamicStruct &params) {
+    if (!Logger::instance()->extendedLog()) {
+        return {};
+    }
+
+    return QChar(Logger::fileOnlyMarker) + u"/ %1: %2"_s.arg(QLatin1StringView(label), payloadForLog(params));
+}
+
+} // namespace
+
 IpcClient::IpcClient(QObject *parent) :
     QObject(parent),
     _socket(new QSslSocket(this)),
     _initialConnectionRetryTimer(this),
     _serverSignalSequencer(this) {
+    _requestClock.start();
     _initialConnectionRetryTimer.setSingleShot(true);
     (void) connect(&_initialConnectionRetryTimer, &QTimer::timeout, this, &IpcClient::attemptInitialConnection);
     (void) connect(_socket, &QSslSocket::encrypted, this, &IpcClient::onConnected);
@@ -255,8 +353,14 @@ void IpcClient::sendRequest(const RequestNum num, const Poco::DynamicStruct &par
     if (callback) {
         _pendingCallbacks[id] = std::move(callback);
     }
+    PendingRequest &pendingRequest = _pendingRequests[id];
+    pendingRequest.sentAtMs = _requestClock.elapsed();
+    if (!Logger::instance()->extendedLog()) {
+        // The extended logs may be turned on before the response, at startup once the parameters are loaded.
+        pendingRequest.unloggedParams = params;
+    }
 
-    qCDebug(lcIpcClient) << "Request sent | RequestNum:" << num << "/ id:" << id;
+    qCDebug(lcIpcClient).noquote() << "Request sent | RequestNum:" << num << "/ id:" << id << payloadLogField("params", params);
 }
 
 /** Forwards the socket connected() signal and notifies upper layers. */
@@ -410,7 +514,15 @@ void IpcClient::handleResponseMessage(const Poco::DynamicStruct &ipcMessage, con
     CommonUtility::readValueFromStruct(ipcMessage, msgResponseCause, exitCause);
     const ExitInfo exitInfo(exitCode, exitCause);
 
-    qCDebug(lcIpcClient) << "Response received | RequestNum:" << requestNum << "/ id:" << id << "/ ExitInfo:" << exitInfo;
+    // -1 when the request was not sent by this client session.
+    const bool requestKnown = _pendingRequests.contains(id);
+    const PendingRequest pendingRequest = _pendingRequests.take(id);
+    const qint64 durationMs = requestKnown ? _requestClock.elapsed() - pendingRequest.sentAtMs : -1;
+    const QString requestParamsField =
+            pendingRequest.unloggedParams ? payloadLogField("request params", *pendingRequest.unloggedParams) : QString();
+    qCDebug(lcIpcClient).noquote() << "Response received | RequestNum:" << requestNum << "/ id:" << id
+                                   << "/ ExitInfo:" << exitInfo << "/ duration (ms):" << durationMs << requestParamsField
+                                   << payloadLogField("params", params);
     if (const auto it = _pendingCallbacks.find(id); it != _pendingCallbacks.end()) {
         const auto callback = std::move(it.value());
         (void) _pendingCallbacks.erase(it);
@@ -456,7 +568,8 @@ void IpcClient::handleServerSignal(const Poco::DynamicStruct &ipcMessage, const 
     }
     const Poco::DynamicStruct params = ipcMessage[msgRequestParams].extract<Poco::DynamicStruct>();
 
-    qCDebug(lcIpcClient) << "Server signal received from IPC | SignalNum:" << num << "/ id:" << id;
+    qCDebug(lcIpcClient).noquote() << "Server signal received from IPC | SignalNum:" << num << "/ id:" << id
+                                   << payloadLogField("params", params);
     _serverSignalSequencer.enqueue(id, num, params);
 }
 /**

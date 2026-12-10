@@ -197,7 +197,15 @@ void AdvancedSettingsController::setPurgeOldLogs(const bool enabled) {
 
 void AdvancedSettingsController::setExtendedLog(const bool enabled) {
     if (enabled != extendedLog()) {
-        save([enabled](Parameters &parameters) { parameters.setExtendedLog(enabled); }, ErrorContext::Debug);
+        // Extended logs are written at the Debug level: the level setting is disabled while they are on.
+        save(
+                [enabled](Parameters &parameters) {
+                    parameters.setExtendedLog(enabled);
+                    if (enabled) {
+                        parameters.setLogLevel(LogLevel::Debug);
+                    }
+                },
+                ErrorContext::Debug);
     }
 }
 

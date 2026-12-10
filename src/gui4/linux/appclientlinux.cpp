@@ -400,6 +400,10 @@ void AppClientLinux::updateLoggerSettings() {
         qCInfo(lcAppClientLinux) << "Logger minimum level updated from parameters | level:"
                                  << QString::fromStdString(toString(parameters->logLevel()));
     }
+
+    if (logger->setExtendedLog(parameters->extendedLog())) {
+        qCInfo(lcAppClientLinux) << "Extended logs updated from parameters | enabled:" << parameters->extendedLog();
+    }
 }
 
 void AppClientLinux::requestQuit() {
