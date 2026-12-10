@@ -817,6 +817,11 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
             LOGW_INFO(_logger,
                       L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
             attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
+            // The coalesced request must still count as a pending child of the folder being hydrated (if any): the
+            // folder is reported as hydrated only when the last pending child, this one included, terminates.
+            if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+                (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+            }
             return ExitCode::Ok;
         }
     }
@@ -923,6 +928,10 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
         LOGW_INFO(_logger,
                   L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
         attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
+        // Same as above: keep the coalesced child in the folder's pending set.
+        if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+            (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+        }
         return ExitCode::Ok;
     }
     (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
