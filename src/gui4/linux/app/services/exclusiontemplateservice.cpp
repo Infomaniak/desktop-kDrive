@@ -20,11 +20,16 @@
 
 #include "app/services/serviceeventbus.h"
 
+#include <QLoggingCategory>
 #include <QPointer>
 
 #include <utility>
 
 namespace KDC {
+
+namespace {
+Q_LOGGING_CATEGORY(lcExclusionTemplateService, "gui.v4.exclusiontemplates", QtInfoMsg)
+} // namespace
 
 ExclusionTemplateService::ExclusionTemplateService(const CommService &commService, ServiceEventBus &eventBus,
                                                    QObject *const parent) :
@@ -78,6 +83,7 @@ void ExclusionTemplateService::requestUserTemplates() {
 void ExclusionTemplateService::handleGetDefaultTemplatesResult(const ExitInfo &result,
                                                                const std::vector<ExclusionTemplate> &defaultTemplates) {
     if (!result) {
+        qCWarning(lcExclusionTemplateService) << "Default exclusion templates load failed | exitInfo:" << result;
         _eventBus.notifyGenericError(result, RequestNum::EXCLTEMPL_GETLIST);
         finishLoading(result);
         return;
@@ -85,6 +91,7 @@ void ExclusionTemplateService::handleGetDefaultTemplatesResult(const ExitInfo &r
 
     _defaultTemplates = defaultTemplates;
     _defaultTemplatesLoaded = true;
+    qCDebug(lcExclusionTemplateService) << "Default exclusion templates loaded | count:" << defaultTemplates.size();
     requestUserTemplates();
 }
 
@@ -93,7 +100,9 @@ void ExclusionTemplateService::handleUserTemplatesLoadResult(const ExitInfo &res
     if (result) {
         _userTemplates = userTemplates;
         _userTemplatesLoaded = true;
+        qCDebug(lcExclusionTemplateService) << "User exclusion templates loaded | count:" << userTemplates.size();
     } else {
+        qCWarning(lcExclusionTemplateService) << "User exclusion templates load failed | exitInfo:" << result;
         _eventBus.notifyGenericError(result, RequestNum::EXCLTEMPL_GETLIST);
     }
 
@@ -129,6 +138,7 @@ void ExclusionTemplateService::mutateUserTemplates(const UserMutation &mutation,
 
     auto templates = _userTemplates;
     if (const auto mutationResult = mutation(templates); !mutationResult) {
+        qCWarning(lcExclusionTemplateService) << "User exclusion templates change rejected | exitInfo:" << mutationResult;
         if (callback) {
             callback(mutationResult);
         }
@@ -142,6 +152,8 @@ void ExclusionTemplateService::mutateUserTemplates(const UserMutation &mutation,
         return;
     }
 
+    qCInfo(lcExclusionTemplateService) << "Saving user exclusion templates | count:" << _userTemplates.size() << "=>"
+                                       << templates.size();
     // The server replaces the whole list; reading it back publishes the normalized form it actually stored.
     _commService.requestExclTemplSetList(templates, [self = QPointer(this), callback](const ExitInfo &setResult) {
         if (self) {
@@ -152,6 +164,7 @@ void ExclusionTemplateService::mutateUserTemplates(const UserMutation &mutation,
 
 void ExclusionTemplateService::handleSetUserTemplatesResult(const ExitInfo &result, const CompletionCallback &callback) {
     if (!result) {
+        qCWarning(lcExclusionTemplateService) << "User exclusion templates save failed | exitInfo:" << result;
         _eventBus.notifyGenericError(result, RequestNum::EXCLTEMPL_SETUSERLIST);
         if (callback) {
             callback(result);
@@ -172,6 +185,7 @@ void ExclusionTemplateService::handleUserTemplatesReadbackResult(const ExitInfo 
                                                                  const std::vector<ExclusionTemplate> &confirmedTemplates,
                                                                  const CompletionCallback &callback) {
     if (!result) {
+        qCWarning(lcExclusionTemplateService) << "User exclusion templates readback failed | exitInfo:" << result;
         _userTemplatesLoaded = false;
         _eventBus.notifyGenericError(result, RequestNum::EXCLTEMPL_GETLIST);
         emit snapshotsChanged();
@@ -183,6 +197,7 @@ void ExclusionTemplateService::handleUserTemplatesReadbackResult(const ExitInfo 
 
     _userTemplates = confirmedTemplates;
     _userTemplatesLoaded = true;
+    qCInfo(lcExclusionTemplateService) << "User exclusion templates saved | count:" << confirmedTemplates.size();
     emit snapshotsChanged();
 
     if (callback) {

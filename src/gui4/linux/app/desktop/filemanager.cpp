@@ -23,6 +23,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDesktopServices>
+#include <QElapsedTimer>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QUrl>
@@ -54,13 +55,18 @@ void revealInFileManager(const SyncPath &path, const QObject *const context, std
     message << QStringList{QUrl::fromLocalFile(Path2QStr(path)).toString(QUrl::FullyEncoded)} << QString();
 
     // The service may only start on this call: it is not looked up beforehand.
+    qCDebug(lcFileManager) << "Revealing item in the file manager | path:" << Path2QStr(path);
+    QElapsedTimer callTimer;
+    callTimer.start();
     auto *const watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message));
     (void) QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,
-                            [path, guard = QPointer(context), hasContext = context != nullptr,
+                            [path, callTimer, guard = QPointer(context), hasContext = context != nullptr,
                              onFailure = std::move(onFailure)](QDBusPendingCallWatcher *const finishedWatcher) {
                                 finishedWatcher->deleteLater();
                                 const QDBusPendingReply<> reply = *finishedWatcher;
                                 if (!reply.isError()) {
+                                    qCDebug(lcFileManager)
+                                            << "File manager revealed the item | duration (ms):" << callTimer.elapsed();
                                     return;
                                 }
 

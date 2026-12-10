@@ -28,6 +28,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QLoggingCategory>
 #include <QPointer>
 
 #include <algorithm>
@@ -36,6 +37,10 @@
 using namespace Qt::StringLiterals;
 
 namespace KDC {
+
+namespace {
+Q_LOGGING_CATEGORY(lcOnboardingSyncConfiguration, "gui.v4.onboarding.syncconfiguration", QtInfoMsg)
+} // namespace
 
 OnboardingSyncConfigurationController::OnboardingSyncConfigurationController(AppCache &appCache, OnboardingState &onboardingState,
                                                                              OnboardingFlowController &flowController,
@@ -89,8 +94,12 @@ bool OnboardingSyncConfigurationController::currentHasCustomSelection() const {
 void OnboardingSyncConfigurationController::open() {
     if (_visible) return;
     buildDrafts();
-    if (_drafts.empty()) return;
+    if (_drafts.empty()) {
+        qCWarning(lcOnboardingSyncConfiguration) << "Sync configuration not opened: no selected drive is available";
+        return;
+    }
 
+    qCInfo(lcOnboardingSyncConfiguration) << "Sync configuration opened | drives:" << _drafts.size();
     ++_requestGeneration;
     _visible = true;
     _busy = false;
@@ -134,7 +143,11 @@ void OnboardingSyncConfigurationController::validateCurrentPage() {
     clearLocalFolderError();
     if (!canValidate()) return;
     if (_page == FolderSelection) {
-        if (Draft *const draft = currentDraft()) draft->config.blackList = _folderTreeModel.blackList();
+        if (Draft *const draft = currentDraft()) {
+            draft->config.blackList = _folderTreeModel.blackList();
+            qCInfo(lcOnboardingSyncConfiguration) << "Remote folder selection validated | driveId:" << draft->key.driveId
+                                                  << "/ excluded folders:" << draft->config.blackList.size();
+        }
         setPage(DriveConfiguration);
         refreshSummaryModel();
         emit presentationChanged();
@@ -171,6 +184,8 @@ void OnboardingSyncConfigurationController::applyCustomFolder(const QUrl &folder
     const QString path = QDir::cleanPath(folderUrl.toLocalFile());
     if (!draft || path.isEmpty()) return;
     if (conflictsWithAnotherDraft(path, _currentRow)) {
+        qCInfo(lcOnboardingSyncConfiguration)
+                << "Custom local folder rejected: it overlaps another drive's folder | path:" << path;
         setLocalFolderErrorId(u"teachingTipInvalidFolderContent"_s);
         return;
     }
@@ -179,20 +194,23 @@ void OnboardingSyncConfigurationController::applyCustomFolder(const QUrl &folder
     clearLocalFolderError();
     const uint64_t generation = ++_requestGeneration;
     const QPointer self(this);
-    _commService.requestIsPathValidForNewSync(QStr2Path(path), SyncConfiguration::Classic,
-                                              [self, generation, path](const ExitInfo &exitInfo, const bool valid) {
-                                                  if (!self || generation != self->_requestGeneration) return;
-                                                  self->setBusy(false);
-                                                  if (!exitInfo || !valid || !self->currentDraft()) {
-                                                      self->setLocalFolderErrorId(u"teachingTipInvalidFolderContent"_s);
-                                                      return;
-                                                  }
-                                                  self->currentDraft()->config.localPath = path;
-                                                  self->currentDraft()->config.usesDefaultLocalPath =
-                                                          QDir::cleanPath(self->currentDraft()->config.defaultLocalPath) == path;
-                                                  self->refreshSummaryModel();
-                                                  emit self->presentationChanged();
-                                              });
+    _commService.requestIsPathValidForNewSync(
+            QStr2Path(path), SyncConfiguration::Classic, [self, generation, path](const ExitInfo &exitInfo, const bool valid) {
+                if (!self || generation != self->_requestGeneration) return;
+                self->setBusy(false);
+                if (!exitInfo || !valid || !self->currentDraft()) {
+                    qCWarning(lcOnboardingSyncConfiguration)
+                            << "Custom local folder rejected | path:" << path << "/ exitInfo:" << exitInfo << "/ valid:" << valid;
+                    self->setLocalFolderErrorId(u"teachingTipInvalidFolderContent"_s);
+                    return;
+                }
+                qCInfo(lcOnboardingSyncConfiguration) << "Custom local folder chosen | path:" << path;
+                self->currentDraft()->config.localPath = path;
+                self->currentDraft()->config.usesDefaultLocalPath =
+                        QDir::cleanPath(self->currentDraft()->config.defaultLocalPath) == path;
+                self->refreshSummaryModel();
+                emit self->presentationChanged();
+            });
 }
 
 void OnboardingSyncConfigurationController::returnToDefaultFolder() {
@@ -254,6 +272,8 @@ void OnboardingSyncConfigurationController::handleDefaultFolderProposal(const Av
                                                                         const ExitInfo &exitInfo, const GoodPathResult &result) {
     if (generation != _requestGeneration) return;
     if (!exitInfo) {
+        qCWarning(lcOnboardingSyncConfiguration)
+                << "Default local folder request failed | driveId:" << key.driveId << "/ exitInfo:" << exitInfo;
         finishDefaultFolderRequest(key, generation, {});
         return;
     }
@@ -261,6 +281,8 @@ void OnboardingSyncConfigurationController::handleDefaultFolderProposal(const Av
     const QString serverPath = QDir::cleanPath(Path2QStr(result.goodPath));
     const QString defaultPath = makeUniqueLocalPath(
             serverPath, [this](const QString &candidate) { return conflictsWithAnotherDraft(candidate, _currentRow); });
+    qCDebug(lcOnboardingSyncConfiguration) << "Default local folder proposed | driveId:" << key.driveId
+                                           << "/ server path:" << serverPath << "/ unique path:" << defaultPath;
     if (defaultPath.isEmpty() || defaultPath == serverPath) {
         finishDefaultFolderRequest(key, generation, defaultPath);
         return;
@@ -289,10 +311,13 @@ void OnboardingSyncConfigurationController::finishDefaultFolderRequest(const Ava
 
     setBusy(false);
     if (defaultPath.isEmpty()) {
+        qCWarning(lcOnboardingSyncConfiguration) << "No valid default local folder found | driveId:" << key.driveId;
         setLocalFolderErrorId(u"teachingTipInvalidFolderContent"_s);
         return;
     }
 
+    qCInfo(lcOnboardingSyncConfiguration) << "Default local folder restored | driveId:" << key.driveId
+                                          << "/ path:" << defaultPath;
     draft->config.defaultLocalPath = defaultPath;
     draft->config.localPath = defaultPath;
     draft->config.usesDefaultLocalPath = true;
@@ -347,6 +372,10 @@ void OnboardingSyncConfigurationController::showInitialPage() {
 void OnboardingSyncConfigurationController::openDrive(const int32_t row) {
     _currentRow = row;
     _driveSnapshot = _drafts[static_cast<std::size_t>(row)].config;
+    qCDebug(lcOnboardingSyncConfiguration) << "Drive configuration opened | driveId:"
+                                           << _drafts[static_cast<std::size_t>(row)].key.driveId
+                                           << "/ local path:" << _driveSnapshot->localPath
+                                           << "/ uses default folder:" << _driveSnapshot->usesDefaultLocalPath;
     clearLocalFolderError();
     setPage(DriveConfiguration);
     emit presentationChanged();
@@ -354,6 +383,7 @@ void OnboardingSyncConfigurationController::openDrive(const int32_t row) {
 
 void OnboardingSyncConfigurationController::setPage(const Page page) {
     if (_page == page) return;
+    qCDebug(lcOnboardingSyncConfiguration) << "Sync configuration page changed |" << _page << "=>" << page;
     _page = page;
     emit pageChanged();
 }
@@ -398,6 +428,7 @@ void OnboardingSyncConfigurationController::setLocalFolderErrorId(const QString 
 
 void OnboardingSyncConfigurationController::closeWithoutCommit() {
     if (!_visible) return;
+    qCInfo(lcOnboardingSyncConfiguration) << "Sync configuration closed";
     ++_requestGeneration;
     _visible = false;
     _busy = false;
@@ -416,6 +447,7 @@ void OnboardingSyncConfigurationController::commitAndClose() {
     if (!_onboardingState.replacePendingSyncConfigs(configs)) {
         // The selected drives changed under the modal, so the drafts no longer describe them. Closing here would
         // silently drop everything the user configured.
+        qCWarning(lcOnboardingSyncConfiguration) << "Sync configuration not saved: the selected drives changed";
         buildDrafts();
         if (_drafts.empty()) {
             closeWithoutCommit();
@@ -426,6 +458,7 @@ void OnboardingSyncConfigurationController::commitAndClose() {
         emit presentationChanged();
         return;
     }
+    qCInfo(lcOnboardingSyncConfiguration) << "Sync configuration saved | drives:" << configs.size();
     closeWithoutCommit();
 }
 
