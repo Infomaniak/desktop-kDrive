@@ -24,14 +24,21 @@
     <h2><b>What's new</b></h2>
     <ul>
         <li data-os="macos">The user avatar and the drive icon in the Home view are now interactive: they display a hover effect and open the preferences window directly on the corresponding page (accounts or synchronization settings).</li>
+        <li data-os="macos">Synchronization progress is now displayed on the Home and Activities pages, showing the current step and the number of synchronized items.</li>
     </ul>
 
     <h2><b>Improvements and fixes</b></h2>
     <ul>
         <li>Opening files through kdrive:// deep links is temporarily disabled while the feature is being stabilized.</li>
+        <li>Fixed a synchronization loop that could occur after an item was edited and moved.</li>
+        <li>Fixed a crash that could occur during the deletion of a synchronization.</li>
+        <li>Fixed an issue that could occur when renaming an item by changing only its case.</li>
         <li data-os="macos">Fixed a navigation issue when opening the preferences window from the Home view.</li>
         <li data-os="macos">Improved the accessibility of the Home view buttons.</li>
         <li data-os="win">Fixed a startup failure that could occur when the Windows notification service is unavailable.</li>
+        <li data-os="win">Fixed the synchronization of items whose name ends with a shell folder suffix (.GUID).</li>
+        <li data-os="win">Fixed file replacement and repeated modification detection on exFAT drives.</li>
+        <li data-os="win">Fixed the Lite Sync installation when the PowerShell script execution policy is set to AllSigned.</li>
     </ul>
 </body>
 </html>

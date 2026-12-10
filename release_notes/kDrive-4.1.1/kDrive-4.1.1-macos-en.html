@@ -30,6 +30,9 @@
    <li>
     The user avatar and the drive icon in the Home view are now interactive: they display a hover effect and open the preferences window directly on the corresponding page (accounts or synchronization settings).
    </li>
+   <li>
+    Synchronization progress is now displayed on the Home and Activities pages, showing the current step and the number of synchronized items.
+   </li>
   </ul>
   <h2>
    <b>
@@ -39,6 +42,15 @@
   <ul>
    <li>
     Opening files through kdrive:// deep links is temporarily disabled while the feature is being stabilized.
+   </li>
+   <li>
+    Fixed a synchronization loop that could occur after an item was edited and moved.
+   </li>
+   <li>
+    Fixed a crash that could occur during the deletion of a synchronization.
+   </li>
+   <li>
+    Fixed an issue that could occur when renaming an item by changing only its case.
    </li>
    <li>
     Fixed a navigation issue when opening the preferences window from the Home view.
