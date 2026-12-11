@@ -78,7 +78,26 @@ extension [UISynchroInfo] {
             mainSynchrosCountPerDrive[synchroInfo.context.drive.dbId, default: 0] += 1
         }
 
-        return map { synchroInfo in
+        let sortedSynchros = sorted { lhs, rhs in
+            let driveComparison = lhs.context.drive.name.localizedCaseInsensitiveCompare(rhs.context.drive.name)
+            if driveComparison != .orderedSame {
+                return driveComparison == .orderedAscending
+            }
+            if lhs.context.drive.dbId != rhs.context.drive.dbId {
+                return lhs.context.drive.dbId < rhs.context.drive.dbId
+            }
+
+            let lhsIsAdvanced = lhs.context.synchro.isAdvancedSynchro()
+            let rhsIsAdvanced = rhs.context.synchro.isAdvancedSynchro()
+            if lhsIsAdvanced != rhsIsAdvanced {
+                return !lhsIsAdvanced
+            }
+
+            return lhs.context.synchro.localPath.lastPathComponent
+                .localizedCaseInsensitiveCompare(rhs.context.synchro.localPath.lastPathComponent) == .orderedAscending
+        }
+
+        return sortedSynchros.map { synchroInfo in
             let hasSeveralMainSynchrosForDrive = (mainSynchrosCountPerDrive[synchroInfo.context.drive.dbId] ?? 0) > 1
             return SynchroSelectorItem.itemForSynchro(synchroInfo, highPrecision: hasSeveralMainSynchrosForDrive)
         }

@@ -273,6 +273,7 @@
 				UI/SearchViewModelTests.swift,
 				UI/StorageSectionViewTests.swift,
 				UI/SynchroErrorManagerTests.swift,
+				UI/SynchroSelectorViewModelTests.swift,
 				UI/UISearchResponseTests.swift,
 				UI/UISynchroNodeTests.swift,
 				UI/UISynchroStateTests.swift,
