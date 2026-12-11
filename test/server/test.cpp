@@ -69,6 +69,6 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractGuiJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestGuiJobPriority);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestServer.log");
+int main(int argc, char **argv) {
+    return runTestSuite("_kDriveTestServer.log", std::span(argv, argv + argc));
 }

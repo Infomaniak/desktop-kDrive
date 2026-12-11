@@ -24,6 +24,6 @@ namespace KDC {
 CPPUNIT_TEST_SUITE_REGISTRATION(TestParmsDb);
 }
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestParms.log");
+int main(int argc, char **argv) {
+    return runTestSuite("_kDriveTestParms.log", std::span(argv, argv + argc));
 }
