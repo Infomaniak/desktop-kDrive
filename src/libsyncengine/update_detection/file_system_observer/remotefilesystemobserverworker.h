@@ -21,6 +21,7 @@
 #include "filesystemobserverworker.h"
 #include "jobs/network/networkjobsparams.h"
 #include "update_detection/file_system_observer/snapshot/snapshotitem.h"
+#include "jobs/network/kDrive_API/listing/csvfullfilelistwithcursorjob.h"
 
 #include <Poco/JSON/Object.h>
 #include <atomic>
@@ -31,7 +32,6 @@
 namespace KDC {
 
 class ContinueFileListWithCursorJob;
-class CsvFullFileListWithCursorJob;
 class LongPollJob;
 
 namespace sentry::pTraces::counterScoped {
@@ -89,7 +89,7 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
             Save,
             None
         };
-        [[nodiscard]] ExitInfo getItemsInRemoteDir(const NodeId &dirId, CursorPersistence persistence = CursorPersistence::None);
+        [[nodiscard]] ExitInfo getItemsInRemoteDir(const NodeId &dirId, CursorPersistence persistence);
 
         struct ActionInfo {
                 ActionCode actionCode{ActionCode::ActionCodeUnknown};
@@ -175,7 +175,8 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ExitInfo handleCsvReplyCursor(const RemoteNodeId &remoteDirId, CursorPersistence cursorPersistence,
                                                     std::shared_ptr<CsvFullFileListWithCursorJob> csvFullFileListWithCursorJob);
         [[nodiscard]] ExitInfo createGetItemsInRemoteDirJob(
-                const RemoteNodeId &remoteDirId, std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob);
+                const RemoteNodeId &remoteDirId, CsvFullFileListWithCursorJob::FolderType folderType,
+                std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob);
 
         [[nodiscard]] ExitInfo createLongPollJob(const RemoteNodeId &remoteDirId, std::shared_ptr<LongPollJob> &longPollJob);
 

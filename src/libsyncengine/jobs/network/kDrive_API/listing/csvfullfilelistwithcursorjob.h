@@ -29,8 +29,12 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
             On,
             Off
         };
-        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, const RemoteNodeIdSet &blacklist = {},
-                                     Zip zip = Zip::On);
+        enum class FolderType {
+            Regular,
+            SyncRoot
+        };
+        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, FolderType folderType,
+                                     const RemoteNodeIdSet &blacklist = {}, Zip zip = Zip::On);
 
         /**
          * @brief getItem

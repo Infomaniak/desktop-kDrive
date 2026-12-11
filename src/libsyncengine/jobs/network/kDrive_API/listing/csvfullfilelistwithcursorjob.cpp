@@ -30,7 +30,7 @@ static const uint32_t apiTimout = 900;
 
 
 CsvFullFileListWithCursorJob::CsvFullFileListWithCursorJob(const DriveDbId driveDbId, RemoteNodeId remoteDirId,
-                                                           const RemoteNodeIdSet &blacklist /*= {}*/,
+                                                           FolderType folderType, const RemoteNodeIdSet &blacklist /*= {}*/,
                                                            const Zip zip /*= Zip:On*/) :
     AbstractListingJob(driveDbId, blacklist),
     _remoteDirId(std::move(remoteDirId)),
@@ -39,6 +39,7 @@ CsvFullFileListWithCursorJob::CsvFullFileListWithCursorJob(const DriveDbId drive
     _customTimeout = apiTimout + 15;
 
     if (_zip == Zip::On) addRawHeader("Accept-Encoding", "gzip");
+    setIsSyncRootListing(folderType == FolderType::SyncRoot);
 }
 
 bool CsvFullFileListWithCursorJob::getItem(RemoteSnapshotItem &item, bool &error, bool &ignore, bool &eof) {
