@@ -16,6 +16,8 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import InfomaniakDI
+import kDriveCore
 import kDriveCoreUI
 import kDriveResources
 import SwiftUI
@@ -29,7 +31,20 @@ struct StorageSectionView: View {
     let title: String
     let storageData: StorageData
     let items: [StorageItem]
-    let byteCountFormatStyle: ByteCountFormatStyle.Style
+    let isLocalStorage: Bool
+    var drive: UIDrive?
+
+    var showStorageButtonLabel: Bool {
+        guard case .data(let usedBytes, let availableBytes) = storageData, availableBytes > 0 else {
+            return false
+        }
+
+        return Double(usedBytes) >= Double(availableBytes)
+    }
+
+    private func byteCountFormat() -> ByteCountFormatStyle.Style {
+        return isLocalStorage ? .file : .memory
+    }
 
     var body: some View {
         IKSection {
@@ -38,32 +53,54 @@ struct StorageSectionView: View {
                     Text(title)
                         .bold()
                         .frame(maxWidth: .infinity, alignment: .leading)
-
                     switch storageData {
                     case .loading:
                         ProgressView()
                             .progressViewStyle(.circular)
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
-                        Text(KDriveLocalizable.storageUsageLabel(
-                            usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormatStyle)),
-                            availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormatStyle))
-                        ))
-                        .foregroundStyle(.secondary)
+                        if !showStorageButtonLabel || isLocalStorage {
+                            Text(KDriveLocalizable.storageUsageLabel(
+                                usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
+                                availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
+                            ))
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    if !isLocalStorage, let drive, drive.isAdmin {
+                        Button {
+                            @InjectService var nodeURLGenerator: NodeURLGenerator
+                            let url = nodeURLGenerator.upsellURL(forDriveId: drive.driveId, offer: drive.upsellOffer)
+                            NSWorkspace.shared.open(url)
+                        } label: {
+                            HStack {
+                                if showStorageButtonLabel {
+                                    Text(KDriveLocalizable.buttonUpgradeSubscription)
+                                        .foregroundStyle(ColorToken.Action.primary.asColor)
+                                }
+
+                                KDriveResources.cartAdd.swiftUIImage
+                                    .foregroundStyle(ColorToken.Action.primary.asColor)
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        .help(KDriveLocalizable.buttonUpgradeSubscription)
+                        .accessibilityLabel(Text(KDriveLocalizable.buttonUpgradeSubscription))
                     }
                 }
 
-                StorageBarView(items: items, byteCountFormatStyle: byteCountFormatStyle)
+                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
             }
 
             ForEach(items) { item in
-                StorageItemCell(item: item, byteCountFormatStyle: byteCountFormatStyle)
+                StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
             }
         }
     }
 }
 
-#Preview {
+#Preview("Local storage") {
     IKForm {
         StorageSectionView(
             title: "Mac",
@@ -72,7 +109,51 @@ struct StorageSectionView: View {
                 StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 50_000_000_000)
             ],
-            byteCountFormatStyle: .file
+            isLocalStorage: true
+        )
+    }
+}
+
+#Preview("Remote storage") {
+    IKForm {
+        StorageSectionView(
+            title: "My subscription",
+            storageData: .data(usedBytes: 55_000_000_000, availableBytes: 6_597_069_766_656),
+            items: [
+                StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
+                StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
+            ],
+            isLocalStorage: false,
+            drive: UIDrive(
+                dbId: 1,
+                driveId: 1,
+                name: "My kDrive",
+                isAdmin: true,
+                hexColor: nil,
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+            )
+        )
+    }
+}
+
+#Preview("Remote storage full") {
+    IKForm {
+        StorageSectionView(
+            title: "My subscription",
+            storageData: .data(usedBytes: 6_600_000_000_000, availableBytes: 6_597_069_766_656),
+            items: [
+                StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
+                StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 22_000_000_000)
+            ],
+            isLocalStorage: false,
+            drive: UIDrive(
+                dbId: 1,
+                driveId: 1,
+                name: "My kDrive",
+                isAdmin: true,
+                hexColor: nil,
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+            )
         )
     }
 }

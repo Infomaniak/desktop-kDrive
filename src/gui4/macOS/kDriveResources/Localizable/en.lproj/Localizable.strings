@@ -359,6 +359,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Upgrade";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Upgrade my subscription";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Upgrade";
 

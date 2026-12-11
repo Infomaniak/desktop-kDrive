@@ -230,7 +230,7 @@ SyncOpPtr TestExecutorWorker::generateSyncOperationWithNestedNodes(const DbNodeI
 class ExecutorWorkerMock : public ExecutorWorker {
     public:
         ExecutorWorkerMock(std::shared_ptr<SyncPal> syncPal, const std::string &name, const std::string &shortName) :
-            ExecutorWorker(syncPal, name, shortName){};
+            ExecutorWorker(syncPal, name, shortName) {};
 
         using ArgsMap = std::map<std::shared_ptr<Node>, std::shared_ptr<Node>>;
         void setCorrespondingNodeInOtherTree(ArgsMap nodeMap) { _correspondingNodeInOtherTree = nodeMap; };
@@ -924,6 +924,59 @@ void TestExecutorWorker::testRemoveDependentOps() {
         _executorWorker->removeDependentOps(op1Move); // op2Move failed, we should remove op2Edit.
         CPPUNIT_ASSERT(opsExist(op1Move));
         CPPUNIT_ASSERT(!opsExist(op2Move));
+    }
+}
+
+void TestExecutorWorker::testForbiddenCreateCancelsDependentOps() {
+    for (const auto side: {ReplicaSide::Local, ReplicaSide::Remote}) {
+        _syncPal->_syncOps->clear();
+        _syncPal->clearTmpBlacklist();
+
+        const auto tree = _syncPal->updateTree(side);
+        const auto parent = std::make_shared<Node>(side, Str("parent"), NodeType::Directory, OperationType::Create, "parent-id",
+                                                   1234, 1234, 0);
+        const auto child =
+                std::make_shared<Node>(side, Str("child"), NodeType::Directory, OperationType::Create, "child-id", 1234, 1234, 0);
+        const auto grandchild = std::make_shared<Node>(side, Str("grandchild"), NodeType::File, OperationType::Create,
+                                                       "grandchild-id", 1234, 1234, 1);
+        const auto sibling =
+                std::make_shared<Node>(side, Str("sibling"), NodeType::File, OperationType::Create, "sibling-id", 1234, 1234, 1);
+        CPPUNIT_ASSERT(parent->moveTo(tree->rootNode()));
+        CPPUNIT_ASSERT(child->moveTo(parent));
+        CPPUNIT_ASSERT(grandchild->moveTo(child));
+        CPPUNIT_ASSERT(sibling->moveTo(tree->rootNode()));
+
+        const auto makeCreateOp = [this, tree, side](const std::shared_ptr<Node> &node) {
+            tree->insertNode(node);
+            auto op = std::make_shared<SyncOperation>();
+            op->setAffectedNode(node);
+            op->setType(OperationType::Create);
+            op->setTargetSide(side == ReplicaSide::Local ? ReplicaSide::Remote : ReplicaSide::Local);
+            CPPUNIT_ASSERT(_syncPal->_syncOps->pushOp(op));
+            return op;
+        };
+        const auto parentOp = makeCreateOp(parent);
+        const auto childOp = makeCreateOp(child);
+        const auto grandchildOp = makeCreateOp(grandchild);
+        const auto siblingOp = makeCreateOp(sibling);
+        _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
+
+        const SyncPath parentPath = parent->getPath();
+        const SyncPath grandchildPath = grandchild->getPath();
+        bool ignored = false;
+        CPPUNIT_ASSERT(_executorWorker->handleForbiddenAction(parentOp, parentPath, ignored));
+
+        CPPUNIT_ASSERT(ignored);
+        CPPUNIT_ASSERT(!opsExist(childOp));
+        CPPUNIT_ASSERT(!opsExist(grandchildOp));
+        CPPUNIT_ASSERT(opsExist(siblingOp));
+        CPPUNIT_ASSERT(!tree->getNodeById("parent-id"));
+        CPPUNIT_ASSERT(!tree->getNodeById("child-id"));
+        CPPUNIT_ASSERT(!tree->getNodeById("grandchild-id"));
+        CPPUNIT_ASSERT(tree->getNodeById("sibling-id"));
+        CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(parentPath, side));
+        CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(grandchildPath, side));
+        CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(sibling->getPath(), side));
     }
 }
 
