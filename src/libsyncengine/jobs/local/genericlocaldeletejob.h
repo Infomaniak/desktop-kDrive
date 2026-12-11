@@ -39,21 +39,23 @@ class GenericLocalDeleteJob : public SyncJob {
 
         [[nodiscard]] const SyncPath &absoluteLocalPath() const { return _absoluteLocalPath; }
 
-        //! \return the exit info to report for a failed local deletion. An unclassified system error is remapped to
-        //! FileAccessError so that the executor temporarily blacklists the item and restarts the sync instead of
-        //! aborting it (see ExecutorWorker::handleExecutorError).
-        static ExitInfo deleteFailureExitInfo(const ExitInfo &exitInfo);
-
     protected:
         ExitInfo runJob() override;
         ExitInfo moveToTrashOrHardDeleteIfNeeded(const SyncPath &path);
         ExitInfo hardDelete(const SyncPath &path);
 
     private:
+        //! \return the exit info to report for a failed local deletion. An unclassified system error is remapped to
+        //! FileAccessError so that the executor temporarily blacklists the item and restarts the sync instead of
+        //! aborting it (see ExecutorWorker::handleExecutorError).
+        static ExitInfo deleteFailureExitInfo(const ExitInfo &exitInfo);
+
         SyncPath _syncRootPath;
         SyncPath _absoluteLocalPath;
         std::shared_ptr<CacheDirectory> _cacheDirectory{nullptr};
         bool _forceHardDelete{false};
+
+        friend class TestLocalJobs;
 };
 
 } // namespace KDC
