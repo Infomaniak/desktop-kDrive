@@ -29,6 +29,7 @@
 #include <filesystem>
 #include <regex>
 #include <string>
+#include <string_view>
 #include <pwd.h>
 #include <spawn.h>
 #include <sys/stat.h>
@@ -60,6 +61,71 @@ constexpr std::array applicationIcons{
         // Monochrome variant of the same icon: desktops look for it by the "-symbolic" suffix and recolor it.
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
+
+// Quotes an argument of an Exec key, only when it must be written differently.
+// https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
+std::string quoteExecArgument(const std::string &argument) {
+    // The reserved characters of the specification, plus `%`, which is written as `%%`.
+    constexpr std::string_view charactersToQuote = " \t\n\r\"'\\><~|&;$*?#()`%";
+    if (!argument.empty() && argument.find_first_of(charactersToQuote) == std::string::npos) {
+        return argument;
+    }
+
+    std::string quoted = "\"";
+    for (const char character: argument) {
+        switch (character) {
+            case '"':
+            case '`':
+            case '$':
+            case '\\':
+                quoted += '\\';
+                quoted += character;
+                break;
+            case '%':
+                quoted += "%%";
+                break;
+            default:
+                quoted += character;
+                break;
+        }
+    }
+    return quoted + '"';
+}
+
+// Escapes a desktop entry string value.
+// https://specifications.freedesktop.org/desktop-entry/latest/value-types.html
+std::string escapeDesktopEntryString(const std::string &value) {
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const char character: value) {
+        switch (character) {
+            case '\\':
+                escaped += R"(\\)";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                escaped += character;
+                break;
+        }
+    }
+    return escaped;
+}
+
+// Writes a path as the program of an Exec key. xdg-mime >= 1.3.0 checks the program of the desktop file given to
+// `xdg-mime default` from the first word of Exec, without unquoting or unescaping it (xdg-utils issue #253). A path that
+// must be quoted or escaped is therefore started through /usr/bin/env, which xdg-mime finds.
+std::string desktopExecPath(const SyncPath &path) {
+    const std::string written = escapeDesktopEntryString(quoteExecArgument(path.string()));
+    return written == path.string() ? written : "/usr/bin/env " + written;
+}
 
 bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
     const auto utilityLogger = Log::instance()->getLogger();
@@ -187,9 +253,9 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &app
     autoStartFile << "[Desktop Entry]" << std::endl;
     autoStartFile << "Name=" << appName << std::endl;
     autoStartFile << "GenericName=File Synchronizer" << std::endl;
-    autoStartFile << "Exec=" << "'" << appImagePath.native() << "'" << std::endl;
+    autoStartFile << "Exec=" << desktopExecPath(appImagePath) << std::endl;
     autoStartFile << "Terminal=false" << std::endl;
-    autoStartFile << "Icon=" << CommonUtility::toLower(appName) << std::endl;
+    autoStartFile << "Icon=" << applicationIconName << std::endl;
     autoStartFile << "Categories=Network" << std::endl;
     autoStartFile << "Type=Application" << std::endl;
     autoStartFile << "StartupNotify=false" << std::endl;
@@ -260,7 +326,9 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     urlSchemeFile << "[Desktop Entry]" << '\n';
     urlSchemeFile << "Name=" << APPLICATION_EXECUTABLE << '\n';
     urlSchemeFile << "Icon=" << applicationIconName << '\n';
-    urlSchemeFile << "Exec=" << "\"" << execPath.string() << "\"" << " %u" << '\n';
+    // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
+    // the server stops parsing options at the first one it recognizes.
+    urlSchemeFile << "Exec=" << desktopExecPath(execPath) << " %u --synthesis" << '\n';
     urlSchemeFile << "Type=Application" << '\n';
     urlSchemeFile << "Terminal=false" << '\n';
     urlSchemeFile << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
