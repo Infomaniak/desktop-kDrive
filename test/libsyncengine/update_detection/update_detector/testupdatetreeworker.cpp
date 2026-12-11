@@ -1502,8 +1502,11 @@ void TestUpdateTreeWorker::testIntegrityCheck() {
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->updateTmpNode(newNode->parentNode(), mergedNode));
     CPPUNIT_ASSERT(_localUpdateTreeWorker->checkTreeIntegrity());
 
+#ifdef NDEBUG
+    // Debug builds abort on invalid IDs before setId can return false.
     CPPUNIT_ASSERT(!newNode->setId(std::nullopt));
     CPPUNIT_ASSERT(!newNode->setId(NodeId{}));
+#endif
 
     CPPUNIT_ASSERT(newNode->setId(NodeId{"123"}));
     CPPUNIT_ASSERT(_localUpdateTreeWorker->checkTreeIntegrity());
