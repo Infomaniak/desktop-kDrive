@@ -169,7 +169,7 @@ void ConflictQueue::removeConflictsOnNodes(const NodeSet &nodeIds) {
 
     std::vector<Conflict> keptConflicts;
     while (!_queue->empty()) {
-        Conflict conflict = _queue->top();
+        const Conflict conflict = _queue->top();
         _queue->pop();
         // Keep the conflict if none of its nodes is referenced. Nodes without id are always kept.
         if (const auto &id = conflict.node()->id(); id.has_value() && nodeIds.contains(*id)) continue;
