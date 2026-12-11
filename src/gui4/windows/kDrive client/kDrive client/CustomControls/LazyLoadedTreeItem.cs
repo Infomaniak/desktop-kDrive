@@ -135,12 +135,12 @@ namespace Infomaniak.kDrive.CustomControls
         {
             if (item.Node is null)
                 return 0;
+            if (item.Node.AccessDenied)
+                return 4;
             if (item.IsCommonDocuments)
                 return 1;
             if (item.IsShared)
                 return 2;
-            if (item.Node.AccessDenied)
-                return 4;
             return 3;
         }
 
