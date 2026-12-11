@@ -82,7 +82,8 @@ struct DriveWebShortcutsView: View {
                     onAvatarTap: { navigateToAccountSettings() },
                     onDriveTap: { navigateToDriveSettings() },
                     avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
-                    driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(drive?.name ?? "")
+                    driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(drive?.name ?? ""),
+                    isAdvancedSync: isAdvancedSynchro
                 )
                 .help(KDriveLocalizable.helpKDriveName(drive?.name ?? ""))
                 .padding(.top, AppPadding.padding8)
