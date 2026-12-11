@@ -30,6 +30,10 @@
 #include <Poco/Net/HTTPSClientSession.h>
 #include <Poco/ThreadPool.h>
 
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+
 namespace KDC {
 
 class JobManager {
@@ -76,7 +80,9 @@ class JobManager {
         void startMainThreadIfNeeded();
 
         void run() noexcept;
-        void startJob(std::shared_ptr<AbstractJob> job, Poco::Thread::Priority priority);
+        void wakeUp() noexcept;
+        bool waitForWakeUp(std::chrono::milliseconds timeout);
+        bool startJob(std::shared_ptr<AbstractJob> job, Poco::Thread::Priority priority);
         void eraseJob(UniqueId jobId);
         void addToPendingJobs(std::shared_ptr<AbstractJob> job, Poco::Thread::Priority priority);
         void managePendingJobs();
@@ -85,6 +91,10 @@ class JobManager {
         bool _stop{false};
         int _maxNbThread{0};
         Poco::ThreadPool _threadPool;
+
+        std::mutex _wakeUpMutex;
+        std::condition_variable _wakeUpCondition;
+        bool _wakeUpRequested{false};
 
         log4cplus::Logger _logger;
         std::unique_ptr<StdLoggingThread> _mainThread{nullptr};
