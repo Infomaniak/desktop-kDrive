@@ -137,8 +137,8 @@ namespace Infomaniak.kDrive.TrayIcon
                 .Subscribe(_ => UpdateTrayIcon()));
 
             // subscribe to changes in the UpdateRequired property 
-            _subscriptions.Add(_appModel.WhenPropertyChanged(appModel => appModel.UpdateRequired).Subscribe(_ => UpdateTrayIcon()));
-
+            _subscriptions.Add(_appModel.WhenAnyPropertyChanged(nameof(AppModel.UpdateRequired), nameof(AppModel.IsInitialized))
+                .Subscribe(_ => UpdateTrayIcon()));
 
             _appModel.SelectedSyncChanged += AppModel_SelectedSyncChanged;
 
