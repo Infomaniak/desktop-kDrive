@@ -228,11 +228,8 @@ namespace Infomaniak.kDrive.ViewModels
             get => _updateRequired;
             set
             {
-                Utility.RunOnUIThread(() =>
-                {
-                    if (SetPropertyInUIThread(ref _updateRequired, value) && value)
-                        (App.Current as App)?.CreateWindow(App.CreateWindowOptions.Foreground | App.CreateWindowOptions.CancelOnboarding);
-                });
+                if (SetPropertyInUIThread(ref _updateRequired, value) && value)
+                    _ = Utility.RunOnUIThread(() => (App.Current as App)?.CreateWindow(App.CreateWindowOptions.Foreground | App.CreateWindowOptions.CancelOnboarding));
             }
         }
 
