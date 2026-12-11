@@ -614,6 +614,66 @@ void TestRemoteFileSystemObserverWorker::testProcessPathlessTrashAction() {
     CPPUNIT_ASSERT(!liveSnapshot.exists("4242"));
 }
 
+void TestRemoteFileSystemObserverWorker::testMoveInAndDeleteInSameListingContinue() {
+    class RemoteFileSystemObserverWorkerMock final : public RemoteFileSystemObserverWorker {
+        public:
+            explicit RemoteFileSystemObserverWorkerMock(const std::shared_ptr<SyncPal> &syncPal) :
+                RemoteFileSystemObserverWorker(syncPal, "Remote File System Observer", "RFSO") {}
+
+            ExitInfo exploreDirectory(const NodeId &nodeId) override {
+                exploredDirectories.push_back(nodeId);
+                return {ExitCode::BackError, ExitCause::NotFound};
+            }
+
+            std::vector<NodeId> exploredDirectories;
+    };
+
+    auto remoteFSObserverWorker = std::make_shared<RemoteFileSystemObserverWorkerMock>(_syncPal);
+    _syncPal->_remoteFSObserverWorker = remoteFSObserverWorker;
+    LiveSnapshot &liveSnapshot = remoteFSObserverWorker->_liveSnapshot;
+    const NodeId rootId = liveSnapshot.rootFolderId();
+    CPPUNIT_ASSERT(!rootId.empty());
+    if (rootId != NodeId("1")) {
+        const SnapshotItem driveRootItem("1", rootId, Str("kDrive"), testhelpers::defaultTime, testhelpers::defaultTime,
+                                         NodeType::Directory, testhelpers::defaultFileSize, false, true, true);
+        CPPUNIT_ASSERT(liveSnapshot.updateItem(driveRootItem));
+    }
+
+    const SnapshotItem movedFolder("4242", "1", Str("moved_folder"), testhelpers::defaultTime, testhelpers::defaultTime,
+                                   NodeType::Directory, testhelpers::defaultFileSize, false, true, true);
+    const SnapshotItem deletedFile("4243", "1", Str("deleted_file.txt"), testhelpers::defaultTime, testhelpers::defaultTime,
+                                   NodeType::File, testhelpers::defaultFileSize, false, true, true);
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(movedFolder));
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(deletedFile));
+
+    Poco::JSON::Object::Ptr moveAction = new Poco::JSON::Object();
+    (void) moveAction->set(actionKey, "file_move");
+    (void) moveAction->set(fileIdKey, 4242);
+    (void) moveAction->set(parentIdKey, 1);
+    (void) moveAction->set(destinationKey, "/Common documents/moved_folder");
+    (void) moveAction->set(pathKey, "/Common documents/outside/moved_folder");
+    (void) moveAction->set(fileTypeKey, "folder");
+    (void) moveAction->set(createdAtKey, testhelpers::defaultTime);
+    (void) moveAction->set(lastModifiedAtKey, testhelpers::defaultTime);
+
+    Poco::JSON::Object::Ptr deleteAction = new Poco::JSON::Object();
+    (void) deleteAction->set(actionKey, "file_trash");
+    (void) deleteAction->set(fileIdKey, 4243);
+    (void) deleteAction->set(parentIdKey, 1);
+    (void) deleteAction->set(pathKey, "/Common documents/deleted_file.txt");
+
+    Poco::JSON::Array::Ptr actionsArray = new Poco::JSON::Array();
+    (void) actionsArray->add(moveAction);
+    (void) actionsArray->add(deleteAction);
+
+    const Poco::JSON::Array::Ptr actionsFilesArray = new Poco::JSON::Array();
+    CPPUNIT_ASSERT(remoteFSObserverWorker->processActions(actionsArray, actionsFilesArray));
+    CPPUNIT_ASSERT_EQUAL(size_t{1}, remoteFSObserverWorker->exploredDirectories.size());
+    CPPUNIT_ASSERT_EQUAL(NodeId{"4242"}, remoteFSObserverWorker->exploredDirectories.front());
+    CPPUNIT_ASSERT(!liveSnapshot.exists("4242"));
+    CPPUNIT_ASSERT(!liveSnapshot.exists("4243"));
+}
+
 void TestRemoteFileSystemObserverWorker::testExtractActionInfo() {
     Poco::JSON::Object::Ptr actionObject = new Poco::JSON::Object();
 
