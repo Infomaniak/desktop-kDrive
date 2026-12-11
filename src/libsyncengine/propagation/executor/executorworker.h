@@ -154,8 +154,10 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
 
         ExitInfo removeDependentOps(SyncOpPtr syncOp);
         ExitInfo removeDependentOps(const SyncOpPtr syncOp, std::shared_ptr<Node> localNode, std::shared_ptr<Node> remoteNode);
-        //! Remove the operations whose local or remote node is part of one of the blacklisted subtrees. The whole
-        //! subtrees are covered by \p blacklistedIds, hence no recursive walk is needed.
+        //! Remove the operations whose local or remote node is part of one of the blacklisted subtrees. Every node of
+        //! the detached subtrees is listed in \p blacklistedSubtreeIds, so the initial matching needs no ancestry
+        //! walk. The recursion also removes the operations that depend on the removed ones through their
+        //! still-attached counterparts.
         ExitInfo removeDependentOps(const SyncOpPtr syncOp, const BlacklistedSubtreeIds &blacklistedSubtreeIds);
         //! Remove the operations for which \p match returns true from the operations queue, and when
         //! \p recurseIntoRemovedOps is set, also remove the operations that depend on the removed ones.
