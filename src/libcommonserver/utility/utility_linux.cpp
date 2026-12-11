@@ -62,19 +62,13 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
-// Quotes an argument of an Exec key, only when it contains a reserved character.
+// Quotes an argument of an Exec key, only when it must be written differently.
 // https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
 std::string quoteExecArgument(const std::string &argument) {
-    constexpr std::string_view reservedCharacters = " \t\n\r\"'\\><~|&;$*?#()`";
-    if (!argument.empty() && argument.find_first_of(reservedCharacters) == std::string::npos) {
-        std::string unquoted;
-        for (const char character: argument) {
-            unquoted += character;
-            if (character == '%') {
-                unquoted += '%';
-            }
-        }
-        return unquoted;
+    // The reserved characters of the specification, plus `%`, which is written as `%%`.
+    constexpr std::string_view charactersToQuote = " \t\n\r\"'\\><~|&;$*?#()`%";
+    if (!argument.empty() && argument.find_first_of(charactersToQuote) == std::string::npos) {
+        return argument;
     }
 
     std::string quoted = "\"";
