@@ -38,9 +38,9 @@ class ConflictResolverWorker : public OperationProcessor {
          * other might be handled by batched.
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
-         * @return ExitCode indicating if the operation was successful.
+         * @return ExitInfo indicating if the operation was successful.
          */
-        ExitCode generateOperations(const Conflict &conflict, bool &continueSolving);
+        ExitInfo generateOperations(const Conflict &conflict, bool &continueSolving);
 
         /**
          * @brief Since we should never try to upload a dehydrated placeholder and in order to simplify the algorithm, for
@@ -49,9 +49,12 @@ class ConflictResolverWorker : public OperationProcessor {
          * next sync, and restored in the adequate location.
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
-         * @return ExitCode indicating if the operation was successful.
+         * @return ExitInfo indicating if the operation was successful. In case of an error on the VFS status of the
+         * conflicting item, the item is reported and temporarily blacklisted, the ids of the blacklisted items are
+         * tracked so that the remaining conflicts referencing them are skipped, and the conflict resolution continues
+         * with the remaining conflicts.
          */
-        ExitCode handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
+        ExitInfo handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
 
         /**
          * @brief If we have a conflict between a local edit and a remote operation,
@@ -158,6 +161,11 @@ class ConflictResolverWorker : public OperationProcessor {
         ExitCode undoMove(std::shared_ptr<Node> moveNode, SyncOpPtr moveOp);
 
         static std::wstring getLogString(SyncOpPtr op, bool omit = false);
+
+        // Ids (per replica) of the items blacklisted while solving a conflict of the current pass. The conflicts
+        // referencing them are skipped when consumed, as those items are being removed from the update trees.
+        NodeSet _discardedLocalNodeIds;
+        NodeSet _discardedRemoteNodeIds;
 
         friend class TestConflictResolverWorker;
 };

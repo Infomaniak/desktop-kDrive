@@ -1797,10 +1797,12 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
 
         // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
         if (!localNodeId.empty()) {
+            localBlacklistedNode = localUpdateTree->getNodeById(localNodeId);
             (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
         }
 
         if (!remoteNodeId.empty()) {
+            remoteBlacklistedNode = remoteUpdateTree->getNodeById(remoteNodeId);
             (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
         }
     }
