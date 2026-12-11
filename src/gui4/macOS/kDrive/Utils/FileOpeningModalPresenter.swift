@@ -58,6 +58,16 @@ final class FileOpeningModalPresenter {
     private var failureWindowJobIdsByDownloadId = [Int64: Int64]()
     private var lastStatusByJobId = [Int64: FileOpeningStatus]()
     private var dismissedJobIds = Set<Int64>()
+
+    /// The maximum number of download states buffered per download id while its registration is awaited.
+    private static let maxBufferedDownloadStates = 32
+
+    /// Download states received for a download id that is not registered yet. The reply of a download request
+    /// reaches the client asynchronously and can lose the race against the first state of a fast download: the
+    /// states are buffered here and replayed when the download id is registered (see the download task and
+    /// replayBufferedDownloadStates). The buffer is capped so that the states of a download whose reply never
+    /// arrives cannot grow without bound.
+    private var pendingDownloadStatesByDownloadId = [Int64: [FileOpeningDownloadStateUpdate]]()
     /// The requests whose failure window has been dismissed by the user: their failure window must never be
     /// presented again.
     private var failureWindowDismissedJobIds = Set<Int64>()
@@ -218,6 +228,7 @@ final class FileOpeningModalPresenter {
                     )
                 setFailureWindowDownloadPhase(jobId: jobId, downloadId: response.downloadId,
                                               phase: .downloading, receivedBytes: 0, totalBytes: -1)
+                replayBufferedDownloadStates(for: response.downloadId)
             } catch {
                 IKLogger.general
                     .error("[KD] Failed to start the download of the item of the file opening jobId=\(jobId): \(error)")
@@ -231,7 +242,22 @@ final class FileOpeningModalPresenter {
     /// Handles a download state signal: updates the progress shown by the failure window, closes the window once the
     /// item has been downloaded, or falls back to the kDrive web application when the download failed.
     private func handleDownloadState(_ update: FileOpeningDownloadStateUpdate) {
-        guard let jobId = failureWindowJobIdsByDownloadId[update.downloadId] else { return }
+        guard let jobId = failureWindowJobIdsByDownloadId[update.downloadId] else {
+            // The reply of a download request reaches the client asynchronously: the first states of a fast
+            // download can arrive before the awaited reply registers the download id. Buffer the states instead of
+            // dropping them, and replay them when the id is registered.
+            var pendingStates = pendingDownloadStatesByDownloadId[update.downloadId, default: []]
+            if pendingStates.count >= Self.maxBufferedDownloadStates {
+                pendingStates.removeFirst()
+            }
+            pendingStates.append(update)
+            pendingDownloadStatesByDownloadId[update.downloadId] = pendingStates
+            IKLogger.general
+                .info(
+                    "[KD] Buffered a download state received before the registration of its download. DownloadId: \(update.downloadId)"
+                )
+            return
+        }
 
         switch update.state {
         case .downloading:
@@ -245,6 +271,17 @@ final class FileOpeningModalPresenter {
             IKLogger.general.error("[KD] Failed to download the item of the file opening jobId=\(jobId)")
             setFailureWindowDownloadPhase(jobId: jobId, downloadId: nil, phase: .failed, receivedBytes: -1,
                                           totalBytes: -1)
+        }
+    }
+
+    /// Replays the download states that were buffered for a download id before its registration (see
+    /// handleDownloadState), in arrival order, so that the fast completion or failure of a download is not lost
+    /// when its state arrives before the awaited reply of the download request.
+    private func replayBufferedDownloadStates(for downloadId: Int64) {
+        guard let pendingStates = pendingDownloadStatesByDownloadId.removeValue(forKey: downloadId) else { return }
+
+        for update in pendingStates {
+            handleDownloadState(update)
         }
     }
 
