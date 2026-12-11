@@ -220,9 +220,12 @@ void AppServer::init() {
         return;
     }
 #if defined(KD_LINUX)
-    if (const auto processPid = runningProcessPid(APPLICATION_EXECUTABLE); processPid.has_value()) {
-        _runningServerPid = *processPid;
-        return;
+    // Keep only a process which holds its single-application peer: messages are sent to that peer.
+    for (const int64_t processPid: runningProcessPids(APPLICATION_EXECUTABLE)) {
+        if (isRunning(processPid)) {
+            _runningServerPid = processPid;
+            return;
+        }
     }
 #endif
 

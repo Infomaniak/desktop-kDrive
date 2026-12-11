@@ -20,6 +20,7 @@
 
 #include <charconv>
 #include <fstream>
+#include <optional>
 #include <system_error>
 
 #include <sys/stat.h>
@@ -38,20 +39,23 @@ std::optional<uint32_t> processOwnerId(const std::filesystem::path &processPath)
 
 } // namespace
 
-std::optional<int64_t> runningProcessPid(const std::string &processName) {
-    return runningProcessPid(processName, "/proc", geteuid(), getpid());
+std::vector<int64_t> runningProcessPids(const std::string &processName) {
+    return runningProcessPids(processName, "/proc", geteuid(), getpid());
 }
 
 /**
- * Finds another process with the expected name which is owned by the current user.
+ * Finds the other processes with the expected name which are owned by the current user.
+ * A name can match a process which is not a kDrive server, such as the AppImage runtime started through a link named after
+ * the executable: the caller must check each candidate.
  * All filesystem operations which can race with process termination are non-throwing so a vanished process only skips its entry.
  */
-std::optional<int64_t> runningProcessPid(const std::string &processName, const std::filesystem::path &procRoot,
-                                         const uint32_t effectiveUserId, const int64_t currentPid) {
+std::vector<int64_t> runningProcessPids(const std::string &processName, const std::filesystem::path &procRoot,
+                                        const uint32_t effectiveUserId, const int64_t currentPid) {
+    std::vector<int64_t> pids;
     std::error_code errorCode;
     std::filesystem::directory_iterator processEntry(procRoot, errorCode);
     if (errorCode) {
-        return std::nullopt;
+        return pids;
     }
 
     // errors on directory_iterator#increment can occur only if there is a problem on /proc itself (unmounted procfs, ...)
@@ -87,9 +91,9 @@ std::optional<int64_t> runningProcessPid(const std::string &processName, const s
             continue;
         }
 
-        return pid;
+        pids.push_back(pid);
     }
-    return std::nullopt;
+    return pids;
 }
 
 } // namespace KDC
