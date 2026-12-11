@@ -147,6 +147,14 @@ Strings live in `kDriveResources/Localizable/<lang>.lproj/`.
 NSLocalizedString("key", bundle: .kDriveResources, comment: "")
 ```
 
+#### Plural keys in Loco
+Plural strings are exported to `.stringsdict`. Loco maps plural forms by **position** in the locale's CLDR form list, not by name, so name the Loco plural assets as follows:
+- Singular: `<key>`, no suffix.
+- Simple plural: `<key>-plural` (`other` in two-form languages, `few` in Polish).
+- Extra forms, only needed by languages like Polish: `<key>-plural-many` and `<key>-plural-other`. There is no `-plural-few` asset; Polish `few` is `-plural`.
+
+Every plural key must define the singular and `-plural` forms; two-form languages leave `-plural-many`/`-plural-other` blank. Polish maps `<key>` = `one`, `-plural` = `few`, `-plural-many` = `many`, `-plural-other` = `other`. When adding a language, check its form order in Loco first (e.g. Arabic starts with `zero`).
+
 ### Logging file rotation
 The app writes to an active `<date>_kDrive_client.log` in `~/Library/Logs/kDrive` (real home, matching
 the C++ server's `CommonUtility::logDirectoryPath`). `<date>` is the session creation time

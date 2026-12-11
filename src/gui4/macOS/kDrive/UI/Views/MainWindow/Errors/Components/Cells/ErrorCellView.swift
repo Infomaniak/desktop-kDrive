@@ -44,6 +44,7 @@ struct PathInfoChipView: View {
             Text(pathInfo.name)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .help(pathInfo.path)
         }
         .font(.Tokens.body)
         .foregroundStyle(ColorToken.Text.primary.asColor)

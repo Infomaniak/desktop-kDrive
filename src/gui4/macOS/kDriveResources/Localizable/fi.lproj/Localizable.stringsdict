@@ -35,11 +35,27 @@
         <key>NSStringFormatSpecTypeKey</key>
         <string>NSStringPluralRuleType</string>
         <key>NSStringFormatValueTypeKey</key>
-        <string>d</string>
+        <string>lld</string>
         <key>one</key>
         <string>Sinulla on **yksi synkronointivirhe**</string>
         <key>other</key>
-        <string>Sinulla on **%d synkronointivirhettä**</string>
+        <string>Sinulla on **%lld synkronointivirhettä**</string>
+      </dict>
+    </dict>
+    <key>manyDeleteDialogOtherPlaceholder</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@value@</string>
+      <key>value</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>ja toinen osa</string>
+        <key>other</key>
+        <string>ja %lld muut tekijät</string>
       </dict>
     </dict>
     <key>syncStatusPropagating</key>

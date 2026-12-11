@@ -35,11 +35,27 @@
         <key>NSStringFormatSpecTypeKey</key>
         <string>NSStringPluralRuleType</string>
         <key>NSStringFormatValueTypeKey</key>
-        <string>d</string>
+        <string>lld</string>
         <key>one</key>
         <string>Tem **um erro** de sincronização</string>
         <key>other</key>
-        <string>Tem **%d erros** de sincronização</string>
+        <string>Tem **%lld erros** de sincronização</string>
+      </dict>
+    </dict>
+    <key>manyDeleteDialogOtherPlaceholder</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@value@</string>
+      <key>value</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>lld</string>
+        <key>one</key>
+        <string>e outro elemento</string>
+        <key>other</key>
+        <string>e %lld outros elementos</string>
       </dict>
     </dict>
     <key>syncStatusPropagating</key>
