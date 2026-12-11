@@ -54,7 +54,6 @@ final class MainViewModel: ObservableObject {
                 return
             }
 
-            currentSynchroErrors = []
             synchroStateObserver.observeSynchro(currentSynchroContext.synchro.id)
             synchroNodesObserver.observeSynchro(currentSynchroContext.synchro.id)
             synchroErrorsObserver.observeSynchro(currentSynchroContext.synchro.id)
@@ -102,10 +101,52 @@ final class MainViewModel: ObservableObject {
                 self?.handleUpdatedSynchroContexts(synchroContext)
             }
 
-        synchroErrorsObserver.synchroErrorsPublisher
-            .receiveOnMain(store: &bindStore) { [weak self] errors in
-                self?.handleUpdatedSynchroErrors(errors)
+        $currentSynchroContext
+            .map { $0?.synchro.dbId }
+            .removeDuplicates()
+            .map { [cacheObservable, coherentCache] synchroDbId in
+                Self.synchroErrorsPublisher(
+                    synchroDbId: synchroDbId,
+                    cacheObservable: cacheObservable,
+                    coherentCache: coherentCache
+                )
             }
+            .switchToLatest()
+            // `SynchroError` equality only compares ids, but a recurring error keeps its id and refreshes its date.
+            .removeDuplicates { $0.map(\.id) == $1.map(\.id) && $0.map(\.metadata.date) == $1.map(\.metadata.date) }
+            .receive(on: RunLoop.main)
+            .assign(to: &$currentSynchroErrors)
+    }
+
+    /// Publishes the errors of `synchroDbId`: its cached errors first, then every live update.
+    private static func synchroErrorsPublisher(
+        synchroDbId: Int?,
+        cacheObservable: CoherentCacheObservable,
+        coherentCache: CoherentCache
+    ) -> AnyPublisher<[SynchroError], Never> {
+        guard let synchroDbId else {
+            return Just([]).eraseToAnyPublisher()
+        }
+
+        let liveErrors = cacheObservable.usersPublisher
+            .synchroPublisher(dbId: Int32(synchroDbId))
+            .map { synchroErrors(of: $0) }
+            .share()
+        // The cache only publishes changes, so read the current errors once, unless a live update arrives first.
+        let cachedErrors = Publishers.task { await synchroErrors(of: coherentCache.getSynchro(synchroDbId: Int32(synchroDbId))) }
+            .prefix(untilOutputFrom: liveErrors)
+
+        return liveErrors
+            .merge(with: cachedErrors)
+            .prepend([])
+            .eraseToAnyPublisher()
+    }
+
+    private static func synchroErrors(of synchro: Synchro?) -> [SynchroError] {
+        let errorInfos = synchro.map { Array($0.errors.values) } ?? []
+        return errorInfos
+            .map(SynchroError.init(errorInfo:))
+            .sorted { $0.id < $1.id }
     }
 
     func setCurrentSynchro(_ synchro: UISynchro) {
@@ -149,19 +190,6 @@ final class MainViewModel: ObservableObject {
     private func handleUpdatedSynchroContexts(_ context: UIIndexedSynchroContext) {
         updateCurrentSynchro(context)
         updateRouterTabForCurrentSynchro()
-    }
-
-    private func handleUpdatedSynchroErrors(_ errors: [UISynchroErrorCategory: [SynchroError]]) {
-        let updatedErrors = Array(errors.values.joined())
-        guard let currentSynchro else {
-            currentSynchroErrors = []
-            return
-        }
-
-        let currentSynchroErrors = updatedErrors.filter { $0.metadata.synchroDbId == currentSynchro.dbId }
-        guard updatedErrors.isEmpty || !currentSynchroErrors.isEmpty else { return }
-
-        self.currentSynchroErrors = currentSynchroErrors
     }
 
     private func updateRouterTabForCurrentSynchro() {

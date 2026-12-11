@@ -440,7 +440,7 @@ extension SharedDITests.MainViewModelTests {
         viewModel.setCurrentSynchro(UISynchro(synchro: CacheData.expectedSynchro))
         await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Selecting synchro A should succeed")
         await waitFor(
-            fixture.synchroErrorsObserver.synchroErrors.values.joined().contains { $0.id == quotaErrorInfo.id },
+            viewModel.currentSynchroErrors.contains { $0.id == quotaErrorInfo.id },
             "Synchro A's quota error should be observed again"
         )
         #expect(!viewModel.isQuotaExceededBannerVisible())
@@ -486,7 +486,7 @@ extension SharedDITests.MainViewModelTests {
 
         try await fixture.cache.removeError(firstError.dbId)
         await waitFor(
-            fixture.synchroErrorsObserver.synchroErrors.values.joined().map(\.id) == [Int(secondError.dbId)],
+            viewModel.currentSynchroErrors.map(\.id) == [Int(secondError.dbId)],
             "The removed quota error should disappear from the observer"
         )
         #expect(viewModel.isQuotaExceededBannerVisible())
