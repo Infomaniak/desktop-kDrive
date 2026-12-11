@@ -20,13 +20,16 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace KDC {
 
-std::optional<int64_t> runningProcessPid(const std::string &processName);
-std::optional<int64_t> runningProcessPid(const std::string &processName, const std::filesystem::path &procRoot,
-                                         uint32_t effectiveUserId, int64_t currentPid);
+std::vector<int64_t> runningProcessPids(const std::string &processName);
+std::vector<int64_t> runningProcessPids(const std::string &processName, const std::filesystem::path &procRoot,
+                                        uint32_t effectiveUserId, int64_t currentPid);
+std::optional<int64_t> findAppServerPid(const std::vector<int64_t> &candidatePids, const std::function<bool(int64_t)> &holdsPeer);
 
 } // namespace KDC
