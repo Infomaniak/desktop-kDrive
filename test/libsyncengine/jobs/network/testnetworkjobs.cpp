@@ -972,7 +972,8 @@ void TestNetworkJobs::testCheckHashMatch() {
 
 void TestNetworkJobs::testFullFileListWithCursorCsv() {
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, {}, CsvFullFileListWithCursorJob::Zip::Off);
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, CsvFullFileListWithCursorJob::FolderType::Regular, {},
+                                         CsvFullFileListWithCursorJob::Zip::Off);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -996,7 +997,8 @@ void TestNetworkJobs::testFullFileListWithCursorCsv() {
 
 void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, {}, CsvFullFileListWithCursorJob::Zip::On);
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, CsvFullFileListWithCursorJob::FolderType::Regular, {},
+                                         CsvFullFileListWithCursorJob::Zip::On);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -1019,7 +1021,7 @@ void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
 
     // Send a request that violates validation rules and make sure the reply is correctly decompressed.
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"invalid"},
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"invalid"}, CsvFullFileListWithCursorJob::FolderType::SyncRoot,
                                          /*blacklist*/ {}, CsvFullFileListWithCursorJob::Zip::On);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT(!exitInfo);
@@ -1030,7 +1032,8 @@ void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
 }
 
 void TestNetworkJobs::testFullFileListWithCursorCsvBlacklist() {
-    CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"1"}, {pictureDirRemoteId}, CsvFullFileListWithCursorJob::Zip::On);
+    CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"1"}, CsvFullFileListWithCursorJob::FolderType::SyncRoot,
+                                     {pictureDirRemoteId}, CsvFullFileListWithCursorJob::Zip::On);
     const ExitInfo exitInfo = job.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -1052,7 +1055,7 @@ void TestNetworkJobs::testFullFileListWithCursorCsvBlacklist() {
 }
 
 void TestNetworkJobs::testFullFileListWithCursorMissingEof() {
-    CsvFullFileListWithCursorJob job(_driveDbId, "1");
+    CsvFullFileListWithCursorJob job(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::SyncRoot);
     const ExitInfo exitInfo = job.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 

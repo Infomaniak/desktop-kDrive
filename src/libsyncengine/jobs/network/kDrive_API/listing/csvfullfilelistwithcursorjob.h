@@ -29,8 +29,12 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
             On,
             Off
         };
-        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, const RemoteNodeIdSet &blacklist = {},
-                                     Zip zip = Zip::On);
+        enum class FolderType {
+            Regular, // The provided remoteDirId is not the root of the sync folder.
+            SyncRoot // The provided remoteDirId is the root of the sync folder.
+        };
+        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, FolderType folderType,
+                                     const RemoteNodeIdSet &blacklist = {}, Zip zip = Zip::On);
 
         /**
          * @brief getItem
@@ -51,8 +55,10 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         std::string contentType() override;
         std::string acceptHeader() override;
         void setQueryParameters(Poco::URI &uri) override;
+        void setIsSyncRootListing(const bool isSyncRootListing) { _isSyncRootListing = isSyncRootListing; }
 
         ExitInfo handleResponse(std::istream &inputStream) override;
+        ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
 
         RemoteNodeId _remoteDirId;
         Zip _zip = Zip::On;
@@ -60,6 +66,7 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         std::stringstream _csvStream;
         RemoteSnapshotItemHandler _snapshotItemHandler;
         bool _fileSharedWatcherIsSet{false};
+        bool _isSyncRootListing = true;
 };
 
 } // namespace KDC

@@ -36,6 +36,7 @@ class TestRemoteFileSystemObserverWorker : public CppUnit::TestFixture, public T
         CPPUNIT_TEST(testInsertItemWithUnsafeName);
         CPPUNIT_TEST(testInsertSyncedItemWithUnsafeName);
         CPPUNIT_TEST(testProcessPathlessTrashAction);
+        CPPUNIT_TEST(testMoveInAndDeleteInSameListingContinue);
         CPPUNIT_TEST(testExtractActionInfo);
         CPPUNIT_TEST(testCreateActionInfoListWithUnsafeName);
         CPPUNIT_TEST_SUITE_END();
@@ -52,6 +53,7 @@ class TestRemoteFileSystemObserverWorker : public CppUnit::TestFixture, public T
         void testInsertItemWithUnsafeName();
         void testInsertSyncedItemWithUnsafeName();
         void testProcessPathlessTrashAction();
+        void testMoveInAndDeleteInSameListingContinue();
         void testExtractActionInfo();
         void testCreateActionInfoListWithUnsafeName();
 
