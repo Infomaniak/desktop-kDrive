@@ -65,6 +65,7 @@ class UserActionLog final : public QObject {
 
     private:
         void recordScreen(const QString &screenId, const Details &details) const;
+        void trackPageView(const QString &screenId) const;
         void write(const QString &event, const QString &id, const Details &details) const;
 
         MatomoService &_matomoService;

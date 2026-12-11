@@ -29,7 +29,8 @@
  * Matomo taxonomy of the user action log ids.
  *
  * Categories and event names are the ones of the kDrive v4 desktop application (`homePage`, `openSettings`, ...), so
- * a Matomo report groups them across platforms. An id absent from the catalog is only logged.
+ * a Matomo report groups them across platforms; Linux-only surfaces get their own categories. Every logged id has an
+ * entry: an id absent from the catalog is logged with a warning and sends nothing.
  */
 namespace KDC::AnalyticsCatalog {
 
