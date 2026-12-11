@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Passa a un’offerta superiore";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Potenzia il mio abbonamento";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Far progredire";
 
@@ -1165,8 +1169,6 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Eliminare anche online";
-
-"manyDeleteDialogOtherPlaceholder" = "e %@ altri elementi";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Questi file rimangono recuperabili nel cestino di kDrive.";

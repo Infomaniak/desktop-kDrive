@@ -258,6 +258,9 @@ public enum KDriveLocalizable {
   public static let buttonUpdateSubscription = KDriveLocalizable.tr("Localizable", "buttonUpdateSubscription", fallback: "Update subscription")
   /// loco:6989da5609f5a74cc30826c2
   public static let buttonUpgradeOffer = KDriveLocalizable.tr("Localizable", "buttonUpgradeOffer", fallback: "Upgrade")
+  /// loco:6ae1df011c0fd1da8701c672
+  ///  * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only.
+  public static let buttonUpgradeSubscription = KDriveLocalizable.tr("Localizable", "buttonUpgradeSubscription", fallback: "Upgrade my subscription")
   /// loco:6af2db6c55197681a509f7d2
   public static let buttonUpgradeSubscriptionShort = KDriveLocalizable.tr("Localizable", "buttonUpgradeSubscriptionShort", fallback: "Upgrade")
   /// loco:69a69d71b2261fc281078712
@@ -881,9 +884,9 @@ public enum KDriveLocalizable {
   public static let manyDeleteDialogHardLimitPrimary = KDriveLocalizable.tr("Localizable", "manyDeleteDialogHardLimitPrimary", fallback: "Restore the files")
   /// loco:6a6c9c3be4819f7c890366e2
   public static let manyDeleteDialogHardLimitSecondary = KDriveLocalizable.tr("Localizable", "manyDeleteDialogHardLimitSecondary", fallback: "Delete online as well")
-  /// and %@ other items
-  public static func manyDeleteDialogOtherPlaceholder(_ p1: Any) -> String {
-    return KDriveLocalizable.tr("Localizable", "manyDeleteDialogOtherPlaceholder", String(describing: p1), fallback: "and %@ other items")
+  /// Plural format key: "%#@value@"
+  public static func manyDeleteDialogOtherPlaceholder(_ p1: Int) -> String {
+    return KDriveLocalizable.tr("Localizable", "manyDeleteDialogOtherPlaceholder", p1, fallback: "Plural format key: \"%#@value@\"")
   }
   /// loco:6a6c9cb7e46a51ff3e04e779
   public static let manyDeleteDialogSoftLimitContent = KDriveLocalizable.tr("Localizable", "manyDeleteDialogSoftLimitContent", fallback: "These files can still be recovered from the kDrive Recycle Bin.")
