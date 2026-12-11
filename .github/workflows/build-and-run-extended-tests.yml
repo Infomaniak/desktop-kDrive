@@ -130,16 +130,19 @@ jobs:
             ./infomaniak-build-tools/run-tests.ps1
             $testExitCode = $LASTEXITCODE
           } finally {
-            Get-AppxPackage -Name Infomaniak.kDrive.Extension |
-              Where-Object { $preexistingPackages -notcontains $_.PackageFullName } |
-              ForEach-Object {
-                Write-Host "Removing extension package $($_.PackageFullName)."
-                Remove-AppxPackage -Package $_.PackageFullName
+            try {
+              Get-AppxPackage -Name Infomaniak.kDrive.Extension |
+                Where-Object { $preexistingPackages -notcontains $_.PackageFullName } |
+                ForEach-Object {
+                  Write-Host "Removing extension package $($_.PackageFullName)."
+                  Remove-AppxPackage -Package $_.PackageFullName
+                }
+            } finally {
+              if ($certAdded) {
+                $rootStore.Open('ReadWrite')
+                $rootStore.Remove($cert)
+                $rootStore.Close()
               }
-            if ($certAdded) {
-              $rootStore.Open('ReadWrite')
-              $rootStore.Remove($cert)
-              $rootStore.Close()
             }
           }
           exit $testExitCode
