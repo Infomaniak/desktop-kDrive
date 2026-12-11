@@ -343,12 +343,14 @@ final class MainSidebarViewController: BaseViewController {
 
     private func updateUpsellBanner(_ synchroContext: UISynchroContext?) {
         let offer = synchroContext?.blockingError == nil ? synchroContext?.drive.upsellOffer : nil
-        guard upsellBannerHostingView.rootView?.offer != offer else { return }
 
-        upsellBannerHostingView.rootView = offer.map { UpsellBannerView(offer: $0) }
-        upsellBannerHostingView.invalidateIntrinsicContentSize()
+        if upsellBannerHostingView.rootView?.offer != offer {
+            upsellBannerHostingView.rootView = offer.map { UpsellBannerView(offer: $0) }
+            upsellBannerHostingView.invalidateIntrinsicContentSize()
+        }
 
-        let showsBanner = offer != nil
+        // Only the administrators of a drive with a free pack are offered an upgrade.
+        let showsBanner = synchroContext.map { $0.drive.isAdmin && $0.drive.isFreePack } ?? false
         upsellBannerHostingView.isHidden = !showsBanner
         // Deactivate before activating so that both constraints are never active at the same time.
         if showsBanner {
