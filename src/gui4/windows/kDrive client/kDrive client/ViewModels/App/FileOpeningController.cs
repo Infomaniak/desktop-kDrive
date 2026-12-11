@@ -67,6 +67,11 @@ namespace Infomaniak.kDrive.ViewModels
             _itemPath = update.ItemPath;
             _receivedBytes = update.ReceivedBytes;
             _totalBytes = update.TotalBytes;
+            // The identity fields are initialized here as well: the Failed phase can be the first status of a
+            // request (e.g. the hydration of a small file fails before any progress), and the failure window must
+            // then still be able to offer the download of the item.
+            _driveDbId = update.DriveDbId;
+            _remoteNodeId = update.RemoteNodeId;
         }
 
         public ulong JobId { get; }
@@ -204,8 +209,8 @@ namespace Infomaniak.kDrive.ViewModels
         public string TitleText => Localizer.Instance.GetString("fileOpeningDownloadTitle");
 
         /// Updates the state of the request from the delivered signal. The identity of the item is kept when the
-        /// update does not carry it: the Failed phase is reported with an empty identity, and the failure window
-        /// must still show the card of the item.
+        /// update does not carry it: the failure phases report the identity only when the deeplink URL could be
+        /// parsed, and the failure window must still show the card of the item.
         public void Update(FileOpeningStatusUpdate update)
         {
             Phase = update.Phase;
@@ -467,6 +472,15 @@ namespace Infomaniak.kDrive.ViewModels
     /// their request, so that the FILE_OPENING_DOWNLOAD_STATE signals find their request.
     private readonly Dictionary<ulong, ulong> _jobIdsByDownloadId = new();
 
+    /// The maximum number of download states buffered per download id while its registration is awaited.
+    private const int MaxBufferedDownloadStates = 32;
+
+    /// Download states received for a download id that is not registered yet. The reply of a download request
+    /// reaches the client asynchronously and can lose the race against the first state of a fast download: the
+    /// states are buffered here and replayed when the download id is registered (see DownloadRequestItemAsync).
+    /// The buffer is capped so that the states of a download whose reply never arrives cannot grow without bound.
+    private readonly Dictionary<ulong, List<FileOpeningDownloadStateUpdate>> _pendingDownloadStatesByDownloadId = new();
+
         /// Requests currently tracked, i.e. reported by the server and not finished yet. Used to replay the
         /// pending requests to a presentation surface subscribing after the requests have started.
         public IEnumerable<FileOpeningRequest> ActiveRequests =>
@@ -560,6 +574,7 @@ namespace Infomaniak.kDrive.ViewModels
             Logger.LogInfo($"Downloading the item of the file opening request into {response.FinalPath}. JobId: {jobId}, DownloadId: {response.DownloadId}");
             _jobIdsByDownloadId[response.DownloadId] = jobId;
             request.StartItemDownload(response.DownloadId);
+            ReplayBufferedDownloadStates(response.DownloadId);
             return true;
         }
 
@@ -570,8 +585,24 @@ namespace Infomaniak.kDrive.ViewModels
         {
             if (!_jobIdsByDownloadId.TryGetValue(update.DownloadId, out var jobId) || !_requests.TryGetValue(jobId, out var request))
             {
-                Logger.LogWarning($"Received a download state for an unknown download. DownloadId: {update.DownloadId}",
-                    "Unknown download for FILE_OPENING_DOWNLOAD_STATE signal");
+                // The reply of a download request reaches the client asynchronously: the first states of a fast
+                // download can arrive before the continuation of the awaited reply registers the download id.
+                // Buffer the states instead of dropping them, and replay them when the id is registered.
+                if (!_pendingDownloadStatesByDownloadId.TryGetValue(update.DownloadId, out var pendingStates))
+                {
+                    pendingStates = new List<FileOpeningDownloadStateUpdate>();
+                    _pendingDownloadStatesByDownloadId[update.DownloadId] = pendingStates;
+                }
+
+                if (pendingStates.Count >= MaxBufferedDownloadStates)
+                {
+                    pendingStates.RemoveAt(0);
+                }
+
+                pendingStates.Add(update);
+                Logger.LogInfo(
+                    $"Buffered a download state received before the registration of its download. DownloadId: {update.DownloadId}",
+                    "Download state buffered before registration");
                 return;
             }
 
@@ -592,6 +623,22 @@ namespace Infomaniak.kDrive.ViewModels
                     _jobIdsByDownloadId.Remove(update.DownloadId);
                     request.FailItemDownload();
                     break;
+            }
+        }
+
+        /// Replays the download states that were buffered for a download id before its registration (see
+        /// OnFileOpeningDownloadState), in arrival order, so that the fast completion or failure of a download is
+        /// not lost when its state arrives before the reply of the download request.
+        private void ReplayBufferedDownloadStates(ulong downloadId)
+        {
+            if (!_pendingDownloadStatesByDownloadId.Remove(downloadId, out var pendingStates))
+            {
+                return;
+            }
+
+            foreach (var update in pendingStates)
+            {
+                OnFileOpeningDownloadState(update);
             }
         }
     }
