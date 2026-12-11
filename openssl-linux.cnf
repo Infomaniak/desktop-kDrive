@@ -1,0 +1,19 @@
+# OpenSSL configuration of the Linux AppImage, loaded through OPENSSL_CONF instead of the host /etc/ssl/openssl.cnf.
+# Host configurations may use options from distribution patches that the bundled OpenSSL rejects.
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+ssl_conf = ssl_sect
+
+[provider_sect]
+default = default_sect
+
+[default_sect]
+activate = 1
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+MinProtocol = TLSv1.2

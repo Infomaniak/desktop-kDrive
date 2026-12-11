@@ -277,7 +277,7 @@ function appimage_check_appdir() (
     local icon_name
     icon_name="$(sed -n 's/^Icon=//p' usr/share/applications/kDrive.desktop)"
     local -a required=(
-        usr/bin/{kDrive,kdrive_qml,crashpad_handler,qt.conf,sync-exclude.lst,sync-folder-rules.csv}
+        usr/bin/{kDrive,kdrive_qml,crashpad_handler,qt.conf,sync-exclude.lst,sync-folder-rules.csv,openssl.cnf}
         usr/lib/{libQt6Core.so.6,libQt6Quick.so.6,libQt6WaylandClient.so.6,libsentry.so,libssl.so.3,libcrypto.so.3}
         usr/lib/{libglib-2.0.so.0,libgio-2.0.so.0,libgobject-2.0.so.0,libgmodule-2.0.so.0,libffi.so.8}
         usr/plugins/platforms/{libqxcb.so,libqwayland.so}
