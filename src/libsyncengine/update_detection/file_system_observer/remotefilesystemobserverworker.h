@@ -73,6 +73,7 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ReplicaSide getSnapshotType() const override { return ReplicaSide::Remote; }
 
         ExitInfo initWithCursor();
+        [[nodiscard]] ExitInfo exploreDirectoryForListing(const NodeId &nodeId);
 
         struct ParsingIterationState {
                 bool error{false};

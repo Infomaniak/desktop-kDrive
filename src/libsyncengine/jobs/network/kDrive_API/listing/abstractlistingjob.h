@@ -31,7 +31,7 @@ class AbstractListingJob : public AbstractTokenNetworkJob {
         ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
 
     protected:
-        void setIsSyncRootListing(bool isSyncRootListing) { _isSyncRootListing = isSyncRootListing; }
+        void setIsSyncRootListing(const bool isSyncRootListing) { _isSyncRootListing = isSyncRootListing; }
 
     private:
         RemoteNodeIdSet _blacklist;
