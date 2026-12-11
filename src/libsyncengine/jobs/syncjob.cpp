@@ -29,6 +29,13 @@ namespace KDC {
 
 void SyncJob::setProgress(const int64_t newProgressSize) {
     _progressSize = newProgressSize;
+
+    // Report the downloaded amount on every update, unthrottled: the file opening pop-up polls it at its own pace and
+    // throttles the notifications to the client interface itself.
+    if (_progressSizeCallback) {
+        _progressSizeCallback(jobId(), _progressSize, _expectedFinishProgress);
+    }
+
     if (_progressPercentCallback) {
         if (_expectedFinishProgress == expectedFinishProgressNotSetValue) {
             LOG_DEBUG(_logger,

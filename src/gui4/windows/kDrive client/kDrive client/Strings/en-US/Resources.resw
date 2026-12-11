@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: en, English
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -737,12 +737,10 @@ Your changes will be synced later.</value>
     <value>File rescued</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</value> 
+    <value>This file exceeds the maximum allowed size (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</value> 
+    <value>This file exceeds the maximum allowed size (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>File too large</value> 
@@ -1379,6 +1377,18 @@ What would you like to do?</value>
     <value>Matomo is an analytics tool hosted and managed exclusively by Infomaniak to understand how the application is used.
 
 Analyzing this data allows our team to continuously improve the application’s interface.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pause</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Pause all</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Resume</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Resume all</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Move canceled</value> 

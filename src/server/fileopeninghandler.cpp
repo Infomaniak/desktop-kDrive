@@ -46,27 +46,10 @@ FileOpeningHandler::FileOpeningHandler(AppServer *const appServer, std::string u
 void FileOpeningHandler::queueOpenFileJob() {
     LOG_INFO(Log::instance()->getLogger(), "Processing file opening URL - url=" << _url);
 
-    if (OpenFileJob::Request request; !OpenFileJob::parseDeeplinkUrl(_url, request)) {
-        LOG_WARN(Log::instance()->getLogger(), "Invalid file opening URL - url=" << _url);
-        handleFileOpeningFailure(QObject::tr("This kDrive link is invalid."));
-
-        return;
-    }
-
-    // Reject the request when too many file-opening flows are already active: each one holds a job-pool worker while
-    // it waits (for the item to be synchronized, then for its hydration), starving the dependent jobs (hydration,
-    // download) that must run in the same bounded pool. Like an invalid URL, a rejected request sends no status to
-    // the client and therefore opens no pop-up window: the user is informed through a notification only.
-    const auto maxFlows = maxConcurrentFileOpeningJobs();
-    if (const auto activeFlows = _appServer->fileOpeningJobCount(); activeFlows >= maxFlows) {
-        LOG_WARN(Log::instance()->getLogger(), "Too many concurrent file opening requests - active="
-                                                       << activeFlows << ", max=" << maxFlows << " - url=" << _url);
-        handleFileOpeningFailure(
-                QObject::tr("Too many elements are currently being opened from kDrive links. Please try again later."));
-
-        return;
-    }
-
+    // The job is created before the request is validated: the failures raised before the job is queued (an invalid
+    // URL, too many concurrent requests) are reported with the id of the job, so that the client interfaces
+    // deduplicate and remember the dismissal of the failure window of each request separately. A default id shared
+    // by all of them would make the dismissal of the first failure window suppress every later one.
     auto getSyncPal = [this](const SyncDbId syncDbId) -> std::shared_ptr<SyncPal> {
         const std::scoped_lock lock(_appServer->syncPalMapMutex);
         const auto syncPalMapIt = _appServer->syncPalMap.find(syncDbId);
@@ -84,16 +67,38 @@ void FileOpeningHandler::queueOpenFileJob() {
     const auto job = std::make_shared<OpenFileJob>(_url, std::move(getSyncPal), std::move(getVfs));
     _jobId = job->jobId();
     _job = job;
+
+    if (OpenFileJob::Request request; !OpenFileJob::parseDeeplinkUrl(_url, request)) {
+        LOG_WARN(Log::instance()->getLogger(), "Invalid file opening URL - url=" << _url);
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
+
+        return;
+    }
+
+    // Reject the request when too many file-opening flows are already active: each one holds a job-pool worker while
+    // it waits (for the item to be synchronized, then for its hydration), starving the dependent jobs (hydration,
+    // download) that must run in the same bounded pool. Like an invalid URL, a rejected request opens no pop-up
+    // window: the user is informed through the failure window only.
+    const auto maxFlows = maxConcurrentFileOpeningJobs();
+    if (const auto activeFlows = _appServer->fileOpeningJobCount(); activeFlows >= maxFlows) {
+        LOG_WARN(Log::instance()->getLogger(), "Too many concurrent file opening requests - active="
+                                                       << activeFlows << ", max=" << maxFlows << " - url=" << _url);
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
+
+        return;
+    }
+
     _appServer->registerFileOpeningJob(_jobId, shared_from_this());
     const std::weak_ptr<FileOpeningHandler> weakThis = weak_from_this();
-    job->setFeedbackCallback(
-            [weakThis, appServer = _appServer](const FileOpeningPhase phase, const int8_t percent, const CommString &itemName) {
-                // Job manager worker thread. A null lock means the flow has already been processed and its handler destroyed:
-                // discard the call. Hand the state over to the application thread otherwise.
-                if (const auto handler = weakThis.lock()) {
-                    appServer->dispatchFileOpeningStatus(handler, phase, percent, itemName);
-                }
-            });
+    job->setFeedbackCallback([weakThis, appServer = _appServer](const FileOpeningPhase phase, const int8_t percent,
+                                                                const CommString &itemName, const CommString &itemPath,
+                                                                const int64_t receivedBytes, const int64_t totalBytes) {
+        // Job manager worker thread. A null lock means the flow has already been processed and its handler destroyed:
+        // discard the call. Hand the state over to the application thread otherwise.
+        if (const auto handler = weakThis.lock()) {
+            appServer->dispatchFileOpeningStatus(handler, phase, percent, itemName, itemPath, receivedBytes, totalBytes);
+        }
+    });
     std::weak_ptr<OpenFileJob> weakJob = job;
     job->setAdditionalCallback([weakThis, appServer = _appServer, weakJob](UniqueId) {
         // Job manager worker thread. A null handler lock means the flow has already been processed and its handler
@@ -114,24 +119,23 @@ void FileOpeningHandler::onOpenFileJobFinished(const OpenFileJob::Outcome outcom
                                                const SyncDbId syncDbId) {
     // Close the pop-up window on the client side, if one is open (item being synchronized or download in progress).
     // The item name is irrelevant here: the clients close the window upon receiving the Finished phase.
-    _appServer->sendFileOpeningStatus(_jobId, FileOpeningPhase::Finished, -1, {});
+    _appServer->sendFileOpeningStatus(_jobId, FileOpeningPhase::Finished, -1, {}, {}, -1, -1);
 
     switch (outcome) {
         case OpenFileJob::Outcome::ReadyToOpen:
             (void) openLocalItem(localPath, syncDbId);
             break;
         case OpenFileJob::Outcome::NotFound:
-            handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be found."));
+            handleFileOpeningFailure(FileOpeningPhase::NotFound);
             break;
         case OpenFileJob::Outcome::ResolveTimedOut:
-            handleFileOpeningFailure(QObject::tr(
-                    "The element requested from this kDrive link could not be synchronized. Please try again later."));
+            handleFileOpeningFailure(FileOpeningPhase::Failed);
             break;
         case OpenFileJob::Outcome::HydrationTimedOut:
-            handleFileOpeningFailure(QObject::tr("The download of the element requested from this kDrive link took too long."));
+            handleFileOpeningFailure(FileOpeningPhase::Failed);
             break;
         case OpenFileJob::Outcome::Failed:
-            handleFileOpeningFailure(QObject::tr("The element requested from this kDrive deeplink could not be opened."));
+            handleFileOpeningFailure(FileOpeningPhase::Failed);
             break;
         case OpenFileJob::Outcome::Canceled:
             handleFileOpeningCanceled();
@@ -154,7 +158,7 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
     Sync sync;
     if (bool found = false; !ParmsDb::instance()->selectSync(syncDbId, sync, found) || !found) {
         LOGW_WARN(Log::instance()->getLogger(), L"Cannot fetch the sync of an item to open - syncDbId=" << syncDbId);
-        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return {ExitCode::SystemError, ExitCause::Unknown};
     }
@@ -168,7 +172,7 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
                                                         << Utility::formatSyncPath(pathToOpen) << L", linkPath="
                                                         << Utility::formatSyncPath(linkPath) << L": "
                                                         << Utility::formatIoError(securityIoError));
-        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
     }
@@ -178,7 +182,7 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
         LOGW_WARN(Log::instance()->getLogger(),
                   L"Error in IoHelper::checkIfFileIsDehydrated - " << Utility::formatIoError(pathToOpen, ioError));
 
-        handleFileOpeningFailure(QObject::tr("The download of the element requested from this kDrive link failed."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return ExitCode::SystemError;
     }
@@ -186,15 +190,14 @@ ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const Sync
     // Do not attempt to open a dehydrated placeholder if the engine of the sync is not running: the system is unable
     // to hydrate it.
     if (isDeHydrated && !isSyncEngineRunning(syncDbId)) {
-        handleFileOpeningFailure(QObject::tr(
-                "The download of the element requested from this kDrive link failed because its sync is not running."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return ExitCode::DataError;
     }
 
     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(Path2QStr(pathToOpen)))) {
         LOGW_WARN(Log::instance()->getLogger(), L"Error in QDesktopServices::openUrl - " << Utility::formatSyncPath(pathToOpen));
-        handleFileOpeningFailure(QObject::tr("The element requested from this kDrive link could not be opened."));
+        handleFileOpeningFailure(FileOpeningPhase::Failed);
 
         return ExitCode::SystemError;
     }
@@ -211,17 +214,23 @@ bool FileOpeningHandler::isSyncEngineRunning(const SyncDbId syncDbId) const {
     return it != _appServer->syncPalMap.end() && it->second && it->second->isRunning();
 }
 
-void FileOpeningHandler::notifyUser(const QString &message) const {
-    _appServer->sendShowNotification(QString::fromStdString(Theme::instance()->appName()), message);
-}
-
 void FileOpeningHandler::handleFileOpeningSuccess() {
     _appServer->unregisterFileOpeningJob(_jobId);
 }
 
-void FileOpeningHandler::handleFileOpeningFailure(const QString &userMessage) {
+void FileOpeningHandler::handleFileOpeningFailure(const FileOpeningPhase failurePhase) {
     LOG_WARN(Log::instance()->getLogger(), "Failed to open item from deeplink URL - url=" << _url);
-    notifyUser(userMessage);
+
+    // Inform the client interface of the failure: the pop-up window of the request is replaced by a failure window.
+    // No notification is sent anymore: the failure window replaces it. The identity of the item is reported as well,
+    // so that the failure window can trigger its download into the download folder of the user.
+    OpenFileJob::Request request;
+    const bool urlParsed = OpenFileJob::parseDeeplinkUrl(_url, request);
+    DriveDbId driveDbId{0};
+    if (_job) driveDbId = _job->driveDbId();
+    _appServer->sendFileOpeningFailure(_jobId, failurePhase, urlParsed ? driveDbId : DriveDbId{0},
+                                       urlParsed ? CommonUtility::str2CommString(request.remoteNodeId) : CommString{});
+
     _appServer->unregisterFileOpeningJob(_jobId);
 }
 
@@ -232,8 +241,8 @@ void FileOpeningHandler::handleFileOpeningCanceled() {
 
 ExitInfo FileOpeningHandler::cancel() {
     LOG_INFO(Log::instance()->getLogger(), "Canceling the file opening job - url=" << _url);
-    if (const auto job = _job.lock()) {
-        job->cancel();
+    if (_job) {
+        _job->cancel();
 
         return ExitCode::Ok;
     }
@@ -241,9 +250,10 @@ ExitInfo FileOpeningHandler::cancel() {
     return {ExitCode::DataError, ExitCause::NotFound};
 }
 
-void FileOpeningHandler::onFileOpeningStatus(const FileOpeningPhase phase, const int8_t percent,
-                                             const CommString &itemName) const {
-    _appServer->sendFileOpeningStatus(_jobId, phase, percent, itemName);
+void FileOpeningHandler::onFileOpeningStatus(const FileOpeningPhase phase, const int8_t percent, const CommString &itemName,
+                                             const CommString &itemPath, const int64_t receivedBytes,
+                                             const int64_t totalBytes) const {
+    _appServer->sendFileOpeningStatus(_jobId, phase, percent, itemName, itemPath, receivedBytes, totalBytes);
 }
 
 bool FileOpeningHandler::isFileOpeningDeeplink(const std::string &urlStr) {

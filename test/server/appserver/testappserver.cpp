@@ -30,6 +30,8 @@
 #include "test_utility/testhelpers.h"
 
 #include <algorithm>
+#include <fstream>
+#include <set>
 
 namespace KDC {
 
@@ -217,6 +219,56 @@ void TestAppServer::testStartAndStopSync() {
     CPPUNIT_ASSERT(_appPtr->vfsMap.empty());
     CPPUNIT_ASSERT(IoHelper::checkIfPathExists(syncDbPath, exists, ioError, IoHelper::PathCheckOption::Insensitive));
     CPPUNIT_ASSERT(!exists);
+}
+
+void TestAppServer::testNonExistingItemPath() {
+    const SyncPath folder = _localTempDir.path() / "download_folder";
+    CPPUNIT_ASSERT(std::filesystem::create_directories(folder));
+
+    const auto createFile = [](const SyncPath &path) {
+        std::ofstream stream(path);
+        CPPUNIT_ASSERT(stream.is_open());
+    };
+
+    // A path that does not collide with any existing item of the folder is returned unchanged.
+    SyncPath result;
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file.txt", result);
+
+    // An existing item of the folder shifts the file name of the candidate path with an occurrence counter.
+    createFile(folder / "file.txt");
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file (1).txt", result);
+    createFile(folder / "file (1).txt");
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.txt", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file (2).txt", result);
+
+    // The extension of the item is preserved by the shift.
+    createFile(folder / "archive.tar.gz");
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "archive.tar.gz", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "archive (1).tar.gz", result);
+
+    // An item of the folder with a different name or extension does not collide.
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "other.md", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "other.md", result);
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "file.md", result));
+    CPPUNIT_ASSERT_EQUAL(folder / "file.md", result);
+
+    // A reserved destination is not selected, even when no item of the folder collides, and shifts the file name
+    // like an existing item would. The comparison is insensitive to the case, like the file systems of Windows and
+    // macOS.
+    std::set<SyncName, std::less<>> reservedDestinations;
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(folder / "reserved.txt"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
+    CPPUNIT_ASSERT_EQUAL(folder / "reserved (1).txt", result);
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(folder / "RESERVED (1).txt"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
+    CPPUNIT_ASSERT_EQUAL(folder / "reserved (2).txt", result);
+
+    // The reservation is ignored when it is not under the destination folder.
+    (void) reservedDestinations.insert(AppServer::destinationReservationKey(SyncPath("other_folder") / "reserved (2).txt"));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
+    CPPUNIT_ASSERT_EQUAL(folder / "reserved (2).txt", result);
 }
 
 void TestAppServer::testCleanup() {

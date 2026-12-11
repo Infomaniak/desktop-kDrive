@@ -117,6 +117,15 @@ namespace Infomaniak.kDrive.ServerCommunication.CommStruct
         static public string FileOpeningPhase = "phase";
         static public string FileOpeningPercent = "percent";
         static public string FileOpeningItemName = "itemName";
+        static public string FileOpeningItemPath = "itemPath";
+        static public string FileOpeningReceivedBytes = "receivedBytes";
+        static public string FileOpeningTotalBytes = "totalBytes";
+        static public string FileOpeningDriveDbId = "driveDbId";
+        static public string FileOpeningRemoteNodeId = "remoteNodeId";
+        static public string FileOpeningDownloadId = "downloadId";
+        static public string FileOpeningDownloadState = "state";
+        static public string FileOpeningDestinationFolderPath = "destinationFolderPath";
+        static public string FileOpeningFinalPath = "finalPath";
 
         static public string IncludeArchivedLogs = "includeArchivedLogs";
 

@@ -706,6 +706,17 @@ void SyncPal::directDownloadCallback(const UniqueId jobId) {
     finalizeDirectDownload(downloadJob);
 }
 
+void SyncPal::attachDirectDownloadObservers(const UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
+                                            const std::function<void(int16_t)> &progressObserver,
+                                            const std::function<void(int64_t, int64_t)> &progressSizeObserver) {
+    // Registers the observers of a coalesced request onto the in-flight download of `jobId`, so that the request's
+    // completion and progress mirrors the shared download. The caller must hold `_directDownloadJobsMapMutex`.
+    auto &observers = _directDownloadObserversMap[jobId];
+    if (observer) observers.completion.push_back(observer);
+    if (progressObserver) observers.progress.push_back(progressObserver);
+    if (progressSizeObserver) observers.progressSize.push_back(progressSizeObserver);
+}
+
 void SyncPal::finalizeDirectDownload(const std::shared_ptr<DownloadJob> &downloadJob,
                                      const std::optional<ExitInfo> &cancelExitInfo) {
     const auto localPath = downloadJob->localPath();
@@ -768,13 +779,15 @@ void SyncPal::finalizeDirectDownload(const std::shared_ptr<DownloadJob> &downloa
         it++;
     }
 
-    // Notify the completion observer (if any). The observer is invoked while `_directDownloadJobsMapMutex` is locked
-    // and must therefore not call any SyncPal method (see SyncPal::addDlDirectJob).
-    if (const auto observerMapIt = _directDownloadObserversMap.find(downloadJob->jobId());
-        observerMapIt != _directDownloadObserversMap.end()) {
-        const auto observer = std::move(observerMapIt->second);
-        (void) _directDownloadObserversMap.erase(observerMapIt);
-        if (observer) observer(downloadJob->jobId(), downloadSucceeded);
+    // Notify the completion observers (if any). The observers are invoked while `_directDownloadJobsMapMutex` is
+    // locked and must therefore not call any SyncPal method (see SyncPal::addDlDirectJob).
+    if (const auto observersMapIt = _directDownloadObserversMap.find(downloadJob->jobId());
+        observersMapIt != _directDownloadObserversMap.end()) {
+        const auto completionObservers = std::move(observersMapIt->second.completion);
+        (void) _directDownloadObserversMap.erase(observersMapIt);
+        for (const auto &observer: completionObservers) {
+            if (observer) observer(downloadJob->jobId(), downloadSucceeded);
+        }
     }
 }
 
@@ -790,7 +803,69 @@ void SyncPal::resetSnapshotInvalidationCounters() {
 
 ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
                                  const SyncPath &parentFolderPath, const std::function<void(UniqueId, bool)> &observer,
-                                 const std::function<void(int16_t)> &progressObserver) {
+                                 const std::function<void(int16_t)> &progressObserver,
+                                 const std::function<void(int64_t, int64_t)> &progressSizeObserver, bool primeHydrationFetch) {
+    // A direct download for this item is already in flight: do not start a competing one. This guards the file
+    // opening flow against the download that its own fetch priming triggers through MAKE_AVAILABLE_LOCALLY_DIRECT:
+    // the job feeding the fetch is registered here before it runs, so the check cannot race the priming. A second
+    // request for the same item joins the in-flight download: its observers are attached to the running job, so its
+    // window mirrors the shared progress and closes when the download completes.
+    {
+        const std::scoped_lock lock(_directDownloadJobsMapMutex);
+        if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath);
+            pathMapIt != _syncPathToDownloadJobMap.end()) {
+            LOGW_INFO(_logger,
+                      L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
+            attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
+            // The coalesced request must still count as a pending child of the folder being hydrated (if any): the
+            // folder is reported as hydrated only when the last pending child, this one included, terminates.
+            if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+                (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+            }
+            return ExitCode::Ok;
+        }
+    }
+
+    std::shared_ptr<DownloadJob> job = nullptr;
+    if (const auto exitInfo = prepareDirectDownloadJob(relativePath, absoluteLocalPath, primeHydrationFetch, job); !exitInfo) {
+        return exitInfo;
+    }
+
+    const std::scoped_lock lock(_directDownloadJobsMapMutex);
+    // Another request may have started a download for the same item while this one was preparing its job: join the
+    // in-flight download instead of enqueueing a competing one. The re-check and the registration happen under the
+    // same lock, so exactly one of the two requests wins. The speculative job is destroyed without ever being queued.
+    if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath); pathMapIt != _syncPathToDownloadJobMap.end()) {
+        LOGW_INFO(_logger,
+                  L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
+        attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
+        // Same as above: keep the coalesced child in the folder's pending set.
+        if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+            (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+        }
+        return ExitCode::Ok;
+    }
+    (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
+    (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
+    auto &observers = _directDownloadObserversMap[job->jobId()];
+    if (observer) observers.completion.push_back(observer);
+    if (progressObserver) observers.progress.push_back(progressObserver);
+    if (progressSizeObserver) observers.progressSize.push_back(progressSizeObserver);
+    if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+        (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+    }
+
+    // Queue job
+    SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_HIGH);
+
+    return ExitCode::Ok;
+}
+
+ExitInfo SyncPal::prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
+                                           bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job) {
+    // Resolve the identity and the size of the item from the file system and the sync database, construct the
+    // hydration job and wire its callbacks: the heavy lifting of addDlDirectJob, kept out of the coalescing
+    // orchestration to keep both readable.
     // Get the nodeId from the File System (not from the DB).
     // It is possible that an element of the path has been renamed and that the change has not yet been synchronized.
     NodeId localNodeId;
@@ -821,7 +896,6 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     }
 
     // Hydration job
-    std::shared_ptr<DownloadJob> job = nullptr;
     try {
         job = std::make_shared<DownloadJob>(
                 vfs(), _cacheDirectory, DownloadJob::FileDownloadInfo{driveDbId(), remoteNodeId, absoluteLocalPath, expectedSize},
@@ -837,6 +911,7 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     }
 
     job->setAffectedFilePath(relativePath);
+    job->setPrimeHydrationFetch(primeHydrationFetch);
 
     std::function<void(UniqueId)> callback = std::bind_front(&SyncPal::directDownloadCallback, this);
     job->setAdditionalCallback(callback);
@@ -848,8 +923,11 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     // This would prevent the job from being destroyed after completion and removal
     // from the job map, resulting in a memory leak.
     std::weak_ptr<SyncJob> weakJobPtr = job;
-    const auto progressPercentCallback = [weakJobPtr, this, progressObserver](UniqueId,
-                                                                              int16_t progress // %
+    const auto jobId = job->jobId();
+    // The progress observers of every request coalesced onto this download live in the observers map: the callbacks
+    // below fan the updates out to all of them (the initiating request and the coalesced ones alike).
+    const auto progressPercentCallback = [this, weakJobPtr, jobId](UniqueId,
+                                                                   int16_t progress // %
                                          ) {
         auto job = weakJobPtr.lock();
         if (!job) {
@@ -861,23 +939,25 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
             LOGW_SYNCPAL_WARN(_logger, L"Error in SyncPal::setProgress: " << Utility::formatSyncPath(job->affectedFilePath()));
         }
 
-        if (progressObserver) {
-            progressObserver(progress);
+        const std::scoped_lock lock(_directDownloadJobsMapMutex);
+        if (const auto observersMapIt = _directDownloadObserversMap.find(jobId);
+            observersMapIt != _directDownloadObserversMap.end()) {
+            for (const auto &progressObserver: observersMapIt->second.progress) {
+                if (progressObserver) progressObserver(progress);
+            }
         }
     };
 
     job->setProgressPercentCallback(progressPercentCallback);
-
-    const std::scoped_lock lock(_directDownloadJobsMapMutex);
-    (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
-    (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
-    if (observer) (void) _directDownloadObserversMap.try_emplace(job->jobId(), observer);
-    if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
-        (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
-    }
-
-    // Queue job
-    SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_HIGH);
+    job->setProgressSizeCallback([this, jobId](UniqueId, const int64_t receivedBytes, const int64_t totalBytes) {
+        const std::scoped_lock lock(_directDownloadJobsMapMutex);
+        if (const auto observersMapIt = _directDownloadObserversMap.find(jobId);
+            observersMapIt != _directDownloadObserversMap.end()) {
+            for (const auto &progressSizeObserver: observersMapIt->second.progressSize) {
+                if (progressSizeObserver) progressSizeObserver(receivedBytes, totalBytes);
+            }
+        }
+    });
 
     return ExitCode::Ok;
 }

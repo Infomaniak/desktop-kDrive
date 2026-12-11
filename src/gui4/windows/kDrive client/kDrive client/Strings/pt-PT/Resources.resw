@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: pt, Portuguese
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -737,12 +737,10 @@ As suas alterações serão sincronizadas mais tarde.</value>
     <value>Ficheiro recuperado</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Este ficheiro excede o tamanho máximo permitido (1 TB).
-Contacte o suporte para desbloquear o limite.</value> 
+    <value>Este ficheiro excede o tamanho máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Este ficheiro excede o tamanho máximo permitido (1 TB).
-Contacte o seu administrador para aumentar o limite de tamanho dos ficheiros.</value> 
+    <value>Este ficheiro excede o tamanho máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Ficheiro demasiado grande</value> 
@@ -940,8 +938,14 @@ A sincronização será retomada automaticamente quando a ligação for restabel
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Não é possível abrir o ficheiro</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>A descarregar o item…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Não foi possível encontrar o item solicitado.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Este item ainda não foi sincronizado. A sincronização poderá demorar algum tempo.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Modo de sincronização de ficheiros</value> 
@@ -1373,6 +1377,18 @@ O que pretende fazer?</value>
     <value>O Matomo é uma ferramenta de análise alojada e gerida exclusivamente pela Infomaniak para perceber como a aplicação é utilizada.
 
 A análise destes dados permite à nossa equipa melhorar continuamente a interface da aplicação.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pausar</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Pausar tudo</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Retomar</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Retomar tudo</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Movimento cancelado</value> 

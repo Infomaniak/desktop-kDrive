@@ -32,6 +32,10 @@ namespace Infomaniak.kDrive.ViewModels
     {
         private readonly FileOpeningController _controller = App.ServiceProvider.GetRequiredService<AppModel>().FileOpeningController;
         private readonly Dictionary<ulong, FileOpeningWindow> _windowsByJobId = new();
+        private readonly Dictionary<ulong, FileOpeningFailureWindow> _failureWindowsByJobId = new();
+        /// The requests whose failure window has been dismissed by the user: their failure window must never be
+        /// presented again.
+        private readonly HashSet<ulong> _dismissedFailureJobIds = new();
 
         /// Subscribes to the controller and replays the requests it already tracks, so that pop-up windows
         /// appear for the requests reported by the server before this presenter was started. Must be called
@@ -49,6 +53,12 @@ namespace Infomaniak.kDrive.ViewModels
 
         private void OnShowRequested(object? sender, FileOpeningStatusEventArgs e)
         {
+            if (e.Request.IsFailed)
+            {
+                PresentFailureWindow(e.Request);
+                return;
+            }
+
             if (!_windowsByJobId.TryGetValue(e.Request.JobId, out var window))
             {
                 Logger.LogInfo($"Presenting the file opening progress window. JobId: {e.Request.JobId}");
@@ -62,11 +72,44 @@ namespace Infomaniak.kDrive.ViewModels
             window.Activate();
         }
 
+        private void PresentFailureWindow(FileOpeningRequest request)
+        {
+            // The failure window replaces the progress window of the request, and is presented once: the failure is
+            // terminal, and the window stays open until the user closes it.
+            if (_windowsByJobId.Remove(request.JobId, out var progressWindow))
+            {
+                progressWindow.Close();
+            }
+
+            if (_failureWindowsByJobId.ContainsKey(request.JobId) || _dismissedFailureJobIds.Contains(request.JobId))
+            {
+                return;
+            }
+
+            Logger.LogInfo($"Presenting the file opening failure window. JobId: {request.JobId}");
+            var window = new FileOpeningFailureWindow(request, _failureWindowsByJobId.Count);
+            window.Closed += (_, _) =>
+            {
+                _failureWindowsByJobId.Remove(request.JobId);
+                _dismissedFailureJobIds.Add(request.JobId);
+            };
+            _failureWindowsByJobId[request.JobId] = window;
+            window.Activate();
+        }
+
         private void OnDismissRequested(object? sender, FileOpeningStatusEventArgs e)
         {
             if (_windowsByJobId.Remove(e.Request.JobId, out var window))
             {
                 window.Close();
+            }
+
+            // Only the completion of the download of the item of a failure window closes it. The dismissal of the
+            // file opening request itself must not: the server reports the phases through a concurrent pool, and its
+            // Finished phase can be reordered after the failure one, which has just presented the failure window.
+            if (e.FromItemDownloadCompletion && _failureWindowsByJobId.Remove(e.Request.JobId, out var failureWindow))
+            {
+                failureWindow.Close();
             }
         }
     }

@@ -38,6 +38,7 @@ class CloudProvider {
         bool hydrate(const wchar_t *path);
         bool updateTransfer(const wchar_t *filePath, const wchar_t *fromFilePath, LONGLONG completed, bool *canceled,
                             bool *finished);
+        bool isFetchRegistered(const wchar_t *const filePath);
         static bool cancelTransfer(ProviderInfo *providerInfo, const wchar_t *filePath, bool updateStatus,
                                    NTSTATUS status = STATUS_UNSUCCESSFUL);
 

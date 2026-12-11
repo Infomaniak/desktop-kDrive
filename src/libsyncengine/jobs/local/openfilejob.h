@@ -99,14 +99,20 @@ class OpenFileJob : public SyncJob {
 
         //! Callback through which the job reports its progress to the user interface: FileOpeningPhase::WaitingSync
         //! while the item is being synchronized (percent is -1), FileOpeningPhase::Hydrating while it is being
-        //! downloaded (percent is 0-100). `itemName` is the name of the item being opened, empty while the item has not
-        //! been resolved (i.e. during the WaitingSync phase). Invoked on a job manager worker thread.
-        using FeedbackCallback = std::function<void(FileOpeningPhase, int8_t, const CommString &itemName)>;
+        //! downloaded (percent is 0-100). `itemName` is the name of the item being opened, and `itemPath` the path of
+        //! its parent folder, relative to the home directory when possible, both empty while the item has not been
+        //! resolved (i.e. during the WaitingSync phase). `receivedBytes` and `totalBytes` describe the download
+        //! progress in bytes, and are -1 while unknown or not downloading. Invoked on a job manager worker thread.
+        using FeedbackCallback = std::function<void(FileOpeningPhase, int8_t, const CommString &itemName,
+                                                    const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes)>;
         void setFeedbackCallback(FeedbackCallback callback) { _feedbackCallback = std::move(callback); }
 
         //! Aborts the job and cancels the hydration of the item, if it is in progress: the direct download is aborted
         //! and the pin state set before starting it is reverted.
         void cancel();
+
+        //! The local database id of the drive the item belongs to, 0 while the request has not been resolved.
+        [[nodiscard]] DriveDbId driveDbId() const { return _driveDbId; }
 
         //! Overrides the duration after which the resolution of the item gives up (10 minutes by default). For tests.
         void setSyncWaitTimeout(const std::chrono::milliseconds &syncWaitTimeout) { _syncWaitTimeout = syncWaitTimeout; }
@@ -117,6 +123,22 @@ class OpenFileJob : public SyncJob {
         [[nodiscard]] static bool isWaitNotificationDue(std::chrono::steady_clock::time_point now,
                                                         std::chrono::steady_clock::time_point waitStart,
                                                         std::chrono::steady_clock::time_point lastNotify);
+
+        //! Maximum size of an item hydrated without reporting the download progress to the client interface. This is
+        //! deliberate: such a small item hydrates in about a second, and its progress window would flash — appear and
+        //! suddenly disappear, leaving the user no time to see it or interact with it. Skipping the window avoids that
+        //! unpleasant experience; the item simply opens when the hydration completes. Overridable through the
+        //! `KDRIVE_SILENT_HYDRATION_MAX_SIZE` environment variable (in bytes) for tests.
+        static constexpr int64_t defaultSilentHydrationMaxFileSize = int64_t{50} * 1024 * 1024;
+
+        //! Returns the maximum size of an item hydrated without reporting the download progress (see
+        //! defaultSilentHydrationMaxFileSize for the rationale): `KDRIVE_SILENT_HYDRATION_MAX_SIZE` (in bytes) when the
+        //! environment variable holds a strictly positive value, `defaultSilentHydrationMaxFileSize` otherwise.
+        [[nodiscard]] static int64_t silentHydrationMaxFileSize();
+
+        //! Returns true when the hydration of an item of the given size reports its progress to the client interface:
+        //! items smaller than silentHydrationMaxFileSize() hydrate silently (the progress window would only flash).
+        [[nodiscard]] static bool hydrationProgressEnabled(int64_t fileSize);
 
     protected:
         ExitInfo canRun() override;
@@ -142,11 +164,18 @@ class OpenFileJob : public SyncJob {
         ExitInfo getBestAdmissibleSync(const std::vector<Sync> &syncs, Sync &bestSync, SyncPath &relativePath, bool &found);
         //! Checks whether the item exists on the remote side. Virtual so that tests can bypass the API call.
         virtual ExitInfo checkRemoteItemExistence(bool &exists) const;
+        //! Fetches once, without failing the resolution, the name and the drive-relative parent folder path of the
+        //! item from the API while the item is only known by its remote node id (it is not synchronized yet), so that
+        //! the user interface can identify it in the pop-up window.
+        void fetchRemoteItemInfo();
         //! Opens the resolved item if it is available locally, or hydrates it first if it is a dehydrated placeholder.
         ExitInfo openResolvedLocalItem();
         //! Checks the state of the dehydrated placeholder, enqueues its download through SyncPal::addDlDirectJob, and
         //! waits for the download to complete.
         ExitInfo hydrateResolvedPlaceholder();
+        //! Completion state of the hydration, shared with the observers invoked by the download job. Published under
+        //! `_hydrationMutex` once the download of the item has been enqueued. Its type is defined in the .cpp file.
+        struct HydrationCompletion; // Defined in the .cpp file.
         //! Performs the checks allowing the item to be hydrated: local existence, type (symlinks are not hydrated),
         //! server existence, and placeholder status. Informs the VFS and restores the pin state when a check fails.
         //! Sets `hydrate` with true only if every check has passed; it is left false otherwise, and the returned
@@ -163,10 +192,15 @@ class OpenFileJob : public SyncJob {
         ExitInfo readyToOpen();
 
         //! Reports the job state to the user interface through the feedback callback, when set. The name of the item
-        //! being opened is included, empty while the item has not been resolved.
+        //! being opened and the path of its parent folder are included, both empty while the item has not been resolved,
+        //! along with the download progress in bytes while it is being hydrated.
         void notifyFeedback(FileOpeningPhase phase, int8_t percent) const;
-        //! Reports the download progress to the user interface through the feedback callback, throttled.
-        void notifyProgressIfChanged(int8_t percent);
+        //! Reports the download progress to the user interface through the feedback callback, throttled, as soon as
+        //! the percent or the downloaded amount changed since the previous report.
+        void notifyProgressIfChanged(const std::shared_ptr<HydrationCompletion> &completion);
+        //! Returns the path of the parent folder of the item, relative to the home directory when the item lies inside
+        //! it, absolute otherwise, and empty while the item has not been resolved.
+        [[nodiscard]] CommString itemPathForDisplay() const;
 
         const std::string _url;
         const GetSyncPalCallback _getSyncPal;
@@ -179,6 +213,17 @@ class OpenFileJob : public SyncJob {
         SyncPath _relativePath; // Relative to the local folder of the sync.
         SyncPath _localPath; // Absolute path of the item on the local file system.
 
+        //! The identity of the item fetched once from the API while it is only known by its remote node id (it is
+        //! not synchronized yet): the name, and the parent folder path relative to the drive root. Empty when the
+        //! fetch failed. `fetched` guards the single fetch of the identity.
+        struct RemoteItemInfo {
+                std::string name;
+                SyncPath path;
+                bool fetched{false};
+        };
+
+        RemoteItemInfo _remoteItemInfo;
+
         //! The requested item may have been created on the remote side recently: keep resolving it during
         //! `_syncWaitTimeout` (10 minutes by default) before giving up.
         std::chrono::milliseconds _syncWaitTimeout{std::chrono::minutes(10)};
@@ -186,18 +231,18 @@ class OpenFileJob : public SyncJob {
         Outcome _outcome{Outcome::Failed};
 
         //! Guards publication of and access to `_hydration`: it is published by the thread running the job, and loaded
-        //! by cancel() on the thread processing the cancellation. The internals of the pointed-to state have their own
-        //! finer-grained mutex (see HydrationCompletion in the .cpp file).
-        std::mutex _hydrationMutex;
+        //! by cancel() on the thread processing the cancellation and by notifyFeedback() on the job manager worker
+        //! thread (hence `mutable`, as notifyFeedback() is const). The internals of the pointed-to state have their
+        //! own finer-grained mutex (see HydrationCompletion in the .cpp file).
+        mutable std::mutex _hydrationMutex;
 
-        //! Completion state of the hydration, shared with the observers invoked by the download job. Published under
-        //! `_hydrationMutex` once the download of the item has been enqueued. Its type is defined in the .cpp file.
-        struct HydrationCompletion; // Defined in the .cpp file.
         std::shared_ptr<HydrationCompletion> _hydration;
 
         FeedbackCallback _feedbackCallback;
         int8_t _lastNotifiedProgress{-1}; // Only accessed on the thread running the job.
+        int64_t _lastNotifiedReceivedBytes{-1}; // Idem.
         std::chrono::steady_clock::time_point _lastProgressNotify; // Idem.
+        bool _hydrationProgressEnabled{true}; // Whether the progress is reported. Only accessed on the thread running the job.
 };
 
 } // namespace KDC

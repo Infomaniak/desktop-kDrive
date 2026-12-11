@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: sv, Swedish
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -737,12 +737,10 @@ Dina ändringar synkroniseras senare.</value>
     <value>Fil räddad</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta support för att låsa upp gränsen.</value> 
+    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta din administratör för att öka filstorleksgränsen.</value> 
+    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Filen är för stor</value> 
@@ -940,8 +938,14 @@ Synkroniseringen återuptas automatiskt när anslutningen har återställts.</va
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Det går inte att öppna filen</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Hämtar objektet…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Det begärda objektet kunde inte hittas.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Den här artikeln har inte synkroniserats än. Det kan ta en stund att synkronisera den.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Filsynkroniseringsläge</value> 
@@ -1373,6 +1377,18 @@ Vad vill du göra?</value>
     <value>Matomo är ett analysverktyg som driftas och hanteras exklusivt av Infomaniak för att förstå hur programmet används.
 
 Analys av dessa data gör det möjligt för vårt team att kontinuerligt förbättra programmets gränssnitt.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pausa</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Pausa alla</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Återuppta</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Återuppta alla</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Flytt avbruten</value> 

@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: it, Italian
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -737,12 +737,10 @@ Le tue modifiche verranno sincronizzate in seguito.</value>
     <value>File recuperato</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Questo file supera la dimensione massima consentita (1 TB).
-Contatta il supporto per sbloccare il limite.</value> 
+    <value>Questo file supera la dimensione massima consentita (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Questo file supera la dimensione massima consentita (1 TB).
-Contatta il tuo amministratore per aumentare il limite di dimensione del file.</value> 
+    <value>Questo file supera la dimensione massima consentita (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>File troppo grande</value> 
@@ -940,8 +938,14 @@ La sincronizzazione riprenderà automaticamente una volta ripristinata la connes
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Impossibile aprire il file</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Scaricamento dell’elemento in corso…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Impossibile trovare l’elemento richiesto.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Questo elemento non è ancora stato sincronizzato. La sincronizzazione potrebbe richiedere un po’ di tempo.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Modalità di sincronizzazione file</value> 
@@ -1373,6 +1377,18 @@ Cosa desideri fare?</value>
     <value>Matomo è uno strumento di analisi ospitato e gestito esclusivamente da Infomaniak per comprendere come viene utilizzata l’applicazione.
 
 L’analisi di questi dati consente al nostro team di migliorare continuamente l’interfaccia dell’applicazione.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Sospendi</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Sospendi tutto</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Riprendi</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Riprendi tutto</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Spostamento annullato</value> 

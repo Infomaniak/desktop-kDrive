@@ -31,6 +31,7 @@
 #include "utility/timerutility.h"
 
 #include <fstream>
+#include <thread>
 
 #include <Poco/File.h>
 #include <Poco/Net/HTTPRequest.h>
@@ -44,18 +45,26 @@ namespace KDC {
 #define READ_RETRIES 10
 #define READ_RETRIES_NETWORK_LOST 100
 
+// The hydration fetch of the placeholder (Windows): the download waits for cfapi to register the fetch before
+// starting the transfer, since updateFetchStatus reports a cancellation until then. The registration is a local
+// operation of the cloud filter, and the check period only bounds the extra latency of the normal case.
+static constexpr int64_t hydrationFetchRegistrationTimeoutMs = 10000; // 10 s
+static constexpr int64_t hydrationFetchRegistrationCheckPeriodMs = 50; // 50 ms
+
 std::function<int64_t(const SyncPath &)> DownloadJob::_getFreeDiskSpaceFn = [](const SyncPath &path) {
     return Utility::getFreeDiskSpace(path);
 };
 
 
 DownloadJob::DownloadJob(const std::shared_ptr<Vfs> vfs, std::shared_ptr<CacheDirectory> cacheDirectory,
-                         const FileDownloadInfo &fileDownloadInfo, DateTimePolicy dateTimePolicy) :
+                         const FileDownloadInfo &fileDownloadInfo, DateTimePolicy dateTimePolicy,
+                         const SyncPath &containmentRootPath) :
     AbstractTokenNetworkJob(ApiType::Drive, 0, fileDownloadInfo.driveDbId, 0, false),
     _vfs(vfs),
     _cacheDirectory(cacheDirectory),
     _fileDownloadInfo(fileDownloadInfo),
-    _dateTimePolicy(dateTimePolicy) {
+    _dateTimePolicy(dateTimePolicy),
+    _containmentRootPath(containmentRootPath) {
     _httpMethod = Poco::Net::HTTPRequest::HTTP_GET;
     _apiVersion = 2;
 
@@ -150,11 +159,12 @@ ExitInfo DownloadJob::resolveDownloadNeed() {
 }
 
 ExitInfo DownloadJob::runJob() noexcept {
-    // Refuse to process an item that is not located under the sync directory or whose path traverses a symbolic link:
+    // Refuse to process an item that is not located under its containment root (the sync directory, or the
+    // destination folder for the downloads that target no sync directory) or whose path traverses a symbolic link:
     // dates or virtual file metadata updates, as well as content replacement, could otherwise be applied to an item
-    // located outside of the sync directory.
+    // located outside of that directory.
     if (const auto checkIfPathTraversesLinkError =
-                IoHelper::checkIfPathTraversesLink(_fileDownloadInfo.localPath, _cacheDirectory->syncDirectoryPath());
+                IoHelper::checkIfPathTraversesLink(_fileDownloadInfo.localPath, effectiveContainmentRoot());
         checkIfPathTraversesLinkError != IoError::Success && checkIfPathTraversesLinkError != IoError::NoSuchFileOrDirectory) {
         LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: "
                                    << Utility::formatIoError(_fileDownloadInfo.localPath, checkIfPathTraversesLinkError));
@@ -201,9 +211,51 @@ ExitInfo DownloadJob::runJob() noexcept {
                       L"Error in vfsForceStatus: " << Utility::formatSyncPath(_fileDownloadInfo.localPath) << L": " << exitInfo);
             return exitInfo;
         }
+
+#if defined(KD_WINDOWS)
+        // Prime the cfapi hydration fetch of the placeholder and wait for its registration before starting the
+        // transfer (see primeHydrationFetchAndWaitForRegistration).
+        if (const ExitInfo exitInfo = primeHydrationFetchAndWaitForRegistration(); !exitInfo) return exitInfo;
+#endif
     }
     return AbstractTokenNetworkJob::runJob();
 }
+
+#if defined(KD_WINDOWS)
+ExitInfo DownloadJob::primeHydrationFetchAndWaitForRegistration() {
+    // The transfers of this download are acknowledged with the connection key of an active cfapi hydration fetch
+    // (CloudProvider::updateTransfer), and cfapi registers a fetch only when an application opens the placeholder.
+    // A download that starts while no reader has opened the item (the file opening flow) must therefore prime the
+    // fetch the way the shell would (CfHydratePlaceholder): cfapi registers it and this download feeds it. The
+    // syncing status set by the caller makes the MAKE_AVAILABLE_LOCALLY_DIRECT command fired by the fetch be
+    // skipped: the item is already being hydrated by this very download. Priming must happen after the metadata
+    // update done by the caller (CfUpdatePlaceholder verifies that the placeholder is in sync, and an active
+    // hydration fetch takes it out of sync). The call blocks until the hydration completes, hence the detached
+    // thread.
+    if (_primeHydrationFetch) {
+        std::jthread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
+
+        // The download feeds the hydration fetch of the placeholder with updateFetchStatus, which reports a
+        // cancellation as long as cfapi has not registered the fetch: wait for the registration before starting
+        // the transfer, so that the first update cannot beat it. The hydrate call blocks until the hydration
+        // completes, hence the detached thread; only the registration is awaited here, at most for
+        // hydrationFetchRegistrationTimeoutMs, after which the download fails like any failed hydration.
+        const auto registrationDeadline =
+                std::chrono::steady_clock::now() + std::chrono::milliseconds(hydrationFetchRegistrationTimeoutMs);
+        bool registered = false;
+        while (!(registered = _vfs->isHydrationFetchRegistered(_fileDownloadInfo.localPath)) &&
+               std::chrono::steady_clock::now() < registrationDeadline) {
+            Utility::msleep(hydrationFetchRegistrationCheckPeriodMs);
+        }
+        if (!registered) {
+            LOGW_WARN(_logger, L"The hydration fetch of the item was not registered before the timeout: "
+                                       << Utility::formatSyncPath(_fileDownloadInfo.localPath));
+            return {ExitCode::SystemError, ExitCause::Unknown};
+        }
+    }
+    return ExitCode::Ok;
+}
+#endif
 
 ExitInfo DownloadJob::handleResponse(std::istream &is) {
     // Get Mime type
@@ -377,8 +429,13 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         return {ExitCode::LogicError, ExitCause::InvalidArgument};
     }
 
+    // The operations below apply to the destination file and validate their paths against its containment root: the
+    // sync directory for the downloads of a sync, or the destination folder for the downloads that target no sync
+    // directory (the file opening fallback downloads), whose temporary files live in the cache directory instead.
+    const auto containmentRoot = effectiveContainmentRoot();
+
     // Delete in case it already exists (EDIT operation)
-    (void) IoHelper::deleteItem(_fileDownloadInfo.localPath, _cacheDirectory->syncDirectoryPath());
+    (void) IoHelper::deleteItem(_fileDownloadInfo.localPath, containmentRoot);
 
     if (mimeType == mimeTypeSymlink || mimeType == mimeTypeSymlinkFolder) {
         // Create symlink
@@ -393,8 +450,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
 
         bool isFolder = mimeType == mimeTypeSymlinkFolder;
         IoError ioError = IoError::Success;
-        if (!IoHelper::createSymlink(targetPath, _fileDownloadInfo.localPath, isFolder, ioError,
-                                     _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createSymlink(targetPath, _fileDownloadInfo.localPath, isFolder, ioError, containmentRoot)) {
             LOGW_WARN(_logger, L"Failed to create symlink: " << Utility::formatIoError(targetPath, ioError));
             if (ioError == IoError::NoSuchFileOrDirectory) {
                 LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -426,7 +482,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         }
 
         IoError ioError = IoError::Success;
-        if (!IoHelper::createJunction(data, _fileDownloadInfo.localPath, ioError, _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createJunction(data, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
             LOGW_WARN(_logger, L"Failed to create junction: " << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
             if (ioError == IoError::NoSuchFileOrDirectory) {
                 LOGW_WARN(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -444,7 +500,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
         LOGW_DEBUG(_logger, L"Create alias: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
 
         IoError ioError = IoError::Success;
-        if (!IoHelper::createAlias(data, _fileDownloadInfo.localPath, ioError, _cacheDirectory->syncDirectoryPath())) {
+        if (!IoHelper::createAlias(data, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
             LOGW_DEBUG(_logger,
                        L"Error in IoHelper::createAlias: " << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
             if (ioError == IoError::Unknown) {
@@ -486,8 +542,7 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
                     assert(ioError == IoError::Success); // For every other error type, an error should have been returned.
                     assert(!data2.empty());
 
-                    if (!IoHelper::createAlias(data2, _fileDownloadInfo.localPath, ioError,
-                                               _cacheDirectory->syncDirectoryPath())) {
+                    if (!IoHelper::createAlias(data2, _fileDownloadInfo.localPath, ioError, containmentRoot)) {
                         LOGW_WARN(_logger, L"Error in IoHelper::createAlias: "
                                                    << Utility::formatIoError(_fileDownloadInfo.localPath, ioError));
                         return {ExitCode::SystemError, ExitCause::OperationCanceled};
@@ -575,8 +630,37 @@ class HiddenStatusHolder {
 } // namespace
 #endif
 
+SyncPath DownloadJob::effectiveContainmentRoot() const {
+    return _containmentRootPath.empty() ? _cacheDirectory->syncDirectoryPath() : _containmentRootPath;
+}
+
 ExitInfo DownloadJob::moveTmpFile() {
     // Move downloaded file from tmp directory to sync directory
+    // The destination was validated against its containment root before the download started, but that validation can
+    // be minutes old once the transfer completes: revalidate both paths immediately before the move and the copy, so
+    // that an ancestor of either path replaced by a link during the transfer cannot redirect the write outside of its
+    // containment root. The temporary file is validated against the root of the cache directory that holds it (the
+    // sync directory for the downloads of a sync, the temporary directory for the file opening downloads), and the
+    // destination against its containment root (the sync directory, or the destination folder for the downloads that
+    // target no sync directory). The move helper cannot receive these roots: it validates both of its paths against
+    // the same root, which cannot hold for a download that targets no sync directory, hence the manual checks and the
+    // rootless move. The copy helper only validates its destination and receives the containment root directly.
+    const auto checkTraversal = [this](const SyncPath &path, const SyncPath &rootPath) -> ExitInfo {
+        if (const auto ioError = IoHelper::checkIfPathTraversesLink(path, rootPath);
+            ioError != IoError::Success && ioError != IoError::NoSuchFileOrDirectory) {
+            LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathTraversesLink: " << Utility::formatIoError(path, ioError));
+            return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
+        }
+        return ExitCode::Ok;
+    };
+    if (const auto sourceTraversalExitInfo = checkTraversal(_tmpPath, _cacheDirectory->syncDirectoryPath());
+        !sourceTraversalExitInfo) {
+        return sourceTraversalExitInfo;
+    }
+    if (const auto destinationTraversalExitInfo = checkTraversal(_fileDownloadInfo.localPath, effectiveContainmentRoot());
+        !destinationTraversalExitInfo) {
+        return destinationTraversalExitInfo;
+    }
 #if defined(KD_WINDOWS)
     HiddenStatusHolder hiddenStatusHolder(_fileDownloadInfo.localPath);
     bool retry = true;
@@ -591,7 +675,7 @@ ExitInfo DownloadJob::moveTmpFile() {
         static const bool forceCopy = CommonUtility::envVarValue("KDRIVE_PRESERVE_PERMISSIONS_ON_CREATE") == "1";
         if (_fileDownloadInfo.isCreate && !forceCopy) {
             // Move file
-            (void) IoHelper::moveItem(_tmpPath, _fileDownloadInfo.localPath, ioError, _cacheDirectory->syncDirectoryPath());
+            (void) IoHelper::moveItem(_tmpPath, _fileDownloadInfo.localPath, ioError);
             crossDeviceLinkError = ioError == IoError::CrossDeviceLink; // Unable to move between 2 distinct file systems
             if (ioError != IoError::Success && !crossDeviceLinkError) {
                 LOGW_WARN(_logger, L"Failed to move downloaded file " << Utility::formatSyncPath(_tmpPath) << L" to "
@@ -602,9 +686,10 @@ ExitInfo DownloadJob::moveTmpFile() {
         }
 
         if (!_fileDownloadInfo.isCreate || crossDeviceLinkError || forceCopy) {
-            // Copy file content (i.e. when the target exists, do not change its node id).
-            if (!IoHelper::copyFileOrDirectory(_tmpPath, _fileDownloadInfo.localPath, ioError,
-                                               _cacheDirectory->syncDirectoryPath())) {
+            // Copy file content (i.e. when the target exists, do not change its node id). The copy helper validates
+            // its destination against the containment root it receives: pass it, so that the check is done at the
+            // latest possible moment.
+            if (!IoHelper::copyFileOrDirectory(_tmpPath, _fileDownloadInfo.localPath, ioError, effectiveContainmentRoot())) {
                 LOGW_WARN(_logger, L"Failed to copy downloaded file " << Path2WStr(_tmpPath) << L" to "
                                                                       << Path2WStr(_fileDownloadInfo.localPath) << L", error="
                                                                       << Utility::formatIoError(ioError));
@@ -719,8 +804,16 @@ ExitInfo DownloadJob::createTmpFile(std::optional<std::reference_wrapper<std::is
     std::streamsize expectedSize = 0;
     if (istr) {
         expectedSize = httpResponse().getContentLength();
-
-        setProgressExpectedFinalValue(expectedSize);
+        // The response may be sent with a chunked transfer encoding and no content length: fall back to the size of
+        // the item known by the sync database for the progress reporting only. The validation of the transfer (disk
+        // space, end of stream, final size) stays driven by the response's own length: the database estimate can be
+        // stale when the item changed size after listing, and a complete download must not fail against it. A
+        // non-positive known size is not a usable estimate either.
+        std::streamsize progressExpectedSize = expectedSize;
+        if (progressExpectedSize == Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH && _fileDownloadInfo.expectedSize > 0) {
+            progressExpectedSize = _fileDownloadInfo.expectedSize;
+        }
+        setProgressExpectedFinalValue(progressExpectedSize);
         setProgress(0);
 
         if (expectedSize != Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH) {

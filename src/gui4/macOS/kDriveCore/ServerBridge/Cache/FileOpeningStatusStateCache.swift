@@ -24,6 +24,8 @@ public enum FileOpeningStatusPhase: Int, Codable, Sendable, Hashable {
     case finished = 0
     case waitingSync = 1
     case hydrating = 2
+    case failed = 3
+    case notFound = 4
 }
 
 public struct FileOpeningStatus: Hashable, Sendable {
@@ -31,12 +33,24 @@ public struct FileOpeningStatus: Hashable, Sendable {
     public let phase: FileOpeningStatusPhase
     public let percent: Int
     public let itemName: String
+    public let itemPath: String
+    public let receivedBytes: Int64
+    public let totalBytes: Int64
+    public let driveDbId: Int64
+    public let remoteNodeId: String
 
-    public init(jobId: Int64, phase: FileOpeningStatusPhase, percent: Int, itemName: String) {
+    public init(jobId: Int64, phase: FileOpeningStatusPhase, percent: Int, itemName: String, itemPath: String = "",
+                receivedBytes: Int64 = -1, totalBytes: Int64 = -1, driveDbId: Int64 = 0,
+                remoteNodeId: String = "") {
         self.jobId = jobId
         self.phase = phase
         self.percent = percent
         self.itemName = itemName
+        self.itemPath = itemPath
+        self.receivedBytes = receivedBytes
+        self.totalBytes = totalBytes
+        self.driveDbId = driveDbId
+        self.remoteNodeId = remoteNodeId
     }
 }
 

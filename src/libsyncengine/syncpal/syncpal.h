@@ -288,10 +288,29 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
           is locked, and must therefore not call any SyncPal method.
           \param progressObserver is an optional callback invoked with the download progress in percent each time the
           download job reports it.
+          \param progressSizeObserver is an optional callback invoked with the downloaded amount in bytes and the total
+          size of the item, each time the download job reports it (-1 for both while the total size is unknown).
+          \param primeHydrationFetch is true when the download starts while no application has opened the item yet
+          (the file opening flow): the download then primes the cfapi hydration fetch its transfers are acknowledged
+          with (Windows only).
         */
         ExitInfo addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath, const SyncPath &parentFolderPath,
                                 const std::function<void(UniqueId, bool)> &observer = nullptr,
-                                const std::function<void(int16_t)> &progressObserver = nullptr);
+                                const std::function<void(int16_t)> &progressObserver = nullptr,
+                                const std::function<void(int64_t, int64_t)> &progressSizeObserver = nullptr,
+                                bool primeHydrationFetch = false);
+        /*! \brief  Prepare the hydration job of a direct download request: resolve the identity and the size of the
+          item from the file system and the sync database, construct the job and wire its callbacks. The heavy
+          lifting of \ref addDlDirectJob, kept out of its coalescing orchestration.
+          \param relativePath is the path of the item relative to the sync root
+          \param absoluteLocalPath is the absolute path of the item on the disk
+          \param primeHydrationFetch is true when the download primes the cfapi hydration fetch its transfers are
+          acknowledged with (Windows, the file opening flow)
+          \param job receives the prepared job
+          \returns ExitCode::Ok, or the error that prevented the preparation
+        */
+        ExitInfo prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
+                                          bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job);
         void monitorFolderHydration(const SyncPath &absoluteLocalPath);
         ExitCode cancelDlDirectJobs(const std::vector<SyncPath> &fileList);
         ExitCode cancelAllDlDirectJobs();
@@ -434,9 +453,15 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                            PathHashFunction>
                 _folderHydrationInProgress; // key: bundle path, value: bundle children paths
         std::unordered_map<SyncPath, UniqueId, PathHashFunction> _syncPathToDownloadJobMap;
-        // Completion observers of the direct download jobs, removed and invoked when the corresponding download is
-        // finalized (see SyncPal::addDlDirectJob).
-        std::unordered_map<UniqueId, std::function<void(UniqueId, bool)>> _directDownloadObserversMap;
+        // Observers of the direct download jobs. Several file opening requests can observe the same in-flight
+        // download: their requests are coalesced onto the running job, and each of them is notified of its progress
+        // and of its completion (see SyncPal::addDlDirectJob).
+        struct DirectDownloadObservers {
+                std::vector<std::function<void(UniqueId, bool)>> completion;
+                std::vector<std::function<void(int16_t)>> progress;
+                std::vector<std::function<void(int64_t, int64_t)>> progressSize;
+        };
+        std::unordered_map<UniqueId, DirectDownloadObservers> _directDownloadObserversMap;
         std::mutex _directDownloadJobsMapMutex;
 
         // Cumulative count of local delete operations that were propagated across successive synchronization cycles since the
@@ -516,6 +541,12 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         // Direct download callback
         void directDownloadCallback(UniqueId jobId);
+
+        // Register the observers of a coalesced request onto the in-flight download of `jobId`.
+        // _directDownloadJobsMapMutex must be locked by the caller.
+        void attachDirectDownloadObservers(const UniqueId jobId, const std::function<void(UniqueId, bool)> &observer,
+                                           const std::function<void(int16_t)> &progressObserver,
+                                           const std::function<void(int64_t, int64_t)> &progressSizeObserver);
 
     private:
         // Finalize the pin/hydration state of a direct download job and stop tracking it.

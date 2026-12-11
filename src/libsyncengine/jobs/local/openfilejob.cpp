@@ -19,7 +19,9 @@
 #include "openfilejob.h"
 
 #include "jobs/network/kDrive_API/apitranslator.h"
+#include "jobs/network/kDrive_API/getfileinfojob.h"
 #include "jobs/network/kDrive_API/itemsexistjob.h"
+#include "jobs/network/jobexceptions.h"
 #include "libcommon/utility/utility.h"
 #include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/utility/utility.h"
@@ -91,6 +93,8 @@ struct OpenFileJob::HydrationCompletion {
         bool finished{false}; // The download has completed, successfully or not.
         bool success{false}; // Meaningful once `finished` is true: the download succeeded.
         std::atomic<int8_t> percent{-1}; // Latest download progress in percent reported by the engine.
+        std::atomic<int64_t> receivedBytes{-1}; // Latest downloaded amount in bytes, -1 while the total size is unknown.
+        std::atomic<int64_t> totalBytes{-1}; // Total size of the item in bytes, -1 while it is unknown.
 };
 
 OpenFileJob::OpenFileJob(std::string url, GetSyncPalCallback getSyncPal, GetVfsCallback getVfs) :
@@ -210,8 +214,10 @@ ExitInfo OpenFileJob::resolveItem() {
             return {ExitCode::DataError, ExitCause::NotFound};
         }
 
-        // The item exists on the remote side only: inform the user that synchronizing it may take some time, and give
-        // the user the opportunity to cancel the request.
+        // The item exists on the remote side only: fetch its identity from the API (once), so that the user interface
+        // can show it while waiting, then inform the user that synchronizing it may take some time, and give the user
+        // the opportunity to cancel the request.
+        fetchRemoteItemInfo();
         if (const auto now = std::chrono::steady_clock::now(); isWaitNotificationDue(now, waitStart, lastWaitNotify)) {
             notifyFeedback(FileOpeningPhase::WaitingSync, -1);
             lastWaitNotify = now;
@@ -398,6 +404,29 @@ ExitInfo OpenFileJob::checkRemoteItemExistence(bool &exists) const {
     return exitInfo;
 }
 
+void OpenFileJob::fetchRemoteItemInfo() {
+    if (_remoteItemInfo.fetched) return;
+    _remoteItemInfo.fetched = true;
+
+    // The item is not synchronized yet: fetch its identity from the API once, so that the user interface can show it
+    // while waiting. Best effort: on failure, the item stays unidentified and the pop-up window shows no card.
+    try {
+        const auto job = std::make_shared<GetFileInfoJob>(_driveDbId, _request.remoteNodeId);
+        job->setWithPath(true);
+        if (const auto exitInfo = job->runSynchronously(); !exitInfo) {
+            LOGW_WARN(_logger, L"Error in GetFileInfoJob::runSynchronously - remoteNodeId="
+                                       << CommonUtility::s2ws(_request.remoteNodeId) << L": " << exitInfo);
+            return;
+        }
+
+        _remoteItemInfo.name = job->name();
+        const auto path = job->path();
+        if (!path.empty()) _remoteItemInfo.path = path.parent_path();
+    } catch (const JobException &e) {
+        LOGW_WARN(_logger, L"Error in GetFileInfoJob::GetFileInfoJob: error=" << CommonUtility::s2ws(e.what()));
+    }
+}
+
 ExitInfo OpenFileJob::openResolvedLocalItem() {
     ItemType itemType;
     if (!IoHelper::getItemType(_localPath, itemType)) {
@@ -479,6 +508,11 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
 
     auto progressObserver = [completion](const int16_t progress) { completion->percent.store(static_cast<int8_t>(progress)); };
 
+    const auto progressSizeObserver = [completion](const int64_t receivedBytes, const int64_t totalBytes) {
+        completion->receivedBytes.store(receivedBytes);
+        completion->totalBytes.store(totalBytes);
+    };
+
     // Check the item state and set the pin state of the placeholder. Most failures in this phase leave the opening to
     // the system, which hydrates the item on access; a failure to set the pin state fails the request.
     bool hydrate = false;
@@ -490,6 +524,24 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
     }
     if (!hydrate) return exitInfo;
 
+    // The size of a dehydrated placeholder, as reported by the file system, is its logical size. The hydration of a
+    // small item completes in about a second: reporting the download progress would flash the progress window — it
+    // would appear and suddenly disappear, leaving the user no time to see it or interact with it. The progress is
+    // therefore deliberately not reported for small items; the item opens when the hydration completes. When the size
+    // cannot be determined, the progress is reported.
+    uint64_t fileSize = 0;
+    IoError fileSizeError = IoError::Unknown;
+    if (!IoHelper::getFileSize(_localPath, fileSize, fileSizeError)) {
+        LOGW_WARN(_logger, L"Failed to read the size of the item: the download progress will be reported - "
+                                   << Utility::formatSyncPath(_localPath) << L": " << Utility::formatIoError(fileSizeError));
+    } else {
+        _hydrationProgressEnabled = hydrationProgressEnabled(static_cast<int64_t>(fileSize));
+        if (!_hydrationProgressEnabled) {
+            LOGW_INFO(_logger, L"Item below the silent hydration threshold: the download progress will not be reported - "
+                                       << Utility::formatSyncPath(_localPath));
+        }
+    }
+
     PinState pinState{PinState::Unknown};
     if (const auto pinStateExitInfo = setHydrationPinState(vfs, pinState); !pinStateExitInfo) {
         LOGW_WARN(_logger,
@@ -500,7 +552,9 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
     }
 
     // Enqueue the download job
-    if (const auto enqueueExitInfo = syncPal->addDlDirectJob(_relativePath, _localPath, SyncPath{}, observer, progressObserver);
+    if (const auto enqueueExitInfo =
+                syncPal->addDlDirectJob(_relativePath, _localPath, SyncPath{}, observer, progressObserver, progressSizeObserver,
+                                        /*primeHydrationFetch=*/true);
         !enqueueExitInfo) {
         LOGW_INFO(_logger,
                   L"Error in SyncPal::addDlDirectJob - " << Utility::formatSyncPath(_localPath) << L": " << enqueueExitInfo);
@@ -514,10 +568,14 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
         _hydration = completion;
     }
 
-    // The download is starting: inform the user, and keep informing as long as the progress evolves.
-    notifyFeedback(FileOpeningPhase::Hydrating, 0);
-    _lastNotifiedProgress = 0;
-    _lastProgressNotify = std::chrono::steady_clock::now();
+    // The download is starting: inform the user, and keep informing as long as the progress evolves. The hydration of
+    // a small item is not reported (see above): the item opens when the download completes, without a progress window.
+    if (_hydrationProgressEnabled) {
+        notifyFeedback(FileOpeningPhase::Hydrating, 0);
+        _lastNotifiedProgress = 0;
+        _lastNotifiedReceivedBytes = -1;
+        _lastProgressNotify = std::chrono::steady_clock::now();
+    }
 
     if (isAborted()) {
         // The request has been canceled while the download was being enqueued: stop that download and revert the pin
@@ -553,7 +611,7 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
 
         completion->cv.wait_for(lock, std::min(remaining, hydrationWaitTick));
 
-        notifyProgressIfChanged(completion->percent.load());
+        notifyProgressIfChanged(completion);
     }
 
     if (isAborted()) {
@@ -754,18 +812,72 @@ void OpenFileJob::cancel() {
 }
 
 void OpenFileJob::notifyFeedback(const FileOpeningPhase phase, const int8_t percent) const {
-    if (_feedbackCallback) {
-        _feedbackCallback(phase, percent, CommonUtility::syncPath2CommString(_localPath.filename()));
+    if (!_feedbackCallback) return;
+
+    int64_t receivedBytes = -1;
+    int64_t totalBytes = -1;
+    if (phase == FileOpeningPhase::Hydrating) {
+        std::shared_ptr<HydrationCompletion> hydration;
+        {
+            const std::scoped_lock lock(_hydrationMutex);
+            hydration = _hydration;
+        }
+        if (hydration) {
+            receivedBytes = hydration->receivedBytes.load();
+            totalBytes = hydration->totalBytes.load();
+        }
     }
+
+    CommString itemName;
+    CommString itemPath;
+    if (!_localPath.empty()) {
+        itemName = CommonUtility::syncPath2CommString(_localPath.filename());
+        itemPath = itemPathForDisplay();
+    } else {
+        // The item is not synchronized yet: report the identity fetched from the API, empty if it could not be
+        // fetched.
+        itemName = CommonUtility::str2CommString(_remoteItemInfo.name);
+        itemPath = CommonUtility::syncPath2CommString(_remoteItemInfo.path);
+    }
+
+    _feedbackCallback(phase, percent, itemName, itemPath, receivedBytes, totalBytes);
 }
 
-void OpenFileJob::notifyProgressIfChanged(const int8_t percent) {
-    if (percent < 0 || percent == _lastNotifiedProgress) return;
+CommString OpenFileJob::itemPathForDisplay() const {
+    // The client interface displays the path of the parent folder of the item, relative to the home directory when the
+    // item lies inside it (e.g. "kDrive/Documents/Clients/2026"), absolute otherwise, and empty while the item has not
+    // been resolved.
+    if (_localPath.empty()) return {};
+
+    const auto parentPath = _localPath.parent_path();
+    SyncPath homePath;
+    if (!CommonUtility::homeDirectoryPath(homePath)) return CommonUtility::syncPath2CommString(parentPath);
+
+    const auto relativePath = parentPath.lexically_relative(homePath);
+    if (relativePath.empty() || relativePath == "." || *relativePath.begin() == "..") {
+        return CommonUtility::syncPath2CommString(parentPath);
+    }
+
+    return CommonUtility::syncPath2CommString(relativePath);
+}
+
+void OpenFileJob::notifyProgressIfChanged(const std::shared_ptr<HydrationCompletion> &completion) {
+    // The hydration of a small item is not reported (see hydrateResolvedPlaceholder).
+    if (!_hydrationProgressEnabled) return;
+
+    // The engine reports the percent throttled (at least 1% and 1 s apart), while the downloaded amount is reported on
+    // every update: notify as soon as either changed, and let the minimum notification interval pace the client
+    // interface.
+    const auto percent = completion->percent.load();
+    const auto receivedBytes = completion->receivedBytes.load();
+    if (percent < 0 && receivedBytes < 0) return;
+    if (percent == _lastNotifiedProgress && receivedBytes == _lastNotifiedReceivedBytes) return;
 
     const auto now = std::chrono::steady_clock::now();
     if (percent != 100 && now - _lastProgressNotify < kProgressNotifyMinInterval) return;
 
     _lastNotifiedProgress = percent;
+    _lastNotifiedReceivedBytes = receivedBytes;
     _lastProgressNotify = now;
 
     notifyFeedback(FileOpeningPhase::Hydrating, percent);
@@ -779,6 +891,20 @@ bool OpenFileJob::isWaitNotificationDue(const std::chrono::steady_clock::time_po
     if (lastNotify == std::chrono::steady_clock::time_point{}) return now - waitStart >= kFirstWaitNotifyDelay;
 
     return now - lastNotify >= kWaitNotifyInterval;
+}
+
+int64_t OpenFileJob::silentHydrationMaxFileSize() {
+    // Test hook: override the default threshold, in bytes.
+    if (int64_t overrideValue = 0;
+        parsePositiveId(CommonUtility::envVarValue("KDRIVE_SILENT_HYDRATION_MAX_SIZE"), overrideValue)) {
+        return overrideValue;
+    }
+
+    return defaultSilentHydrationMaxFileSize;
+}
+
+bool OpenFileJob::hydrationProgressEnabled(const int64_t fileSize) {
+    return fileSize >= silentHydrationMaxFileSize();
 }
 
 ExitInfo OpenFileJob::readyToOpen() {

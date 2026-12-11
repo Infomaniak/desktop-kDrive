@@ -98,6 +98,14 @@ class UrlSchemeEventFilter : public QObject {
 };
 
 class FileOpeningHandler;
+class DownloadJob;
+
+//! Progress notification state of a download triggered from the failure window of a file opening request: the client
+//! interface is informed of the progress when the percentage changes, at most once every 500 ms.
+struct FileOpeningDownloadThrottleState {
+        std::chrono::steady_clock::time_point lastNotify;
+        int8_t lastPercent{-1};
+};
 
 class AppServer : public SharedTools::QtSingleApplication {
         Q_OBJECT
@@ -270,6 +278,40 @@ class AppServer : public SharedTools::QtSingleApplication {
         [[nodiscard]] ExitInfo acknowledgeManyDeletes(SyncDbId syncDbId, TooManyDeletesUserChoice userChoice);
         //! Cancels the file opening job identified by `jobId`, upon user request in the client interface.
         [[nodiscard]] ExitInfo cancelFileOpeningJob(UniqueId jobId);
+        //! Prepares the download of the item of a failed file opening request into a local folder, e.g. the download
+        //! folder of the user: the identity of the item is resolved from the file information API, and the name of
+        //! the downloaded file is shifted until it does not collide with an existing item of the destination folder,
+        //! nor with the destination of another download in flight, which is reserved until the download job is
+        //! destroyed.
+        //! The download job is not started: the caller starts it with `startFileOpeningItemDownload` once the reply
+        //! carrying the download id has been sent to the client interface, so that no download state signal reported
+        //! through `sendFileOpeningDownloadState` can reach the client interface before it has registered the
+        //! download id by processing the reply.
+        //! \param driveDbId is the local database id of the drive the item belongs to.
+        //! \param remoteNodeId is the remote node id of the item to download.
+        //! \param destinationFolderPath is the folder into which the item is downloaded, empty to download it into
+        //!        the download folder of the user.
+        //! \param downloadJob is set with the prepared download job, to be started with `startFileOpeningItemDownload`.
+        //! \param downloadId is set with the id of the prepared download, to be matched with the state signals.
+        //! \param finalPath is set with the path into which the item is downloaded.
+        virtual ExitInfo prepareFileOpeningItemDownload(DriveDbId driveDbId, const CommString &remoteNodeId,
+                                                        const CommString &destinationFolderPath,
+                                                        std::shared_ptr<DownloadJob> &downloadJob, UniqueId &downloadId,
+                                                        CommString &finalPath);
+        //! Starts a download prepared by `prepareFileOpeningItemDownload`: the download job is queued on the job
+        //! manager of the engine and reports its progress and its completion through `sendFileOpeningDownloadState`.
+        virtual void startFileOpeningItemDownload(const std::shared_ptr<DownloadJob> &downloadJob);
+        //! Reports the state of the download of the item of a failed file opening request to the client interface.
+        virtual void sendFileOpeningDownloadState(UniqueId downloadId, FileOpeningDownloadState state, int8_t percent,
+                                                  int64_t receivedBytes, int64_t totalBytes, const CommString &finalPath) const;
+        //! Returns in `result` the path of an item of `folder`, derived from `itemPath`, that does not collide with
+        //! any existing item of `folder`, nor with any of the reserved destinations: the file name is shifted with
+        //! an occurrence counter, like a web browser would do. Fails after a bounded number of shifts.
+        static ExitInfo nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
+                                            const std::set<SyncName, std::less<>> &reservedDestinations = {});
+        //! Returns the case-insensitive key of a destination path: its native representation lowercased, like the
+        //! file systems of Windows and macOS compare the names of the items of a same folder.
+        static SyncName destinationReservationKey(const SyncPath &path);
 
 #if defined(KD_MACOS)
         //! Install the Vfs Mac extension.
@@ -328,6 +370,16 @@ class AppServer : public SharedTools::QtSingleApplication {
         QProcess *_clientProcess = nullptr;
         mutable std::mutex _fileOpeningJobsMutex;
         std::unordered_map<UniqueId, std::shared_ptr<FileOpeningHandler>> _fileOpeningJobs;
+
+        //! Invoked by the download job of a file opening item on the sync job manager worker threads when its
+        //! progress has changed: throttles the updates, then forwards them to the client interface.
+        void onFileOpeningDownloadProgress(const CommString &finalPath,
+                                           const std::shared_ptr<FileOpeningDownloadThrottleState> &throttleState,
+                                           UniqueId downloadId, int64_t receivedBytes, int64_t totalBytes);
+        //! Invoked by the download job of a file opening item once it has completed: reports the outcome, along with
+        //! the path of the downloaded item, to the client interface.
+        void onFileOpeningDownloadJobFinished(const std::weak_ptr<DownloadJob> &job, const CommString &finalPath,
+                                              UniqueId downloadId);
 
         static std::unique_ptr<UpdateManager> _updateManager;
 
@@ -422,9 +474,16 @@ class AppServer : public SharedTools::QtSingleApplication {
         ExitCode sendShowFileNotification(SyncDbId syncDbId, const QString &filename, const QString &renameTarget,
                                           SyncFileInstruction status, int count) const;
         void sendShowNotification(const QString &title, const QString &message) const;
-        //! Reports the state of a file opening request, and the name of the item being opened, to the client interface.
-        virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent,
-                                           const CommString &itemName) const;
+        //! Reports the state of a file opening request, along with the name of the item being opened, the path of its
+        //! parent folder, and the download progress in bytes, to the client interface.
+        virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent, const CommString &itemName,
+                                           const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes) const;
+        //! Reports the failure of a file opening request to the client interface. The failure phase (Failed or
+        //! NotFound) drives the content of the failure window. The drive database id and the remote node id of the
+        //! item are reported as well, so that the failure window can trigger the download of the item into the
+        //! download folder of the user.
+        virtual void sendFileOpeningFailure(UniqueId jobId, FileOpeningPhase failurePhase, DriveDbId driveDbId,
+                                            const CommString &remoteNodeId) const;
         void registerFileOpeningJob(UniqueId jobId, std::shared_ptr<FileOpeningHandler> handler);
         void unregisterFileOpeningJob(UniqueId jobId);
         //! Returns the number of file-opening flows currently active: their job is queued or running and their
@@ -434,7 +493,8 @@ class AppServer : public SharedTools::QtSingleApplication {
         //! to the client interface. Invoked on a job manager worker thread; the call is discarded if the flow has
         //! already been processed and its handler destroyed.
         void dispatchFileOpeningStatus(const std::shared_ptr<FileOpeningHandler> &handler, FileOpeningPhase phase, int8_t percent,
-                                       const CommString &itemName);
+                                       const CommString &itemName, const CommString &itemPath, int64_t receivedBytes,
+                                       int64_t totalBytes);
         //! Hands the outcome of a file opening job over to the application thread, where the handler opens the item or
         //! notifies the user of the failure. Invoked on a job manager worker thread; the handler stays alive while it
         //! processes the outcome — during which it unregisters itself from the registry — and is destroyed right

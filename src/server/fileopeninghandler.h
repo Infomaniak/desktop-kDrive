@@ -82,18 +82,25 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
         void onOpenFileJobFinished(OpenFileJob::Outcome outcome, const SyncPath &localPath, SyncDbId syncDbId);
         [[nodiscard]] ExitInfo openLocalItem(const SyncPath &localPath, SyncDbId syncDbId);
         [[nodiscard]] bool isSyncEngineRunning(SyncDbId syncDbId) const;
-        void notifyUser(const QString &message) const;
         void handleFileOpeningSuccess();
-        void handleFileOpeningFailure(const QString &userMessage);
+        //! Reports the failure of the request to the client interface, which shows its failure window with it. The
+        //! failure phase (Failed or NotFound) drives the content of the window: a NotFound failure offers no
+        //! download, since the item does not exist on the remote side.
+        void handleFileOpeningFailure(FileOpeningPhase failurePhase);
         void handleFileOpeningCanceled();
-        //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with the
-        //! name of the item being opened, to the client interface.
-        void onFileOpeningStatus(FileOpeningPhase phase, int8_t percent, const CommString &itemName) const;
+        //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with
+        //! the name of the item being opened, the path of its parent folder, and the download progress in bytes, to
+        //! the client interface.
+        void onFileOpeningStatus(FileOpeningPhase phase, int8_t percent, const CommString &itemName, const CommString &itemPath,
+                                 int64_t receivedBytes, int64_t totalBytes) const;
 
         AppServer *_appServer{nullptr};
         std::string _url;
         UniqueId _jobId{0};
-        std::weak_ptr<OpenFileJob> _job;
+        //! The job is kept alive until the handler is destroyed: its identity (the drive database id) is read on the
+        //! application thread when the failure is reported, after the job manager has already released the job — a
+        //! weak pointer would let the job expire in between and the failure window would lose its download offer.
+        std::shared_ptr<OpenFileJob> _job;
 
         friend class AppServer;
 };
