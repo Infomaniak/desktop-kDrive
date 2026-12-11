@@ -145,13 +145,16 @@ void JobManager::run() noexcept {
             jobStarted = startJob(job, priority) || jobStarted;
         }
 
-        managePendingJobs();
+        const bool requeued = managePendingJobs();
 
-        // A job wakes this loop from its own pool thread, just before that thread becomes idle again. If queued jobs
-        // are still waiting for a thread, check again shortly instead of waiting for the full period.
-        if (jobStarted) threadReleaseRetries = 0;
-        const bool waitingForThread = _data.hasQueuedJob() && availableThreadsInPool() <= highPriorityCapacity();
-        const bool retrySoon = waitingForThread && threadReleaseRetries > 0;
+        const bool hasQueuedJob = _data.hasQueuedJob();
+        // More queued work can start right away: run another pass without waiting. Progress is required so that a
+        // failing start does not spin.
+        if (hasQueuedJob && availableThreadsInPool() > highPriorityCapacity() && (jobStarted || requeued)) continue;
+
+        // A job wakes this loop from its own pool thread, just before that thread becomes idle again. While queued jobs
+        // wait for a thread, check again shortly instead of waiting for the full period.
+        const bool retrySoon = hasQueuedJob && threadReleaseRetries > 0;
         if (retrySoon) --threadReleaseRetries;
 
         if (waitForWakeUp(retrySoon ? threadReleaseRetryPeriod : mainLoopMaxPeriod)) {
@@ -216,7 +219,9 @@ bool JobManager::canRunJob(const std::shared_ptr<AbstractJob>) const {
     return true;
 }
 
-void JobManager::managePendingJobs() {
+// Returns true if a pending job was queued again for execution.
+bool JobManager::managePendingJobs() {
+    bool requeued = false;
     const auto pendingJobs = _data.pendingJobs();
     for (const auto &[jobId, jobInfo]: pendingJobs) {
         const auto &job = jobInfo.first;
@@ -229,10 +234,12 @@ void JobManager::managePendingJobs() {
             } else {
                 LOGW_DEBUG(Log::instance()->getLogger(), L"Queuing job " << job->jobId() << L" for execution");
                 _data.queue(job, priority);
+                requeued = true;
             }
             _data.removeFromPendingJobs(job->jobId());
         }
     }
+    return requeued;
 }
 
 } // namespace KDC

@@ -85,7 +85,7 @@ class JobManager {
         bool startJob(std::shared_ptr<AbstractJob> job, Poco::Thread::Priority priority);
         void eraseJob(UniqueId jobId);
         void addToPendingJobs(std::shared_ptr<AbstractJob> job, Poco::Thread::Priority priority);
-        void managePendingJobs();
+        bool managePendingJobs();
 
         JobManagerData _data;
         bool _stop{false};
