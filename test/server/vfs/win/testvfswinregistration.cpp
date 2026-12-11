@@ -115,7 +115,9 @@ void TestVfsWinRegistration::tearDown() {
         (void) CloseHandle(_pipeHandle);
         _pipeHandle = INVALID_HANDLE_VALUE;
     }
-    CoUninitialize();
+    // Do not call CoUninitialize(): Vfs.dll's C++/WinRT keeps a process-wide cache of activation factories
+    // (e.g. StorageProviderSyncRootManager) that is never cleared. Tearing down the apartment would leave stale
+    // factory pointers that crash the next VFS start in another test suite.
 
     TestBase::stop();
 }
