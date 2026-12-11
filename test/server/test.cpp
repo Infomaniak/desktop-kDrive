@@ -31,6 +31,7 @@ extern "C" {
 #include "workers/testworkers.h"
 #include "updater/testabstractupdater.h"
 #if defined(KD_LINUX)
+#include "testrunningprocessinfo_linux.h"
 #include "updater/testlinuxupdater.h"
 #endif
 #if defined(KD_WINDOWS)
@@ -58,6 +59,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestWorkers);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractUpdater);
 #if defined(KD_LINUX)
 CPPUNIT_TEST_SUITE_REGISTRATION(TestLinuxUpdater);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestRunningProcessInfo);
 #endif
 #if defined(KD_WINDOWS)
 CPPUNIT_TEST_SUITE_REGISTRATION(TestWindowsUpdater);
