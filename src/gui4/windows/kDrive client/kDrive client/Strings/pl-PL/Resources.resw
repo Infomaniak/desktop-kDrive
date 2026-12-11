@@ -737,12 +737,10 @@ Twoje zmiany zostaną zsynchronizowane później.</value>
     <value>Plik odzyskany</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).
-Skontaktuj się ze wsparciem, aby odblokować limit.</value> 
+    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).
-Skontaktuj się z administratorem, aby zwiększyć limit rozmiaru pliku.</value> 
+    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Plik zbyt duży</value> 

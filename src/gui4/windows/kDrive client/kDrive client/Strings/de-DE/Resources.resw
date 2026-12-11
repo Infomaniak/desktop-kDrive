@@ -737,12 +737,10 @@ Ihre Änderungen werden später synchronisiert.</value>
     <value>Datei gerettet</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).
-Wenden Sie sich an den Support, um das Limit aufzuheben.</value> 
+    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).
-Wenden Sie sich an Ihren Administrator, um das Dateigrössenlimit zu erhöhen.</value> 
+    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Datei zu gross</value> 

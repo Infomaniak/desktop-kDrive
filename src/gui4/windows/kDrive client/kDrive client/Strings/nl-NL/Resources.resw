@@ -737,12 +737,10 @@ Uw wijzigingen worden later gesynchroniseerd.</value>
     <value>Bestand gered</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).
-Neem contact op met ondersteuning om de limiet op te heffen.</value> 
+    <value>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).
-Neem contact op met uw beheerder om de bestandsgroottelimiet te verhogen.</value> 
+    <value>Dit bestand overschrijdt de maximaal toegestane grootte (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Bestand te groot</value> 

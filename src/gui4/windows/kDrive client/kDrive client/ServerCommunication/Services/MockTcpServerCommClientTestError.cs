@@ -134,6 +134,10 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
             await CreateAndEnqueueError(syncDbId, exitCode: ExitCode.SystemError, exitCause: ExitCause.NotEnoughDiskSpace);
             await Task.Delay(50);
 
+            // OperationCanceled errors
+            await CreateAndEnqueueError(syncDbId, exitCode: ExitCode.OperationCanceled, exitCause: ExitCause.FileTooBig);
+            await Task.Delay(50);
+
             // SyncPal errors
             await CreateAndEnqueueSyncPalError(syncDbId, ExitCode.NetworkError, ExitCause.SocketsDefuncted);
             await Task.Delay(50);

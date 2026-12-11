@@ -737,12 +737,10 @@ Tus cambios se sincronizarán más tarde.</value>
     <value>Archivo recuperado</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con el soporte para desbloquear el límite.</value> 
+    <value>Este archivo supera el tamaño máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con tu administrador para aumentar el límite de tamaño de archivo.</value> 
+    <value>Este archivo supera el tamaño máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Archivo demasiado grande</value> 

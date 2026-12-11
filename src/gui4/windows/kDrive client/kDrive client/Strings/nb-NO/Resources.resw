@@ -737,12 +737,10 @@ Endringene dine vil bli synkronisert senere.</value>
     <value>Fil reddet</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt support for å låse opp grensen.</value> 
+    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt administratoren din for å øke filstørrelsesgrensen.</value> 
+    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Fil for stor</value> 

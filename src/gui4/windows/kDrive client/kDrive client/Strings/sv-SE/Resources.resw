@@ -737,12 +737,10 @@ Dina ändringar synkroniseras senare.</value>
     <value>Fil räddad</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta support för att låsa upp gränsen.</value> 
+    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).
-Kontakta din administratör för att öka filstorleksgränsen.</value> 
+    <value>Den här filen överskrider den maximalt tillåtna storleken (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Filen är för stor</value> 

@@ -196,8 +196,8 @@ ExitInfo AbstractUploadSession::initChunks() {
 
     _totalChunks = static_cast<uint64_t>(std::ceil(static_cast<double>(_filesize) / static_cast<double>(_chunkSize)));
     if (_totalChunks > maxTotalChunks) {
-        LOGW_WARN(_logger, L"Impossible to upload file " << Path2WStr(_filePath.filename()) << L" because it is too big!");
-        return ExitCode::DataError;
+        LOGW_DEBUG(_logger, L"Impossible to upload file " << Path2WStr(_filePath.filename()) << L" because it is too big!");
+        return {ExitCode::OperationCanceled, ExitCause::FileTooBig};
     }
 
     LOG_DEBUG(_logger, "Chunks initialized: File size: " << _filesize << " / chunk size: " << _chunkSize
