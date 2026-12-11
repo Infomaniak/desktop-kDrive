@@ -158,6 +158,9 @@ namespace Infomaniak.kDrive.CustomControls
                 Utility.ShowUnexpectedErrorTeachingTip();
                 return;
             }
+            HasSelectedNode = false;
+            FolderTree.SelectedItem = null;
+
             RemoveCurrentFolderCreationItem();
             treeItem.CanCreateSubFolder = false;
             // Create a temporary TreeItem with no Node, it will allow the user to enter the name of the new folder.
