@@ -616,6 +616,16 @@ ExitInfo RemoteFileSystemObserverWorker::exploreDirectory(const RemoteNodeId &no
     return exitInfo;
 }
 
+ExitInfo RemoteFileSystemObserverWorker::exploreDirectoryForListing(const NodeId &nodeId) {
+    const auto exitInfo = exploreDirectory(nodeId);
+    if (exitInfo != ExitInfo{ExitCode::BackError, ExitCause::NotFound}) return exitInfo;
+
+    LOGW_SYNCPAL_WARN(_logger, L"Item not found during directory exploration triggered by a listing continue event for "
+                                       << Utility::formatSyncName(_liveSnapshot.name(nodeId)) << L" ("
+                                       << CommonUtility::s2ws(nodeId) << L")");
+    return removeItemFromSnapshot(nodeId);
+}
+
 ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const RemoteSnapshotItem &item, SyncNameSet &existingFiles) {
     // The "Private" folder of the v3 API is translated into the root folder of the remote drive: it is already represented
     // by the root item of the snapshot and must not be inserted into the snapshot.
@@ -1031,18 +1041,7 @@ ExitInfo RemoteFileSystemObserverWorker::handleMovedItems(const MoveItemMap &mov
             case ActionCode::ActionCodeMoveIn: {
                 if (_liveSnapshot.type(nodeId) != NodeType::Directory) break; // Do not explore if moved item is a file
                 const sentry::pTraces::scoped::RFSOChangeDetected perfMonitor(syncDbId());
-                if (const auto exitInfo = exploreDirectory(nodeId); !exitInfo) {
-                    if (exitInfo == ExitInfo{ExitCode::BackError, ExitCause::NotFound}) {
-                        LOGW_SYNCPAL_WARN(
-                                _logger,
-                                L"Item not found during directory exploration triggered by a listing continue ActionCodeMoveIn "
-                                L"for " << Utility::formatSyncName(_liveSnapshot.name(nodeId))
-                                        << L" (" << CommonUtility::s2ws(nodeId) << L")");
-                        _liveSnapshot.removeItem(nodeId);
-                        continue;
-                    }
-                    return exitInfo;
-                }
+                if (const auto exitInfo = exploreDirectoryForListing(nodeId); !exitInfo) return exitInfo;
                 break;
             }
             case ActionCode::ActionCodeMoveOut: {
@@ -1260,30 +1259,11 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
             (void) _liveSnapshot.updateItem(actionInfo.snapshotItem);
             if (directoryExplorationRequired) {
                 // Retrieve all children
-                const auto exitInfo = exploreDirectory(actionInfo.snapshotItem.id());
-                switch (exitInfo.code()) {
-                    case ExitCode::NetworkError:
-                        if (exitInfo.cause() == ExitCause::NetworkTimeout) {
-                            _syncPal->addError(Error(_syncPal->syncDbId(), ERR_ID, exitInfo));
-                        }
-                        break;
-                    case ExitCode::LogicError:
-                        if (exitInfo.cause() == ExitCause::FullListParsingError) {
-                            _syncPal->addError(Error(_syncPal->syncDbId(), shortName(), exitInfo));
-                        }
-                        break;
-                    case ExitCode::BackError:
-                        if (exitInfo.cause() == ExitCause::NotFound) {
-                            LOGW_SYNCPAL_WARN(
-                                    _logger,
-                                    L"Item not found during directory exploration triggered by a listing continue event for "
-                                            << Utility::formatSyncName(actionInfo.snapshotItem.name()) << L" ("
-                                            << CommonUtility::s2ws(actionInfo.snapshotItem.id()) << L")");
-                            _liveSnapshot.removeItem(actionInfo.snapshotItem.id());
-                            return ExitCode::Ok;
-                        }
-                    default:
-                        break;
+                const auto exitInfo = exploreDirectoryForListing(actionInfo.snapshotItem.id());
+                if (exitInfo == ExitInfo{ExitCode::NetworkError, ExitCause::NetworkTimeout}) {
+                    _syncPal->addError(Error(_syncPal->syncDbId(), ERR_ID, exitInfo));
+                } else if (exitInfo == ExitInfo{ExitCode::LogicError, ExitCause::FullListParsingError}) {
+                    _syncPal->addError(Error(_syncPal->syncDbId(), shortName(), exitInfo));
                 }
 
                 if (!exitInfo) return exitInfo;
