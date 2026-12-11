@@ -645,7 +645,7 @@ ExitInfo AbstractNetworkJob::handleError(std::istream &inputStream, const Poco::
 }
 
 void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &inputStream, std::string &res,
-                std::promise<void> &finished, std::exception_ptr &threadException, ExitInfo &unzipExitInfo) {
+                std::promise<void> &finished, ExitInfo &unzipExitInfo) {
     res = {};
     try {
         if (const std::string encoding = httpResponse.get("content-encoding", ""); encoding == "gzip") {
@@ -656,20 +656,17 @@ void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &input
             std::string tmp(std::istreambuf_iterator<char>(inputStream), (std::istreambuf_iterator<char>()));
             res = std::move(tmp);
         }
+        finished.set_value();
     } catch (...) {
-        threadException = std::current_exception();
+        finished.set_exception(std::current_exception());
     }
-
-    finished.set_value();
 }
 
 void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::string &res) {
     std::promise<void> finished;
-    const std::future<void> readDone = finished.get_future();
-    std::exception_ptr threadException = nullptr;
+    std::future<void> readDone = finished.get_future();
     ExitInfo unzipExitInfo = ExitCode::Ok;
-    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(threadException),
-                  std::ref(unzipExitInfo));
+    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(unzipExitInfo));
 
     // Returns as soon as the stream is read, so a response does not wait for a polling period.
     if (readDone.wait_for(std::chrono::milliseconds(sleepDurationThreshold)) != std::future_status::ready) {
@@ -685,14 +682,12 @@ void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::str
         LOG_WARN(_logger, "Failed to unzip the response stream of job " << jobId() << ": " << unzipExitInfo);
     }
 
-    if (threadException) {
-        try {
-            std::rethrow_exception(threadException);
-        } catch (const std::exception &e) {
-            LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": " << e.what());
-        } catch (...) {
-            LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": unknown exception.");
-        }
+    try {
+        readDone.get(); // Rethrows the exception raised while reading, if any
+    } catch (const std::exception &e) {
+        LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": " << e.what());
+    } catch (...) {
+        LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": unknown exception.");
     }
 }
 
