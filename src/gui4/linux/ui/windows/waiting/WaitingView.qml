@@ -26,9 +26,16 @@ Item {
 
     // The view can be created while the window is in the tray: it is logged each time it becomes visible.
     readonly property bool shown: root.visible && root.Window.window !== null && root.Window.window.visible
+    // Logged once per showing, even when `shown` changes during creation before `Component.onCompleted`.
+    property bool screenLogged: false
 
     function logScreenIfShown() {
-        if (root.shown) {
+        if (!root.shown) {
+            root.screenLogged = false;
+            return;
+        }
+        if (!root.screenLogged) {
+            root.screenLogged = true;
             UserActionLog.screen("main.waiting");
         }
     }
