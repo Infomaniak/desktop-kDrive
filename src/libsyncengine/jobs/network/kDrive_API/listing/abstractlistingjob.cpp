@@ -57,15 +57,18 @@ ExitInfo AbstractListingJob::setData() {
 }
 
 ExitInfo AbstractListingJob::handleError(const std::string &replyBody, const Poco::URI &uri) {
-    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN)
-        // Access to the directory is forbidden or it doesn't exist
-        return _isSyncRootListing ? ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError}
-                                  : ExitInfo{ExitCode::BackError, ExitCause::FileAccessError};
-    else if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND)
-        return _isSyncRootListing ? ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError}
-                                  : ExitInfo{ExitCode::BackError, ExitCause::NotFound};
-    else
-        return AbstractTokenNetworkJob::handleError(replyBody, uri);
+    if (_isSyncRootListing && (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) ||
+        (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND)) {
+        LOG_WARN(_logger,
+                 "Sync root listing failed with status code: " << httpResponse().getStatus() << ", reply body: " << replyBody);
+        return ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError};
+    }
+
+    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) {
+        return ExitInfo{ExitCode::BackError, ExitCause::NotFound};
+    }
+
+    return AbstractTokenNetworkJob::handleError(replyBody, uri);
 }
 
 } // namespace KDC
