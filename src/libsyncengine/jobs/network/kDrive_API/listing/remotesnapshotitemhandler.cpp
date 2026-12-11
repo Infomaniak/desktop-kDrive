@@ -254,13 +254,13 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     // A complete reply ends with the end-of-file delimiter, optionally followed by a line break. A reply truncated by a
     // network error does not.
     ss.clear();
-    ss.seekg(0, std::ios_base::end);
+    if (!ss.seekg(0, std::ios_base::end)) return false;
     const std::streamoff length = ss.tellg();
     if (length < static_cast<std::streamoff>(endOfFileDelimiter.size())) return false;
 
     constexpr std::streamoff maxTailLength = 64;
     const std::streamoff tailLength = std::min(length, maxTailLength);
-    ss.seekg(length - tailLength, std::ios_base::beg);
+    if (!ss.seekg(length - tailLength, std::ios_base::beg)) return false;
     std::string tail(static_cast<size_t>(tailLength), '\0');
     ss.read(tail.data(), tailLength);
     if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
