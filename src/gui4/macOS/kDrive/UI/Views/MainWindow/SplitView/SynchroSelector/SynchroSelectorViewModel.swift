@@ -63,7 +63,7 @@ struct SynchroSelectorItem: Identifiable {
         return SynchroSelectorItem(
             synchro: info.context.synchro,
             icon: KDriveResources.folderFill.swiftUIImage,
-            iconColor: ColorToken.Accent.primary.asColor,
+            iconColor: info.context.drive.color ?? ColorToken.Drive.defaultColor.asColor,
             title: info.context.synchro.localPath.lastPathComponent,
             subtitle: info.context.drive.name,
             notification: info.state.errorCount > 0
