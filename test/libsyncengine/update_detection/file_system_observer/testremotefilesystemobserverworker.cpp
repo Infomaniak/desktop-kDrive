@@ -615,6 +615,11 @@ void TestRemoteFileSystemObserverWorker::testProcessPathlessTrashAction() {
 }
 
 void TestRemoteFileSystemObserverWorker::testMoveInAndDeleteInSameListingContinue() {
+    /* This test verifies that when a listing continue triggers an exploreDirectory (moveIn, rename causing
+     * the directory to no longer match an exclusion, etc.) on a directory that has already been deleted remotely,
+     * no SyncDirAccessError is triggered and the directory is not inserted into the snapshot.
+     */
+
     class RemoteFileSystemObserverWorkerMock final : public RemoteFileSystemObserverWorker {
         public:
             explicit RemoteFileSystemObserverWorkerMock(const std::shared_ptr<SyncPal> &syncPal) :
