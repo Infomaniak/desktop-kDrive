@@ -413,13 +413,18 @@ extension SharedDITests.MainViewModelTests {
 
     @Test("Dismissing the quota banner only applies to the selected synchro until a quota error occurs again")
     func quotaBannerDismissalIsScopedToSynchro() async throws {
-        // GIVEN - synchro A is restored on startup with a quota error
+        // GIVEN - both synchros have quota errors, and synchro A is restored on startup
         let fixture = try await Fixture(selectedSynchroDbId: CacheData.expectedSynchroDbId)
         let quotaErrorInfo = Fixture.makeQuotaExceededErrorInfo(
             synchroDbId: CacheData.expectedSynchroDbId,
             dbId: 41001
         )
+        let quotaErrorInfoB = Fixture.makeQuotaExceededErrorInfo(
+            synchroDbId: Fixture.synchroBDbId,
+            dbId: 41002
+        )
         try await fixture.cache.addOrUpdateError(quotaErrorInfo)
+        try await fixture.cache.addOrUpdateError(quotaErrorInfoB)
 
         let viewModel = MainViewModel()
         await waitFor(
@@ -430,12 +435,16 @@ extension SharedDITests.MainViewModelTests {
         // WHEN - the user dismisses the banner on synchro A
         viewModel.dismissQuotaExceededBanner()
 
-        // THEN - it is hidden on synchro A only
+        // THEN - it is hidden on synchro A
         #expect(!viewModel.isQuotaExceededBannerVisible())
 
         viewModel.setCurrentSynchro(UISynchro(synchro: Fixture.synchroB))
-        await waitFor(viewModel.currentSynchro?.dbId == Int(Fixture.synchroBDbId), "Selecting synchro B should succeed")
-        #expect(!viewModel.isQuotaExceededBannerVisible())
+        await waitFor(
+            viewModel.currentSynchro?.dbId == Int(Fixture.synchroBDbId) &&
+                viewModel.currentSynchroErrors.contains { $0.id == quotaErrorInfoB.id } &&
+                viewModel.isQuotaExceededBannerVisible(),
+            "Selecting synchro B should show its quota banner"
+        )
 
         viewModel.setCurrentSynchro(UISynchro(synchro: CacheData.expectedSynchro))
         await waitFor(viewModel.currentSynchro?.dbId == Int(CacheData.expectedSynchroDbId), "Selecting synchro A should succeed")
@@ -443,6 +452,7 @@ extension SharedDITests.MainViewModelTests {
             viewModel.currentSynchroErrors.contains { $0.id == quotaErrorInfo.id },
             "Synchro A's quota error should be observed again"
         )
+        // Dismissing synchro A's banner must remain effective when switching back.
         #expect(!viewModel.isQuotaExceededBannerVisible())
 
         // WHEN - the server reports the same quota error again: it keeps its id and refreshes its time
