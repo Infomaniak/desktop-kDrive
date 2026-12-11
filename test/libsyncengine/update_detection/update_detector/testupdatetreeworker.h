@@ -66,6 +66,7 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testClearTreeStep2);
         CPPUNIT_TEST(testClearTreeStep3);
         CPPUNIT_TEST(testClearTreeStep4);
+        CPPUNIT_TEST(testDeletesReuseTemporaryMoveDestination);
         CPPUNIT_TEST(testClearTreeStep5);
         CPPUNIT_TEST(testClearTreeStep6);
         CPPUNIT_TEST(testClearTreeStep7);
@@ -129,6 +130,7 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
         void testClearTreeStep2();
         void testClearTreeStep3();
         void testClearTreeStep4();
+        void testDeletesReuseTemporaryMoveDestination();
         void testClearTreeStep5();
         void testClearTreeStep6();
         void testClearTreeStep7();

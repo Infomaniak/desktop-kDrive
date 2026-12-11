@@ -1180,12 +1180,12 @@ ExitCode UpdateTreeWorker::createMissingNodesFromPath(const SyncPath &path, cons
     std::shared_ptr<Node> tmpNode = _updateTree->rootNode();
     for (const auto &name: names) {
         std::shared_ptr<Node> tmpChildNode = nullptr;
-        if (tmpNode != ancestorNode) {
-            for (const auto &[_, childNode]: tmpNode->children()) {
-                if (childNode->type() == NodeType::Directory && name == childNode->name()) {
-                    tmpChildNode = childNode;
-                    break;
-                }
+        for (const auto &[_, childNode]: tmpNode->children()) {
+            // A permanent child of the last known ancestor may be a different directory with the same name.
+            if (childNode->type() == NodeType::Directory && name == childNode->name() &&
+                (tmpNode != ancestorNode || childNode->isTmp())) {
+                tmpChildNode = childNode;
+                break;
             }
         }
 
