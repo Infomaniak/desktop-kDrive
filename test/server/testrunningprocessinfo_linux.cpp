@@ -40,11 +40,19 @@ void addProcess(const std::filesystem::path &procRoot, const std::string &pid, c
 }
 
 void fillProcRoot(const std::filesystem::path &procRoot) {
-    // An AppImage started through a link named kDrive gives its runtime process the same name as the server.
+    // Kept: an AppImage started through a link named kDrive gives its runtime process the same name as the app server.
     addProcess(procRoot, "100", processName);
+
+    // Skipped: another name.
     addProcess(procRoot, "150", "bash");
+
+    // Kept: the app server.
     addProcess(procRoot, "200", processName);
+
+    // Skipped: the calling process itself.
     addProcess(procRoot, std::to_string(currentPid), processName);
+
+    // Skipped: not a PID, like /proc/self.
     addProcess(procRoot, "self", processName);
 }
 
@@ -67,14 +75,14 @@ void TestRunningProcessInfo::testSkipsOtherUsersProcesses() {
 }
 
 void TestRunningProcessInfo::testSelectsTheCandidateHoldingItsPeer() {
-    // The AppImage runtime (100) comes before the server (200) and holds no peer.
-    const auto serverPid = findServerPid({100, 200}, [](const int64_t pid) { return pid == 200; });
-    CPPUNIT_ASSERT(serverPid.has_value());
-    CPPUNIT_ASSERT_EQUAL(int64_t{200}, *serverPid);
+    // The AppImage runtime (100) comes before the app server (200) and holds no peer.
+    const auto appServerPid = findAppServerPid({100, 200}, [](const int64_t pid) { return pid == 200; });
+    CPPUNIT_ASSERT(appServerPid.has_value());
+    CPPUNIT_ASSERT_EQUAL(int64_t{200}, *appServerPid);
 }
 
-void TestRunningProcessInfo::testFindsNoServerWithoutPeer() {
-    CPPUNIT_ASSERT(!findServerPid({100, 200}, [](int64_t) { return false; }).has_value());
+void TestRunningProcessInfo::testFindsNoAppServerWithoutPeer() {
+    CPPUNIT_ASSERT(!findAppServerPid({100, 200}, [](int64_t) { return false; }).has_value());
 }
 
 } // namespace KDC

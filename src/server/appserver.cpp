@@ -220,10 +220,10 @@ void AppServer::init() {
         return;
     }
 #if defined(KD_LINUX)
-    if (const auto serverPid =
-                findServerPid(runningProcessPids(APPLICATION_EXECUTABLE), [this](const int64_t pid) { return isRunning(pid); });
-        serverPid.has_value()) {
-        _runningServerPid = *serverPid;
+    if (const auto appServerPid = findAppServerPid(runningProcessPids(APPLICATION_EXECUTABLE),
+                                                   [this](const int64_t pid) { return isRunning(pid); });
+        appServerPid.has_value()) {
+        _runningServerPid = *appServerPid;
         return;
     }
 #endif
