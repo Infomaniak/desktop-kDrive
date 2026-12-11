@@ -79,6 +79,7 @@ extension [UISynchroInfo] {
         }
 
         let sortedSynchros = sorted { lhs, rhs in
+            // Sort by drive name, then by drive dbId, then by synchro type (main first), then by synchro local path
             let driveComparison = lhs.context.drive.name.localizedCaseInsensitiveCompare(rhs.context.drive.name)
             if driveComparison != .orderedSame {
                 return driveComparison == .orderedAscending
@@ -89,7 +90,7 @@ extension [UISynchroInfo] {
 
             let lhsIsAdvanced = lhs.context.synchro.isAdvancedSynchro()
             let rhsIsAdvanced = rhs.context.synchro.isAdvancedSynchro()
-            if lhsIsAdvanced != rhsIsAdvanced {
+            if lhsIsAdvanced != rhsIsAdvanced { // Main synchros first, then advanced synchros
                 return !lhsIsAdvanced
             }
 
