@@ -240,7 +240,8 @@ void addFolderTreeEvents(QHash<QString, Event> &events, const QString &treePrefi
               {{u"toggleAll"_s, u"toggleAllDirs"_s},
                {u"expand"_s, u"expandDir"_s},
                {u"collapse"_s, u"collapseDir"_s},
-               {u"retryRoot"_s, u"retry"_s}});
+               {u"retryRoot"_s, u"retry"_s},
+               {u"retryChildren"_s, u"retry"_s}});
 }
 
 // Both drive setup dialogs: the advanced settings of onboarding and the drive activation from Settings.
@@ -321,6 +322,7 @@ void addLinuxSettingsEvents(QHash<QString, Event> &events) {
                {u"picker.expand"_s, u"expandDir"_s},
                {u"picker.collapse"_s, u"collapseDir"_s},
                {u"picker.retryRoot"_s, u"retry"_s},
+               {u"picker.retryChildren"_s, u"retry"_s},
                {u"picker.createFolder"_s, u"startFolderCreation"_s},
                {u"picker.createFolder.commit"_s, u"createFolder"_s},
                {u"picker.createFolder.cancel"_s, u"cancelFolderCreation"_s},
