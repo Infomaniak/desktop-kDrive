@@ -367,7 +367,8 @@ void SystemTrayController::showMainWindow() const {
         return;
     }
 
-    qCInfo(lcSystemTrayController) << "Showing main window";
+    qCInfo(lcSystemTrayController) << "Showing main window | visibility:" << _mainWindow->visibility()
+                                   << "/ active:" << _mainWindow->isActive();
     if (_mainWindow->windowState() == Qt::WindowMinimized) {
         _mainWindow->showNormal();
     } else {

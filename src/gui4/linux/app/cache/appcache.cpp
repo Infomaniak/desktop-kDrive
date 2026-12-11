@@ -190,6 +190,7 @@ void AppCache::upsertUser(const UserDisplayInfo &info) {
 void AppCache::removeUser(const UserDbId userDbId) {
     const auto userIt = _usersByDbId.find(userDbId);
     if (userIt == _usersByDbId.end()) {
+        qCDebug(lcAppCache) << "User removal ignored: unknown dbId:" << userDbId;
         return;
     }
     qCDebug(lcAppCache) << "User removed | dbId:" << userDbId;
@@ -230,6 +231,7 @@ void AppCache::upsertAccount(const Account &info) {
 
 void AppCache::removeAccount(const AccountDbId accountDbId) {
     if (!_accountsByDbId.contains(accountDbId)) {
+        qCDebug(lcAppCache) << "Account removal ignored: unknown dbId:" << accountDbId;
         return;
     }
     qCDebug(lcAppCache) << "Account removed | dbId:" << accountDbId;
@@ -262,6 +264,7 @@ void AppCache::upsertDrive(const Drive &drive) {
 
 void AppCache::removeDrive(const DriveDbId driveDbId) {
     if (!_drivesByDbId.contains(driveDbId)) {
+        qCDebug(lcAppCache) << "Drive removal ignored: unknown dbId:" << driveDbId;
         return;
     }
     qCDebug(lcAppCache) << "Drive removed | dbId:" << driveDbId;
@@ -299,6 +302,7 @@ void AppCache::upsertSync(const BaseSync &info) {
 
 void AppCache::removeSync(const SyncDbId syncDbId) {
     if (!_syncsByDbId.contains(syncDbId)) {
+        qCDebug(lcAppCache) << "Sync removal ignored: unknown dbId:" << syncDbId;
         return;
     }
     qCDebug(lcAppCache) << "Sync removed | dbId:" << syncDbId;
@@ -350,6 +354,7 @@ void AppCache::upsertSyncError(const Error &info) {
 void AppCache::removeSyncError(const ErrorDbId errorDbId) {
     const auto errorIt = _syncErrorsByDbId.find(errorDbId);
     if (errorIt == _syncErrorsByDbId.end()) {
+        qCDebug(lcAppCache) << "Sync error removal ignored: unknown dbId:" << errorDbId;
         return;
     }
     qCDebug(lcAppCache) << "Sync error removed | dbId:" << errorDbId;
@@ -360,13 +365,16 @@ void AppCache::removeSyncError(const ErrorDbId errorDbId) {
 
 void AppCache::upsertServerError(const Error &info) {
     _serverErrorsByDbId[info.dbId()] = info;
+    qCDebug(lcAppCache) << "Server error upserted | dbId:" << info.dbId();
     emit serverErrorsChanged();
 }
 
 void AppCache::removeServerError(const ErrorDbId errorDbId) {
     if (_serverErrorsByDbId.erase(errorDbId) == 0) {
+        qCDebug(lcAppCache) << "Server error removal ignored: unknown dbId:" << errorDbId;
         return;
     }
+    qCDebug(lcAppCache) << "Server error removed | dbId:" << errorDbId;
     emit serverErrorsChanged();
 }
 

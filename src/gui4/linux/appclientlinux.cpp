@@ -54,6 +54,31 @@ namespace KDC {
 
 Q_LOGGING_CATEGORY(lcAppClientLinux, "gui.v4.app", QtInfoMsg)
 
+namespace {
+
+/** Name of a window for the logs: its QML type, without the suffix the QML engine adds. */
+QString windowLogName(const QWindow *const window) {
+    if (window == nullptr) {
+        return QStringLiteral("none");
+    }
+
+    QString name = QString::fromLatin1(window->metaObject()->className());
+    if (const qsizetype suffixPosition = name.indexOf(QStringLiteral("_QML")); suffixPosition > 0) {
+        name.truncate(suffixPosition);
+    }
+    return name;
+}
+
+/** Logs every visibility change of the window, whether the app or the window manager makes it. */
+void logWindowVisibility(QWindow *const window) {
+    (void) QObject::connect(window, &QWindow::visibilityChanged, window, [window](const QWindow::Visibility visibility) {
+        qCInfo(lcAppClientLinux) << "Window visibility changed | window:" << windowLogName(window)
+                                 << "/ visibility:" << visibility;
+    });
+}
+
+} // namespace
+
 AppClientLinux::AppClientLinux(int &argc, char **argv) :
     QApplication(argc, argv) {
     setupLogging();
@@ -182,6 +207,11 @@ void AppClientLinux::setupQmlEngine(const QIcon &appIcon) {
                                           "The first QML root object is not a QWindow instance.");
     }
     mainWindow->setIcon(appIcon);
+    logWindowVisibility(mainWindow);
+    // Covers every window, the onboarding and the dialogs included: on Wayland, a window raised without focus shows here.
+    (void) connect(this, &QGuiApplication::focusWindowChanged, this, [](const QWindow *const focusWindow) {
+        qCDebug(lcAppClientLinux) << "Focus window changed | window:" << windowLogName(focusWindow);
+    });
     _systemTrayController.setMainWindow(mainWindow);
     _updateRestartCoordinator.watchWindow(mainWindow);
     (void) connect(mainWindow, &QWindow::visibleChanged, this, [this](const bool visible) {
@@ -400,6 +430,10 @@ void AppClientLinux::updateLoggerSettings() {
         qCInfo(lcAppClientLinux) << "Logger minimum level updated from parameters | level:"
                                  << QString::fromStdString(toString(parameters->logLevel()));
     }
+
+    if (logger->setExtendedLog(parameters->extendedLog())) {
+        qCInfo(lcAppClientLinux) << "Extended logs updated from parameters | enabled:" << parameters->extendedLog();
+    }
 }
 
 void AppClientLinux::requestQuit() {
@@ -456,10 +490,13 @@ void AppClientLinux::openSettingsWindow() {
         }
 
         object->setParent(&_qmlEngine);
+        logWindowVisibility(window);
         _settingsWindow = window;
         _updateRestartCoordinator.watchWindow(window);
     }
 
+    qCInfo(lcAppClientLinux) << "Showing settings window | alreadyVisible:" << alreadyVisible
+                             << "/ visibility:" << _settingsWindow->visibility();
     if (_settingsWindow->visibility() == QWindow::Minimized) {
         _settingsWindow->showNormal();
     } else {

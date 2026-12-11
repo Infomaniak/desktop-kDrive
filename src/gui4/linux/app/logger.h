@@ -50,6 +50,13 @@ class Logger {
 
         bool setMinLogLevel(LogLevel level);
 
+        /** Extended logs add the IPC payloads and write from the Debug level up. Returns whether the value changed. */
+        bool setExtendedLog(bool enabled);
+        [[nodiscard]] bool extendedLog() const { return _extendedLog.load(); }
+
+        /** Starts the end of a log message kept out of the Sentry breadcrumbs: only the log file gets it, without the marker. */
+        static constexpr char16_t fileOnlyMarker = 0xE000; // Unicode private use, never in a message.
+
     private:
         Logger();
         static void handleMessage(QtMsgType type, const QMessageLogContext &context, const QString &message);
@@ -63,6 +70,7 @@ class Logger {
         mutable QMutex _mutex;
         QString _logDirectoryPath;
         std::atomic<LogLevel> _minLogLevel{LogLevel::Debug};
+        std::atomic<bool> _extendedLog{false};
 };
 
 } // namespace KDC

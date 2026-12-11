@@ -20,6 +20,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QLoggingCategory>
 #include <QPointer>
 
 #include <algorithm>
@@ -28,6 +29,8 @@
 namespace KDC {
 
 namespace {
+Q_LOGGING_CATEGORY(lcFileExclusionController, "gui.v4.settings.fileexclusion", QtInfoMsg)
+
 constexpr auto loadErrorTextId = QT_TRID_NOOP("defaultErrorTitle");
 constexpr auto saveErrorTextId = QT_TRID_NOOP("linuxSettingsSaveError");
 
@@ -110,10 +113,13 @@ void FileExclusionController::addRule(const QString &pattern, const bool notific
     }
     // Adding an existing rule is a silent no-op: the dialog closes and nothing is sent to the server.
     if (duplicateRule(pattern)) {
+        qCInfo(lcFileExclusionController) << "Exclusion rule not added: it already exists | pattern:" << pattern;
         emit ruleAdded();
         return;
     }
 
+    qCInfo(lcFileExclusionController) << "Adding exclusion rule | pattern:" << pattern
+                                      << "/ notification:" << notificationEnabled;
     const auto key = normalizedKey(pattern);
     mutate(
             [pattern, key, notificationEnabled](std::vector<ExclusionTemplate> &templates) {
@@ -137,8 +143,11 @@ void FileExclusionController::setRuleNotification(const qint32 row, const bool n
 
     const auto pattern = _userRules.patternAt(row);
     if (!pattern) {
+        qCWarning(lcFileExclusionController) << "Exclusion rule notification not changed: unknown row:" << row;
         return;
     }
+    qCInfo(lcFileExclusionController) << "Changing exclusion rule notification | pattern:" << *pattern
+                                      << "/ notification:" << notificationEnabled;
     const auto key = normalizedKey(*pattern);
     mutate([key, notificationEnabled](std::vector<ExclusionTemplate> &templates) {
         const auto it = std::ranges::find_if(templates, [&key](const ExclusionTemplate &exclusionTemplate) {
@@ -177,6 +186,7 @@ void FileExclusionController::removeSelected() {
     }
 
     const auto selectedKeys = _userRules.selectedPatternKeys();
+    qCInfo(lcFileExclusionController) << "Removing exclusion rules | patterns:" << selectedKeys;
     mutate([selectedKeys](std::vector<ExclusionTemplate> &templates) {
         (void) std::erase_if(templates, [&selectedKeys](const ExclusionTemplate &exclusionTemplate) {
             return selectedKeys.contains(normalizedKey(templatePattern(exclusionTemplate)));

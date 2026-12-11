@@ -62,13 +62,20 @@ void UpdateNotifier::notifyIfNeeded() {
             // With automatic updates, the server installs the update and the client restarts once it cannot interrupt the user.
             if (!parameters->autoUpdates()) {
                 body = qtTrId("updateAvailable").arg(version);
+            } else {
+                qCDebug(lcUpdateNotifier) << "Update notification skipped: automatic updates install it | version:" << version;
             }
             break;
         default:
             break;
     }
 
-    if (body.isEmpty() || parameters->notificationsDisabled() == NotificationsDisabled::Always) {
+    if (body.isEmpty()) {
+        return;
+    }
+
+    if (parameters->notificationsDisabled() == NotificationsDisabled::Always) {
+        qCDebug(lcUpdateNotifier) << "Update notification skipped: notifications are disabled | version:" << version;
         return;
     }
 
@@ -76,6 +83,7 @@ void UpdateNotifier::notifyIfNeeded() {
     if (const auto key = u"%1/%2"_s.arg(static_cast<int32_t>(_updateStatusService.state()))
                                  .arg(QString::fromStdString(_updateStatusService.version()->fullVersion()));
         !_notified.insert(key).second) {
+        qCDebug(lcUpdateNotifier) << "Update notification skipped: already shown | key:" << key;
         return;
     }
 

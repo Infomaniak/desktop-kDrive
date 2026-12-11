@@ -234,7 +234,8 @@ void UserService::setLoading(const bool loading) {
 }
 
 void UserService::notifyRequestFailure(const ExitInfo &exitInfo, const RequestNum requestNum) {
-    qCWarning(lcUserService) << "User service request failed | code:" << exitInfo.code() << "/ cause:" << exitInfo.cause();
+    qCWarning(lcUserService) << "User service request failed | RequestNum:" << requestNum << "/ code:" << exitInfo.code()
+                             << "/ cause:" << exitInfo.cause();
     _serviceEventBus.notifyGenericError(exitInfo, requestNum);
 }
 

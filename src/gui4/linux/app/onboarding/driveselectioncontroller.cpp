@@ -18,7 +18,13 @@
 
 #include "driveselectioncontroller.h"
 
+#include <QLoggingCategory>
+
 namespace KDC {
+
+namespace {
+Q_LOGGING_CATEGORY(lcDriveSelectionController, "gui.v4.onboarding.driveselection", QtInfoMsg)
+} // namespace
 
 DriveSelectionController::DriveSelectionController(const AppCache &cache, OnboardingState &onboardingState,
                                                    UserService &userService, OnboardingFlowController &flowController,
@@ -130,6 +136,7 @@ void DriveSelectionController::reload() {
         return;
     }
 
+    qCInfo(lcDriveSelectionController) << "Reloading available drives | userDbId:" << userDbId;
     setLoadFailed(false);
     _userService.loadAvailableDrives(static_cast<qint64>(userDbId));
 }
@@ -140,9 +147,14 @@ void DriveSelectionController::requestAdvancedSettings() const {
 
 void DriveSelectionController::continueOnboarding() const {
     if (!canContinue()) {
+        qCDebug(lcDriveSelectionController) << "Drive selection continue ignored | selected:" << selectedCount()
+                                            << "/ configured:" << configuredCount()
+                                            << "/ default folders pending:" << _defaultPathResolver.hasPendingResolutions();
         return;
     }
 
+    qCInfo(lcDriveSelectionController) << "Drive selection validated | selected:" << selectedCount()
+                                       << "/ configured:" << configuredCount();
     _flowController.requestDriveSelectionContinue();
 }
 
@@ -164,6 +176,9 @@ void DriveSelectionController::setLoadFailed(const bool loadFailed) {
     }
 
     _loadFailed = loadFailed;
+    if (loadFailed) {
+        qCWarning(lcDriveSelectionController) << "Available drives load failed | userDbId:" << selectedUserDbId();
+    }
     emit loadFailedChanged();
     emit emptyChanged();
 }

@@ -453,7 +453,8 @@ void SyncService::releaseReconciledReservations() {
 }
 
 void SyncService::notifyRequestFailure(const ExitInfo &exitInfo, const RequestNum requestNum) {
-    qCWarning(lcSyncService) << "Sync service request failed | code:" << exitInfo.code() << "/ cause:" << exitInfo.cause();
+    qCWarning(lcSyncService) << "Sync service request failed | RequestNum:" << requestNum << "/ code:" << exitInfo.code()
+                             << "/ cause:" << exitInfo.cause();
     _serviceEventBus.notifyGenericError(exitInfo, requestNum);
 }
 
