@@ -203,10 +203,10 @@ Rectangle {
             }
 
             // Logs an arrow key expanding or collapsing a row, as the disclosure button does; a row without
-            // children has no disclosure, so nothing is logged for it.
+            // children has no disclosure, so nothing is logged for it. The model answers even when the row's
+            // delegate is scrolled out and pooled.
             function logDisclosureFromKeyboard(row: int, disclosureAction: string): void {
-                const item = treeView.itemAtCell(Qt.point(0, row))
-                if (!item || !item.disclosureVisible) {
+                if (!root.treeModel.hasChildren(treeView.index(row, 0))) {
                     return
                 }
                 UserActionLog.action(root.actionIdPrefix + "." + disclosureAction,

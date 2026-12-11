@@ -101,8 +101,8 @@ Item {
             id: resizeHandle
 
             property real previousX: 0
-            // Whether the current press dragged the separator, logged once on release rather than on every move.
-            property bool dragged: false
+            // Name column width when the press started: a resize is logged once on release, only if the width changed.
+            property real widthAtPress: 0
 
             anchors.top: parent.top
             anchors.right: parent.right
@@ -113,20 +113,19 @@ Item {
             preventStealing: true
             onPressed: mouse => {
                 previousX = resizeHandle.mapToItem(root, mouse.x, 0).x;
-                dragged = false;
+                widthAtPress = root.nameColumnWidth;
             }
             onPositionChanged: mouse => {
                 if (!pressed) {
                     return;
                 }
-                dragged = true;
                 const currentX = resizeHandle.mapToItem(root, mouse.x, 0).x;
                 const delta = currentX - previousX;
                 previousX = currentX;
                 root.resizeRequested(delta);
             }
             onReleased: {
-                if (dragged) {
+                if (root.nameColumnWidth !== widthAtPress) {
                     UserActionLog.action("main.activities.table.resizeColumn");
                 }
             }
