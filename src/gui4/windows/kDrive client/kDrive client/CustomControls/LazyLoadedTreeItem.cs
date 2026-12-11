@@ -19,8 +19,8 @@ using Infomaniak.kDrive.ServerCommunication.Interfaces;
 using Infomaniak.kDrive.Types;
 using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -68,6 +68,29 @@ namespace Infomaniak.kDrive.CustomControls
             get => _isSelected;
             set => SetPropertyInUIThread(ref _isSelected, value);
         }
+
+        public bool IsCommonDocuments { get => Node is not null && Node.ParentNodeId == App.Constants.Sync.RootNodeId && Node.Name == App.Constants.Sync.CommonDocumentsFolderName; }
+
+        public bool IsShared { get => Node is not null && Node.ParentNodeId == App.Constants.Sync.RootNodeId && Node.Name == App.Constants.Sync.SharedFolderName; }
+        public string IconUri
+        {
+            get
+            {
+                string ressourceKey = "";
+                if (IsCommonDocuments)
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-users";
+                else if (IsShared)
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-share";
+                else
+                    ressourceKey = "Infomaniak.DS.Icons.Documents.folder-outline";
+
+
+                var application = Application.Current;
+                if (application is not null && application.Resources.ContainsKey(ressourceKey))
+                    return application.Resources[ressourceKey] as string ?? "";
+                return "";
+            }
+        }
         #endregion
 
         // Lazy load direct child directories.
@@ -103,9 +126,32 @@ namespace Infomaniak.kDrive.CustomControls
         where TSelf : LazyLoadedTreeItem<TSelf>
     {
         #region Public properties
-        public ObservableCollection<TSelf> Children { get; } = [];
+        public SortedObservableCollection<TSelf> Children { get; } = new(IsBefore);
         public TSelf? ParentItem { get; }
         #endregion
+
+        // Ordering: temporary items (no node), common documents, shared folder, alphabetical, then access denied folders.
+        private static int SortRank(TSelf item)
+        {
+            if (item.Node is null)
+                return 0;
+            if (item.Node.AccessDenied)
+                return 4;
+            if (item.IsCommonDocuments)
+                return 1;
+            if (item.IsShared)
+                return 2;
+            return 3;
+        }
+
+        private static bool IsBefore(TSelf a, TSelf b)
+        {
+            int rankA = SortRank(a);
+            int rankB = SortRank(b);
+            if (rankA != rankB)
+                return rankA < rankB;
+            return string.Compare(a.Node?.Name, b.Node?.Name, System.StringComparison.CurrentCultureIgnoreCase) < 0;
+        }
 
         protected LazyLoadedTreeItem(TSelf? parentItem)
         {
