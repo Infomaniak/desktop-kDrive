@@ -19,6 +19,8 @@
 #include "remotesnapshotitemhandler.h"
 #include "libcommon/utility/utility.h"
 
+#include <algorithm>
+
 namespace KDC {
 
 static const std::string endOfFileDelimiter("#EOF");
@@ -246,6 +248,25 @@ bool RemoteSnapshotItemHandler::getItem(RemoteSnapshotItem &item, std::stringstr
     }
 
     return true;
+}
+
+bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
+    // A complete reply ends with the end-of-file delimiter, optionally followed by a line break. A reply truncated by a
+    // network error does not.
+    ss.clear();
+    ss.seekg(0, std::ios_base::end);
+    const std::streamoff length = ss.tellg();
+    if (length < static_cast<std::streamoff>(endOfFileDelimiter.size())) return false;
+
+    constexpr std::streamoff maxTailLength = 64;
+    const std::streamoff tailLength = std::min(length, maxTailLength);
+    ss.seekg(length - tailLength, std::ios_base::beg);
+    std::string tail(static_cast<size_t>(tailLength), '\0');
+    ss.read(tail.data(), tailLength);
+    if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
+
+    while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
+    return tail.ends_with(endOfFileDelimiter);
 }
 
 } // namespace KDC

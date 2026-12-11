@@ -61,6 +61,13 @@ class RemoteSnapshotItemHandler {
          * @return `true` if there are more lines to be read
          */
         bool getItem(RemoteSnapshotItem &item, std::stringstream &ss, bool &error, bool &ignore, bool &eof);
+        /**
+         * @brief Check whether a listing reply is complete, i.e. ends with the end-of-file delimiter. A reply truncated
+         * by a network error does not.
+         * @param ss stringstream containing the CSV reply. Its read position is left at the end of the stream.
+         * @return `true` if the reply ends with the end-of-file delimiter
+         */
+        static bool replyIsComplete(std::stringstream &ss);
 
     private:
         bool _ignoreFirstLine = true;

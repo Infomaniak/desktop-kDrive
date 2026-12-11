@@ -19,6 +19,7 @@
 #include "csvfullfilelistwithcursorjob.h"
 
 #include "jobs/network/jobexceptions.h"
+#include "libcommon/log/sentry/handler.h"
 
 #if defined(KD_WINDOWS)
 #include "reconciliation/platform_inconsistency_checker/platforminconsistencycheckerutility.h"
@@ -98,6 +99,17 @@ ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &inputStream)
     if (length == 0) {
         LOG_ERROR(_logger, "Reply " << jobId() << " received with empty content.");
         return {ExitCode::BackError, ExitCause::FullListParsingError};
+    }
+
+    // A truncated reply does not end with the end-of-file delimiter. Parsing it would report the item of the last,
+    // incomplete record as having unsupported characters, although its name is most likely valid. Reject the reply and
+    // let the sync be restarted with a new listing.
+    if (!RemoteSnapshotItemHandler::replyIsComplete(_csvStream)) {
+        constexpr auto msg = "Failed to parse CSV reply: missing EOF delimiter";
+        LOG_WARN(_logger, "Reply " << jobId() << " received with length=" << length << " is truncated: " << msg);
+        sentry::Handler::captureMessage(sentry::Level::Warning, "CsvFullFileListWithCursorJob::handleResponse", msg);
+
+        return {ExitCode::NetworkError, ExitCause::FullListParsingError};
     }
 
     _csvStream.seekg(0, std::ios_base::beg);
