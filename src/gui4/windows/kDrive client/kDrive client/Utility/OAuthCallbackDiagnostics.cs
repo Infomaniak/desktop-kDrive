@@ -86,7 +86,7 @@ namespace Infomaniak.kDrive
                 return $"{Describe(callbackUri)}; no pipe probe possible without a state";
             }
 
-            return $"{Describe(callbackUri)}; pipe probe: {ProbeStatePipe(state)}";
+            return $"{Describe(callbackUri)}; pipe probe: {ProbeStatePipe(state ?? "null")}";
         }
 
         public static bool TryGetState(Uri callbackUri, out string? state)
