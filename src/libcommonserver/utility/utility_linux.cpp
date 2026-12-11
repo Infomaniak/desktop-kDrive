@@ -29,6 +29,7 @@
 #include <filesystem>
 #include <regex>
 #include <string>
+#include <string_view>
 #include <pwd.h>
 #include <spawn.h>
 #include <sys/stat.h>
@@ -61,9 +62,21 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
-// Quotes an argument of an Exec key.
+// Quotes an argument of an Exec key, only when it contains a reserved character.
 // https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
 std::string quoteExecArgument(const std::string &argument) {
+    constexpr std::string_view reservedCharacters = " \t\n\r\"'\\><~|&;$*?#()`";
+    if (!argument.empty() && argument.find_first_of(reservedCharacters) == std::string::npos) {
+        std::string unquoted;
+        for (const char character: argument) {
+            unquoted += character;
+            if (character == '%') {
+                unquoted += '%';
+            }
+        }
+        return unquoted;
+    }
+
     std::string quoted = "\"";
     for (const char character: argument) {
         switch (character) {
@@ -112,9 +125,12 @@ std::string escapeDesktopEntryString(const std::string &value) {
     return escaped;
 }
 
-// Writes a path as one argument of an Exec key.
+// Writes a path as the program of an Exec key. xdg-mime >= 1.3.0 checks the program of the desktop file given to
+// `xdg-mime default` from the first word of Exec, without unquoting or unescaping it (xdg-utils issue #253). A path that
+// must be quoted or escaped is therefore started through /usr/bin/env, which xdg-mime finds.
 std::string desktopExecPath(const SyncPath &path) {
-    return escapeDesktopEntryString(quoteExecArgument(path.string()));
+    const std::string written = escapeDesktopEntryString(quoteExecArgument(path.string()));
+    return written == path.string() ? written : "/usr/bin/env " + written;
 }
 
 bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
