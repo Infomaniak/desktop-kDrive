@@ -43,12 +43,26 @@ void ConflictResolverWorker::execute() {
 
     ExitInfo exitInfo = ExitCode::Ok;
     _syncPal->syncOps()->startUpdate();
+    _discardedLocalNodeIds.clear();
+    _discardedRemoteNodeIds.clear();
 
     do {
-        // Pop the conflict before processing it, so that the workers can discard the remaining conflicts referencing
-        // the nodes of the conflict being solved.
         const Conflict conflict = _syncPal->conflictQueue()->top();
         _syncPal->conflictQueue()->pop();
+
+        // Skip the conflicts referencing items that have been blacklisted while solving a previous conflict of this
+        // pass: those items are being removed from the update trees and must not be processed. The ids are checked on
+        // the replica of each node, as local and remote ids use independent namespaces.
+        if (const auto localNode = conflict.localNode();
+            localNode && localNode->id() && _discardedLocalNodeIds.contains(*localNode->id())) {
+            LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
+            continue;
+        }
+        if (const auto remoteNode = conflict.remoteNode();
+            remoteNode && remoteNode->id() && _discardedRemoteNodeIds.contains(*remoteNode->id())) {
+            LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
+            continue;
+        }
 
         bool continueSolving = false;
         exitInfo = generateOperations(conflict, continueSolving);
@@ -173,12 +187,6 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath) << L": "
                                                                          << exitInfo);
 
-        // Collect the ids of the blacklisted item and of its descendants, to discard the queued conflicts referencing
-        // them: those conflicts must not be solved during this pass.
-        NodeSet blacklistedNodeIds;
-        collectSubtreeNodeIds(localNode, blacklistedNodeIds);
-        collectSubtreeNodeIds(conflict.remoteNode(), blacklistedNodeIds);
-
         // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
         // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
         // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
@@ -192,8 +200,22 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
             return res;
         }
 
-        // Discard the conflicts referencing the blacklisted item or its descendants.
-        _syncPal->conflictQueue()->removeConflictsOnNodes(blacklistedNodeIds);
+        if (conflict.type() == ConflictType::MoveParentDelete || conflict.type() == ConflictType::CreateParentDelete) {
+            // Preserve the parent-deletion rescue path: solving the conflict would have rescued the modified local
+            // content of the deleted directory before propagating the deletion. Generate the rescue operations now;
+            // the deletion itself will be propagated on a next pass, once the blacklisted item has been removed from
+            // the update trees.
+            const auto deleteNode =
+                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+            rescueModifiedLocalNodes(conflict,
+                                     deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode));
+        }
+
+        // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing
+        // them are skipped when consumed. Only the roots actually blacklisted are used, as the conflict nodes do not
+        // always correspond to them (e.g. for ParentDelete conflicts, the remote node is the deleted ancestor).
+        collectSubtreeNodeIds(localBlacklistedNode, _discardedLocalNodeIds);
+        collectSubtreeNodeIds(remoteBlacklistedNode, _discardedRemoteNodeIds);
 
         // The conflicting item could not be processed and will be reevaluated on next sync.
         continueSolving = true;

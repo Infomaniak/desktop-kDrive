@@ -37,6 +37,8 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         CPPUNIT_TEST(testMoveCreateDehydratedPlaceholder);
         CPPUNIT_TEST(testDehydratedPlaceholderStatusAccessError);
         CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorOverlappingConflicts);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorAccessibleSibling);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorParentDeleteRescue);
         CPPUNIT_TEST(testOmitEditDelete);
         CPPUNIT_TEST(testOmitEditDeleteDehydratedPlaceholder);
         CPPUNIT_TEST(testEditDelete1);
@@ -73,6 +75,8 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         void testMoveCreateDehydratedPlaceholder();
         void testDehydratedPlaceholderStatusAccessError();
         void testDehydratedPlaceholderAccessErrorOverlappingConflicts();
+        void testDehydratedPlaceholderAccessErrorAccessibleSibling();
+        void testDehydratedPlaceholderAccessErrorParentDeleteRescue();
         void testOmitEditDelete();
         void testOmitEditDeleteDehydratedPlaceholder();
         void testEditDelete1();

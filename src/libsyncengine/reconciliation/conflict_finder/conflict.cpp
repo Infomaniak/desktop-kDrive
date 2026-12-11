@@ -164,26 +164,6 @@ void ConflictQueue::clear() {
     _existingConflictTypes.clear();
 }
 
-void ConflictQueue::removeConflictsOnNodes(const NodeSet &nodeIds) {
-    if (nodeIds.empty() || _queue->empty()) return;
-
-    std::vector<Conflict> keptConflicts;
-    while (!_queue->empty()) {
-        const Conflict conflict = _queue->top();
-        _queue->pop();
-        // Keep the conflict if none of its nodes is referenced. Nodes without id are always kept.
-        if (const auto &id = conflict.node()->id(); id.has_value() && nodeIds.contains(*id)) continue;
-        if (const auto &otherId = conflict.otherNode()->id(); otherId.has_value() && nodeIds.contains(*otherId)) continue;
-        keptConflicts.push_back(conflict);
-    }
-
-    _existingConflictTypes.clear();
-    for (const auto &keptConflict: keptConflicts) {
-        _queue->push(keptConflict);
-        (void) _existingConflictTypes.insert(keptConflict.type());
-    }
-}
-
 void ConflictQueue::initQueue() {
     _queue = std::make_unique<std::priority_queue<Conflict, std::vector<Conflict>, ConflictCmp>>(_conflictCmp);
 }

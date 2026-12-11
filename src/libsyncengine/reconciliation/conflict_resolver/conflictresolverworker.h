@@ -50,8 +50,9 @@ class ConflictResolverWorker : public OperationProcessor {
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
          * @return ExitInfo indicating if the operation was successful. In case of an error on the VFS status of the
-         * conflicting item, the item is reported and temporarily blacklisted, the conflicts referencing it are discarded,
-         * and the conflict resolution continues with the remaining conflicts.
+         * conflicting item, the item is reported and temporarily blacklisted, the ids of the blacklisted items are
+         * tracked so that the remaining conflicts referencing them are skipped, and the conflict resolution continues
+         * with the remaining conflicts.
          */
         ExitInfo handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
 
@@ -160,6 +161,11 @@ class ConflictResolverWorker : public OperationProcessor {
         ExitCode undoMove(std::shared_ptr<Node> moveNode, SyncOpPtr moveOp);
 
         static std::wstring getLogString(SyncOpPtr op, bool omit = false);
+
+        // Ids (per replica) of the items blacklisted while solving a conflict of the current pass. The conflicts
+        // referencing them are skipped when consumed, as those items are being removed from the update trees.
+        NodeSet _discardedLocalNodeIds;
+        NodeSet _discardedRemoteNodeIds;
 
         friend class TestConflictResolverWorker;
 };
