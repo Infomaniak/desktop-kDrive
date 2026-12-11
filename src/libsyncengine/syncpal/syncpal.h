@@ -299,6 +299,18 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                                 const std::function<void(int16_t)> &progressObserver = nullptr,
                                 const std::function<void(int64_t, int64_t)> &progressSizeObserver = nullptr,
                                 bool primeHydrationFetch = false);
+        /*! \brief  Prepare the hydration job of a direct download request: resolve the identity and the size of the
+          item from the file system and the sync database, construct the job and wire its callbacks. The heavy
+          lifting of \ref addDlDirectJob, kept out of its coalescing orchestration.
+          \param relativePath is the path of the item relative to the sync root
+          \param absoluteLocalPath is the absolute path of the item on the disk
+          \param primeHydrationFetch is true when the download primes the cfapi hydration fetch its transfers are
+          acknowledged with (Windows, the file opening flow)
+          \param job receives the prepared job
+          \returns ExitCode::Ok, or the error that prevented the preparation
+        */
+        ExitInfo prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
+                                          bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job);
         void monitorFolderHydration(const SyncPath &absoluteLocalPath);
         ExitCode cancelDlDirectJobs(const std::vector<SyncPath> &fileList);
         ExitCode cancelAllDlDirectJobs();

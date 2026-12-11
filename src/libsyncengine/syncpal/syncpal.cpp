@@ -826,6 +826,46 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
         }
     }
 
+    std::shared_ptr<DownloadJob> job = nullptr;
+    if (const auto exitInfo = prepareDirectDownloadJob(relativePath, absoluteLocalPath, primeHydrationFetch, job); !exitInfo) {
+        return exitInfo;
+    }
+
+    const std::scoped_lock lock(_directDownloadJobsMapMutex);
+    // Another request may have started a download for the same item while this one was preparing its job: join the
+    // in-flight download instead of enqueueing a competing one. The re-check and the registration happen under the
+    // same lock, so exactly one of the two requests wins. The speculative job is destroyed without ever being queued.
+    if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath); pathMapIt != _syncPathToDownloadJobMap.end()) {
+        LOGW_INFO(_logger,
+                  L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
+        attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
+        // Same as above: keep the coalesced child in the folder's pending set.
+        if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+            (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+        }
+        return ExitCode::Ok;
+    }
+    (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
+    (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
+    auto &observers = _directDownloadObserversMap[job->jobId()];
+    if (observer) observers.completion.push_back(observer);
+    if (progressObserver) observers.progress.push_back(progressObserver);
+    if (progressSizeObserver) observers.progressSize.push_back(progressSizeObserver);
+    if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
+        (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
+    }
+
+    // Queue job
+    SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_HIGH);
+
+    return ExitCode::Ok;
+}
+
+ExitInfo SyncPal::prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
+                                           bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job) {
+    // Resolve the identity and the size of the item from the file system and the sync database, construct the
+    // hydration job and wire its callbacks: the heavy lifting of addDlDirectJob, kept out of the coalescing
+    // orchestration to keep both readable.
     // Get the nodeId from the File System (not from the DB).
     // It is possible that an element of the path has been renamed and that the change has not yet been synchronized.
     NodeId localNodeId;
@@ -919,33 +959,6 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
             }
         }
     });
-
-    const std::scoped_lock lock(_directDownloadJobsMapMutex);
-    // Another request may have started a download for the same item while this one was preparing its job: join the
-    // in-flight download instead of enqueueing a competing one. The re-check and the registration happen under the
-    // same lock, so exactly one of the two requests wins. The speculative job is destroyed without ever being queued.
-    if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath); pathMapIt != _syncPathToDownloadJobMap.end()) {
-        LOGW_INFO(_logger,
-                  L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
-        attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
-        // Same as above: keep the coalesced child in the folder's pending set.
-        if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
-            (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
-        }
-        return ExitCode::Ok;
-    }
-    (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
-    (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
-    auto &observers = _directDownloadObserversMap[job->jobId()];
-    if (observer) observers.completion.push_back(observer);
-    if (progressObserver) observers.progress.push_back(progressObserver);
-    if (progressSizeObserver) observers.progressSize.push_back(progressSizeObserver);
-    if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
-        (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
-    }
-
-    // Queue job
-    SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_HIGH);
 
     return ExitCode::Ok;
 }
