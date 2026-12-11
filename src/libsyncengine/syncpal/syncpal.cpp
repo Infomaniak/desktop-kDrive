@@ -1784,18 +1784,34 @@ void SyncPal::detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &re
         return;
     }
 
+    // Log the blacklisted node that is about to be removed from one of the update trees, to ease debugging.
+    const auto logDetachedNode = [this](const NodeId &nodeId, const std::shared_ptr<Node> &node, ReplicaSide side) {
+        if (!node) {
+            // Can happen if the node has been deleted by a concurrent worker
+            return;
+        }
+        LOGW_SYNCPAL_INFO(_logger, L"Removing blacklisted node " << CommonUtility::s2ws(nodeId) << L" ("
+                                                                 << Utility::formatSyncPath(node->getPath()) << L") from the "
+                                                                 << (side == ReplicaSide::Local ? L"local" : L"remote")
+                                                                 << L" update tree");
+    };
+
     // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
     if (!localNodeId.empty()) {
+        const auto localNode = localUpdateTree->getNodeById(localNodeId);
         if (detachedIds) {
-            collectSubtreeNodeIds(localUpdateTree->getNodeById(localNodeId), detachedIds->localIds);
+            collectSubtreeNodeIds(localNode, detachedIds->localIds);
         }
+        logDetachedNode(localNodeId, localNode, ReplicaSide::Local);
         (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
     }
 
     if (!remoteNodeId.empty()) {
+        const auto remoteNode = remoteUpdateTree->getNodeById(remoteNodeId);
         if (detachedIds) {
-            collectSubtreeNodeIds(remoteUpdateTree->getNodeById(remoteNodeId), detachedIds->remoteIds);
+            collectSubtreeNodeIds(remoteNode, detachedIds->remoteIds);
         }
+        logDetachedNode(remoteNodeId, remoteNode, ReplicaSide::Remote);
         (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
     }
 }
