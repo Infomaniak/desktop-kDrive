@@ -26,11 +26,15 @@ class TestRunningProcessInfo final : public CppUnit::TestFixture, public TestBas
         CPPUNIT_TEST_SUITE(TestRunningProcessInfo);
         CPPUNIT_TEST(testReturnsEveryMatchingProcess);
         CPPUNIT_TEST(testSkipsOtherUsersProcesses);
+        CPPUNIT_TEST(testSelectsTheCandidateHoldingItsPeer);
+        CPPUNIT_TEST(testFindsNoServerWithoutPeer);
         CPPUNIT_TEST_SUITE_END();
 
     private:
         void testReturnsEveryMatchingProcess();
         void testSkipsOtherUsersProcesses();
+        void testSelectsTheCandidateHoldingItsPeer();
+        void testFindsNoServerWithoutPeer();
 };
 
 } // namespace KDC
