@@ -143,8 +143,8 @@ code. When the user corrects a working rule, add it to the matching section in o
 
 - Log every QML interaction through `UserActionLog` (`action`, `screen`, `dialog`, `window`).
 - Ids are lowerCamel segments `<surface>.<zone>.<control>`, with surfaces `main`, `dialog`, `onboarding`, `syncConfig`,
-  `settings`, `window`, `shortcut`, `tray` and `notification`. A prefix used more than once in a file is written once:
-  `screenId`, `dialogId`, or a root `readonly property string actionIdPrefix`.
+  `settings`, `window`, `shortcut`, `tray`, `notification` and `updateRequired`. A prefix used more than once in a file
+  is written once: `screenId`, `dialogId`, or a root `readonly property string actionIdPrefix`.
 - Shared interactive components require their id (`actionId`, `dialogId`, `windowId`, `actionIdPrefix` for trees) and
   log by themselves; an ad hoc control calls `UserActionLog.action(...)` first in its handler. qmllint misses instances
   in an aliased default property (`SettingsRow`): check those by hand.
@@ -152,7 +152,8 @@ code. When the user corrects a working rule, add it to the matching section in o
   through the logged path, before the effect.
 - Details carry technical ids, booleans, enum names and row indexes only: no displayed or typed text, paths, patterns
   or proxy settings.
-- A new Matomo event or page view gets an `AnalyticsCatalog` entry from the kDrive v4 taxonomy.
+- Every action, screen and dialog id gets an `AnalyticsCatalog` entry: the kDrive v4 taxonomy where another client
+  has the control, otherwise a Linux-only category or name. A missing entry logs a warning.
 
 ## Debug Switches
 

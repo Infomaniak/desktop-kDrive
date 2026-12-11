@@ -101,6 +101,8 @@ Item {
             id: resizeHandle
 
             property real previousX: 0
+            // Name column width when the press started: a resize is logged once on release, only if the width changed.
+            property real widthAtPress: 0
 
             anchors.top: parent.top
             anchors.right: parent.right
@@ -109,7 +111,10 @@ Item {
             visible: cell.resizable
             cursorShape: Qt.SplitHCursor
             preventStealing: true
-            onPressed: mouse => previousX = resizeHandle.mapToItem(root, mouse.x, 0).x
+            onPressed: mouse => {
+                previousX = resizeHandle.mapToItem(root, mouse.x, 0).x;
+                widthAtPress = root.nameColumnWidth;
+            }
             onPositionChanged: mouse => {
                 if (!pressed) {
                     return;
@@ -119,8 +124,16 @@ Item {
                 previousX = currentX;
                 root.resizeRequested(delta);
             }
+            onReleased: {
+                if (root.nameColumnWidth !== widthAtPress) {
+                    UserActionLog.action("main.activities.table.resizeColumn");
+                }
+            }
             // Like a spreadsheet column separator: double-clicking restores the default name/folder split.
-            onDoubleClicked: root.resetRequested()
+            onDoubleClicked: {
+                UserActionLog.action("main.activities.table.resetColumn");
+                root.resetRequested();
+            }
         }
     }
 }

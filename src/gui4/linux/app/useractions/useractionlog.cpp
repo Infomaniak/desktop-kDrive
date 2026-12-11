@@ -104,9 +104,7 @@ void UserActionLog::dialog(const QString &dialogId, const bool opened, const QJS
         return;
     }
 
-    if (const auto category = AnalyticsCatalog::pageViewForScreen(dialogId); category.has_value()) {
-        _matomoService.trackPageView(*category);
-    }
+    trackPageView(dialogId);
 }
 
 void UserActionLog::window(const QString &windowId, const bool shown, const QJSValue &details) const {
@@ -116,17 +114,29 @@ void UserActionLog::window(const QString &windowId, const bool shown, const QJSV
 void UserActionLog::recordAction(const QString &actionId, const Details &details) const {
     write(u"User action"_s, actionId, details);
 
-    if (const auto event = AnalyticsCatalog::eventForAction(actionId, details); event.has_value()) {
-        _matomoService.trackEvent(event->category, event->name, eventValue(*event, details));
+    const auto event = AnalyticsCatalog::eventForAction(actionId, details);
+    if (!event.has_value()) {
+        qCWarning(lcUserAction).noquote() << "No Matomo event for user action" << actionId;
+        return;
     }
+
+    _matomoService.trackEvent(event->category, event->name, eventValue(*event, details));
 }
 
 void UserActionLog::recordScreen(const QString &screenId, const Details &details) const {
     write(u"Screen shown"_s, screenId, details);
+    trackPageView(screenId);
+}
 
-    if (const auto category = AnalyticsCatalog::pageViewForScreen(screenId); category.has_value()) {
-        _matomoService.trackPageView(*category);
+/** Sends the page view of a screen or dialog id; an id missing from the catalog is reported in the log. */
+void UserActionLog::trackPageView(const QString &screenId) const {
+    const auto category = AnalyticsCatalog::pageViewForScreen(screenId);
+    if (!category.has_value()) {
+        qCWarning(lcUserAction).noquote() << "No Matomo page view for screen" << screenId;
+        return;
     }
+
+    _matomoService.trackPageView(*category);
 }
 
 void UserActionLog::write(const QString &event, const QString &id, const Details &details) const {

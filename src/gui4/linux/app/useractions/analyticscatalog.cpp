@@ -96,6 +96,30 @@ void addMainWindowEvents(QHash<QString, Event> &events) {
                {u"options.fixErrors"_s, u"openItemError"_s}});
 
     addEvents(events, u"main.search"_s, u"search"_s, {{u"openLocal"_s, u"openItem"_s}, {u"openOnline"_s, u"openItemWeb"_s}});
+
+    // Linux-only controls of the main window.
+    addEvents(events, u"main"_s, u"navBar"_s,
+              {{u"toolbar.search"_s, u"openSearch"_s}, {u"toolbar.back"_s, u"back"_s}, {u"mouseBack"_s, u"mouseBack"_s}});
+    addEvents(events, u"main.toolbar"_s, u"startPauseButton"_s, {{u"syncMenu"_s, u"openMenu"_s}});
+    addEvents(events, u"main.sidebar"_s, u"syncSelector"_s, {{u"syncSelector"_s, u"openSelector"_s}});
+    addEvents(events, u"main.home"_s, u"homePage"_s,
+              {{u"driveFullBanner.addStorage.dismiss"_s, u"closeStorageBanner"_s},
+               {u"v4OnboardingBanner.faq"_s, u"openFaqWeb"_s},
+               {u"v4OnboardingBanner.faq.dismiss"_s, u"closeOnboardingBanner"_s}});
+    addEvents(events, u"main.activities"_s, u"activityPage"_s,
+              {{u"filterMenu"_s, u"openFilterMenu"_s},
+               {u"row.options"_s, u"openItemOptions"_s},
+               {u"table.resizeColumn"_s, u"resizeColumn"_s},
+               {u"table.resetColumn"_s, u"resetColumn"_s}});
+    addEvents(events, u"main.search"_s, u"searchDialog"_s,
+              {{u"escape"_s, u"closeWithEscape"_s},
+               {u"field.clear"_s, u"clearSearch"_s},
+               {u"retry"_s, u"retry"_s},
+               {u"retryNextPage"_s, u"retryNextPage"_s}});
+    addEvents(events, u"main.storage"_s, u"storagePage"_s,
+              {{u"manageSync"_s, u"openSyncSettings"_s},
+               {u"retry"_s, u"retry"_s},
+               {u"upgradeSubscription"_s, u"openUpgradeWeb"_s}});
 }
 
 // The errors page, one `errors` event per error kind managed from its row, and the version conflicts pages.
@@ -142,6 +166,82 @@ void addErrorsEvents(QHash<QString, Event> &events) {
     addEvents(events, u"main.blockingError.notRenew"_s, u"notRenewErrorPage"_s,
               {{u"restartSync"_s, u"startSync"_s}, {u"renewSubscription"_s, u"openRenewWeb"_s}});
     addEvents(events, u"main.blockingError"_s, u"loginErrorPage"_s, {{u"loggedOut.signIn"_s, u"openSignInWeb"_s}});
+    addEvents(events, u"main.blockingError"_s, u"unknownErrorPage"_s, {{u"unknown.restartSync"_s, u"startSync"_s}});
+
+    // Linux-only controls of the errors pages and their dialogs.
+    addEvents(events, u"main.errors.row"_s, u"errors"_s,
+              {{u"copyPath"_s, u"copyPath"_s},
+               {u"technicalDetails"_s, u"showTechnicalDetails"_s},
+               {u"copyTechnicalDetails"_s, u"copyTechnicalDetails"_s}});
+    addEvents(events, u"main.errors.explanationDialog"_s, u"errorExplanationDialog"_s,
+              {{u"close"_s, u"close"_s},
+               {u"escape"_s, u"closeWithEscape"_s},
+               {u"link"_s, u"openLink"_s},
+               {u"copyPath"_s, u"copyPath"_s},
+               {u"copyCommand"_s, u"copyCommand"_s}});
+    addEvents(events, u"main.conflicts.list"_s, u"individualConflictResolutionPage"_s, {{u"search.clear"_s, u"clearSearch"_s}});
+    addEvents(events, u"main.conflicts.versionDialog"_s, u"conflictVersionDialog"_s,
+              {{u"close"_s, u"close"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+}
+
+// Surfaces outside the windows: keyboard shortcuts, window controls, system tray, notifications and the blocking update
+// screen.
+void addSystemEvents(QHash<QString, Event> &events) {
+    addEvents(events, u"shortcut"_s, u"keyboardShortcut"_s,
+              {{u"search"_s, u"openSearch"_s},
+               {u"quit"_s, u"quitApp"_s},
+               {u"settings"_s, u"openSettings"_s},
+               {u"settingsGeneral"_s, u"openGeneralSettings"_s},
+               {u"settingsAccounts"_s, u"openAccountsSettings"_s},
+               {u"settingsAdvanced"_s, u"openAdvancedSettings"_s},
+               {u"openSyncFolder"_s, u"openSyncDir"_s},
+               {u"home"_s, u"openHome"_s},
+               {u"activities"_s, u"openActivity"_s},
+               {u"storage"_s, u"openStorage"_s},
+               {u"refreshStorage"_s, u"refreshStorage"_s},
+               {u"nextTab"_s, u"nextTab"_s},
+               {u"previousTab"_s, u"previousTab"_s},
+               {u"back"_s, u"back"_s},
+               {u"close"_s, u"closeWindow"_s}});
+    addEvents(events, u"window"_s, u"window"_s,
+              {{u"close"_s, u"close"_s},
+               {u"minimize"_s, u"minimize"_s},
+               {u"maximize"_s, u"maximize"_s},
+               {u"restore"_s, u"restore"_s},
+               {u"menu"_s, u"openMenu"_s}});
+    addEvents(events, u"tray"_s, u"systray"_s,
+              {{u"icon"_s, u"clickIcon"_s},
+               {u"menu.open"_s, u"openApp"_s},
+               {u"menu.settings"_s, u"openSettings"_s},
+               {u"menu.quit"_s, u"quitApp"_s}});
+    addEvents(events, u"notification"_s, u"notification"_s,
+              {{u"openActivities"_s, u"openActivity"_s}, {u"openUpdate"_s, u"openUpdateDetails"_s}});
+    addEvents(events, u"updateRequired"_s, u"updateRequiredPage"_s,
+              {{u"download"_s, u"startUpdate"_s}, {u"quit"_s, u"quitApp"_s}});
+}
+
+// App-global dialogs.
+void addGlobalDialogEvents(QHash<QString, Event> &events) {
+    addEvents(events, u"dialog.manyDeletes"_s, u"manyDeletesDialog"_s,
+              {{u"close"_s, u"close"_s},
+               {u"escape"_s, u"closeWithEscape"_s},
+               {u"deleteOnline"_s, u"deleteOnline"_s},
+               {u"restore"_s, u"restore"_s},
+               {u"openTrash"_s, u"openTrash"_s}});
+    addEvents(events, u"dialog.manyDeletes"_s, u"manyDeletesDialog"_s, {{u"doNotShowAgain"_s, u"changeDoNotShowAgain"_s}},
+              switchValueDetail);
+    addEvents(events, u"dialog.quitConfirmation"_s, u"quitConfirmationDialog"_s,
+              {{u"cancel"_s, u"cancel"_s}, {u"confirm"_s, u"confirm"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+}
+
+// A remote folder tree whose checkboxes choose the synchronized folders (`toggleFolder` is a variant).
+void addFolderTreeEvents(QHash<QString, Event> &events, const QString &treePrefix) {
+    addEvents(events, treePrefix, u"exclusionSelector"_s,
+              {{u"toggleAll"_s, u"toggleAllDirs"_s},
+               {u"expand"_s, u"expandDir"_s},
+               {u"collapse"_s, u"collapseDir"_s},
+               {u"retryRoot"_s, u"retry"_s},
+               {u"retryChildren"_s, u"retry"_s}});
 }
 
 // Both drive setup dialogs: the advanced settings of onboarding and the drive activation from Settings.
@@ -151,7 +251,12 @@ void addDriveSetupDialogEvents(QHash<QString, Event> &events, const QString &dia
                {u"validate"_s, u"confirm"_s},
                {u"summary.configureDrive"_s, u"configureSync"_s},
                {u"drive.changeFolder"_s, u"changeSyncLocalLocation"_s},
-               {u"drive.selectFolders"_s, u"changeSyncExclusions"_s}});
+               {u"drive.selectFolders"_s, u"changeSyncExclusions"_s},
+               {u"escape"_s, u"closeWithEscape"_s},
+               {u"drive.defaultFolder"_s, u"resetSyncLocalLocation"_s},
+               {u"drive.folderDialog.accept"_s, u"confirmSyncLocalLocation"_s},
+               {u"drive.folderDialog.reject"_s, u"cancelSyncLocalLocation"_s}});
+    addFolderTreeEvents(events, dialogId + u".folders"_s);
 }
 
 void addOnboardingEvents(QHash<QString, Event> &events) {
@@ -164,8 +269,103 @@ void addOnboardingEvents(QHash<QString, Event> &events) {
                {u"driveSelection.advancedSettings"_s, u"openAdvancedSettings"_s},
                {u"driveSelection.continue"_s, u"confirm"_s},
                {u"noDrive.showOffers"_s, u"openOffersWeb"_s},
-               {u"noDrive.startForFree"_s, u"openStartFreeWeb"_s}});
+               {u"noDrive.startForFree"_s, u"openStartFreeWeb"_s},
+               {u"driveSelection.retry"_s, u"retry"_s}});
+    addEvents(events, u"onboarding.ready"_s, u"onboardingFinalPage"_s, {{u"open"_s, u"openApp"_s}});
     addDriveSetupDialogEvents(events, u"syncConfig"_s);
+}
+
+// Linux-only controls of the Settings window, its sub-pages and its dialogs.
+void addLinuxSettingsEvents(QHash<QString, Event> &events) {
+    addEvents(events, u"settings"_s, u"settingsPage"_s,
+              {{u"sidebar.general"_s, u"openGeneralSettings"_s},
+               {u"sidebar.accounts"_s, u"openAccountsSettings"_s},
+               {u"sidebar.advanced"_s, u"openAdvancedSettings"_s},
+               {u"navigation.back"_s, u"back"_s}});
+
+    addEvents(events, u"settings.general"_s, u"generalSettingsPage"_s,
+              {{u"releaseInfo"_s, u"openReleaseInfo"_s},
+               {u"betaProgram"_s, u"openBetaProgram"_s},
+               {u"trashHelp"_s, u"openTrashHelp"_s},
+               {u"about"_s, u"openAbout"_s}});
+    addEvents(events, u"settings.general.releaseInfoDialog"_s, u"releaseInfoDialog"_s,
+              {{u"close"_s, u"close"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.general.betaProgramDialog"_s, u"betaProgramDialog"_s,
+              {{u"channel"_s, u"selectChannel"_s}, {u"close"_s, u"close"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.general.aboutDialog"_s, u"aboutDialog"_s,
+              {{u"license"_s, u"openLicense"_s},
+               {u"sources"_s, u"openSourceCodeWeb"_s},
+               {u"close"_s, u"close"_s},
+               {u"escape"_s, u"closeWithEscape"_s}});
+
+    addEvents(events, u"settings.accounts"_s, u"accountsSettingsPage"_s,
+              {{u"drive.enable"_s, u"enableDriveSync"_s},
+               {u"user.expand"_s, u"expandUser"_s},
+               {u"user.collapse"_s, u"collapseUser"_s},
+               {u"user.retryDrives"_s, u"retry"_s}});
+    addEvents(events, u"settings.accounts.disconnectDialog"_s, u"disconnectDialog"_s, {{u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.accounts.driveManagement"_s, u"driveManagementPage"_s, {{u"retrySelection"_s, u"retry"_s}});
+    addEvents(events, u"settings.accounts.driveManagement.deleteSyncDialog"_s, u"deleteSyncDialog"_s,
+              {{u"cancel"_s, u"cancel"_s}, {u"confirm"_s, u"confirm"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.accounts.advancedSyncs"_s, u"driveAdvancedSyncsPage"_s,
+              {{u"card.expand"_s, u"expandSync"_s},
+               {u"card.collapse"_s, u"collapseSync"_s},
+               {u"card.retrySelection"_s, u"retry"_s}});
+    addEvents(events, u"settings.accounts.advancedSyncs.deleteSyncDialog"_s, u"deleteAdvancedSyncDialog"_s,
+              {{u"cancel"_s, u"cancel"_s}, {u"confirm"_s, u"confirm"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.accounts.advancedSyncs.addDialog"_s, u"addAdvancedSyncDialog"_s,
+              {{u"chooseLocalFolder"_s, u"chooseLocalFolder"_s},
+               {u"folderDialog.accept"_s, u"confirmLocalFolder"_s},
+               {u"folderDialog.reject"_s, u"cancelLocalFolder"_s},
+               {u"chooseRemoteFolder"_s, u"chooseRemoteFolder"_s},
+               {u"picker.select"_s, u"selectRemoteFolder"_s},
+               {u"picker.expand"_s, u"expandDir"_s},
+               {u"picker.collapse"_s, u"collapseDir"_s},
+               {u"picker.retryRoot"_s, u"retry"_s},
+               {u"picker.retryChildren"_s, u"retry"_s},
+               {u"picker.createFolder"_s, u"startFolderCreation"_s},
+               {u"picker.createFolder.commit"_s, u"createFolder"_s},
+               {u"picker.createFolder.cancel"_s, u"cancelFolderCreation"_s},
+               {u"picker.confirm"_s, u"confirmRemoteFolder"_s},
+               {u"submit"_s, u"confirm"_s},
+               {u"cancel"_s, u"cancel"_s},
+               {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.accounts.excludedFolders"_s, u"exclusionSelector"_s, {{u"retry"_s, u"retry"_s}});
+    addFolderTreeEvents(events, u"settings.accounts.excludedFolders.tree"_s);
+
+    addEvents(events, u"settings.advanced"_s, u"advancedSettingsPage"_s,
+              {{u"dataManagement"_s, u"openDataManagement"_s},
+               {u"dataManagement.matomo"_s, u"openMatomoSettings"_s},
+               {u"dataManagement.sentry"_s, u"openSentrySettings"_s},
+               {u"network"_s, u"openNetworkSettings"_s},
+               {u"debug"_s, u"openDebugSettings"_s},
+               {u"debug.extendedLogInfo"_s, u"openExtendedLogInfo"_s},
+               {u"debug.lastUploadInfo"_s, u"openLastUploadInfo"_s},
+               {u"debug.sendLogs"_s, u"openSendLogs"_s}});
+    addEvents(events, u"settings.advanced"_s, u"advancedSettingsPage"_s,
+              {{u"debug.extendedLog"_s, u"changeExtendedLog"_s}, {u"network.needsAuth"_s, u"changeProxyAuth"_s}},
+              switchValueDetail);
+    addEvents(events, u"settings.advanced.debug.sendLogsDialog"_s, u"sendLogsDialog"_s,
+              {{u"lastSessionOnly"_s, u"toggleLastSessionOnly"_s},
+               {u"cancel"_s, u"cancel"_s},
+               {u"close"_s, u"close"_s},
+               {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.advanced.network.connectionFailureDialog"_s, u"proxyConnectionFailureDialog"_s,
+              {{u"cancel"_s, u"cancel"_s}, {u"confirm"_s, u"confirm"_s}, {u"escape"_s, u"closeWithEscape"_s}});
+    addEvents(events, u"settings.advanced.fileExclusions"_s, u"exclusionRulesPage"_s,
+              {{u"addRule"_s, u"openAddRule"_s},
+               {u"selectAll"_s, u"selectAllRules"_s},
+               {u"clearSelection"_s, u"clearSelection"_s},
+               {u"removeSelected"_s, u"deleteRules"_s},
+               {u"retry"_s, u"retry"_s},
+               {u"rule.select"_s, u"toggleRuleSelection"_s}});
+    addEvents(events, u"settings.advanced.fileExclusions"_s, u"exclusionRulesPage"_s,
+              {{u"rule.notify"_s, u"changeRuleNotification"_s}}, switchValueDetail);
+    addEvents(events, u"settings.advanced.fileExclusions.addRuleDialog"_s, u"addExclusionRuleDialog"_s,
+              {{u"notify"_s, u"toggleNotification"_s},
+               {u"submit"_s, u"confirm"_s},
+               {u"cancel"_s, u"cancel"_s},
+               {u"escape"_s, u"closeWithEscape"_s}});
 }
 
 void addSettingsEvents(QHash<QString, Event> &events) {
@@ -178,6 +378,7 @@ void addSettingsEvents(QHash<QString, Event> &events) {
     addEvents(events, u"settings.general"_s, u"generalSettingsPage"_s,
               {{u"language"_s, u"changeLanguage"_s},
                {u"downloadUpdate"_s, u"startUpdate"_s},
+               {u"releaseInfoDialog.download"_s, u"startUpdate"_s},
                {u"betaProgramDialog.validate"_s, u"changeReleaseChannel"_s},
                {u"support"_s, u"openSupportWeb"_s},
                {u"feedback"_s, u"openFeedbackWeb"_s}});
@@ -221,6 +422,7 @@ void addSettingsEvents(QHash<QString, Event> &events) {
                {u"debug.openFolder"_s, u"openLogFolder"_s},
                {u"debug.sendLogsDialog.send"_s, u"sendLogToSupport"_s},
                {u"debug.sendLogsDialog.cancelUpload"_s, u"cancelLogToSupport"_s}});
+    addLinuxSettingsEvents(events);
 }
 
 struct ActionVariants {
@@ -241,6 +443,7 @@ std::optional<Event> eventForActionVariant(const QString &actionId, const Action
               {{u"localAccess"_s, {u"errors"_s, u"fileAccessErrorOpenFolder"_s, {}}},
                {u"syncDirNotFound"_s, {u"errors"_s, u"syncDirAccessErrorOpenFolder"_s, {}}},
                {u"syncDirDiskMissing"_s, {u"errors"_s, u"syncDirDiskMissingRestartSync"_s, {}}},
+               {u"iNotifyWatches"_s, {u"errors"_s, u"notEnoughINotifyWatchesRestartSync"_s, {}}},
                {u"syncDirChangedLocally"_s, {u"errors"_s, u"syncDirChangedRecreate"_s, {}}},
                {u"syncDirChangedRemotely"_s, {u"errors"_s, u"syncDirChangedRecreate"_s, {}}}}}},
             {u"main.toolbar.back"_s,
@@ -248,10 +451,26 @@ std::optional<Event> eventForActionVariant(const QString &actionId, const Action
               {{u"errors"_s, {u"errorPage"_s, u"activityBreadcrumb"_s, {}}},
                {u"conflictsQuick"_s, {u"batchConflictResolutionPage"_s, u"errorBreadcrumb"_s, {}}},
                {u"conflictsList"_s, {u"individualConflictResolutionPage"_s, u"batchConflictResolutionBreadcrumb"_s, {}}}}}},
+            {u"settings.navigation.back"_s,
+             {u"from"_s,
+              {{u"settings.accounts.driveManagement"_s, {u"driveManagementPage"_s, u"settingsBreadcrumbs"_s, {}}},
+               {u"settings.accounts.advancedSyncs"_s, {u"driveAdvancedSyncsPage"_s, u"driveManagementBreadcrumbs"_s, {}}}}}},
             {u"settings.accounts.excludedFolders.tree.toggleFolder"_s,
              {u"selection"_s,
               {{u"include"_s, {u"exclusionSelector"_s, u"selectDir"_s, {}}},
                {u"exclude"_s, {u"exclusionSelector"_s, u"unselectDir"_s, {}}}}}},
+            {u"syncConfig.folders.toggleFolder"_s,
+             {u"selection"_s,
+              {{u"include"_s, {u"exclusionSelector"_s, u"selectDir"_s, {}}},
+               {u"exclude"_s, {u"exclusionSelector"_s, u"unselectDir"_s, {}}}}}},
+            {u"settings.syncActivation.folders.toggleFolder"_s,
+             {u"selection"_s,
+              {{u"include"_s, {u"exclusionSelector"_s, u"selectDir"_s, {}}},
+               {u"exclude"_s, {u"exclusionSelector"_s, u"unselectDir"_s, {}}}}}},
+            {u"main.conflicts.versionDialog.select"_s,
+             {u"version"_s,
+              {{u"local"_s, {u"conflictVersionDialog"_s, u"selectLocalVersion"_s, {}}},
+               {u"online"_s, {u"conflictVersionDialog"_s, u"selectOnlineVersion"_s, {}}}}}},
     };
 
     const auto action = variants.constFind(actionId);
@@ -272,6 +491,8 @@ QHash<QString, Event> buildEvents() {
     addErrorsEvents(events);
     addOnboardingEvents(events);
     addSettingsEvents(events);
+    addSystemEvents(events);
+    addGlobalDialogEvents(events);
     return events;
 }
 
@@ -302,19 +523,66 @@ QHash<QString, QString> buildPageViews() {
                   {u"accounts"_s, u"accountsSettingsPage"_s},
                   {u"advanced"_s, u"advancedSettingsPage"_s},
                   {u"accounts.driveManagement"_s, u"driveManagementPage"_s},
-                  {u"accounts.advancedSyncs"_s, u"driveAdvancedSyncsPage"_s}});
+                  {u"accounts.advancedSyncs"_s, u"driveAdvancedSyncsPage"_s},
+                  {u"accounts.excludedFolders"_s, u"exclusionSelector"_s},
+                  {u"advanced.fileExclusions"_s, u"exclusionRulesPage"_s},
+                  {u"advanced.dataManagement"_s, u"dataManagementPage"_s},
+                  {u"advanced.dataManagement.matomo"_s, u"matomoSettingsPage"_s},
+                  {u"advanced.dataManagement.sentry"_s, u"sentrySettingsPage"_s},
+                  {u"advanced.network"_s, u"networkSettingsPage"_s},
+                  {u"advanced.debug"_s, u"debugSettingsPage"_s}});
+
+    // Linux-only screens: waiting and blocking states, drive setup steps and the add advanced sync pages.
+    addPageViews(pageViews, u"main"_s,
+                 {{u"waiting"_s, u"waitingPage"_s},
+                  {u"blockingError.wakingUp"_s, u"wakingUpPage"_s},
+                  {u"blockingError.unknown"_s, u"unknownErrorPage"_s}});
+    addPageViews(pageViews, u"updateRequired"_s, {{QString(), u"updateRequiredPage"_s}});
+    addPageViews(pageViews, u"onboarding"_s, {{u"synchronization"_s, u"onboardingSynchronizationPage"_s}});
+    for (const auto &dialogId: {u"syncConfig"_s, u"settings.syncActivation"_s}) {
+        addPageViews(pageViews, dialogId,
+                     {{u"drive"_s, u"driveSetupDrivePage"_s},
+                      {u"folders"_s, u"driveSetupFoldersPage"_s},
+                      {u"summary"_s, u"driveSetupSummaryPage"_s}});
+    }
+    addPageViews(pageViews, u"settings.accounts.advancedSyncs.addDialog"_s,
+                 {{u"folders"_s, u"addAdvancedSyncFoldersPage"_s}, {u"picker"_s, u"addAdvancedSyncPickerPage"_s}});
+
+    // Dialogs: a page view when they open.
+    addPageViews(pageViews, u"main"_s,
+                 {{u"search"_s, u"searchDialog"_s},
+                  {u"conflicts.versionDialog"_s, u"conflictVersionDialog"_s},
+                  {u"errors.explanationDialog"_s, u"errorExplanationDialog"_s}});
+    addPageViews(pageViews, u"dialog"_s,
+                 {{u"manyDeletes"_s, u"manyDeletesDialog"_s}, {u"quitConfirmation"_s, u"quitConfirmationDialog"_s}});
+    addPageViews(pageViews, u"settings"_s,
+                 {{u"general.releaseInfoDialog"_s, u"releaseInfoDialog"_s},
+                  {u"general.betaProgramDialog"_s, u"betaProgramDialog"_s},
+                  {u"general.aboutDialog"_s, u"aboutDialog"_s},
+                  {u"accounts.disconnectDialog"_s, u"disconnectDialog"_s},
+                  {u"accounts.driveManagement.deleteSyncDialog"_s, u"deleteSyncDialog"_s},
+                  {u"accounts.advancedSyncs.deleteSyncDialog"_s, u"deleteAdvancedSyncDialog"_s},
+                  {u"accounts.advancedSyncs.addDialog"_s, u"addAdvancedSyncDialog"_s},
+                  {u"advanced.debug.sendLogsDialog"_s, u"sendLogsDialog"_s},
+                  {u"advanced.fileExclusions.addRuleDialog"_s, u"addExclusionRuleDialog"_s},
+                  {u"advanced.network.connectionFailureDialog"_s, u"proxyConnectionFailureDialog"_s}});
     return pageViews;
 }
 
 } // namespace
 
 std::optional<Event> eventForAction(const QString &actionId, const ActionDetails &details) {
+    // A variant matching the details wins; the plain event, when registered, is the default of the other details.
+    if (const auto event = eventForActionVariant(actionId, details); event.has_value()) {
+        return event;
+    }
+
     static const QHash<QString, Event> events = buildEvents();
     if (const auto it = events.constFind(actionId); it != events.cend()) {
         return *it;
     }
 
-    return eventForActionVariant(actionId, details);
+    return std::nullopt;
 }
 
 std::optional<QString> pageViewForScreen(const QString &screenId) {
