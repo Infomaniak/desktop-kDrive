@@ -31,6 +31,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testAffectedUpdateTree);
         CPPUNIT_TEST(testTargetUpdateTree);
         CPPUNIT_TEST(testRemoveDependentOps);
+        CPPUNIT_TEST(testForbiddenCreateCancelsDependentOps);
         CPPUNIT_TEST(testIsValidDestination);
         CPPUNIT_TEST(testTerminatedJobsQueue);
         CPPUNIT_TEST(testPropagateConflictToDbAndTree);
@@ -51,6 +52,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testAffectedUpdateTree();
         void testTargetUpdateTree();
         void testRemoveDependentOps();
+        void testForbiddenCreateCancelsDependentOps();
         void testIsValidDestination();
         void testTerminatedJobsQueue();
         void testPropagateConflictToDbAndTree();

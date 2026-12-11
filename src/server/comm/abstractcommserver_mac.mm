@@ -130,6 +130,8 @@
       [strongSelf scheduleRetryToConnectToLoginAgent];
     };
 
+    KDXPCProtectConnection(_loginItemAgentConnection);
+
     // Resume connection
     NSLog(@"[KD] Resume connection with login item agent");
     [_loginItemAgentConnection resume];
@@ -137,6 +139,7 @@
     // Create anonymous listener
     NSLog(@"[KD] Create anonymous listener");
     _listener = [NSXPCListener anonymousListener];
+    KDXPCProtectListener(_listener);
     [_listener setDelegate:self];
     [_listener resume];
 
