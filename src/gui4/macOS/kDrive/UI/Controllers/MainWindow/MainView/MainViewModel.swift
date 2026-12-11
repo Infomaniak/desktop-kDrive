@@ -130,6 +130,7 @@ final class MainViewModel: ObservableObject {
 
         let liveErrors = cacheObservable.usersPublisher
             .synchroPublisher(dbId: Int32(synchroDbId))
+            .removeDuplicates { $0?.errors == $1?.errors }
             .map { synchroErrors(of: $0) }
             .share()
         // The cache only publishes changes, so read the current errors once, unless a live update arrives first.
