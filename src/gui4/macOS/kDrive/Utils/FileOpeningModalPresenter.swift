@@ -293,7 +293,7 @@ final class FileOpeningModalPresenter {
         let cascadeStep: CGFloat = 24
         let offset = CGFloat(failureWindowEntriesByJobId.count % 6) * cascadeStep
         guard offset > 0 else { return }
-        window.setFrameTopLeftPoint(NSPoint(x: window.frame.maxX + offset, y: window.frame.maxY - offset))
+        window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX + offset, y: window.frame.maxY - offset))
     }
 
     // MARK: - Window management
