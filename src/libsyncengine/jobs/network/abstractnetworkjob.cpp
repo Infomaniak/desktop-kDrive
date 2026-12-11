@@ -674,8 +674,8 @@ void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::str
     std::atomic_bool finished = false;
     std::exception_ptr threadException = nullptr;
     ExitInfo unzipExitInfo = ExitCode::Ok;
-    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(threadException),
-                  std::ref(unzipExitInfo));
+    std::jthread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished),
+                   std::ref(threadException), std::ref(unzipExitInfo));
 
     // Wait
     TimerUtility timer;

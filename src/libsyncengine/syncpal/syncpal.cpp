@@ -896,7 +896,6 @@ ExitInfo SyncPal::prepareDirectDownloadJob(const SyncPath &relativePath, const S
     }
 
     // Hydration job
-    std::shared_ptr<DownloadJob> job = nullptr;
     try {
         job = std::make_shared<DownloadJob>(
                 vfs(), _cacheDirectory, DownloadJob::FileDownloadInfo{driveDbId(), remoteNodeId, absoluteLocalPath, expectedSize},
