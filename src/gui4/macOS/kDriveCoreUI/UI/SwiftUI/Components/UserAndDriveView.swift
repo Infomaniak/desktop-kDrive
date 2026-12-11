@@ -85,7 +85,8 @@ public struct UserAndDriveView: View {
                     .fill(Color(nsColor: .windowBackgroundColor))
                     .frame(width: 20, height: 20)
                     .overlay {
-                        (isAdvancedSync ? KDriveResources.folderFill.swiftUIImage : KDriveResources.kdriveFoldersStackedFilled.swiftUIImage)
+                        (isAdvancedSync ? KDriveResources.folderFill.swiftUIImage : KDriveResources.kdriveFoldersStackedFilled
+                            .swiftUIImage)
                             .resizable(at: AppIconSize.iconSize12)
                             .scaledToFit()
                             .foregroundStyle(driveColor ?? ColorToken.Drive.defaultColor.asColor)
