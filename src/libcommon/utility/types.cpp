@@ -865,7 +865,7 @@ std::string toString(const DistributionChannel e) {
 }
 DistributionChannel toDistributionChannel(const std::string &channel) {
     if (channel == "production") return DistributionChannel::Prod;
-    if (channel == "next") return DistributionChannel::Next;
+    if (channel == "next" || channel == "production-next") return DistributionChannel::Next;
     if (channel == "beta") return DistributionChannel::Beta;
     if (channel == "internal") return DistributionChannel::Internal;
     if (channel == "legacy") return DistributionChannel::Legacy;
