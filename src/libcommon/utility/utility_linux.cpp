@@ -58,7 +58,9 @@ SyncPath CommonUtility::getGenericDownloadsDir() {
     SyncPath homeDir;
     if (const auto exitInfo = homeDirectoryPath(homeDir); !exitInfo) return {};
 
-    std::ifstream userDirsStream(homeDir / ".config/user-dirs.dirs");
+    const auto configuredHome = Str2Path(envVarValue("XDG_CONFIG_HOME"));
+    const auto configHome = configuredHome.is_absolute() ? configuredHome : homeDir / ".config";
+    std::ifstream userDirsStream(configHome / "user-dirs.dirs");
     std::string line;
     while (std::getline(userDirsStream, line)) {
         const std::string prefix = "XDG_DOWNLOAD_DIR=";
