@@ -26,7 +26,6 @@
 #include "libcommonserver/utility/certificateblocklist.h"
 #include "libcommonserver/utility/truststorehelper.h"
 #include "libparms/db/parmsdb.h"
-#include "utility/timerutility.h"
 
 #include <log4cplus/loggingmacros.h>
 
@@ -37,8 +36,8 @@
 #include <Poco/SharedPtr.h>
 #include <Poco/Error.h>
 
-#include <atomic>
 #include <functional>
+#include <future>
 #include <mutex>
 #include <thread>
 #include <Poco/JSON/Parser.h>
@@ -646,7 +645,7 @@ ExitInfo AbstractNetworkJob::handleError(std::istream &inputStream, const Poco::
 }
 
 void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &inputStream, std::string &res,
-                std::atomic_bool &finished, std::exception_ptr &threadException, ExitInfo &unzipExitInfo) {
+                std::promise<void> &finished, std::exception_ptr &threadException, ExitInfo &unzipExitInfo) {
     res = {};
     try {
         if (const std::string encoding = httpResponse.get("content-encoding", ""); encoding == "gzip") {
@@ -661,23 +660,19 @@ void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &input
         threadException = std::current_exception();
     }
 
-    finished.store(true);
+    finished.set_value();
 }
 
 void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::string &res) {
-    std::atomic_bool finished = false;
+    std::promise<void> finished;
+    const std::future<void> readDone = finished.get_future();
     std::exception_ptr threadException = nullptr;
     ExitInfo unzipExitInfo = ExitCode::Ok;
     std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(threadException),
                   std::ref(unzipExitInfo));
 
-    // Wait
-    TimerUtility timer;
-    while (timer.elapsed<std::chrono::milliseconds>() < std::chrono::milliseconds(sleepDurationThreshold) && !finished.load()) {
-        Utility::msleep(100);
-    }
-
-    if (!finished.load()) {
+    // Returns as soon as the stream is read, so a response does not wait for a polling period.
+    if (readDone.wait_for(std::chrono::milliseconds(sleepDurationThreshold)) != std::future_status::ready) {
         LOG_WARN(_logger, "Timed out while reading response stream for job " << jobId() << ", aborting session");
         abortSession();
     }
