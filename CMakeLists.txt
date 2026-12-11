@@ -366,6 +366,9 @@ elseif(BUILD_CLIENT)
             install(FILES sync-folder-rules-linux.csv DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME sync-folder-rules.csv)
         endif()
 
+        # OpenSSL configuration used by the AppImage instead of the host one
+        install(FILES openssl-linux.cnf DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME openssl.cnf)
+
         # Sentry
         find_library(SENTRY_SHARED_LIBRARY NAMES sentry NO_CACHE)
         message(STATUS "sentry dll found in ${SENTRY_SHARED_LIBRARY}")

@@ -1210,6 +1210,15 @@ void CommonUtility::initAppImageEnvironment() {
                 qWarning() << "Failed to set GIO_MODULE_DIR to " << gioModuleDir.c_str() << " (errno " << err << ": "
                            << strerror(err) << ")";
             }
+
+            // The bundled OpenSSL fails to load host configurations that use distribution-specific options.
+            // This must be set BEFORE any OpenSSL use. An OPENSSL_CONF set by the user is kept.
+            const std::string opensslConf = appDirValue + "/usr/bin/openssl.cnf";
+            if (setenv("OPENSSL_CONF", opensslConf.c_str(), 0) == -1) {
+                const int err = errno;
+                qWarning() << "Failed to set OPENSSL_CONF to " << opensslConf.c_str() << " (errno " << err << ": "
+                           << strerror(err) << ")";
+            }
         } else {
             qWarning() << "APPDIR environment variable is not set, AppImage environment may be incomplete";
         }

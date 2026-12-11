@@ -89,9 +89,7 @@ std::int32_t init(int &argc, char **argv, std::unique_ptr<KDC::AppServer> &appPt
     std::cout << "APPIMAGE=" << appimage.native() << std::endl;
     const KDC::SyncPath appdir = KDC::SyncPath(KDC::CommonUtility::envVarValue("APPDIR"));
     std::cout << "APPDIR=" << appdir.native() << std::endl;
-    if (!KDC::CommonUtility::envVarValue("APPIMAGE").empty()) {
-        KDC::CommonUtility::_workingDirPath = appdir / "usr/bin";
-    }
+    KDC::CommonUtility::initAppImageEnvironment();
 #else
     KDC::CommonUtility::_workingDirPath = KDC::SyncPath(argv[0]).parent_path();
 #endif
