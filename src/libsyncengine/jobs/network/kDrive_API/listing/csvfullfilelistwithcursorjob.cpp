@@ -30,7 +30,7 @@ static const uint32_t apiTimout = 900;
 
 
 CsvFullFileListWithCursorJob::CsvFullFileListWithCursorJob(const DriveDbId driveDbId, RemoteNodeId remoteDirId,
-                                                           FolderType folderType, const RemoteNodeIdSet &blacklist /*= {}*/,
+                                                           const FolderType folderType, const RemoteNodeIdSet &blacklist /*= {}*/,
                                                            const Zip zip /*= Zip:On*/) :
     AbstractListingJob(driveDbId, blacklist),
     _remoteDirId(std::move(remoteDirId)),
@@ -108,6 +108,24 @@ ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &inputStream)
     }
 
     return ExitCode::Ok;
+}
+
+ExitInfo CsvFullFileListWithCursorJob::handleError(const std::string &replyBody, const Poco::URI &uri) {
+    if (_isSyncRootListing && (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) ||
+        (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND)) {
+        LOG_WARN(_logger,
+                 "Sync root listing failed with status code: " << httpResponse().getStatus() << ", reply body: " << replyBody);
+        return ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError};
+    }
+
+    // The backend returns 403 when the directory does not exist or the user does not have access to it,
+    // without distinguishing between the two cases. We return NotFound in both cases, as the directory
+    // should not be synchronized either way.
+    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) {
+        return ExitInfo{ExitCode::BackError, ExitCause::NotFound};
+    }
+
+    return AbstractTokenNetworkJob::handleError(replyBody, uri);
 }
 
 } // namespace KDC

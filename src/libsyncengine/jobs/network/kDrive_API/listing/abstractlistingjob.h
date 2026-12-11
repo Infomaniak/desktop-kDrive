@@ -30,12 +30,8 @@ class AbstractListingJob : public AbstractTokenNetworkJob {
         ExitInfo setData() override;
         ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
 
-    protected:
-        void setIsSyncRootListing(const bool isSyncRootListing) { _isSyncRootListing = isSyncRootListing; }
-
     private:
         RemoteNodeIdSet _blacklist;
-        bool _isSyncRootListing = true;
 };
 
 } // namespace KDC
