@@ -18,6 +18,7 @@
 
 #include "runningprocessinfo_linux.h"
 
+#include <algorithm>
 #include <charconv>
 #include <fstream>
 #include <optional>
@@ -94,6 +95,17 @@ std::vector<int64_t> runningProcessPids(const std::string &processName, const st
         pids.push_back(pid);
     }
     return pids;
+}
+
+/**
+ * Returns the first candidate which holds its single-application peer: messages are sent to that peer.
+ */
+std::optional<int64_t> runningServerPid(const std::vector<int64_t> &candidatePids,
+                                        const std::function<bool(int64_t)> &holdsPeer) {
+    if (const auto it = std::ranges::find_if(candidatePids, holdsPeer); it != candidatePids.end()) {
+        return *it;
+    }
+    return std::nullopt;
 }
 
 } // namespace KDC

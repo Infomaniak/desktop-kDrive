@@ -66,4 +66,15 @@ void TestRunningProcessInfo::testSkipsOtherUsersProcesses() {
     CPPUNIT_ASSERT(runningProcessPids(processName, directory.path(), geteuid() + 1, currentPid).empty());
 }
 
+void TestRunningProcessInfo::testSelectsTheCandidateHoldingItsPeer() {
+    // The AppImage runtime (100) comes before the server (200) and holds no peer.
+    const auto serverPid = runningServerPid({100, 200}, [](const int64_t pid) { return pid == 200; });
+    CPPUNIT_ASSERT(serverPid.has_value());
+    CPPUNIT_ASSERT_EQUAL(int64_t{200}, *serverPid);
+}
+
+void TestRunningProcessInfo::testFindsNoServerWithoutPeer() {
+    CPPUNIT_ASSERT(!runningServerPid({100, 200}, [](int64_t) { return false; }).has_value());
+}
+
 } // namespace KDC
