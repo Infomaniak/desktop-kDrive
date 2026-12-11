@@ -342,6 +342,8 @@ bool RemoteFolderPickerModel::beginFolderCreation(const QModelIndex &parentIndex
 
     removeEditingRow();
     _pendingCreationParentNodeId.clear();
+    // The previous choice must not be confirmed while the new folder is being named.
+    setSelection({}, {}, {});
 
     if (parentNode->childrenState == LoadState::Loaded) {
         insertEditingRow(parentNode);
