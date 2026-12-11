@@ -25,3 +25,21 @@ public extension Publisher where Self.Failure == Never {
             .store(in: &store)
     }
 }
+
+public extension Publishers {
+    /// Runs `operation` when subscribed to and publishes its result once.
+    static func task<Output: Sendable>(
+        _ operation: @escaping @Sendable () async -> Output
+    ) -> AnyPublisher<Output, Never> {
+        Deferred {
+            Future { promise in
+                // Future synchronizes its promise internally.
+                nonisolated(unsafe) let promise = promise
+                Task {
+                    await promise(.success(operation()))
+                }
+            }
+        }
+        .eraseToAnyPublisher()
+    }
+}

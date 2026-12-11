@@ -118,7 +118,7 @@ final class MainViewController: IKSplitViewController {
         case .home:
             contentViewController = HomeViewController(mainViewModel: viewModel)
         case .activities:
-            contentViewController = ActivitiesViewController()
+            contentViewController = ActivitiesViewController(mainViewModel: viewModel)
         case .storage:
             contentViewController = StorageViewController(mainViewModel: viewModel)
         case .blockingError:

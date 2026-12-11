@@ -271,7 +271,7 @@
 				UI/LogUploadSessionTrackerTests.swift,
 				UI/MainViewModelTests.swift,
 				UI/SearchViewModelTests.swift,
-				UI/StorageSectionViewTests.swift,
+				UI/SynchroBannerViewTests.swift,
 				UI/SynchroErrorManagerTests.swift,
 				UI/UISearchResponseTests.swift,
 				UI/UISynchroNodeTests.swift,
