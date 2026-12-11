@@ -3122,7 +3122,7 @@ void AppServer::onFileOpeningDownloadProgress(const CommString &finalPath,
     // so that a large item does not flood it with updates.
     const auto now = std::chrono::steady_clock::now();
     const int8_t percent = totalBytes > 0 ? static_cast<int8_t>(100 * receivedBytes / totalBytes) : -1;
-    if (percent == throttleState->lastPercent && now - throttleState->lastNotify < std::chrono::milliseconds(500)) {
+    if (now - throttleState->lastNotify < std::chrono::milliseconds(500) && percent != 100) {
         return;
     }
 
