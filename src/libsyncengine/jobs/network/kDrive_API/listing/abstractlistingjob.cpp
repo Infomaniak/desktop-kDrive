@@ -57,12 +57,15 @@ ExitInfo AbstractListingJob::setData() {
 }
 
 ExitInfo AbstractListingJob::handleError(const std::string &replyBody, const Poco::URI &uri) {
-    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN ||
-        httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND) {
+    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN)
         // Access to the directory is forbidden or it doesn't exist
-        return {ExitCode::InvalidSync, ExitCause::SyncDirAccessError};
-    }
-    return AbstractTokenNetworkJob::handleError(replyBody, uri);
+        return _isSyncRootListing ? ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError}
+                                  : ExitInfo{ExitCode::BackError, ExitCause::FileAccessError};
+    else if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND)
+        return _isSyncRootListing ? ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError}
+                                  : ExitInfo{ExitCode::BackError, ExitCause::NotFound};
+    else
+        return AbstractTokenNetworkJob::handleError(replyBody, uri);
 }
 
 } // namespace KDC

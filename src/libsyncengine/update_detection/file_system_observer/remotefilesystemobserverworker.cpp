@@ -23,7 +23,6 @@
 
 #include "jobs/network/kDrive_API/apitranslator.h"
 #include "jobs/network/kDrive_API/listing/continuefilelistwithcursorjob.h"
-#include "jobs/network/kDrive_API/listing/csvfullfilelistwithcursorjob.h"
 #include "jobs/network/kDrive_API/getfilessharedwithmejob.h"
 #include "jobs/network/kDrive_API/listing/longpolljob.h"
 #include "jobs/network/kDrive_API/getfileinfojob.h"
@@ -782,11 +781,12 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
 }
 
 ExitInfo RemoteFileSystemObserverWorker::createGetItemsInRemoteDirJob(
-        const RemoteNodeId &remoteDirId, std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob) {
+        const RemoteNodeId &remoteDirId, CsvFullFileListWithCursorJob::FolderType folderType,
+        std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob) {
     csvFullFileListWithCursorJob = nullptr;
     try {
-        csvFullFileListWithCursorJob = std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, remoteDirId, blackList(),
-                                                                                      CsvFullFileListWithCursorJob::Zip::On);
+        csvFullFileListWithCursorJob = std::make_shared<CsvFullFileListWithCursorJob>(
+                _driveDbId, remoteDirId, folderType, blackList(), CsvFullFileListWithCursorJob::Zip::On);
     } catch (const std::bad_alloc &badAllocationException) {
         return exception2ExitCode(badAllocationException);
     } catch (const JobException &e) {
@@ -840,7 +840,12 @@ ExitInfo RemoteFileSystemObserverWorker::getItemsInRemoteDir(const RemoteNodeId 
     if (stopAsked()) return ExitCode::Ok;
 
     std::shared_ptr<CsvFullFileListWithCursorJob> job = nullptr;
-    if (const auto exitInfo = createGetItemsInRemoteDirJob(remoteDirId, job); !exitInfo) return exitInfo;
+
+    CsvFullFileListWithCursorJob::FolderType folderType = cursorPersistence == CursorPersistence::Save
+                                                                  ? CsvFullFileListWithCursorJob::FolderType::SyncRoot
+                                                                  : CsvFullFileListWithCursorJob::FolderType::Regular;
+
+    if (const auto exitInfo = createGetItemsInRemoteDirJob(remoteDirId, folderType, job); !exitInfo) return exitInfo;
 
     // Send request and monitor its performance.
     sentry::pTraces::scoped::RFSOBackRequest perfMonitorBackRequest(cursorPersistence == CursorPersistence::None, syncDbId());
@@ -1026,7 +1031,18 @@ ExitInfo RemoteFileSystemObserverWorker::handleMovedItems(const MoveItemMap &mov
             case ActionCode::ActionCodeMoveIn: {
                 if (_liveSnapshot.type(nodeId) != NodeType::Directory) break; // Do not explore if moved item is a file
                 const sentry::pTraces::scoped::RFSOChangeDetected perfMonitor(syncDbId());
-                if (const auto exitInfo = exploreDirectory(nodeId); !exitInfo) return exitInfo;
+                if (const auto exitInfo = exploreDirectory(nodeId); !exitInfo) {
+                    if (exitInfo == ExitInfo{ExitCode::BackError, ExitCause::NotFound}) {
+                        LOGW_SYNCPAL_WARN(
+                                _logger,
+                                L"Item not found during directory exploration triggered by a listing continue ActionCodeMoveIn "
+                                L"for " << Utility::formatSyncName(_liveSnapshot.name(nodeId))
+                                        << L" (" << CommonUtility::s2ws(nodeId) << L")");
+                        _liveSnapshot.removeItem(nodeId);
+                        continue;
+                    }
+                    return exitInfo;
+                }
                 break;
             }
             case ActionCode::ActionCodeMoveOut: {
@@ -1247,15 +1263,25 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
                 const auto exitInfo = exploreDirectory(actionInfo.snapshotItem.id());
                 switch (exitInfo.code()) {
                     case ExitCode::NetworkError:
-                        if (exitCause() == ExitCause::NetworkTimeout) {
+                        if (exitInfo.cause() == ExitCause::NetworkTimeout) {
                             _syncPal->addError(Error(_syncPal->syncDbId(), ERR_ID, exitInfo));
                         }
                         break;
                     case ExitCode::LogicError:
-                        if (exitCause() == ExitCause::FullListParsingError) {
+                        if (exitInfo.cause() == ExitCause::FullListParsingError) {
                             _syncPal->addError(Error(_syncPal->syncDbId(), shortName(), exitInfo));
                         }
                         break;
+                    case ExitCode::BackError:
+                        if (exitInfo.cause() == ExitCause::NotFound) {
+                            LOGW_SYNCPAL_WARN(
+                                    _logger,
+                                    L"Item not found during directory exploration triggered by a listing continue event for "
+                                            << Utility::formatSyncName(actionInfo.snapshotItem.name()) << L" ("
+                                            << CommonUtility::s2ws(actionInfo.snapshotItem.id()) << L")");
+                            _liveSnapshot.removeItem(actionInfo.snapshotItem.id());
+                            return ExitCode::Ok;
+                        }
                     default:
                         break;
                 }
