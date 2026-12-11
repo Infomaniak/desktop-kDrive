@@ -502,11 +502,10 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobHardDelete() {
 }
 
 void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUndeletableItem() {
-    // Reproduces the blocking issue reported in the support logs (2026-11-26): a folder that the application failed to
-    // move to the trash ("Impossible de placer « ... » dans la corbeille car vous ne disposez pas de l'autorisation
-    // nécessaire pour y accéder") and that could not be hard deleted either. The deletion failure must be reported as a
-    // handled file access error, so that the executor can temporarily blacklist the item and continue the
-    // synchronization instead of aborting it.
+    // Reproduces a real user-reported blocking issue: a folder that the application failed to move to the trash
+    // because of an access permission error, and that could not be hard deleted either. The deletion failure must be
+    // reported as a handled file access error, so that the executor can temporarily blacklist the item and continue
+    // the synchronization instead of aborting it.
     const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUndeletableItem", _localTempDir.path());
 
     const bool originalMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
@@ -543,12 +542,12 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUndeletableItem() {
 
 void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUnclassifiedDeleteFailure() {
     // `IoHelper::deleteItemAtomically` can report an unclassified `SystemError-Unknown` failure, e.g. when the OS
-    // raises an error that the platform error mapping does not know, like in the blocking issue reported in the
-    // support logs (2026-11-26). The job must remap such a failure to a handled file access error so that the
-    // executor temporarily blacklists the item and continues the synchronization instead of aborting it.
+    // raises an error that the platform error mapping does not know. Such a failure has blocked the synchronization
+    // of real users: the job must remap it to a handled file access error so that the executor temporarily
+    // blacklists the item and continues the synchronization instead of aborting it.
     // A cache directory rooted outside of the item's sync directory makes the guards of
-    // `IoHelper::deleteItemAtomically` reject the atomic rename with an unclassified error, injecting the
-    // incident signature through the real code path.
+    // `IoHelper::deleteItemAtomically` reject the atomic rename with an unclassified error, exercising the remapping
+    // through the real code path.
     const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUnclassifiedFailure", _localTempDir.path());
     const SyncPath filePath = temporaryDirectory.path() / "test_file.txt";
     { std::ofstream ofs(filePath); }
@@ -567,8 +566,8 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUnclassifiedDeleteFailure(
 }
 
 void KDC::TestLocalJobs::testGenericLocalDeleteJobDeleteFailureExitInfo() {
-    // The failure witnessed in the support logs (2026-11-26), an unclassified SystemError-Unknown raised by a failed
-    // hard deletion, must be remapped to a handled file access error.
+    // An unclassified SystemError-Unknown raised by a failed hard deletion, as witnessed on real user systems, must
+    // be remapped to a handled file access error.
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError),
                          GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::Unknown)));
 

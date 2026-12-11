@@ -774,8 +774,8 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     const auto localRoot = _syncPal->updateTree(ReplicaSide::Local)->rootNode();
     const auto remoteRoot = _syncPal->updateTree(ReplicaSide::Remote)->rootNode();
 
-    // A remote directory deletion to propagate locally, as in the blocking issue reported in the support logs
-    // (2026-11-26): the local folder could not be deleted and the sync was aborted instead of skipping the item.
+    // A remote directory deletion to propagate locally, reproducing a real user-reported blocking issue: the local
+    // folder could not be deleted and the sync was aborted instead of skipping the item.
     // The item exists on disk and the local node uses the ID reported by the file system, like in production, so
     // that the blacklisted node can be found in the update tree and the dependent operations removed.
     const SyncPath localDirPath = _localTempDir.path() / "dir";
