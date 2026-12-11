@@ -856,6 +856,10 @@ void TestExecutorWorker::testHandleLocalDeleteAccessError() {
 }
 
 void TestExecutorWorker::testHandleLocalCreateAccessErrorWithEscalation() {
+    // The access error that triggers the escalation is produced with POSIX permissions, which Windows cannot
+    // reproduce: std::filesystem::permissions(perms::none) only sets the read-only attribute, ignored by the system
+    // for directories, and a real denial would require ACL manipulation, unsupported by std::filesystem. The tested
+    // escalation logic is platform independent and remains compiled on Windows.
 #if defined(KD_MACOS) || defined(KD_LINUX)
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
@@ -948,6 +952,10 @@ void TestExecutorWorker::testHandleLocalCreateAccessErrorWithEscalation() {
 }
 
 void TestExecutorWorker::testHandleLocalCreateAccessErrorWithMovedDestination() {
+    // The access error that triggers the escalation is produced with POSIX permissions, which Windows cannot
+    // reproduce: std::filesystem::permissions(perms::none) only sets the read-only attribute, ignored by the system
+    // for directories, and a real denial would require ACL manipulation, unsupported by std::filesystem. The tested
+    // escalation logic is platform independent and remains compiled on Windows.
 #if defined(KD_MACOS) || defined(KD_LINUX)
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
