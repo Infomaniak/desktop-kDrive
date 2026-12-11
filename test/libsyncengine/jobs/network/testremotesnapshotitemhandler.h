@@ -37,6 +37,8 @@ class TestRemoteSnapshotItemHandler : public CppUnit::TestFixture, public TestBa
         CPPUNIT_TEST(testGetItem);
         CPPUNIT_TEST(testGetItemWithCorruptedItem);
         CPPUNIT_TEST(testGetItemWithForgedRowsInName);
+        CPPUNIT_TEST(testGetItemOnTruncatedReply);
+        CPPUNIT_TEST(testReplyIsComplete);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -49,6 +51,8 @@ class TestRemoteSnapshotItemHandler : public CppUnit::TestFixture, public TestBa
         void testGetItem();
         void testGetItemWithCorruptedItem();
         void testGetItemWithForgedRowsInName();
+        void testGetItemOnTruncatedReply();
+        void testReplyIsComplete();
 };
 
 namespace snapshotitem_checker {

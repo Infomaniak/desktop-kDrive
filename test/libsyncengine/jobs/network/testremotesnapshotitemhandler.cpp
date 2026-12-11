@@ -705,4 +705,82 @@ void TestRemoteSnapshotItemHandler::testGetItemWithForgedRowsInName() {
     CPPUNIT_ASSERT(!error);
 }
 
+void TestRemoteSnapshotItemHandler::testGetItemOnTruncatedReply() {
+    // A reply truncated by a network error ends with an incomplete record. The items preceding it are parsed normally,
+    // the incomplete record is flagged for ignore with its fields parsed as far as possible, and no error is raised. The
+    // remote file system observer relies on this contract to report unsupported-character errors only when the whole
+    // reply could be parsed.
+    std::stringstream ss;
+    ss << "id,parent_id,name,type,size,created_at,last_modified_at,can_write,is_link\n"
+       << "1,0,test,dir,1000,123,124,0,1\n"
+       << "2,0,test2,dir,1000,123,124,0,1\n"
+       << "3,0,test3.jpg,file,199180,1771473991,1696"; // Truncated in the middle of the last_modified_at field.
+    RemoteSnapshotItemHandler handler(_userDbId, _driveId, Log::instance()->getLogger());
+
+    RemoteSnapshotItem item;
+    bool error = false;
+    bool ignore = false;
+    bool eof = false;
+
+    CPPUNIT_ASSERT(handler.getItem(item, ss, error, ignore, eof));
+    CPPUNIT_ASSERT(!ignore);
+    CPPUNIT_ASSERT(!error);
+    CPPUNIT_ASSERT_EQUAL(NodeId("1"), item.id());
+
+    CPPUNIT_ASSERT(handler.getItem(item, ss, error, ignore, eof));
+    CPPUNIT_ASSERT(!ignore);
+    CPPUNIT_ASSERT(!error);
+    CPPUNIT_ASSERT_EQUAL(NodeId("2"), item.id());
+
+    // The last record is truncated: its id and name are parsed, but the item must be ignored.
+    CPPUNIT_ASSERT(handler.getItem(item, ss, error, ignore, eof));
+    CPPUNIT_ASSERT(ignore);
+    CPPUNIT_ASSERT(!error);
+    CPPUNIT_ASSERT(!eof);
+    CPPUNIT_ASSERT_EQUAL(NodeId("3"), item.id());
+    CPPUNIT_ASSERT_EQUAL(std::string("test3.jpg"), SyncName2Str(item.name()));
+
+    // No more data: the end of the truncated reply has been reached without the end-of-file delimiter.
+    CPPUNIT_ASSERT(!handler.getItem(item, ss, error, ignore, eof));
+    CPPUNIT_ASSERT(!eof);
+    CPPUNIT_ASSERT(!error);
+}
+
+void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
+    const std::string header = "id,parent_id,name,type,size,created_at,last_modified_at,can_write,is_link\n";
+    const std::string itemLine = "0,1,kDrive2,dir,1000,123,124,0,1\n";
+
+    // Complete reply, with and without the trailing line break.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << endOfFileDelimiter << "\n";
+        CPPUNIT_ASSERT(RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+    {
+        std::stringstream ss;
+        ss << header << itemLine << endOfFileDelimiter;
+        CPPUNIT_ASSERT(RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+
+    // Reply truncated in the middle of the last record: no end-of-file delimiter.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << "3,0,test3.jpg,file,199180,1771473991,1696";
+        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+
+    // Reply truncated in the middle of the end-of-file delimiter.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << endOfFileDelimiter.substr(0, endOfFileDelimiter.size() - 1);
+        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+
+    // Empty reply.
+    {
+        std::stringstream ss;
+        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+}
+
 } // namespace KDC

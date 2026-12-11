@@ -695,18 +695,17 @@ ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const Remote
 
 ExitInfo RemoteFileSystemObserverWorker::handleRemoteSnapshotItem(
         const RemoteSnapshotItem &item, SyncNameSet &existingFiles, ParsingIterationState &iterationState,
-        sentry::pTraces::counterScoped::RFSOExploreItem &itemHandlingMonitor) {
-    if (iterationState.ignore && !item.id().empty() && !item.name().empty()) {
-        SyncPath parentPath;
-        if (bool dummy = false; !_liveSnapshot.path(item.parentId(), parentPath, dummy)) {
-            LOG_SYNCPAL_WARN(_logger, "Fail to get path for item: " << item.parentId());
-        }
-
-        _syncPal->addError(Error(_syncPal->syncDbId(), "", item.id(), item.type(), parentPath / item.name(), ConflictType::None,
-                                 InconsistencyType::ForbiddenChar));
+        sentry::pTraces::counterScoped::RFSOExploreItem &itemHandlingMonitor, std::vector<RemoteSnapshotItem> &ignoredItems) {
+    if (iterationState.ignore) {
+        // The fields of an ignored item are parsed before the ignore check, so that it can be reported once the reply
+        // has been entirely parsed. An item must never be reported on the basis of an incomplete reply: the last record
+        // of a reply truncated by a network error looks like a corrupted record, although the item it refers to is
+        // usually a regular one.
+        if (!item.id().empty() && !item.name().empty()) ignoredItems.push_back(item);
+        return ExitCode::Ok;
     }
 
-    if (iterationState.ignore || iterationState.eof) return ExitCode::Ok;
+    if (iterationState.eof) return ExitCode::Ok;
 
     itemHandlingMonitor.start();
 
@@ -753,10 +752,13 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
     RemoteSnapshotItem item;
     SyncNameSet existingFiles;
     ParsingIterationState iterationState;
+    std::vector<RemoteSnapshotItem> ignoredItems;
 
     sentry::pTraces::counterScoped::RFSOExploreItem itemHandlingMonitor(cursorPersistence == CursorPersistence::None, syncDbId());
     while (csvFullListingJob->getItem(item, iterationState.error, iterationState.ignore, iterationState.eof)) {
-        if (const auto exitInfo = handleRemoteSnapshotItem(item, existingFiles, iterationState, itemHandlingMonitor); !exitInfo)
+        if (const auto exitInfo =
+                    handleRemoteSnapshotItem(item, existingFiles, iterationState, itemHandlingMonitor, ignoredItems);
+            !exitInfo)
             return exitInfo;
 
         if (iterationState.eof) break;
@@ -768,11 +770,25 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
     }
 
     if (!iterationState.eof) {
+        // The reply is incomplete, most likely truncated by a network error. The whole listing will be retried: discard
+        // the ignored items, as the incomplete trailing records must not be reported as items with unsupported characters.
         constexpr auto msg = "Failed to parse CSV reply: missing EOF delimiter";
         LOG_SYNCPAL_WARN(_logger, msg);
         sentry::Handler::captureMessage(sentry::Level::Warning, "RemoteFileSystemObserverWorker::parseCsvReply", msg);
 
         return {ExitCode::NetworkError, ExitCause::FullListParsingError};
+    }
+
+    // The reply is complete: report the items that had to be ignored, e.g. items whose name contains characters that
+    // corrupt the CSV structure.
+    for (const RemoteSnapshotItem &ignoredItem: ignoredItems) {
+        SyncPath parentPath;
+        if (bool dummy = false; !_liveSnapshot.path(ignoredItem.parentId(), parentPath, dummy)) {
+            LOG_SYNCPAL_WARN(_logger, "Fail to get path for item: " << ignoredItem.parentId());
+        }
+
+        _syncPal->addError(Error(_syncPal->syncDbId(), "", ignoredItem.id(), ignoredItem.type(), parentPath / ignoredItem.name(),
+                                 ConflictType::None, InconsistencyType::ForbiddenChar));
     }
 
     LOG_SYNCPAL_DEBUG(_logger, "End reply parsing in " << timer.elapsed<DoubleSeconds>().count() << "s for "
