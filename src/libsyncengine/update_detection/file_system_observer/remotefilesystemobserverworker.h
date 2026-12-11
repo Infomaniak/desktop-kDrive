@@ -60,6 +60,7 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         // - does set the updating flag to `true` in order to trigger the `longpoll` and `listing/continue` requests.
         void init() override;
         ExitInfo generateInitialSnapshot() override;
+        virtual ExitInfo exploreDirectory(const NodeId &nodeId);
         enum class ForcedUpdate {
             Asked,
             None
@@ -72,7 +73,6 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ReplicaSide getSnapshotType() const override { return ReplicaSide::Remote; }
 
         ExitInfo initWithCursor();
-        ExitInfo exploreDirectory(const NodeId &nodeId);
 
         struct ParsingIterationState {
                 bool error{false};
