@@ -3088,7 +3088,7 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
         downloadJob = std::make_shared<DownloadJob>(
                 nullptr, fileOpeningCacheDirectory,
                 DownloadJob::FileDownloadInfo{driveDbId, CommonUtility::commString2Str(remoteNodeId), finalItemPath,
-                                              fileInfoJob->size(), 0, fileInfoJob->modificationTime(), true},
+                                              fileInfoJob->size(), fileInfoJob->creationTime(), fileInfoJob->modificationTime(), true},
                 fileInfoJob->modificationTime() > 0 ? DownloadJob::DateTimePolicy::ApplyDateTime
                                                     : DownloadJob::DateTimePolicy::IgnoreDateTime,
                 destinationFolder);
