@@ -42,6 +42,13 @@ struct StorageSectionView: View {
         return isLocalStorage ? .file : .memory
     }
 
+    private var retryAction: IKContentUnavailableView.Action? {
+        guard let onRetry else { return nil }
+        // Trailing closure instead of passing `onRetry` directly: avoids a spurious Sendable
+        // conversion warning when the struct's MainActor isolation is inferred from View.
+        return IKContentUnavailableView.Action(title: KDriveLocalizable.buttonRetry) { onRetry() }
+    }
+
     var body: some View {
         IKSection {
             HStack {
@@ -94,7 +101,7 @@ struct StorageSectionView: View {
                     imageMaxWidth: 100,
                     title: KDriveLocalizable.storageMissingDiskMacOSTitle,
                     subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: onRetry.map { IKContentUnavailableView.Action(title: KDriveLocalizable.buttonRetry, action: $0) }
+                    action: retryAction
                 )
                 .frame(maxWidth: .infinity)
             } else {
