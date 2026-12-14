@@ -251,23 +251,29 @@ bool RemoteSnapshotItemHandler::getItem(RemoteSnapshotItem &item, std::stringstr
 }
 
 bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
-    // A complete reply ends with a line that contains only the end-of-file delimiter, optionally followed by a line
-    // break. A reply truncated by a network error does not. The last line must not merely end with the delimiter: an
-    // unfinished quoted name could end with the delimiter characters, e.g. `"report#EOF`.
+    // A complete reply can be fully parsed: the parser reaches the end-of-file delimiter, outside of any quoted value.
+    // A reply truncated by a network error does not: the parser stops earlier, e.g. inside an unfinished quoted name,
+    // which may contain line breaks and end with the delimiter characters, e.g. `"report\n#EOF`. Reusing the CSV
+    // parser guarantees that the completeness decision cannot diverge from the parsing of the reply. The reply is
+    // fully buffered and is parsed afterwards anyway, so the extra pass is cheap.
     ss.clear();
     if (!ss.seekg(0, std::ios_base::end)) return false;
     const std::streamoff length = ss.tellg();
     if (length < static_cast<std::streamoff>(endOfFileDelimiter.size())) return false;
+    if (!ss.seekg(0, std::ios_base::beg)) return false;
 
-    constexpr std::streamoff maxTailLength = 64;
-    const std::streamoff tailLength = std::min(length, maxTailLength);
-    if (!ss.seekg(length - tailLength, std::ios_base::beg)) return false;
-    std::string tail(static_cast<size_t>(tailLength), '\0');
-    ss.read(tail.data(), tailLength);
-    if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
+    // The check must be transparent for the upcoming parsing of the same reply: restore the first-line state that the
+    // parsing consumes, and leave the stream to the caller, which rewinds it before parsing.
+    const bool ignoreFirstLine = _ignoreFirstLine;
 
-    while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
-    return (length == tailLength && tail == endOfFileDelimiter) || tail.ends_with("\n" + endOfFileDelimiter);
+    RemoteSnapshotItem item;
+    bool error = false;
+    bool ignore = false;
+    bool eof = false;
+    while (!error && getItem(item, ss, error, ignore, eof)) {}
+
+    _ignoreFirstLine = ignoreFirstLine;
+    return eof && !error;
 }
 
 } // namespace KDC

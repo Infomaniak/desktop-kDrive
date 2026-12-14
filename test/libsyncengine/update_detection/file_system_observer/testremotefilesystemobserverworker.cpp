@@ -431,26 +431,41 @@ Z",file,4,1789735691,1789735698,1,)csv";
 
     // Replies truncated by a network error: no item with unsupported characters must ever be reported, even if the last,
     // incomplete record looks like a corrupted one.
-    const std::vector truncatedBodies = {
+    const struct TruncatedReplyCase {
+            std::string body;
+            // NetworkError when the reply is truncated in the middle of a record: its ignored items are discarded.
+            // LogicError when the parser reaches the end of the reply inside an unterminated quoted name. Such a reply
+            // is rejected by the completeness check as well; the parse below is a defense in depth.
+            ExitCode expectedExitCode;
+    } truncatedCases[] = {
             // Truncated in the middle of the last_modified_at field of the last record.
-            header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696",
+            {header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696", ExitCode::NetworkError},
             // Truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter does
             // not occupy its own last line.
-            header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)",
+            {header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)", ExitCode::LogicError},
+            // Truncated within a quoted name containing a line break and ending with the delimiter characters: the last
+            // line is the delimiter, but it belongs to the quoted name.
+            {header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter, ExitCode::LogicError},
     };
 
-    for (const auto &truncatedBody: truncatedBodies) {
+    for (const auto &truncatedCase: truncatedCases) {
         nbErrors = 0;
 
         const auto job =
                 std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
                                                                RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
         // CsvFullFileListWithCursorJob::handleResponse rejects a truncated reply before it can be parsed.
-        CPPUNIT_ASSERT(!feedReply(job, truncatedBody));
+        CPPUNIT_ASSERT(!feedReply(job, truncatedCase.body));
 
-        // Defense in depth: parsing the truncated reply anyway reports no error.
+        // handleResponse rejected the reply and left its stream at the end: reset the stream state and rewind it so
+        // that parseCsvReply actually parses the truncated content and the discarding of the ignored items is
+        // exercised.
+        job->_csvStream.clear();
+        job->_csvStream.seekg(0, std::ios_base::beg);
+
         const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
-        CPPUNIT_ASSERT(!exitInfo);
+        CPPUNIT_ASSERT_EQUAL(truncatedCase.expectedExitCode, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
         CPPUNIT_ASSERT_EQUAL(0, nbErrors);
     }
 

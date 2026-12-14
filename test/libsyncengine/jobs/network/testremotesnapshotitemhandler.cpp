@@ -749,31 +749,32 @@ void TestRemoteSnapshotItemHandler::testGetItemOnTruncatedReply() {
 void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
     const std::string header = "id,parent_id,name,type,size,created_at,last_modified_at,can_write,is_link\n";
     const std::string itemLine = "0,1,kDrive2,dir,1000,123,124,0,1\n";
+    RemoteSnapshotItemHandler handler(_userDbId, _driveId, Log::instance()->getLogger());
 
     // Complete reply, with and without the trailing line break.
     {
         std::stringstream ss;
         ss << header << itemLine << endOfFileDelimiter << "\n";
-        CPPUNIT_ASSERT(RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
     }
     {
         std::stringstream ss;
         ss << header << itemLine << endOfFileDelimiter;
-        CPPUNIT_ASSERT(RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
     }
 
     // Reply truncated in the middle of the last record: no end-of-file delimiter.
     {
         std::stringstream ss;
         ss << header << itemLine << "3,0,test3.jpg,file,199180,1771473991,1696";
-        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
     }
 
     // Reply truncated in the middle of the end-of-file delimiter.
     {
         std::stringstream ss;
         ss << header << itemLine << endOfFileDelimiter.substr(0, endOfFileDelimiter.size() - 1);
-        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
     }
 
     // Reply truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter does
@@ -781,13 +782,35 @@ void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
     {
         std::stringstream ss;
         ss << header << itemLine << R"(3,0,"report#EOF)";
-        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
+    }
+
+    // Reply truncated within a quoted name containing a line break and ending with the characters of the end-of-file
+    // delimiter: the delimiter is part of the name, not a record boundary.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << R"(3,0,"report)"
+           << "\n"
+           << endOfFileDelimiter;
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
+    }
+
+    // Complete reply whose last record has a quoted name containing a line break and the delimiter characters: the
+    // delimiter line follows the record, outside of the quoted value.
+    {
+        std::stringstream ss;
+        ss << header << R"(3,0,"report)"
+           << "\n"
+           << R"(#EOF",file,17,1789713856,1789713856,1,1)"
+           << "\n"
+           << endOfFileDelimiter;
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
     }
 
     // Empty reply.
     {
         std::stringstream ss;
-        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
     }
 }
 

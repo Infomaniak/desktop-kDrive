@@ -105,7 +105,7 @@ ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &inputStream)
     // A truncated reply does not end with the end-of-file delimiter. Parsing it would report the item of the last,
     // incomplete record as having unsupported characters, although its name is most likely valid. Reject the reply and
     // let the sync be restarted with a new listing.
-    if (!RemoteSnapshotItemHandler::replyIsComplete(_csvStream)) {
+    if (!_snapshotItemHandler.replyIsComplete(_csvStream)) {
         constexpr auto msg = "Failed to parse CSV reply: missing EOF delimiter";
         LOG_WARN(_logger, "Reply " << jobId() << " received with length=" << length << " is truncated: " << msg);
         sentry::Handler::captureMessage(sentry::Level::Warning, "CsvFullFileListWithCursorJob::handleResponse", msg);
