@@ -214,8 +214,8 @@ namespace Infomaniak.kDrive.CustomControls
                 return;
             }
 
-            var updatedExclusions = GetExcludedNodesWithPaths();
-            var updatedExclusionList = updatedExclusions.Select(pair => pair.Key).ToList();
+            var updatedExclusionListWithPaths = GetExcludedNodesWithPaths();
+            var updatedExclusionList = updatedExclusionListWithPaths.Select(pair => pair.Key).ToList();
             updatedExclusionList.AddRange(_unprocessableExcludedNodeIds);
 
             if (Sync is NewSync tmpSync)
@@ -233,7 +233,7 @@ namespace Infomaniak.kDrive.CustomControls
                 return;
             }
 
-            var newExclusionsCount = SyncExclusionChanges.CountNewExclusions(updatedExclusions, _excludedNodeIds, _excludedNodePathsMap);
+            var newExclusionsCount = SyncExclusionChanges.CountNewExclusions(updatedExclusionListWithPaths, _excludedNodeIds, _excludedNodePathsMap);
             if (!await ConfirmNewExclusionsAsync(newExclusionsCount, dialogXamlRoot ?? XamlRoot))
                 return;
 
