@@ -536,6 +536,8 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         TooManyDeletesUserChoice _manyDeleteOpsUserChoice{TooManyDeletesUserChoice::None};
 
+        std::chrono::steady_clock::time_point _lastTmpBlacklistRefreshTime;
+
         mutable std::mutex _progressInfoMutex;
 
         // TODO : Refactor to not use friend classes (should be reserved for test purpose).

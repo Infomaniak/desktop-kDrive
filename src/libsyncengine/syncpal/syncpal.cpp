@@ -1683,6 +1683,10 @@ void SyncPal::clearTmpBlacklist() {
 }
 
 void SyncPal::refreshTmpBlacklist() {
+    if (std::chrono::steady_clock::now() - _lastTmpBlacklistRefreshTime < std::chrono::seconds(15)) return;
+
+    _lastTmpBlacklistRefreshTime = std::chrono::steady_clock::now();
+
     if (_tmpBlacklistManager) _tmpBlacklistManager->refreshBlacklist();
 }
 

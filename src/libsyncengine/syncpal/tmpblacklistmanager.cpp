@@ -115,23 +115,13 @@ void TmpBlacklistManager::refreshBlacklist() {
     using namespace std::chrono;
     const auto now = steady_clock::now();
     for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
-        auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
+        const auto errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
         auto errorIt = errors.begin();
         while (errorIt != errors.end()) {
             if (const duration<double> elapsed_seconds = now - errorIt->second.lastErrorTime; elapsed_seconds.count() > oneHour) {
                 logMessage(L"Removing item from tmp blacklist", errorIt->first, side);
-
-                const auto blacklistType_ = blackListType(side);
-
-                NodeSet tmp;
-                SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), blacklistType_, tmp);
-                tmp.erase(errorIt->first);
-                SyncNodeCache::instance()->update(_syncPal->syncDbId(), blacklistType_, tmp);
-
-                errorIt = errors.erase(errorIt);
-                continue;
+                removeItemFromTmpBlacklist(errorIt->first, side);
             }
-
             ++errorIt;
         }
     }

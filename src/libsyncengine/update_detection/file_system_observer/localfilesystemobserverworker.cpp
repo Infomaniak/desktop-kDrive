@@ -498,6 +498,7 @@ void LocalFileSystemObserverWorker::execute() {
         if (checkAndClearUpdateDelay(exitInfo)) break;
 
         if (initializing()) setInitFlagValue(false);
+
         Utility::msleep(LOOP_EXEC_SLEEP_PERIOD);
     }
     LOG_SYNCPAL_DEBUG(_logger, "Worker stopped: name=" << name());
