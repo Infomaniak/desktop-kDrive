@@ -27,31 +27,21 @@ struct StorageSectionView: View {
         case loading
         case data(usedBytes: Int64, availableBytes: Int64)
     }
-    
-    public enum CurrentPlan: Sendable, Hashable {
-        case kDriveStandAlone
-        case myKSuite
-        case myKSuitePlus
-        case kSuitePro
-    }
 
     let title: String
     let storageData: StorageData
     let items: [StorageItem]
     let isLocalStorage: Bool
-    
+
     var drive: UIDrive?
     var showStorageButtonLabel = false
-    var currentPlan: CurrentPlan?
-    
-    
 
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
     }
-    
+
     private var logo: Image? {
-        switch currentPlan {
+        switch drive?.currentPlan {
         case .kDriveStandAlone:
             return KDriveResources.kdriveStandAloneLogo.swiftUIImage
         case .myKSuite:
@@ -76,7 +66,7 @@ struct StorageSectionView: View {
                     if !isLocalStorage {
                         logo.frame(alignment: .leading)
                     }
-                    
+
                     Spacer()
 
                     switch storageData {
@@ -156,9 +146,9 @@ struct StorageSectionView: View {
                 name: "My kDrive",
                 isAdmin: true,
                 hexColor: nil,
-                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
-            ),
-            currentPlan: .myKSuitePlus
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade),
+                currentPlan: .myKSuitePlus
+            )
         )
     }
 }
@@ -179,10 +169,10 @@ struct StorageSectionView: View {
                 name: "My kDrive",
                 isAdmin: true,
                 hexColor: nil,
-                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade),
+                currentPlan: .myKSuite
             ),
-            showStorageButtonLabel: true,
-            currentPlan: .myKSuite
+            showStorageButtonLabel: true
         )
     }
 }

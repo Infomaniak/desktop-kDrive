@@ -116,6 +116,8 @@ public struct UIDrive: UIDriveRepresentation {
     public let hexColor: UIHexColor?
     /// The upgrade offered to the user for this drive, `nil` when there is none.
     public let upsellOffer: UpsellOffer?
+    /// The subscription of this drive, `nil` when unknown.
+    public let currentPlan: CurrentPlan?
 
     public var nsColor: NSColor? {
         guard let hexColor else {
@@ -138,7 +140,8 @@ public struct UIDrive: UIDriveRepresentation {
         isAdmin: Bool,
         isFreePack: Bool = false,
         hexColor: UIHexColor?,
-        upsellOffer: UpsellOffer? = nil
+        upsellOffer: UpsellOffer? = nil,
+        currentPlan: CurrentPlan? = nil
     ) {
         self.dbId = dbId
         self.driveId = driveId
@@ -147,6 +150,7 @@ public struct UIDrive: UIDriveRepresentation {
         self.isFreePack = isFreePack
         self.hexColor = hexColor
         self.upsellOffer = upsellOffer
+        self.currentPlan = currentPlan
     }
 }
 
@@ -164,7 +168,8 @@ public extension UIDrive {
             isAdmin: drive.admin,
             isFreePack: drive.packInfo.isFree,
             hexColor: hexColor,
-            upsellOffer: UpsellOffer(drive: drive)
+            upsellOffer: UpsellOffer(drive: drive),
+            currentPlan: drive.packInfo.currentPlan
         )
     }
 }
