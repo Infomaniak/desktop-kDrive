@@ -146,8 +146,8 @@ void FileOpeningHandler::onOpenFileJobFinished(const OpenFileJob::Outcome outcom
 ExitInfo FileOpeningHandler::openLocalItem(const SyncPath &localPath, const SyncDbId syncDbId) {
     SyncPath pathToOpen = localPath;
     if (shouldOpenParentFolder(localPath)) {
-        LOGW_INFO(Log::instance()->getLogger(),
-                  L"Executable item, revealing its parent folder instead - " << Utility::formatSyncPath(localPath));
+        LOGW_INFO(Log::instance()->getLogger(), L"Risky item (executable or link), revealing its parent folder instead - "
+                                                        << Utility::formatSyncPath(localPath));
         pathToOpen = localPath.parent_path();
     }
 
@@ -261,9 +261,26 @@ bool FileOpeningHandler::isFileOpeningDeeplink(const std::string &urlStr) {
 }
 
 bool FileOpeningHandler::shouldOpenParentFolder(const SyncPath &path) {
-    // The item is about to be opened by the system: if the system would run code on it (an application, a script, an
-    // installer, a binary with the executable permission), reveal the parent folder instead, so that the user decides
-    // what to do with it. Any uncertainty counts as risky: an item that cannot be inspected reveals the parent folder.
+    // The item is about to be opened by the system: reveal the parent folder instead if the system would run code on
+    // it (an application, a script, an installer, a binary with the executable permission), or if the item is itself
+    // a link that the system would follow (a symlink, a macOS alias, a junction): its target is not part of the
+    // request, and it may have changed, live outside of the sync directory, or run code. Any uncertainty counts as
+    // risky: an item that cannot be inspected reveals the parent folder.
+    ItemType itemType;
+    if (!IoHelper::getItemType(path, itemType) || itemType.ioError != IoError::Success) {
+        LOGW_WARN(Log::instance()->getLogger(), L"Cannot determine the type of the item to open - "
+                                                        << Utility::formatSyncPath(path) << L": "
+                                                        << Utility::formatIoError(itemType.ioError));
+
+        return true;
+    }
+
+    // A hard link is the item itself, without redirection: opening it opens the same content, on which the executable
+    // checks below decide. Every other link type makes the system follow a target of its own.
+    if (itemType.linkType != LinkType::None && itemType.linkType != LinkType::Hardlink) {
+        return true;
+    }
+
     bool isLikelyExecutable = false;
     IoError ioError = IoError::Success;
     if (!Utility::isLikelyExecutableFile(path, isLikelyExecutable, ioError)) {

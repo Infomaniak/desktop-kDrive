@@ -64,8 +64,9 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
 
         //! Returns true if `urlStr` is a file opening URL, i.e. "kdrive://open/...".
         static bool isFileOpeningDeeplink(const std::string &urlStr);
-        //! Returns true if `path` designates executable content that must be revealed in its parent folder instead of
-        //! being launched.
+        //! Returns true if `path` designates content that must not be handed to the system: executable content that
+        //! would be launched, or a link that the system would follow (a symlink, a macOS alias, a junction), whose
+        //! target the flow does not control. Such an item is revealed in its parent folder instead.
         static bool shouldOpenParentFolder(const SyncPath &path);
         //! Returns the maximum number of file-opening flows that may run concurrently. A running flow holds one
         //! job-pool worker while it waits (for the item to be synchronized, then for its download) and needs one more
