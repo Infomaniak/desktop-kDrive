@@ -1541,18 +1541,39 @@ bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedNam
         return true;
     }
 
-    utf8proc_uint8_t *foldedBytes = nullptr;
-    const utf8proc_ssize_t foldedByteCount =
-            utf8proc_map(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()), static_cast<utf8proc_ssize_t>(name.size()),
-                         &foldedBytes, static_cast<utf8proc_option_t>(UTF8PROC_CASEFOLD | UTF8PROC_COMPOSE));
-    if (foldedByteCount < 0) {
+    // The same pipeline as utf8proc_map, driven through a local buffer: decompose the name with the case folding,
+    // compose it in place, and encode each code point into the folded name.
+    const auto options = static_cast<utf8proc_option_t>(UTF8PROC_CASEFOLD | UTF8PROC_COMPOSE);
+    const auto codePointCount = utf8proc_decompose(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()),
+                                                   static_cast<utf8proc_ssize_t>(name.size()), nullptr, 0, options);
+    if (codePointCount < 0) {
         // Some names cannot be folded, e.g. names with invalid UTF-8 sequences: the caller falls back to the
         // unfolded name, which only makes the derived identity key more restrictive.
         return false;
     }
 
-    foldedName.assign(reinterpret_cast<const char *>(foldedBytes), static_cast<size_t>(foldedByteCount));
-    std::free((void *) foldedBytes);
+    std::vector<utf8proc_int32_t> buffer(static_cast<size_t>(codePointCount));
+    if (utf8proc_decompose(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()), static_cast<utf8proc_ssize_t>(name.size()),
+                           buffer.data(), codePointCount, options) < 0) {
+        return false;
+    }
+    const auto normalizedCount = utf8proc_normalize_utf32(buffer.data(), codePointCount, options);
+    if (normalizedCount < 0) {
+        return false;
+    }
+
+    foldedName.clear();
+    foldedName.reserve(static_cast<size_t>(normalizedCount) * 3);
+    for (utf8proc_ssize_t i = 0; i < normalizedCount; ++i) {
+        utf8proc_uint8_t encodedBytes[4];
+        const auto byteCount = utf8proc_encode_char(buffer[static_cast<size_t>(i)], encodedBytes);
+        if (byteCount < 0) {
+            return false;
+        }
+        for (utf8proc_int32_t byteIndex = 0; byteIndex < byteCount; ++byteIndex) {
+            foldedName.push_back(static_cast<char>(encodedBytes[static_cast<size_t>(byteIndex)]));
+        }
+    }
     return true;
 }
 #endif

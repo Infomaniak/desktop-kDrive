@@ -308,6 +308,13 @@ struct COMMON_EXPORT CommonUtility {
         /**
          * @brief Fold the case of a name the way the file system holding it compares the item names.
          *
+         * The fold must be Unicode-aware: the per-character `std::tolower` of the standard library folds only the
+         * ASCII letters, so a name identity built with it would consider `École.txt` and `école.txt` as two distinct
+         * names, although the case-insensitive volumes of Windows and macOS treat them as one name — and two
+         * concurrent downloads reserving both spellings would then overwrite the result of the first one at its
+         * final placement. The fold is therefore implemented per platform, as the file systems compare the names
+         * differently:
+         *
          * On Windows, the fold mirrors the uppercasing table the file systems use to compare the item names. On
          * macOS and Linux, the fold is a full Unicode case folding followed by a canonical composition, so that two
          * names that a case-insensitive and normalization-insensitive volume considers as one name fold to the same
