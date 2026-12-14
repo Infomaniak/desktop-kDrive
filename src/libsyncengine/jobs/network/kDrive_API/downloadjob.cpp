@@ -243,9 +243,19 @@ ExitInfo DownloadJob::primeHydrationFetchAndWaitForRegistration() {
         const auto registrationDeadline =
                 std::chrono::steady_clock::now() + std::chrono::milliseconds(hydrationFetchRegistrationTimeoutMs);
         bool registered = false;
-        while (!(registered = _vfs->isHydrationFetchRegistered(_fileDownloadInfo.localPath)) &&
+        while (!(registered = _vfs->isHydrationFetchRegistered(_fileDownloadInfo.localPath)) && !isAborted() &&
                std::chrono::steady_clock::now() < registrationDeadline) {
             Utility::msleep(hydrationFetchRegistrationCheckPeriodMs);
+        }
+        if (isAborted()) {
+            // The request has been canceled while the hydration fetch was being primed. The caller canceled the
+            // hydration before the fetch was registered, which was a no-op: cancel the hydration again now, so that
+            // the late registration of the fetch cannot fire MAKE_AVAILABLE_LOCALLY_DIRECT and start a download for
+            // a canceled request.
+            _vfs->cancelHydrate(_fileDownloadInfo.localPath, ExitInfo(ExitCode::OperationCanceled, ExitCause::OperationCanceled));
+            LOGW_INFO(_logger, L"Download canceled while priming the hydration fetch of the item - "
+                                       << Utility::formatSyncPath(_fileDownloadInfo.localPath));
+            return {ExitCode::OperationCanceled, ExitCause::OperationCanceled};
         }
         if (!registered) {
             LOGW_WARN(_logger, L"The hydration fetch of the item was not registered before the timeout: "
