@@ -57,6 +57,20 @@ class ConflictResolverWorker : public OperationProcessor {
         ExitInfo handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
 
         /**
+         * @brief Handle a VFS status access error on the item of a conflict: validate the sync root, report the item,
+         * temporarily blacklist it with its descendants and preserve the rescue operations that the normal resolution
+         * of the conflict would have generated. The remaining conflicts referencing the blacklisted items are skipped
+         * when consumed, and the conflict resolution continues with the remaining conflicts.
+         * @param conflict The conflict to be resolved.
+         * @param statusExitInfo The error returned by the VFS status call.
+         * @param relativePath The local relative path of the item whose status could not be read.
+         * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
+         * @return ExitInfo indicating if the operation was successful.
+         */
+        ExitInfo handleVfsStatusAccessError(const Conflict &conflict, const ExitInfo &statusExitInfo,
+                                            const SyncPath &relativePath, bool &continueSolving);
+
+        /**
          * @brief If we have a conflict between a local edit and a remote operation,
          * and if the local edit is omitted (i.e., the local creation date is different from DB local creation date and that is
          * the only difference), the local omitted edit will be propagated during the conflict resolution sync. The remote file

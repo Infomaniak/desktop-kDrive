@@ -37,7 +37,7 @@ void TestConflictResolverWorker::setUp() {
     bool alreadyExists = false;
     (void) ParmsDb::instance(MockDb::makeDbName(alreadyExists), KDRIVE_VERSION_STRING, true, true);
 
-    const int userId(12321);
+    const UserId userId = 12321;
     User user(1, userId, "keychainKey");
     (void) ParmsDb::instance()->insertUser(user);
 
@@ -1172,7 +1172,7 @@ void TestConflictResolverWorker::testDehydratedPlaceholderStatusNotFoundLocalDel
     _syncPal->setVfsMode(VirtualFileMode::Mac);
 
     // Simulate the NotFound reported by VfsWin::status() for the deleted local item
-    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &) -> ExitInfo {
         return {ExitCode::SystemError, ExitCause::NotFound};
     });
 
@@ -1214,7 +1214,7 @@ void TestConflictResolverWorker::testDehydratedPlaceholderStatusNotFoundSnapshot
     _syncPal->setVfsMode(VirtualFileMode::Mac);
 
     // Simulate the NotFound reported by VfsWin::status() for an item that should exist
-    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &) -> ExitInfo {
         return {ExitCode::SystemError, ExitCause::NotFound};
     });
 

@@ -195,71 +195,7 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
             return ExitCode::Ok;
         }
 
-        // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
-        // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
-        // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
-        // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
-        if (const auto rootExitInfo = _syncPal->isRootFolderValid(); !rootExitInfo) {
-            return rootExitInfo;
-        }
-
-        BlacklistedSubtreeIds detachedIds;
-        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, true, exitInfo.cause(), detachedIds); !res) {
-            LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
-            return res;
-        }
-
-        // Preserve the rescue operations that the normal resolution of this conflict would have generated, so that the
-        // unsynced local content is not lost when the deletions propagate on a next pass. Each rescue root is walked at
-        // most once per pass: the walk marks the rescued nodes and walking the same root again would visit them for
-        // nothing.
-        std::shared_ptr<Node> rescueRoot;
-        switch (conflict.type()) {
-            case ConflictType::EditDelete: {
-                // Mirror generateEditDeleteConflictOperation: rescue a locally edited file whose parent is deleted
-                // remotely.
-                const auto deleteNode =
-                        conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
-                const auto editNode =
-                        conflict.node()->hasChangeEvent(OperationType::Edit) ? conflict.node() : conflict.otherNode();
-                if (editNode->side() == ReplicaSide::Local && deleteNode->parentNode() &&
-                    deleteNode->parentNode()->hasChangeEvent(OperationType::Delete)) {
-                    rescueRoot = editNode;
-                }
-                break;
-            }
-            case ConflictType::MoveDelete: {
-                // Mirror generateMoveDeleteConflictOperation: rescue the modified content of the moved subtree.
-                rescueRoot = conflict.node()->hasChangeEvent(OperationType::Move) ? conflict.node() : conflict.otherNode();
-                break;
-            }
-            case ConflictType::MoveParentDelete:
-            case ConflictType::CreateParentDelete: {
-                // Mirror generateParentDeleteConflictOperation: rescue the modified local content of the deleted
-                // directory. The deletion itself will be propagated on a next pass, once the blacklisted item has been
-                // removed from the update trees.
-                const auto deleteNode =
-                        conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
-                rescueRoot = deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode);
-                break;
-            }
-            default:
-                break;
-        }
-        if (rescueRoot && rescueRoot->side() == ReplicaSide::Local && rescueRoot->id() &&
-            _rescuedRootNodeIds.insert(*rescueRoot->id()).second) {
-            rescueModifiedLocalNodes(conflict, rescueRoot);
-        }
-
-        // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing
-        // them are skipped when consumed. The blacklisted roots may differ from the conflict nodes, e.g. when the
-        // access error is caused by a parent directory.
-        _discardedIds.localIds.merge(detachedIds.localIds);
-        _discardedIds.remoteIds.merge(detachedIds.remoteIds);
-
-        // The conflicting item could not be processed and will be reevaluated on next sync.
-        continueSolving = true;
-        return ExitCode::Ok;
+        return handleVfsStatusAccessError(conflict, exitInfo, moveNodeRelativePath, continueSolving);
     }
     if (vfsStatus.isPlaceholder && !vfsStatus.isHydrated && !vfsStatus.isSyncing) {
         // Local node is a dehydrated placeholder, remove it so it will be detected as new on next sync (if still present on
@@ -277,6 +213,74 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         (void) _syncPal->syncOps()->pushOp(op);
         continueSolving = true;
     }
+    return ExitCode::Ok;
+}
+
+ExitInfo ConflictResolverWorker::handleVfsStatusAccessError(const Conflict &conflict, const ExitInfo &statusExitInfo,
+                                                            const SyncPath &relativePath, bool &continueSolving) {
+    // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
+    // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
+    // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
+    // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
+    if (const auto rootExitInfo = _syncPal->isRootFolderValid(); !rootExitInfo) {
+        return rootExitInfo;
+    }
+
+    BlacklistedSubtreeIds detachedIds;
+    if (const auto res = _syncPal->handleAccessDeniedItem(relativePath, true, statusExitInfo.cause(), detachedIds); !res) {
+        LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
+        return res;
+    }
+
+    // Preserve the rescue operations that the normal resolution of this conflict would have generated, so that the
+    // unsynced local content is not lost when the deletions propagate on a next pass. Each rescue root is walked at
+    // most once per pass: the walk marks the rescued nodes and walking the same root again would visit them for
+    // nothing.
+    std::shared_ptr<Node> rescueRoot;
+    switch (conflict.type()) {
+        case ConflictType::EditDelete: {
+            // Mirror generateEditDeleteConflictOperation: rescue a locally edited file whose parent is deleted
+            // remotely.
+            const auto deleteNode =
+                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+            const auto editNode = conflict.node()->hasChangeEvent(OperationType::Edit) ? conflict.node() : conflict.otherNode();
+            if (editNode->side() == ReplicaSide::Local && deleteNode->parentNode() &&
+                deleteNode->parentNode()->hasChangeEvent(OperationType::Delete)) {
+                rescueRoot = editNode;
+            }
+            break;
+        }
+        case ConflictType::MoveDelete: {
+            // Mirror generateMoveDeleteConflictOperation: rescue the modified content of the moved subtree.
+            rescueRoot = conflict.node()->hasChangeEvent(OperationType::Move) ? conflict.node() : conflict.otherNode();
+            break;
+        }
+        case ConflictType::MoveParentDelete:
+        case ConflictType::CreateParentDelete: {
+            // Mirror generateParentDeleteConflictOperation: rescue the modified local content of the deleted directory.
+            // The deletion itself will be propagated on a next pass, once the blacklisted item has been removed from
+            // the update trees.
+            const auto deleteNode =
+                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+            rescueRoot = deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode);
+            break;
+        }
+        default:
+            break;
+    }
+    if (rescueRoot && rescueRoot->side() == ReplicaSide::Local && rescueRoot->id() &&
+        _rescuedRootNodeIds.insert(*rescueRoot->id()).second) {
+        rescueModifiedLocalNodes(conflict, rescueRoot);
+    }
+
+    // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing them
+    // are skipped when consumed. The blacklisted roots may differ from the conflict nodes, e.g. when the access error is
+    // caused by a parent directory.
+    _discardedIds.localIds.merge(detachedIds.localIds);
+    _discardedIds.remoteIds.merge(detachedIds.remoteIds);
+
+    // The conflicting item could not be processed and will be reevaluated on next sync.
+    continueSolving = true;
     return ExitCode::Ok;
 }
 
