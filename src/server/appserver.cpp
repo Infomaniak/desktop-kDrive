@@ -2656,13 +2656,22 @@ void AppServer::clearSyncDirErrorsOnAutoResume(const SyncDbId syncDbId) {
     }
 
     bool exists = false;
-    if (auto ioError = IoError::Unknown;
-        !IoHelper::checkIfPathExists(sync.localPath(), exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+    auto ioError = IoError::Unknown;
+    if (!IoHelper::checkIfPathExists(sync.localPath(), exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
         LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists " << Utility::formatIoError(sync.localPath(), ioError));
         return;
     }
-    if (!exists) {
+    if (!exists || ioError != IoError::Success) {
         // The sync folder is still inaccessible, keep the errors.
+        return;
+    }
+
+    // checkIfPathExists only proves that the folder can be looked up, not read: make sure a directory listing is
+    // possible before declaring the folder accessible again.
+    IoHelper::DirectoryIterator dirIterator(sync.localPath(), /*recursive=*/false, ioError,
+                                            /*skipPermissionDenied=*/false);
+    if (ioError != IoError::Success) {
+        LOGW_WARN(_logger, L"Cannot read the sync folder " << Utility::formatIoError(sync.localPath(), ioError));
         return;
     }
 
