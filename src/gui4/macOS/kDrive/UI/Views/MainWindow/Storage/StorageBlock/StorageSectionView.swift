@@ -34,6 +34,7 @@ struct StorageSectionView: View {
     let isLocalStorage: Bool
     var drive: UIDrive?
     var showStorageButtonLabel = false
+    var showVolumeNotFound = false
 
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
@@ -41,18 +42,19 @@ struct StorageSectionView: View {
 
     var body: some View {
         IKSection {
-            VStack {
-                HStack {
-                    Text(title)
-                        .bold()
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Text(title)
+                    .bold()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if !showVolumeNotFound {
                     switch storageData {
                     case .loading:
                         ProgressView()
                             .progressViewStyle(.circular)
                             .controlSize(.small)
                     case .data(let usedBytes, let availableBytes):
-                        if !showStorageButtonLabel || isLocalStorage {
+                        if !showVolumeNotFound && (!showStorageButtonLabel || isLocalStorage) {
                             Text(KDriveLocalizable.storageUsageLabel(
                                 usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
                                 availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
@@ -82,12 +84,28 @@ struct StorageSectionView: View {
                         .accessibilityLabel(Text(KDriveLocalizable.buttonUpgradeSubscription))
                     }
                 }
-
-                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
             }
 
-            ForEach(items) { item in
-                StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+            if showVolumeNotFound {
+                IKContentUnavailableView(
+                    image: KDriveResources.volumeStrokeDots.swiftUIImage,
+                    imageMaxWidth: 100,
+                    title: KDriveLocalizable.storageMissingDiskMacOSTitle,
+                    subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
+                    action: .init(title: KDriveLocalizable.buttonRetry) {
+                        Task {
+//                                    await fetchStorageData()
+                        }
+                    }
+                )
+                .frame(maxWidth: .infinity)
+            }
+            else {
+                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
+
+                ForEach(items) { item in
+                    StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+                }
             }
         }
     }
@@ -103,6 +121,21 @@ struct StorageSectionView: View {
                 StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 50_000_000_000)
             ],
             isLocalStorage: true
+        )
+    }
+}
+
+#Preview("Local storage, missing disk") {
+    IKForm {
+        StorageSectionView(
+            title: "Mac",
+            storageData: .data(usedBytes: 63_000_000_000, availableBytes: 250_000_000_000),
+            items: [
+                StorageItem(title: "First Storage Item", color: .blue, usedBytes: 13_000_000_000),
+                StorageItem(title: "Second Storage Item", color: .purple, usedBytes: 50_000_000_000)
+            ],
+            isLocalStorage: true,
+            showVolumeNotFound: true
         )
     }
 }

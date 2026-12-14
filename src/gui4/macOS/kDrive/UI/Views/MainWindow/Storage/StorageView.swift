@@ -186,44 +186,31 @@ struct StorageView: View {
 
     var body: some View {
         ZStack {
-            if isShowingVolumeNotFound {
-                IKContentUnavailableView(
-                    image: KDriveResources.volumeStrokeDots.swiftUIImage,
-                    imageMaxWidth: 100,
-                    title: KDriveLocalizable.storageMissingDiskMacOSTitle,
-                    subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: .init(title: KDriveLocalizable.buttonRetry) {
-                        Task {
-                            await fetchStorageData()
-                        }
-                    }
+            IKForm {
+                StorageSectionView(
+                    title: volumeName,
+                    storageData: volumeStorageData,
+                    items: volumeStorageItems,
+                    isLocalStorage: true,
+                    showStorageButtonLabel: isShowingVolumeNotFound
                 )
-            } else {
-                IKForm {
-                    StorageSectionView(
-                        title: volumeName,
-                        storageData: volumeStorageData,
-                        items: volumeStorageItems,
-                        isLocalStorage: true
-                    )
 
-                    IKSection {
-                        InformationBlockContentView(
-                            title: KDriveLocalizable.storageSyncBlockTitle,
-                            subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
-                            button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
-                        )
-                    }
-
-                    StorageSectionView(
-                        title: driveName,
-                        storageData: driveStorageData,
-                        items: driveStorageItems,
-                        isLocalStorage: false,
-                        drive: mainViewModel.currentDrive,
-                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                IKSection {
+                    InformationBlockContentView(
+                        title: KDriveLocalizable.storageSyncBlockTitle,
+                        subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
+                        button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
                     )
                 }
+
+                StorageSectionView(
+                    title: driveName,
+                    storageData: driveStorageData,
+                    items: driveStorageItems,
+                    isLocalStorage: false,
+                    drive: mainViewModel.currentDrive,
+                    showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                )
             }
         }
         .onReceive(storagePublisher.receive(on: RunLoop.main), perform: handleUpdatedStorageData)
