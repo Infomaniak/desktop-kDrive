@@ -251,11 +251,12 @@ bool RemoteSnapshotItemHandler::getItem(RemoteSnapshotItem &item, std::stringstr
 }
 
 bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
-    // A complete reply can be fully parsed: the parser reaches the end-of-file delimiter, outside of any quoted value.
-    // A reply truncated by a network error does not: the parser stops earlier, e.g. inside an unfinished quoted name,
-    // which may contain line breaks and end with the delimiter characters, e.g. `"report\n#EOF`. Reusing the CSV
-    // parser guarantees that the completeness decision cannot diverge from the parsing of the reply. The reply is
-    // fully buffered and is parsed afterwards anyway, so the extra pass is cheap.
+    // A complete reply is fully parsed: the parser reaches the end-of-file delimiter, outside of any quoted value. A
+    // reply truncated by a network error does not: the parser stops earlier, e.g. inside an unfinished quoted name,
+    // which may contain line breaks and end with the delimiter characters, e.g. `"report\n#EOF`. Records with invalid
+    // field values, e.g. a negative size, do not prevent the delimiter from being reached: the worker diagnoses them
+    // as logic errors. Reusing the CSV parser guarantees that the completeness decision cannot diverge from the
+    // parsing of the reply. The reply is fully buffered and is parsed afterwards anyway, so the extra pass is cheap.
     ss.clear();
     if (!ss.seekg(0, std::ios_base::end)) return false;
     if (const std::streamoff length = ss.tellg(); length < static_cast<std::streamoff>(endOfFileDelimiter.size())) {
@@ -271,12 +272,13 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     bool error = false;
     bool ignore = false;
     bool eof = false;
-    while (!error && getItem(item, ss, error, ignore, eof)) {
-        // The parsing progress and outcomes are reported through the output parameters.
+    while (getItem(item, ss, error, ignore, eof)) {
+        // Continue past records with invalid field values: only reaching the end-of-file delimiter makes the reply
+        // complete.
     }
 
     _ignoreFirstLine = ignoreFirstLine;
-    return eof && !error;
+    return eof;
 }
 
 } // namespace KDC

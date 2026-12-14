@@ -807,6 +807,14 @@ void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
         CPPUNIT_ASSERT(handler.replyIsComplete(ss));
     }
 
+    // Complete reply containing an invalid field value (negative size): the delimiter is reached, the worker diagnoses
+    // the invalid record as a logic error.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << "3,0,test3.jpg,file,-5,1789716406,1789716417,1,1\n" << endOfFileDelimiter;
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
+    }
+
     // Empty reply.
     {
         std::stringstream ss;

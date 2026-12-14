@@ -473,6 +473,23 @@ Z",file,4,1789735691,1789735698,1,)csv";
         CPPUNIT_ASSERT_EQUAL(0, nbErrors);
     }
 
+    // A complete reply containing an invalid field value is not considered truncated: the worker parses it and
+    // diagnoses a logic error rather than reporting a network issue.
+    {
+        nbErrors = 0;
+
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        CPPUNIT_ASSERT(feedReply(job, header + commonDocumentsLine + "\n" +
+                                              "2891435,1,myVirus.txt,file,-5,1789716406,1789716417,1,\n" + endOfFileDelimiter));
+
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::LogicError, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
+        CPPUNIT_ASSERT_EQUAL(0, nbErrors);
+    }
+
     _syncPal->setAddErrorCallback(nullptr);
 }
 

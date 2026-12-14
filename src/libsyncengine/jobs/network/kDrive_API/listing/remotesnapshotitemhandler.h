@@ -62,11 +62,12 @@ class RemoteSnapshotItemHandler {
          */
         bool getItem(RemoteSnapshotItem &item, std::stringstream &ss, bool &error, bool &ignore, bool &eof);
         /**
-         * @brief Check whether a listing reply is complete, i.e. can be fully parsed and ends with the end-of-file
-         * delimiter, reached outside of any quoted value. A reply truncated by a network error does not.
-         * @param ss stringstream containing the CSV reply. Its read position is left at the end of the stream, and its
-         * state and the handler's first-line state are left unchanged.
-         * @return `true` if the reply can be fully parsed and ends with the end-of-file delimiter
+         * @brief Check whether a listing reply is complete, i.e. the parser reaches the end-of-file delimiter, outside
+         * of any quoted value. A reply truncated by a network error does not. Invalid field values do not make a reply
+         * incomplete: the worker diagnoses them as logic errors.
+         * @param ss stringstream containing the CSV reply. Its read position is left at the end of the stream; the
+         * handler's first-line state is left unchanged.
+         * @return `true` if the parser reaches the end-of-file delimiter of the reply
          */
         bool replyIsComplete(std::stringstream &ss);
 
