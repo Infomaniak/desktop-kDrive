@@ -168,6 +168,9 @@ class ConflictResolverWorker : public OperationProcessor {
         // Ids of the local roots whose rescue walk already ran during the current pass, to avoid rescanning the same
         // subtree for every conflict skipped on the same deleted directory.
         NodeSet _rescuedRootNodeIds;
+        // Set while the snapshots have been invalidated during the current pass, to only invalidate them once when
+        // several conflicts report an unexpected NotFound.
+        bool _snapshotsInvalidated = false;
 
         friend class TestConflictResolverWorker;
 };

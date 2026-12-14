@@ -34,6 +34,7 @@ void ConflictResolverWorker::execute() {
     _syncPal->syncOps()->startUpdate();
     _discardedIds = BlacklistedSubtreeIds{};
     _rescuedRootNodeIds.clear();
+    _snapshotsInvalidated = false;
 
     do {
         const Conflict conflict = _syncPal->conflictQueue()->top();
@@ -168,6 +169,11 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
 
     const auto localNode = conflict.localNode();
     if (localNode->type() != NodeType::File) return ExitCode::Ok;
+    if (localNode->hasChangeEvent(OperationType::Delete)) {
+        // The local item has been deleted: the placeholder probe is meaningless and would report NotFound on Windows.
+        // The normal conflict resolution will propagate the deletion or restore the item.
+        return ExitCode::Ok;
+    }
 
     VfsStatus vfsStatus;
     const auto moveNodeRelativePath = localNode->getPath();
@@ -175,6 +181,19 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         !exitInfo) {
         LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath) << L": "
                                                                          << exitInfo);
+
+        if (exitInfo.cause() == ExitCause::NotFound) {
+            // The item is expected to exist but was not found by the VFS: the snapshots are out of sync. Recompute
+            // them on next sync, like the executor does for missing files, instead of blacklisting the item as if the
+            // access was denied. The conflict is skipped and the item will be reevaluated with the recomputed
+            // snapshots.
+            if (!_snapshotsInvalidated) {
+                _syncPal->tryToInvalidateSnapshots();
+                _snapshotsInvalidated = true;
+            }
+            continueSolving = true;
+            return ExitCode::Ok;
+        }
 
         // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
         // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.

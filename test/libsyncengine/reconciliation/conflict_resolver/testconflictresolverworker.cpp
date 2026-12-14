@@ -1140,4 +1140,84 @@ void TestConflictResolverWorker::testMoveMoveCycle2() {
     CPPUNIT_ASSERT(op->affectedNode()->moveOriginInfos().path() != defaultInvalidPath);
 }
 
+void TestConflictResolverWorker::testDehydratedPlaceholderStatusNotFoundLocalDeletion() {
+    // The local node AAA has been deleted and edited on the remote replica. The placeholder probe must be skipped for a
+    // locally deleted node (VfsWin::status() would report NotFound) and the normal conflict resolution must run, instead
+    // of blacklisting the surviving remote item.
+    const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");
+    lNodeAAA->setChangeEvents(OperationType::Delete);
+    const auto rNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Remote, "aaa");
+    rNodeAAA->setChangeEvents(OperationType::Edit);
+
+    // Since the methods needed for tests are mocked, we can put any VirtualFileMode type. It just needs to be different from
+    // VirtualFileMode::Off
+    _syncPal->setVfsMode(VirtualFileMode::Mac);
+
+    // Simulate the NotFound reported by VfsWin::status() for the deleted local item
+    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+        return {ExitCode::SystemError, ExitCause::NotFound};
+    });
+
+    uint32_t nbErrors = 0;
+    _syncPal->setAddErrorCallback([&nbErrors]([[maybe_unused]] const Error &error) { ++nbErrors; });
+
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditDelete));
+
+    _syncPal->_conflictResolverWorker->execute();
+
+    // The conflict has been resolved as usual: the edited remote item is removed from the DB and restored on next
+    // sync. No item has been blacklisted.
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, nbErrors);
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(lNodeAAA->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(rNodeAAA->getPath(), ReplicaSide::Remote));
+    CPPUNIT_ASSERT(_syncPal->conflictQueue()->empty());
+
+    CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(1), _syncPal->_syncOps->size());
+    const auto opId = _syncPal->_syncOps->opSortedList().front();
+    const auto op = _syncPal->_syncOps->getOp(opId);
+    CPPUNIT_ASSERT_EQUAL(OperationType::Delete, op->type());
+    CPPUNIT_ASSERT(op->omit());
+    CPPUNIT_ASSERT_EQUAL(rNodeAAA, op->affectedNode());
+    CPPUNIT_ASSERT_EQUAL(lNodeAAA, op->correspondingNode());
+}
+
+void TestConflictResolverWorker::testDehydratedPlaceholderStatusNotFoundSnapshotInvalidation() {
+    // An item that is expected to exist is not found by the VFS: the snapshots are out of sync. The item must not be
+    // blacklisted as if the access was denied: the snapshots are invalidated once per pass so that they are recomputed
+    // on next sync, and the conflicts are skipped until then.
+    const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");
+    lNodeAAA->setChangeEvents(OperationType::Edit);
+    const auto rNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Remote, "aaa");
+    rNodeAAA->setChangeEvents(OperationType::Edit);
+
+    // Since the methods needed for tests are mocked, we can put any VirtualFileMode type. It just needs to be different from
+    // VirtualFileMode::Off
+    _syncPal->setVfsMode(VirtualFileMode::Mac);
+
+    // Simulate the NotFound reported by VfsWin::status() for an item that should exist
+    _mockVfs->setMockStatus([]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+        return {ExitCode::SystemError, ExitCause::NotFound};
+    });
+
+    uint32_t nbErrors = 0;
+    _syncPal->setAddErrorCallback([&nbErrors]([[maybe_unused]] const Error &error) { ++nbErrors; });
+
+    // Two identical conflicts are queued: the conflicts on the out-of-sync snapshots are skipped.
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit));
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit));
+
+    CPPUNIT_ASSERT_EQUAL(ConflictType::EditEdit, _syncPal->_conflictQueue->top().type());
+
+    _syncPal->_conflictResolverWorker->execute();
+
+    // No item has been blacklisted and no operation has been generated: the snapshots will be recomputed on next sync.
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, nbErrors);
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(lNodeAAA->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(rNodeAAA->getPath(), ReplicaSide::Remote));
+    CPPUNIT_ASSERT(_syncPal->conflictQueue()->empty());
+    CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(0), _syncPal->_syncOps->size());
+}
+
 } // namespace KDC
