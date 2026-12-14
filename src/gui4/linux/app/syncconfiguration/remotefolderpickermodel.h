@@ -146,8 +146,8 @@ class RemoteFolderPickerModel final : public QAbstractItemModel {
         Q_INVOKABLE void setNodeVisible(const QString &nodeId, bool visible);
         /**
          * Opens an editing row as the first child of the given folder, loading its children first when needed. A previous
-         * editing row that is not being created is dropped. Refused while a creation request is pending, and below a folder
-         * that cannot be opened or chosen.
+         * editing row that is not being created is dropped, and the selection is cleared. Refused while a creation request
+         * is pending, and below a folder that cannot be opened or chosen.
          */
         Q_INVOKABLE bool beginFolderCreation(const QModelIndex &parentIndex);
         /** Drops a creation waiting for its parent's listing or its editing row, unless its creation request is pending. */
