@@ -54,7 +54,8 @@ namespace Infomaniak.kDrive.ViewModels
             Idle,
             /// The item is being downloaded: the failure window shows the progress of the download.
             Downloading,
-            /// The download failed: the failure window shows an error and falls back to the kDrive web application.
+            /// The download failed: the failure window shows an error, and the download button downloads the item
+            /// again.
             Failed
         }
 
@@ -391,8 +392,8 @@ namespace Infomaniak.kDrive.ViewModels
             DownloadPhase = ItemDownloadPhase.Idle;
         }
 
-        /// The download of the item into the download folder of the user failed: the failure window shows an error
-        /// and falls back to the kDrive web application page of the item.
+        /// The download of the item into the download folder of the user failed: the failure window shows an error,
+        /// and the download button downloads the item again.
         public void FailItemDownload()
         {
             ItemDownloadId = null;
@@ -580,7 +581,7 @@ namespace Infomaniak.kDrive.ViewModels
 
         /// Called on the UI thread for every FILE_OPENING_DOWNLOAD_STATE signal received from the server: forwards
         /// the progress to the failure window of the request, closes the window once the item has been downloaded, or
-        /// makes it fall back to the kDrive web application when the download failed.
+        /// displays the download failure and brings the download button back.
         public void OnFileOpeningDownloadState(FileOpeningDownloadStateUpdate update)
         {
             if (!_jobIdsByDownloadId.TryGetValue(update.DownloadId, out var jobId) || !_requests.TryGetValue(jobId, out var request))
