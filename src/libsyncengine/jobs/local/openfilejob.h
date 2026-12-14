@@ -100,9 +100,12 @@ class OpenFileJob : public SyncJob {
         //! Callback through which the job reports its progress to the user interface: FileOpeningPhase::WaitingSync
         //! while the item is being synchronized (percent is -1), FileOpeningPhase::Hydrating while it is being
         //! downloaded (percent is 0-100). `itemName` is the name of the item being opened, and `itemPath` the path of
-        //! its parent folder, relative to the home directory when possible, both empty while the item has not been
-        //! resolved (i.e. during the WaitingSync phase). `receivedBytes` and `totalBytes` describe the download
-        //! progress in bytes, and are -1 while unknown or not downloading. Invoked on a job manager worker thread.
+        //! its parent folder, relative to the home directory when possible. While the item has not been resolved
+        //! (i.e. during the WaitingSync phase), both hold instead the identity fetched from the API, `itemPath` being
+        //! relative to the drive root, and both are empty if that fetch failed. These are display paths, anchored
+        //! differently from the internal download path, which is relative to the local folder of the sync (see
+        //! `_relativePath`). `receivedBytes` and `totalBytes` describe the download progress in bytes, and are -1
+        //! while unknown or not downloading. Invoked on a job manager worker thread.
         using FeedbackCallback = std::function<void(FileOpeningPhase, int8_t, const CommString &itemName,
                                                     const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes)>;
         void setFeedbackCallback(FeedbackCallback callback) { _feedbackCallback = std::move(callback); }
