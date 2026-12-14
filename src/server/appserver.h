@@ -187,6 +187,12 @@ class AppServer : public SharedTools::QtSingleApplication {
         ExitInfo deleteSync(SyncDbId syncDbId);
         void deleteSyncAsBackgroundTask(SyncDbId syncDbId);
         ExitCode clearErrors(SyncDbId syncDbId, bool autoResolved = false);
+        //! Delete the errors related to an inaccessible sync folder when a paused sync is automatically resumed.
+        /*!
+          The errors are only deleted if the sync folder is accessible again, e.g. the volume was reconnected.
+          \param syncDbId is the id of the sync whose sync dir errors must be cleared.
+        */
+        void clearSyncDirErrorsOnAutoResume(SyncDbId syncDbId);
         // Check if the synchronization `sync` is registered in the sync database and
         // if the `sync` folder does not contain any other sync subfolder.
         [[nodiscard]] ExitInfo checkIfSyncIsValid(const BaseSync &sync);

@@ -2643,6 +2643,35 @@ ExitCode AppServer::clearErrors(const SyncDbId syncDbId, const bool autoResolved
     return exitCode;
 }
 
+void AppServer::clearSyncDirErrorsOnAutoResume(const SyncDbId syncDbId) {
+    Sync sync;
+    bool found = false;
+    if (!ParmsDb::instance()->selectSync(syncDbId, sync, found)) {
+        LOG_WARN(_logger, "Error in ParmsDb::selectSync");
+        return;
+    }
+    if (!found) {
+        LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncDbId);
+        return;
+    }
+
+    bool exists = false;
+    if (auto ioError = IoError::Unknown;
+        !IoHelper::checkIfPathExists(sync.localPath(), exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+        LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists " << Utility::formatIoError(sync.localPath(), ioError));
+        return;
+    }
+    if (!exists) {
+        // The sync folder is still inaccessible, keep the errors.
+        return;
+    }
+
+    // The sync folder is accessible again: the related errors are obsolete and must not linger in the GUI.
+    for (const ExitCause exitCause: {ExitCause::SyncDirAccessError, ExitCause::SyncDirDiskMissing}) {
+        resolveSyncErrorsByExitCause(syncDbId, exitCause);
+    }
+}
+
 void AppServer::sendErrorsCleared(const SyncDbId syncDbId) const {
     if (useOldCommServer()) {
         int id = 0;
@@ -2861,7 +2890,7 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     /* TODO: Re enable after 4.1.1
-    * 
+    *
      LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
     if (useOldCommServer()) {
@@ -3128,11 +3157,11 @@ ExitCode AppServer::migrateConfiguration(bool &proxyNotSupported) {
 
     MigrationParams mp = MigrationParams();
     std::vector<std::pair<migrateptr, std::string>> migrateArr = {
-        {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
-        {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
-        {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
+            {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
+            {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
+            {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
 #if defined(KD_MACOS)
-        {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
+            {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
 #endif
     };
 
@@ -5545,6 +5574,8 @@ void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
             Utility::restartFinderExtension();
 #endif
+            // The sync folder may have become accessible again (e.g. the volume was reconnected).
+            clearSyncDirErrorsOnAutoResume(syncPal->syncDbId());
         }
     }
 }
