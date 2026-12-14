@@ -272,6 +272,9 @@ Du kan öppna dem när som helst, även utan internetanslutning.</value>
   <data name="buttonCustomLocation" xml:space="preserve"> 
     <value>Anpassad plats</value> 
   </data> 
+  <data name="buttonDeleteAndSave" xml:space="preserve"> 
+    <value>Radera och spara</value> 
+  </data> 
   <data name="buttonDisconnectAccount" xml:space="preserve"> 
     <value>Koppla från det här kontot</value> 
   </data> 
@@ -539,6 +542,30 @@ Den här mappen får inte ingå i en annan synkroniseringsmapp och får inte inn
   </data> 
   <data name="dialogDriveSetupInvalidFolderTitle" xml:space="preserve"> 
     <value>Den här mappen kan inte väljas</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription" xml:space="preserve"> 
+    <value>Du kan fortfarande komma åt den online på kDrive eller synkronisera den igen senare.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural" xml:space="preserve"> 
+    <value>Du kan fortfarande komma åt dem online på kDrive eller synkronisera dem igen senare.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural3" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle" xml:space="preserve"> 
+    <value>%lld mapp raderas från den här datorn</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural" xml:space="preserve"> 
+    <value>%lld mappar raderas från den här datorn</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural3" xml:space="preserve"> 
+    <value /> 
   </data> 
   <data name="dialogNewExclusionRulePrimaryButton" xml:space="preserve"> 
     <value>Lägg till en regel</value> 

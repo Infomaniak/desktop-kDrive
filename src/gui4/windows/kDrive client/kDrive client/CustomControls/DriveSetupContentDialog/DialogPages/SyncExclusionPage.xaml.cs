@@ -20,6 +20,7 @@ using Infomaniak.kDrive.CustomControls;
 using Infomaniak.kDrive.Types;
 using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using System;
@@ -81,9 +82,9 @@ namespace Infomaniak.kDrive.Pages.DriveSetupContentDialog
         }
 
         // Public methods
-        public async Task SaveChanges()
+        public async Task SaveChanges(XamlRoot dialogXamlRoot)
         {
-            await ExclusionSelector.SaveChanges();
+            await ExclusionSelector.SaveChanges(dialogXamlRoot);
         }
 
         // Private methods
