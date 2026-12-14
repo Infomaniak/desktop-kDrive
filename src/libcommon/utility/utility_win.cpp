@@ -160,29 +160,25 @@ bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedNam
         return true;
     }
 
-    // The uppercasing can change the length of the name (e.g. the lowercase letter 'ß' has no single uppercase
-    // counterpart in the invariant table): retry while the destination buffer is too small.
-    static const uint32_t maxIterations = 10;
-    int64_t foldedSize = static_cast<int64_t>(name.length()) + 10;
-    std::wstring folded;
-    for (uint32_t i = 0; i < maxIterations; ++i) {
-        folded.resize(static_cast<size_t>(foldedSize));
-        foldedSize = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(), static_cast<int>(name.length()),
-                                   folded.data(), static_cast<int>(folded.size()));
-        if (foldedSize > 0) {
-            (void) foldedName.assign(folded.data(), static_cast<size_t>(foldedSize));
-            return true;
-        }
-
-        if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
-            return false;
-        }
-
-        // A negative return gives the required size.
-        foldedSize = -foldedSize;
+    // A first call with a null destination returns the required size of the folded name, terminating null
+    // included. The uppercasing can change the length of the name (e.g. the lowercase letter 'ß' has no single
+    // uppercase counterpart in the invariant table), so the size cannot be derived from the length of the input.
+    const int requiredSize = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(), static_cast<int>(name.length()),
+                                           nullptr, 0, nullptr, nullptr, 0);
+    if (requiredSize <= 0) {
+        return false;
     }
 
-    return false;
+    std::wstring folded(static_cast<size_t>(requiredSize), L'\0');
+    const int writtenSize = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(), static_cast<int>(name.length()),
+                                          folded.data(), requiredSize, nullptr, nullptr, 0);
+    if (writtenSize <= 0) {
+        return false;
+    }
+
+    // The size of a successful writing call excludes the terminating null.
+    (void) foldedName.assign(folded.data(), static_cast<size_t>(writtenSize));
+    return true;
 }
 
 std::string CommonUtility::toUnsafeStr(const SyncName &name) {
