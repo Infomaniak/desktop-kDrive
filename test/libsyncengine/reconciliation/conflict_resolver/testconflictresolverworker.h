@@ -21,6 +21,7 @@
 #include "testincludes.h"
 #include "mocks/libsyncengine/vfs/mockvfs.h"
 #include "test_classes/testsituationgenerator.h"
+#include "test_utility/localtemporarydirectory.h"
 
 #include <reconciliation/conflict_resolver/conflictresolverworker.h>
 
@@ -110,6 +111,7 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         std::shared_ptr<SyncPal> _syncPal;
         std::shared_ptr<MockVfs<VfsOff>> _mockVfs;
         TestSituationGenerator _testSituationGenerator;
+        LocalTemporaryDirectory _localTempDir{"TestConflictResolverWorker"};
 };
 
 } // namespace KDC

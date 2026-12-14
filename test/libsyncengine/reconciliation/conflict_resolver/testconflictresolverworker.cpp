@@ -29,15 +29,33 @@ namespace KDC {
 
 void TestConflictResolverWorker::setUp() {
     TestBase::start();
-    // Create SyncPal
-    bool alreadyExists = false;
-    std::filesystem::path parmsDbPath = MockDb::makeDbName(alreadyExists);
-    (void) ParmsDb::instance(parmsDbPath, KDRIVE_VERSION_STRING, true, true);
 
-    SyncPath syncDbPath = MockDb::makeDbName(1, 1, 1, 1, alreadyExists);
+    // Insert user, account, drive & sync into the parameters DB, so that the workers operate on a real sync whose root
+    // folder (the temporary directory) exists and can be validated.
+    const std::string localPathStr = _localTempDir.path().string();
+
+    bool alreadyExists = false;
+    (void) ParmsDb::instance(MockDb::makeDbName(alreadyExists), KDRIVE_VERSION_STRING, true, true);
+
+    const int userId(12321);
+    User user(1, userId, "keychainKey");
+    (void) ParmsDb::instance()->insertUser(user);
+
+    Account account(1, 54321, user.dbId(), "account1");
+    (void) ParmsDb::instance()->insertAccount(account);
+
+    Drive drive(1, 98765, account.dbId(), std::string(), 0, std::string());
+    (void) ParmsDb::instance()->insertDrive(drive);
+
+    Sync sync(1, drive.dbId(), localPathStr, "", std::string());
+    const SyncPath syncDbPath = MockDb::makeDbName(userId, 54321, 98765, sync.dbId());
     (void) IoHelper::deleteItem(syncDbPath);
+    sync.setDbPath(syncDbPath);
+    (void) ParmsDb::instance()->insertSync(sync);
+
+    // Create SyncPal
     _mockVfs = std::make_shared<MockVfs<VfsOff>>(VfsSetupParams(Log::instance()->getLogger()));
-    _syncPal = std::make_shared<SyncPal>(_mockVfs, syncDbPath, KDRIVE_VERSION_STRING, true);
+    _syncPal = std::make_shared<SyncPal>(_mockVfs, sync.dbId(), KDRIVE_VERSION_STRING);
     _syncPal->syncDb()->setAutoDelete(true);
     _syncPal->createSharedObjects();
     _syncPal->createWorkers();
