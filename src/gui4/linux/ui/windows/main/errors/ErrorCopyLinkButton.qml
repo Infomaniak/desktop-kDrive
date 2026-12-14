@@ -77,8 +77,9 @@ Button {
                     color: label.color
                 }
 
-                ErrorCopiedMark {
+                IKCheckMark {
                     anchors.centerIn: parent
+                    color: IKColors.errorsCopiedMark
                     width: parent.width
                     visible: root.copied
                 }

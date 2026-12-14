@@ -335,6 +335,7 @@ set(GUI_QML_FILES # .qml files for the app
         ui/components/IKBlockingState.qml
         ui/components/IKAvatar.qml
         ui/components/IKCheckBox.qml
+        ui/components/IKCheckMark.qml
         ui/components/IKConfirmationDialog.qml
         ui/components/IKDriveIcon.qml
         ui/components/IKFocusFollower.qml
@@ -393,7 +394,6 @@ set(GUI_QML_FILES # .qml files for the app
         ui/windows/main/errors/ConflictVersionDialog.qml
         ui/windows/main/errors/ConflictsListPage.qml
         ui/windows/main/errors/ConflictsQuickPage.qml
-        ui/windows/main/errors/ErrorCopiedMark.qml
         ui/windows/main/errors/ErrorCopyButton.qml
         ui/windows/main/errors/ErrorCopyLinkButton.qml
         ui/windows/main/errors/ErrorCopyablePath.qml

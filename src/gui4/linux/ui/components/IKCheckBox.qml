@@ -19,7 +19,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Templates as T
 import kDrive.UI
 
@@ -94,34 +93,10 @@ T.CheckBox {
             border.width: IKCheckBoxTokens.borderWidth
             border.color: root.indicatorBorderColor
 
-            Shape {
-                id: checkMark
-
-                readonly property real unit: width / IKCheckBoxTokens.markReferenceSize
-
-                anchors.fill: parent
+            IKCheckMark {
+                anchors.centerIn: parent
+                width: parent.width
                 visible: root.checkState === Qt.Checked
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    strokeColor: IKColors.checkboxMark
-                    strokeWidth: IKCheckBoxTokens.markStrokeWidth
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    startX: checkMark.unit * 3.8
-                    startY: checkMark.unit * 8.4
-
-                    PathLine {
-                        x: checkMark.unit * 6.6
-                        y: checkMark.unit * 11.2
-                    }
-
-                    PathLine {
-                        x: checkMark.unit * 12.2
-                        y: checkMark.unit * 5
-                    }
-                }
             }
 
             Rectangle {

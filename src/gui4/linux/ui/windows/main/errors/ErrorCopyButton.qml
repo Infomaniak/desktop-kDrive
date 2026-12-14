@@ -63,8 +63,9 @@ ToolButton {
             color: IKColors.textSecondary
         }
 
-        ErrorCopiedMark {
+        IKCheckMark {
             anchors.centerIn: parent
+            color: IKColors.errorsCopiedMark
             width: IKActivities.errorsCopyIconSize
             visible: root.copied
         }

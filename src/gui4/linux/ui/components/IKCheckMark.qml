@@ -22,9 +22,11 @@ import QtQuick
 import QtQuick.Shapes
 import kDrive.UI
 
-// Check mark that confirms a copy on the errors page, drawn like the IKCheckBox mark. Set its width only.
+// Check mark drawn on the IKCheckBoxTokens mark grid. Set its width only.
 Shape {
     id: root
+
+    property color color: IKColors.checkboxMark
 
     readonly property real unit: width / IKCheckBoxTokens.markReferenceSize
 
@@ -32,22 +34,22 @@ Shape {
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
-        strokeColor: IKColors.errorsCopiedMark
+        strokeColor: root.color
         strokeWidth: IKCheckBoxTokens.markStrokeWidth
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap
         joinStyle: ShapePath.RoundJoin
-        startX: root.unit * 3.8
-        startY: root.unit * 8.4
+        startX: IKCheckBoxTokens.markStart.x * root.unit
+        startY: IKCheckBoxTokens.markStart.y * root.unit
 
         PathLine {
-            x: root.unit * 6.6
-            y: root.unit * 11.2
+            x: IKCheckBoxTokens.markCorner.x * root.unit
+            y: IKCheckBoxTokens.markCorner.y * root.unit
         }
 
         PathLine {
-            x: root.unit * 12.2
-            y: root.unit * 5
+            x: IKCheckBoxTokens.markEnd.x * root.unit
+            y: IKCheckBoxTokens.markEnd.y * root.unit
         }
     }
 }
