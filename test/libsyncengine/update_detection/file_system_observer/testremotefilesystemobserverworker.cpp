@@ -408,8 +408,9 @@ Z",file,4,1789735691,1789735698,1,)csv";
     for (const auto &csvBody: csvBodies) {
         nbErrors = 0;
 
-        const auto job = std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", RemoteNodeIdSet{},
-                                                                        CsvFullFileListWithCursorJob::Zip::Off);
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
         CPPUNIT_ASSERT(feedReply(job, header + csvBody + "\n" + endOfFileDelimiter));
 
         const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
@@ -441,8 +442,9 @@ Z",file,4,1789735691,1789735698,1,)csv";
     for (const auto &truncatedBody: truncatedBodies) {
         nbErrors = 0;
 
-        const auto job = std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", RemoteNodeIdSet{},
-                                                                        CsvFullFileListWithCursorJob::Zip::Off);
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
         // CsvFullFileListWithCursorJob::handleResponse rejects a truncated reply before it can be parsed.
         CPPUNIT_ASSERT(!feedReply(job, truncatedBody));
 
