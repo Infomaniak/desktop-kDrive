@@ -96,8 +96,7 @@ void ServerSignalSequencer::enqueue(const int32_t signalId, const SignalNum num,
         return;
     }
 
-    const bool inserted = _pendingSignals.try_emplace(signalId, num, params).second;
-    if (!inserted) {
+    if (const bool inserted = _pendingSignals.try_emplace(signalId, num, params).second; !inserted) {
         fail(QStringLiteral("Duplicate buffered server signal id"),
              QStringLiteral("received id: %1 | last forwarded id: %2").arg(signalId).arg(_lastForwardedId));
         return;

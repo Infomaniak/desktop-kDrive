@@ -38,7 +38,7 @@ constexpr uint16_t minimumProxyPort = 1;
 constexpr uint32_t connectionTimeoutMs = 5000;
 constexpr qsizetype maximumHostLength = 200;
 constexpr uint16_t connectionCheckPort = 443;
-const auto connectionCheckHost = u"api.infomaniak.com"_s;
+constexpr auto connectionCheckHost = "api.infomaniak.com"_L1;
 
 Q_LOGGING_CATEGORY(lcNetworkSettings, "gui.v4.settings.network", QtInfoMsg)
 } // namespace

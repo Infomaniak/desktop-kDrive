@@ -66,8 +66,8 @@ constexpr std::array applicationIcons{
 // https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
 std::string quoteExecArgument(const std::string &argument) {
     // The reserved characters of the specification, plus `%`, which is written as `%%`.
-    constexpr std::string_view charactersToQuote = " \t\n\r\"'\\><~|&;$*?#()`%";
-    if (!argument.empty() && argument.find_first_of(charactersToQuote) == std::string::npos) {
+    if (constexpr std::string_view charactersToQuote = " \t\n\r\"'\\><~|&;$*?#()`%";
+        !argument.empty() && argument.find_first_of(charactersToQuote) == std::string::npos) {
         return argument;
     }
 

@@ -202,8 +202,8 @@ HomeController::HomeBanner HomeController::banner() const {
         return HomeBanner::SyncErrors;
     }
 
-    const auto homeStatus = status();
-    if (_showV4Onboarding && homeStatus != HomeStatus::SetupRequired && homeStatus != HomeStatus::Loading) {
+    if (const auto homeStatus = status();
+        _showV4Onboarding && homeStatus != HomeStatus::SetupRequired && homeStatus != HomeStatus::Loading) {
         return HomeBanner::V4Onboarding;
     }
 

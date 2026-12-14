@@ -106,7 +106,7 @@ Matcher syncRoot(const SyncErrorKind kind, const ExitCode exitCode, const ExitCa
 // The first matcher accepting an error gives its kind: the order is part of the contract. It follows the declaration
 // order of `SyncErrorKind`, which is also the macOS `SynchroErrorKind.allCases` order.
 const std::vector<Matcher> &matchers() {
-    static const std::vector<Matcher> table{
+    static const std::vector table{
             nodeWithConflict(SyncErrorKind::Conflict, {ConflictType::CreateCreate, ConflictType::EditEdit},
                              {ExitCode::Unknown, ExitCode::Ok}),
             nodeWithCancel(SyncErrorKind::CreateCancel, CancelType::Create),

@@ -535,8 +535,7 @@ void ActivityListModel::finalizeProjection(std::vector<Row> &rows) const {
     });
     (void) std::ranges::sort(rows, [](const Row &lhs, const Row &rhs) {
         const bool lhsPinned = isPinnedTransfer(lhs);
-        const bool rhsPinned = isPinnedTransfer(rhs);
-        if (lhsPinned != rhsPinned) {
+        if (const bool rhsPinned = isPinnedTransfer(rhs); lhsPinned != rhsPinned) {
             return lhsPinned;
         }
         // Pinned transfers keep their start order, newest first, whatever the rhythm of their progress updates.
@@ -544,8 +543,7 @@ void ActivityListModel::finalizeProjection(std::vector<Row> &rows) const {
             return lhs.placementSequence > rhs.placementSequence;
         }
         const bool lhsHasActiveError = !lhs.activeErrorDbIds.empty();
-        const bool rhsHasActiveError = !rhs.activeErrorDbIds.empty();
-        if (lhsHasActiveError != rhsHasActiveError) {
+        if (const bool rhsHasActiveError = !rhs.activeErrorDbIds.empty(); lhsHasActiveError != rhsHasActiveError) {
             return lhsHasActiveError;
         }
         if (lhs.timestampUtc != rhs.timestampUtc) {

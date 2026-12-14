@@ -606,9 +606,8 @@ std::vector<NodeId> RemoteFolderTreeModel::outermostExcludedFoldersInRoot() cons
             continue;
         }
 
-        const bool insideRoot = std::ranges::any_of(
-                _root->children, [&path](const std::unique_ptr<TreeNode> &child) { return pathContains(child->path, path); });
-        if (!insideRoot) {
+        const auto containsPath = [&path](const std::unique_ptr<TreeNode> &child) { return pathContains(child->path, path); };
+        if (!std::ranges::any_of(_root->children, containsPath)) {
             continue;
         }
 

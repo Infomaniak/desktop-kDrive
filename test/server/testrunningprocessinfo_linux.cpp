@@ -35,7 +35,7 @@ constexpr int64_t currentPid = 300;
 
 void addProcess(const std::filesystem::path &procRoot, const std::string &pid, const std::string &name) {
     const auto processPath = procRoot / pid;
-    std::filesystem::create_directory(processPath);
+    (void) std::filesystem::create_directory(processPath);
     std::ofstream(processPath / "comm") << name << '\n';
 }
 
@@ -63,7 +63,7 @@ void TestRunningProcessInfo::testReturnsEveryMatchingProcess() {
     fillProcRoot(directory.path());
 
     auto pids = runningProcessPids(processName, directory.path(), geteuid(), currentPid);
-    std::ranges::sort(pids);
+    (void) std::ranges::sort(pids);
     CPPUNIT_ASSERT((pids == std::vector<int64_t>{100, 200}));
 }
 

@@ -117,10 +117,10 @@ void FileExclusionController::addRule(const QString &pattern, const bool notific
     const auto key = normalizedKey(pattern);
     mutate(
             [pattern, key, notificationEnabled](std::vector<ExclusionTemplate> &templates) {
-                const bool duplicate = std::ranges::any_of(templates, [&key](const ExclusionTemplate &exclusionTemplate) {
+                const auto isDuplicate = [&key](const ExclusionTemplate &exclusionTemplate) {
                     return normalizedKey(templatePattern(exclusionTemplate)) == key;
-                });
-                if (duplicate) {
+                };
+                if (std::ranges::any_of(templates, isDuplicate)) {
                     return ExitInfo{ExitCode::Ok};
                 }
 

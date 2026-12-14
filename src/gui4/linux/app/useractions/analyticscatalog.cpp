@@ -478,8 +478,7 @@ std::optional<Event> eventForActionVariant(const QString &actionId, const Action
 
     for (const auto &[name, value]: details) {
         if (name != action->detail) continue;
-        const auto event = action->events.constFind(value.toString());
-        if (event != action->events.cend()) return *event;
+        if (const auto event = action->events.constFind(value.toString()); event != action->events.cend()) return *event;
         break;
     }
     return std::nullopt;
