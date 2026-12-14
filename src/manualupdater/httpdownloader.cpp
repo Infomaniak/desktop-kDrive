@@ -174,7 +174,7 @@ bool HttpDownloader::fetchAppVersion(DistributionChannel channel, const std::str
         uri.addQueryParameter("appId", appId);
         uri.addQueryParameter("channel", toString(channel));
         uri.addQueryParameter("platform", toString(CommonUtility::platform()));
-        uri.addQueryParameter("os_version", CommonUtility::osVersion());
+        uri.addQueryParameter("deviceOsVersion", CommonUtility::osVersion());
         uri.addQueryParameter("store", "kStore");
         uri.addQueryParameter("name", "com.infomaniak.drive");
 

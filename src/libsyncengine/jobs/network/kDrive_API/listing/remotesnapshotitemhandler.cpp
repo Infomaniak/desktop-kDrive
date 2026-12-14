@@ -267,9 +267,7 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
 
     while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
-    const auto lastLineStart = tail.find_last_of('\n');
-    if (lastLineStart != std::string::npos) tail.erase(0, lastLineStart + 1);
-    return tail == endOfFileDelimiter;
+    return (length == tailLength && tail == endOfFileDelimiter) || tail.ends_with("\n" + endOfFileDelimiter);
 }
 
 } // namespace KDC
