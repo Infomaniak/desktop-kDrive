@@ -226,7 +226,11 @@ namespace Infomaniak.kDrive.ViewModels
         public bool UpdateRequired
         {
             get => _updateRequired;
-            set => SetPropertyInUIThread(ref _updateRequired, value);
+            set
+            {
+                if (SetPropertyInUIThread(ref _updateRequired, value) && value)
+                    _ = Utility.RunOnUIThread(() => (App.Current as App)?.CreateWindow(App.CreateWindowOptions.Foreground | App.CreateWindowOptions.CancelOnboarding));
+            }
         }
 
         /** Initialize the model by loading data from the server.
