@@ -43,6 +43,7 @@
 #include "test_utility/testhelpers_requests.h"
 #include "test_utility/testhelpers.h"
 
+#include <array>
 #include <fstream>
 #include <memory>
 
@@ -431,21 +432,24 @@ Z",file,4,1789735691,1789735698,1,)csv";
 
     // Replies truncated by a network error: no item with unsupported characters must ever be reported, even if the last,
     // incomplete record looks like a corrupted one.
-    const struct TruncatedReplyCase {
+    struct TruncatedReplyCase {
             std::string body;
             // NetworkError when the reply is truncated in the middle of a record: its ignored items are discarded.
             // LogicError when the parser reaches the end of the reply inside an unterminated quoted name. Such a reply
             // is rejected by the completeness check as well; the parse below is a defense in depth.
             ExitCode expectedExitCode;
-    } truncatedCases[] = {
-            // Truncated in the middle of the last_modified_at field of the last record.
-            {header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696", ExitCode::NetworkError},
-            // Truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter does
-            // not occupy its own last line.
-            {header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)", ExitCode::LogicError},
-            // Truncated within a quoted name containing a line break and ending with the delimiter characters: the last
-            // line is the delimiter, but it belongs to the quoted name.
-            {header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter, ExitCode::LogicError},
+    };
+    const std::array truncatedCases = {
+            TruncatedReplyCase{// Truncated in the middle of the last_modified_at field of the last record.
+                               header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696",
+                               ExitCode::NetworkError},
+            TruncatedReplyCase{// Truncated within a quoted name ending with the characters of the end-of-file delimiter:
+                               // the delimiter does not occupy its own last line.
+                               header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)", ExitCode::LogicError},
+            TruncatedReplyCase{
+                    // Truncated within a quoted name containing a line break and ending with the delimiter
+                    // characters: the last line is the delimiter, but it belongs to the quoted name.
+                    header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter, ExitCode::LogicError},
     };
 
     for (const auto &truncatedCase: truncatedCases) {
@@ -461,7 +465,7 @@ Z",file,4,1789735691,1789735698,1,)csv";
         // that parseCsvReply actually parses the truncated content and the discarding of the ignored items is
         // exercised.
         job->_csvStream.clear();
-        job->_csvStream.seekg(0, std::ios_base::beg);
+        CPPUNIT_ASSERT(job->_csvStream.seekg(0, std::ios_base::beg));
 
         const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
         CPPUNIT_ASSERT_EQUAL(truncatedCase.expectedExitCode, exitInfo.code());

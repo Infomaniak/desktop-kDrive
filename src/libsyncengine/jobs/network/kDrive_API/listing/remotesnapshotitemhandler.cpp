@@ -258,8 +258,9 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     // fully buffered and is parsed afterwards anyway, so the extra pass is cheap.
     ss.clear();
     if (!ss.seekg(0, std::ios_base::end)) return false;
-    const std::streamoff length = ss.tellg();
-    if (length < static_cast<std::streamoff>(endOfFileDelimiter.size())) return false;
+    if (const std::streamoff length = ss.tellg(); length < static_cast<std::streamoff>(endOfFileDelimiter.size())) {
+        return false;
+    }
     if (!ss.seekg(0, std::ios_base::beg)) return false;
 
     // The check must be transparent for the upcoming parsing of the same reply: restore the first-line state that the
@@ -270,7 +271,9 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     bool error = false;
     bool ignore = false;
     bool eof = false;
-    while (!error && getItem(item, ss, error, ignore, eof)) {}
+    while (!error && getItem(item, ss, error, ignore, eof)) {
+        // The parsing progress and outcomes are reported through the output parameters.
+    }
 
     _ignoreFirstLine = ignoreFirstLine;
     return eof && !error;
