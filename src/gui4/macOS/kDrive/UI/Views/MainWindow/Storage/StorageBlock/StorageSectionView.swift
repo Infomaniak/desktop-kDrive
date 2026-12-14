@@ -63,8 +63,11 @@ struct StorageSectionView: View {
                         .bold()
                         .frame(alignment: .leading)
 
-                    if !isLocalStorage {
-                        logo.frame(alignment: .leading)
+                    if !isLocalStorage, let logo {
+                        logo
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: AppIconSize.iconSize20.height, alignment: .leading)
                     }
 
                     Spacer()
