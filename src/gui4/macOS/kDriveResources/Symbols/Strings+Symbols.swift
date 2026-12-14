@@ -1142,6 +1142,9 @@ public enum KDriveLocalizable {
   public static let storageOnlineFree = KDriveLocalizable.tr("Localizable", "storageOnlineFree", fallback: "Available space on your subscription")
   /// loco:6ad372c478eb7e021a003dcc
   public static let storageOnlineUsed = KDriveLocalizable.tr("Localizable", "storageOnlineUsed", fallback: "kDrive files stored online")
+  /// loco:6b005b22689431b1cd0e5f37
+  ///  * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite).
+  public static let storageSubscriptionLabel = KDriveLocalizable.tr("Localizable", "storageSubscriptionLabel", fallback: "Subscription")
   /// loco:697a2640c1c052cea305d2d6
   public static let storageSyncBlockMacDescription = KDriveLocalizable.tr("Localizable", "storageSyncBlockMacDescription", fallback: "Manage synchronized folders to free up space on your Mac.")
   /// loco:697a26183f570e1362040242

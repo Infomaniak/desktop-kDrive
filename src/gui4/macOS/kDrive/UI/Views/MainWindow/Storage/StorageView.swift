@@ -154,8 +154,8 @@ struct StorageView: View {
         return driveStorageInfo
     }
 
-    private var driveName: String {
-        return currentDriveStorage?.name ?? KDriveLocalizable.labelMySubscription
+    private var sectionTitle: String {
+        return currentDriveStorage?.name ?? KDriveLocalizable.storageSubscriptionLabel
     }
 
     private var driveStorageItems: [StorageItem] {
@@ -216,7 +216,7 @@ struct StorageView: View {
                     }
 
                     StorageSectionView(
-                        title: driveName,
+                        title: sectionTitle,
                         storageData: driveStorageData,
                         items: driveStorageItems,
                         isLocalStorage: false,
@@ -287,7 +287,7 @@ struct StorageView: View {
         withAnimation {
             driveStorageInfo = DriveStorageInfo(
                 driveDbId: Int(drive.driveDbId),
-                name: KDriveLocalizable.labelMySubscription + " " + drive.packInfo.displayName,
+                name: KDriveLocalizable.storageSubscriptionLabel,
                 size: drive.size,
                 usedSize: drive.usedSize
             )
@@ -312,7 +312,7 @@ extension StorageView {
         self.init(mainViewModel: mainViewModel)
         _driveStorageInfo = State(initialValue: DriveStorageInfo(
             driveDbId: mainViewModel.currentDrive?.dbId,
-            name: KDriveLocalizable.labelMySubscription,
+            name: KDriveLocalizable.storageSubscriptionLabel,
             size: previewDriveSize,
             usedSize: previewDriveUsedSize
         ))

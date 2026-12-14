@@ -27,16 +27,42 @@ struct StorageSectionView: View {
         case loading
         case data(usedBytes: Int64, availableBytes: Int64)
     }
+    
+    public enum CurrentPlan: Sendable, Hashable {
+        case kDriveStandAlone
+        case myKSuite
+        case myKSuitePlus
+        case kSuitePro
+    }
 
     let title: String
     let storageData: StorageData
     let items: [StorageItem]
     let isLocalStorage: Bool
+    
     var drive: UIDrive?
     var showStorageButtonLabel = false
+    var currentPlan: CurrentPlan?
+    
+    
 
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
+    }
+    
+    private var logo: Image? {
+        switch currentPlan {
+        case .kDriveStandAlone:
+            return KDriveResources.kdriveStandAloneLogo.swiftUIImage
+        case .myKSuite:
+            return KDriveResources.myKsuiteLogo.swiftUIImage
+        case .myKSuitePlus:
+            return KDriveResources.myKsuitePlusLogo.swiftUIImage
+        case .kSuitePro:
+            return KDriveResources.ksuiteProLogo.swiftUIImage
+        case .none:
+            return nil
+        }
     }
 
     var body: some View {
@@ -45,7 +71,14 @@ struct StorageSectionView: View {
                 HStack {
                     Text(title)
                         .bold()
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(alignment: .leading)
+
+                    if !isLocalStorage {
+                        logo.frame(alignment: .leading)
+                    }
+                    
+                    Spacer()
+
                     switch storageData {
                     case .loading:
                         ProgressView()
@@ -124,7 +157,8 @@ struct StorageSectionView: View {
                 isAdmin: true,
                 hexColor: nil,
                 upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
-            )
+            ),
+            currentPlan: .myKSuitePlus
         )
     }
 }
@@ -147,7 +181,8 @@ struct StorageSectionView: View {
                 hexColor: nil,
                 upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
             ),
-            showStorageButtonLabel: true
+            showStorageButtonLabel: true,
+            currentPlan: .myKSuite
         )
     }
 }

@@ -73,7 +73,7 @@ struct UpsellBannerView: View {
     }
 }
 
-private extension UpsellOffer.Plan {
+private extension UpsellOffer.TargetPlan {
     var logo: Image {
         switch self {
         case .myKSuitePlus:
