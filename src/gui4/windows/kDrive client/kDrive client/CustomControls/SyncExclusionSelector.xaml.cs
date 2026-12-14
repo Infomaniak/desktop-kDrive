@@ -262,7 +262,7 @@ namespace Infomaniak.kDrive.CustomControls
                 Content = localizer.GetStringWithPlural("dialogExcludedFoldersDeletionDescription", newExclusionsCount),
                 PrimaryButtonText = localizer.GetString("buttonDeleteAndSave"),
                 SecondaryButtonText = localizer.GetString("buttonCancel"),
-                DefaultButton = ContentDialogButton.Primary,
+                DefaultButton = ContentDialogButton.Secondary,
                 XamlRoot = dialogXamlRoot
             };
 
