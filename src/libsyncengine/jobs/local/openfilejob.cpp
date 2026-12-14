@@ -220,6 +220,7 @@ ExitInfo OpenFileJob::resolveItem() {
         fetchRemoteItemInfo();
         if (const auto now = std::chrono::steady_clock::now(); isWaitNotificationDue(now, waitStart, lastWaitNotify)) {
             notifyFeedback(FileOpeningPhase::WaitingSync, -1);
+            _waitingSyncFeedbackSent = true;
             lastWaitNotify = now;
         }
 
@@ -528,14 +529,16 @@ ExitInfo OpenFileJob::hydrateResolvedPlaceholder() {
     // small item completes in about a second: reporting the download progress would flash the progress window — it
     // would appear and suddenly disappear, leaving the user no time to see it or interact with it. The progress is
     // therefore deliberately not reported for small items; the item opens when the hydration completes. When the size
-    // cannot be determined, the progress is reported.
+    // cannot be determined, the progress is reported. A request whose waiting feedback is already displayed keeps
+    // reporting: the user interface holds an open window that must not be left behind claiming that the item is
+    // still being synchronized while its download runs.
     uint64_t fileSize = 0;
     IoError fileSizeError = IoError::Unknown;
     if (!IoHelper::getFileSize(_localPath, fileSize, fileSizeError)) {
         LOGW_WARN(_logger, L"Failed to read the size of the item: the download progress will be reported - "
                                    << Utility::formatSyncPath(_localPath) << L": " << Utility::formatIoError(fileSizeError));
     } else {
-        _hydrationProgressEnabled = hydrationProgressEnabled(static_cast<int64_t>(fileSize));
+        _hydrationProgressEnabled = hydrationProgressEnabled(static_cast<int64_t>(fileSize)) || _waitingSyncFeedbackSent;
         if (!_hydrationProgressEnabled) {
             LOGW_INFO(_logger, L"Item below the silent hydration threshold: the download progress will not be reported - "
                                        << Utility::formatSyncPath(_localPath));

@@ -243,6 +243,7 @@ class OpenFileJob : public SyncJob {
         int64_t _lastNotifiedReceivedBytes{-1}; // Idem.
         std::chrono::steady_clock::time_point _lastProgressNotify; // Idem.
         bool _hydrationProgressEnabled{true}; // Whether the progress is reported. Only accessed on the thread running the job.
+        bool _waitingSyncFeedbackSent{false}; // Whether a WaitingSync feedback has been sent. Idem.
 };
 
 } // namespace KDC
