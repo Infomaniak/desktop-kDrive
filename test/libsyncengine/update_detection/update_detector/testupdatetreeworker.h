@@ -77,6 +77,7 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testGetOriginPath5);
         CPPUNIT_TEST(testDeleteMove);
         CPPUNIT_TEST(testDeleteRecreateBranch);
+        CPPUNIT_TEST(testDeleteNestedDirectoriesAndMoveToDeletedLocation);
         CPPUNIT_TEST(testGetNodeFromDeletedPath);
         CPPUNIT_TEST(testIntegrityCheck);
         CPPUNIT_TEST(testResetNodes);
@@ -148,6 +149,7 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
          * re-create it immediately with different IDs but same names.
          */
         void testDeleteRecreateBranch();
+        void testDeleteNestedDirectoriesAndMoveToDeletedLocation();
 
         void testGetNodeFromDeletedPath();
         void testIntegrityCheck();
