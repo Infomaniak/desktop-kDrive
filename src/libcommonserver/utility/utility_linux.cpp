@@ -27,7 +27,10 @@
 #include <QFile>
 #include <array>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <regex>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <pwd.h>
@@ -143,25 +146,64 @@ bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &ico
         return false;
     }
 
-    const QString sourceIconPath = QString::fromLatin1(icon.resourcePath);
-    const QString destinationIconQPath = QFile::decodeName(destinationIconPath.c_str());
+    QFile sourceIcon(QString::fromLatin1(icon.resourcePath));
+    if (!sourceIcon.open(QIODevice::ReadOnly)) {
+        LOG_WARN(utilityLogger, "Could not read bundled application icon resource: " << icon.resourcePath);
+        return false;
+    }
 
-    if (!QFile::exists(sourceIconPath)) {
-        LOG_WARN(utilityLogger, "Could not find bundled application icon resource: " << icon.resourcePath);
-        return false;
-    }
-    if (QFile::exists(destinationIconQPath) && !QFile::remove(destinationIconQPath)) {
-        LOGW_WARN(utilityLogger, L"Could not replace application icon: " << Utility::formatSyncPath(destinationIconPath));
-        return false;
-    }
-    if (!QFile::copy(sourceIconPath, destinationIconQPath)) {
+    bool changed = false;
+    if (!Utility::writeFileIfChanged(destinationIconPath, sourceIcon.readAll().toStdString(), changed)) {
         LOGW_WARN(utilityLogger, L"Could not install application icon: " << Utility::formatSyncPath(destinationIconPath));
         return false;
+    }
+    if (changed) {
+        LOGW_INFO(utilityLogger, L"Installed application icon: " << Utility::formatSyncPath(destinationIconPath));
     }
 
     return true;
 }
 } // namespace
+
+// The content is written to a temporary file that then replaces `path` in one rename, so the file is never missing or
+// partly written: desktop environments reload it as soon as it changes.
+bool Utility::writeFileIfChanged(const SyncPath &path, const std::string &content, bool &changed) {
+    const auto utilityLogger = logger();
+    changed = false;
+
+    if (std::ifstream currentFile{path, std::ios::binary}; currentFile.is_open()) {
+        const std::string currentContent{std::istreambuf_iterator<char>(currentFile), std::istreambuf_iterator<char>()};
+        if (currentContent == content) return true;
+    }
+
+    // Hidden, and without the extension of the target file, so that nothing loads it as a desktop entry or an icon.
+    const SyncPath temporaryPath = path.parent_path() / ("." + path.filename().string() + ".tmp");
+    std::ofstream temporaryFile{temporaryPath, std::ios::binary | std::ios::trunc};
+    if (!temporaryFile.is_open()) {
+        LOGW_WARN(utilityLogger, L"Could not create temporary file: " << Utility::formatSyncPath(temporaryPath));
+        return false;
+    }
+    temporaryFile << content;
+    temporaryFile.close();
+
+    std::error_code ec;
+    if (!temporaryFile) {
+        LOGW_WARN(utilityLogger, L"Could not write temporary file: " << Utility::formatSyncPath(temporaryPath));
+        (void) std::filesystem::remove(temporaryPath, ec);
+        return false;
+    }
+
+    // Not using IoHelper::renameItem, ~/.local/share can be a symlink.
+    std::filesystem::rename(temporaryPath, path, ec);
+    if (ec) {
+        LOGW_WARN(utilityLogger, L"Could not replace file: " << Utility::formatStdError(path, ec));
+        (void) std::filesystem::remove(temporaryPath, ec);
+        return false;
+    }
+
+    changed = true;
+    return true;
+}
 
 bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
     ioError = IoError::Success;
@@ -244,24 +286,27 @@ bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &app
         return false;
     }
 
-    std::ofstream autoStartFile{userAutoStartFilePath};
-    if (!autoStartFile.is_open()) {
-        LOGW_WARN(logger(), L"Could not create autostart desktop file: " << Utility::formatSyncPath(userAutoStartFilePath));
+    std::ostringstream autoStartEntry;
+    autoStartEntry << "[Desktop Entry]" << '\n';
+    autoStartEntry << "Name=" << appName << '\n';
+    autoStartEntry << "GenericName=File Synchronizer" << '\n';
+    autoStartEntry << "Exec=" << desktopExecPath(appImagePath) << '\n';
+    autoStartEntry << "Terminal=false" << '\n';
+    autoStartEntry << "Icon=" << applicationIconName << '\n';
+    autoStartEntry << "Categories=Network" << '\n';
+    autoStartEntry << "Type=Application" << '\n';
+    autoStartEntry << "StartupNotify=false" << '\n';
+    // Read by Cinnamon, ignored by gnome-session, Plasma and the systemd autostart generator.
+    autoStartEntry << "X-GNOME-Autostart-Delay=10" << '\n';
+
+    bool changed = false;
+    if (!writeFileIfChanged(userAutoStartFilePath, autoStartEntry.str(), changed)) {
+        LOGW_WARN(logger(), L"Could not write autostart desktop file: " << Utility::formatSyncPath(userAutoStartFilePath));
         return false;
     }
-    LOGW_DEBUG(logger(), L"Writing the autostart entry for " << Utility::formatSyncPath(appImagePath));
-    autoStartFile << "[Desktop Entry]" << std::endl;
-    autoStartFile << "Name=" << appName << std::endl;
-    autoStartFile << "GenericName=File Synchronizer" << std::endl;
-    autoStartFile << "Exec=" << desktopExecPath(appImagePath) << std::endl;
-    autoStartFile << "Terminal=false" << std::endl;
-    autoStartFile << "Icon=" << applicationIconName << std::endl;
-    autoStartFile << "Categories=Network" << std::endl;
-    autoStartFile << "Type=Application" << std::endl;
-    autoStartFile << "StartupNotify=false" << std::endl;
-    autoStartFile << "X-GNOME-Autostart-enabled=true" << std::endl;
-    autoStartFile << "X-GNOME-Autostart-Delay=10" << std::endl;
-    autoStartFile.close();
+    if (changed) {
+        LOGW_DEBUG(logger(), L"Wrote the autostart entry for " << Utility::formatSyncPath(appImagePath));
+    }
 
     return true;
 }
@@ -315,34 +360,38 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
         return false;
     }
 
-    std::ofstream urlSchemeFile{urlSchemeFilePath};
-    if (!urlSchemeFile.is_open()) {
-        LOGW_WARN(logger(), L"Could register login redirection: " << Utility::formatSyncPath(urlSchemeFilePath));
-        return false;
-    }
-
-    LOGW_INFO(logger(), L"Registering login URL scheme in " << Utility::formatSyncPath(urlSchemeFilePath) << L" with executable "
-                                                            << Utility::formatSyncPath(execPath));
-    urlSchemeFile << "[Desktop Entry]" << '\n';
-    urlSchemeFile << "Name=" << APPLICATION_EXECUTABLE << '\n';
-    urlSchemeFile << "Icon=" << applicationIconName << '\n';
-    // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
-    // the server stops parsing options at the first one it recognizes.
-    urlSchemeFile << "Exec=" << desktopExecPath(execPath) << " %u --synthesis" << '\n';
-    urlSchemeFile << "Type=Application" << '\n';
-    urlSchemeFile << "Terminal=false" << '\n';
-    urlSchemeFile << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
-    urlSchemeFile << "MimeType=" << mimeType << ";" << '\n';
-    urlSchemeFile.close();
-
+    // The icons come first: the desktop entry names one of them, and a desktop that reloads the entry must find it.
     for (const auto &icon: applicationIcons) {
         (void) installApplicationIcon(SyncPath(homePathEnv), icon);
     }
 
-    // Update database
+    LOGW_INFO(logger(), L"Registering login URL scheme in " << Utility::formatSyncPath(urlSchemeFilePath) << L" with executable "
+                                                            << Utility::formatSyncPath(execPath));
+    std::ostringstream desktopEntry;
+    desktopEntry << "[Desktop Entry]" << '\n';
+    desktopEntry << "Name=" << APPLICATION_EXECUTABLE << '\n';
+    desktopEntry << "Icon=" << applicationIconName << '\n';
+    // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
+    // the server stops parsing options at the first one it recognizes.
+    desktopEntry << "Exec=" << desktopExecPath(execPath) << " %u --synthesis" << '\n';
+    desktopEntry << "Type=Application" << '\n';
+    desktopEntry << "Terminal=false" << '\n';
+    desktopEntry << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
+    desktopEntry << "MimeType=" << mimeType << ";" << '\n';
+
+    bool desktopEntryChanged = false;
+    if (!writeFileIfChanged(urlSchemeFilePath, desktopEntry.str(), desktopEntryChanged)) {
+        LOGW_WARN(logger(), L"Could register login redirection: " << Utility::formatSyncPath(urlSchemeFilePath));
+        return false;
+    }
+
+    // Update database, only for a new entry: the command rewrites the cache in the applications folder, which makes the
+    // desktop reload every entry.
     bool res = true;
     const std::string applicationsDir = std::string(homePathEnv) + "/.local/share/applications/";
-    if (!runCommand("update-desktop-database", {applicationsDir})) {
+    if (!desktopEntryChanged) {
+        LOG_INFO(logger(), "Desktop entry unchanged, the desktop database is left as is");
+    } else if (!runCommand("update-desktop-database", {applicationsDir})) {
         LOGW_WARN(logger(), L"Failed to update desktop database for: " << CommonUtility::s2ws(applicationsDir));
         res = false; // Do not return yet, try to register scheme anyway.
     }

@@ -208,6 +208,8 @@ struct COMMONSERVER_EXPORT Utility {
 #if defined(KD_LINUX)
         /** Writes the autostart entry for an explicit AppImage, such as the one installed by the updater. */
         static bool setLaunchOnStartup(const std::string &appName, const SyncPath &appImagePath);
+        /** Writes `content` to `path`, unless the file already holds it. `changed` tells whether the file was written. */
+        static bool writeFileIfChanged(const SyncPath &path, const std::string &content, bool &changed);
 #endif
 
 #if defined(KD_WINDOWS)

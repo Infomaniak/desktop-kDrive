@@ -33,7 +33,13 @@
 #include <climits>
 #include <iostream>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <sstream>
+
+#if defined(KD_LINUX)
+#include <sys/stat.h>
+#endif
 
 #if defined(KD_WINDOWS)
 #include <Windows.h>
@@ -687,6 +693,41 @@ void TestUtility::testEscapePath() {
 
     // Test path with quote followed by semicolon (injection attempt - quote gets escaped)
     CPPUNIT_ASSERT_EQUAL(std::string("/tmp/test'\\''; rm -rf /"), Utility::escapePath(SyncPath("/tmp/test'; rm -rf /")));
+}
+#endif
+
+#if defined(KD_LINUX)
+void TestUtility::testWriteFileIfChanged() {
+    const LocalTemporaryDirectory tempDir;
+    const SyncPath path = tempDir.path() / "kDrive.desktop";
+    const auto readFile = [&path] {
+        std::ifstream file{path, std::ios::binary};
+        return std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    };
+    // A rewrite replaces the file with a new one: its inode tells whether it was written.
+    const auto inode = [&path] {
+        struct stat fileStat{};
+        CPPUNIT_ASSERT_EQUAL(0, stat(path.c_str(), &fileStat));
+        return fileStat.st_ino;
+    };
+
+    bool changed = false;
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/old/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(changed);
+    CPPUNIT_ASSERT_EQUAL(std::string("Exec=/old/kDrive.AppImage\n"), readFile());
+    const auto firstInode = inode();
+
+    // Same content, as on every start: the file is left untouched.
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/old/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(!changed);
+    CPPUNIT_ASSERT_EQUAL(firstInode, inode());
+
+    // New AppImage path, as after an update: the file is replaced, without a leftover temporary file.
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/new/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(changed);
+    CPPUNIT_ASSERT_EQUAL(std::string("Exec=/new/kDrive.AppImage\n"), readFile());
+    CPPUNIT_ASSERT_EQUAL(size_t{1}, static_cast<size_t>(std::distance(std::filesystem::directory_iterator(tempDir.path()),
+                                                                      std::filesystem::directory_iterator())));
 }
 #endif
 
