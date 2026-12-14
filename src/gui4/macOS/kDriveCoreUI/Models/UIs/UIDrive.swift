@@ -118,6 +118,8 @@ public struct UIDrive: UIDriveRepresentation {
     public let upsellOffer: UpsellOffer?
     /// The subscription of this drive, `nil` when unknown.
     public let currentPlan: CurrentPlan?
+    /// The display name of the drive pack, used to describe the subscription logo to assistive technologies.
+    public let packDisplayName: String?
 
     public var nsColor: NSColor? {
         guard let hexColor else {
@@ -141,7 +143,8 @@ public struct UIDrive: UIDriveRepresentation {
         isFreePack: Bool = false,
         hexColor: UIHexColor?,
         upsellOffer: UpsellOffer? = nil,
-        currentPlan: CurrentPlan? = nil
+        currentPlan: CurrentPlan? = nil,
+        packDisplayName: String? = nil
     ) {
         self.dbId = dbId
         self.driveId = driveId
@@ -151,6 +154,7 @@ public struct UIDrive: UIDriveRepresentation {
         self.hexColor = hexColor
         self.upsellOffer = upsellOffer
         self.currentPlan = currentPlan
+        self.packDisplayName = packDisplayName
     }
 }
 
@@ -169,7 +173,8 @@ public extension UIDrive {
             isFreePack: drive.packInfo.isFree,
             hexColor: hexColor,
             upsellOffer: UpsellOffer(drive: drive),
-            currentPlan: drive.packInfo.currentPlan
+            currentPlan: drive.packInfo.currentPlan,
+            packDisplayName: drive.packInfo.displayName
         )
     }
 }

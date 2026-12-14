@@ -67,6 +67,7 @@ struct StorageSectionView: View {
                         logo
                             .resizable()
                             .scaledToFit()
+                            .accessibilityLabel(Text(drive?.packDisplayName ?? ""))
                             .frame(height: AppIconSize.iconSize20.height, alignment: .leading)
                     }
 
