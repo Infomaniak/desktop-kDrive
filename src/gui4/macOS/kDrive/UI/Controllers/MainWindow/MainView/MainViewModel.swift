@@ -38,6 +38,9 @@ final class MainViewModel: ObservableObject {
 
     @Published private(set) var showOnboarding = false
     @Published private(set) var convertingSynchroIds: Set<Int32> = []
+    @Published private(set) var currentSynchroErrors: [SynchroError] = []
+    /// The server reuses an error's id when it occurs again and only refreshes its date, so a dismissal is tied to both.
+    @Published private var dismissedQuotaErrorDates: [SynchroError.ID: Date] = [:]
 
     var isCurrentSynchroConverting: Bool {
         guard let currentSynchro else { return false }
@@ -46,7 +49,8 @@ final class MainViewModel: ObservableObject {
 
     @Published private(set) var currentSynchroContext: UISynchroContext? {
         didSet {
-            guard let currentSynchroContext else {
+            // Observers reset their state when they start observing, so only restart them when the synchro actually changes.
+            guard let currentSynchroContext, currentSynchroContext.synchro.id != oldValue?.synchro.id else {
                 return
             }
 
@@ -96,6 +100,54 @@ final class MainViewModel: ObservableObject {
             .receiveOnMain(store: &bindStore) { [weak self] synchroContext in
                 self?.handleUpdatedSynchroContexts(synchroContext)
             }
+
+        $currentSynchroContext
+            .map { $0?.synchro.dbId }
+            .removeDuplicates()
+            .map { [cacheObservable, coherentCache] synchroDbId in
+                Self.synchroErrorsPublisher(
+                    synchroDbId: synchroDbId,
+                    cacheObservable: cacheObservable,
+                    coherentCache: coherentCache
+                )
+            }
+            .switchToLatest()
+            // `SynchroError` equality only compares ids, but a recurring error keeps its id and refreshes its date.
+            .removeDuplicates { $0.map(\.id) == $1.map(\.id) && $0.map(\.metadata.date) == $1.map(\.metadata.date) }
+            .receive(on: RunLoop.main)
+            .assign(to: &$currentSynchroErrors)
+    }
+
+    /// Publishes the errors of `synchroDbId`: its cached errors first, then every live update.
+    private static func synchroErrorsPublisher(
+        synchroDbId: Int?,
+        cacheObservable: CoherentCacheObservable,
+        coherentCache: CoherentCache
+    ) -> AnyPublisher<[SynchroError], Never> {
+        guard let synchroDbId else {
+            return Just([]).eraseToAnyPublisher()
+        }
+
+        let liveErrors = cacheObservable.usersPublisher
+            .synchroPublisher(dbId: Int32(synchroDbId))
+            .removeDuplicates { $0?.errors == $1?.errors }
+            .map { synchroErrors(of: $0) }
+            .share()
+        // The cache only publishes changes, so read the current errors once, unless a live update arrives first.
+        let cachedErrors = Publishers.task { await synchroErrors(of: coherentCache.getSynchro(synchroDbId: Int32(synchroDbId))) }
+            .prefix(untilOutputFrom: liveErrors)
+
+        return liveErrors
+            .merge(with: cachedErrors)
+            .prepend([])
+            .eraseToAnyPublisher()
+    }
+
+    private static func synchroErrors(of synchro: Synchro?) -> [SynchroError] {
+        let errorInfos = synchro.map { Array($0.errors.values) } ?? []
+        return errorInfos
+            .map(SynchroError.init(errorInfo:))
+            .sorted { $0.id < $1.id }
     }
 
     func setCurrentSynchro(_ synchro: UISynchro) {
@@ -107,6 +159,18 @@ final class MainViewModel: ObservableObject {
             currentSynchroContext = UISynchroContext(synchroContext: synchroContext)
             UserDefaults.standard.selectedSynchroDbId = synchro.dbId
             updateRouterTabForCurrentSynchro()
+        }
+    }
+
+    func isQuotaExceededBannerVisible() -> Bool {
+        guard currentSynchro != nil else { return false }
+        return currentSynchroErrors.onlyHasQuotaExceededErrors
+            && currentSynchroErrors.contains { dismissedQuotaErrorDates[$0.id] != $0.metadata.date }
+    }
+
+    func dismissQuotaExceededBanner() {
+        for error in currentSynchroErrors {
+            dismissedQuotaErrorDates[error.id] = error.metadata.date
         }
     }
 
