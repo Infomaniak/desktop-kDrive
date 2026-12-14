@@ -2947,8 +2947,8 @@ void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const Fi
                                              const int8_t percent, const int64_t receivedBytes, const int64_t totalBytes,
                                              const CommString &finalPath) const {
     // Inform the client interface of the state of the download of the item of a failed file opening request, so that
-    // its failure window can display the progress, close itself once the item has been downloaded, or fall back to
-    // the kDrive web application when the download failed.
+    // its failure window can display the progress, close itself once the item has been downloaded, or display the
+    // download failure and bring the download button back.
     if (!useCommManager()) return;
     sendFileOpeningSignalWithRetry(
             [downloadId, state, percent, receivedBytes, totalBytes, finalPath] {
