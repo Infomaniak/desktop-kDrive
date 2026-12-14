@@ -17,6 +17,7 @@
  */
 
 import kDriveCoreUI
+import kDriveResources
 import SwiftUI
 
 struct GeneralPreferencesView: View {
@@ -32,6 +33,11 @@ struct GeneralPreferencesView: View {
             GeneralPreferencesVersionSection(repository: repository, containsStaffUser: containsStaffUser)
             GeneralPreferencesMiscSection(repository: repository)
             GeneralPreferencesHelpSection()
+            IKLabeledContent(KDriveLocalizable.aboutKDrive) {
+                InformationButton {
+                    (NSApp.delegate as? AppDelegate)?.showAboutPanel()
+                }
+            }
         }
     }
 }
