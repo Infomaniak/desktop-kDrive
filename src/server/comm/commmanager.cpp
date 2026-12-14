@@ -283,6 +283,8 @@ void CommManager::executeGuiQuery(const CommString &commandLineStr, std::shared_
 }
 
 void CommManager::sendGuiSignal(const std::shared_ptr<AbstractGuiJob> signal) {
+    // The channels are snapshotted at the time of the call: a signal sent while no client is connected is dropped,
+    // not buffered. The file opening signals cope with it through AppServer::sendFileOpeningSignalWithRetry.
     const std::scoped_lock lock(_mutex);
     if (!_guiCommServer) return;
 

@@ -167,6 +167,12 @@ static const QString crashMsg = SharedTools::QtSingleApplication::tr("kDrive app
 
 constexpr int32_t delayedActionMs = 1000;
 
+// The retry cadence and the retry budget of the file opening signals sent to the client interface: a flow started
+// by a cold launch begins while the client is still connecting (an invalid link fails immediately), and the
+// signals emitted in that window must be buffered until the client connects instead of being dropped.
+constexpr int32_t fileOpeningSignalRetryMs = 500;
+constexpr int32_t maxFileOpeningSignalRetries = 120;
+
 // Helpers for displaying messages. Note that there is no console on Windows.
 #if defined(KD_WINDOWS)
 static void displayHelpText(const QString &t) // No console on Windows.
@@ -611,7 +617,9 @@ void AppServer::init() {
     connect(&_restartSyncsTimer, &QTimer::timeout, this, &AppServer::onRestartSyncs);
     _restartSyncsTimer.start(RESTART_SYNCS_INTERVAL);
 
-    // Process a file opening URL received at startup, once the syncs have been started.
+    // Process a file opening URL received at startup, once the syncs have been started. The flow may begin while the
+    // client of a cold launch is still connecting: the file opening signals are buffered until the client connects
+    // (see sendFileOpeningSignalWithRetry).
     if (!_openFileUrlStr.isEmpty()) {
         QTimer::singleShot(delayedActionMs, this, [this]() { onOpenFileDeeplinkReceived(_openFileUrlStr); });
     }
@@ -2912,10 +2920,13 @@ void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPha
                                       const int64_t totalBytes) const {
     // Inform the client interface of the state of the file opening request, so that a pop-up window can be displayed,
     // updated, or closed.
-    if (useCommManager()) {
-        _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName, itemPath,
-                                                                                 receivedBytes, totalBytes));
-    }
+    if (!useCommManager()) return;
+    sendFileOpeningSignalWithRetry(
+            [jobId, phase, percent, itemName, itemPath, receivedBytes, totalBytes] {
+                return std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName, itemPath, receivedBytes,
+                                                                    totalBytes);
+            },
+            maxFileOpeningSignalRetries);
 }
 
 void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase, const DriveDbId driveDbId,
@@ -2924,9 +2935,12 @@ void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPh
     // window. No notification is sent: the failure window replaces it. The drive database id and the remote node id
     // of the item are reported as well, so that the failure window can trigger its download into the download
     // folder of the user. They are not reported to the legacy client interface, which does not use them.
-    if (useCommManager()) {
-        _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, driveDbId, remoteNodeId));
-    }
+    if (!useCommManager()) return;
+    sendFileOpeningSignalWithRetry(
+            [jobId, failurePhase, driveDbId, remoteNodeId] {
+                return std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, driveDbId, remoteNodeId);
+            },
+            maxFileOpeningSignalRetries);
 }
 
 void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const FileOpeningDownloadState state,
@@ -2935,10 +2949,32 @@ void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const Fi
     // Inform the client interface of the state of the download of the item of a failed file opening request, so that
     // its failure window can display the progress, close itself once the item has been downloaded, or fall back to
     // the kDrive web application when the download failed.
-    if (useCommManager()) {
-        _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningDownloadStateJob>(downloadId, state, percent, receivedBytes,
-                                                                                        totalBytes, finalPath));
+    if (!useCommManager()) return;
+    sendFileOpeningSignalWithRetry(
+            [downloadId, state, percent, receivedBytes, totalBytes, finalPath] {
+                return std::make_shared<SignalFileOpeningDownloadStateJob>(downloadId, state, percent, receivedBytes, totalBytes,
+                                                                           finalPath);
+            },
+            maxFileOpeningSignalRetries);
+}
+
+void AppServer::sendFileOpeningSignalWithRetry(const std::function<std::shared_ptr<AbstractGuiJob>()> &signalFactory,
+                                               const int32_t remainingAttempts) const {
+    // A file opening flow started by a cold launch is processed while the client is still connecting: the reply of
+    // an invalid link fails immediately, and the signals emitted before the client connected would be dropped by
+    // sendGuiSignal, which snapshots the connected channels without buffering. Buffer the signal instead by
+    // retrying for a bounded time until a client connects.
+    if (!_commManager->hasActiveGuiConnection()) {
+        if (remainingAttempts <= 0) {
+            LOGW_WARN(_logger, L"Dropping a file opening signal: no client connected after the bounded retry period");
+            return;
+        }
+        QTimer::singleShot(fileOpeningSignalRetryMs, this, [this, signalFactory, remainingAttempts] {
+            sendFileOpeningSignalWithRetry(signalFactory, remainingAttempts - 1);
+        });
+        return;
     }
+    _commManager->sendGuiSignal(signalFactory());
 }
 
 namespace {

@@ -484,6 +484,12 @@ class AppServer : public SharedTools::QtSingleApplication {
         //! download folder of the user.
         virtual void sendFileOpeningFailure(UniqueId jobId, FileOpeningPhase failurePhase, DriveDbId driveDbId,
                                             const CommString &remoteNodeId) const;
+        //! Sends a file opening signal to the client interface, retrying for a bounded time while no client is
+        //! connected (see sendFileOpeningStatus): a flow started by a cold launch is processed while the client is
+        //! still connecting, and the signals emitted in that window must be buffered instead of dropped. The signal
+        //! is created by `signalFactory` at each attempt, since a queued signal job is owned by the job manager.
+        void sendFileOpeningSignalWithRetry(const std::function<std::shared_ptr<AbstractGuiJob>()> &signalFactory,
+                                            int32_t remainingAttempts) const;
         void registerFileOpeningJob(UniqueId jobId, std::shared_ptr<FileOpeningHandler> handler);
         void unregisterFileOpeningJob(UniqueId jobId);
         //! Returns the number of file-opening flows currently active: their job is queued or running and their
