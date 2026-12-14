@@ -213,7 +213,6 @@ Item {
 
             IKLinkButton {
                 anchors.verticalCenter: parent.verticalCenter
-                external: true
                 text: qsTrId("buttonUpgradeSubscription")
                 visible: root.controller.quotaFull
                 actionId: root.actionIdPrefix + ".upgradeSubscription"

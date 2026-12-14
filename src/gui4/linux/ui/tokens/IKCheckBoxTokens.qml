@@ -30,6 +30,10 @@ QtObject {
     // Coordinate space the check mark path is authored in; scaled to indicatorSize at paint time.
     readonly property real markReferenceSize: 16
     readonly property real markStrokeWidth: 1.6
+    // Check mark path points, on the markReferenceSize grid.
+    readonly property point markStart: Qt.point(3.8, 8.4)
+    readonly property point markCorner: Qt.point(6.6, 11.2)
+    readonly property point markEnd: Qt.point(12.2, 5)
     readonly property real partialMarkWidth: 8
     readonly property real partialMarkHeight: 2
     readonly property real partialMarkRadius: 1
