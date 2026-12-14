@@ -97,7 +97,7 @@ int32_t runTestSuite(const std::string &logFileName, const std::span<char *const
     testrunner.addTest(allTests);
 
     if (suiteName.empty()) {
-        testrunner.run(testresult, testPath);
+        testrunner.run(testresult);
     } else {
         const auto *allTestsSuite = dynamic_cast<const CPPUNIT_NS::TestSuite *>(allTests);
         if (!allTestsSuite) {
