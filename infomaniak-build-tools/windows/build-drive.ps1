@@ -396,7 +396,6 @@ function CMake-Build-And-Install {
         "'-DVFS_DIRECTORY:PATH=$vfsDir'",
         "'-DKDRIVE_THEME_DIR:STRING=$repositoryRootPath/infomaniak'",
         "'-DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins'",
-        "'-DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include'",
         "'-DAPPLICATION_NAME:STRING=kDrive'"
     )
 
@@ -551,7 +550,6 @@ function Prepare-Archive {
     Write-Host "Preparing the archive ..."
 
     $dependencies = @(
-        "${env:ProgramFiles(x86)}/zlib-1.2.11/bin/zlib1",
         "${env:ProgramFiles(x86)}/libzip/bin/zip",
         "$vfsDir/Vfs",
         "$buildPath/bin/kDrive_vfs_win"
@@ -574,6 +572,7 @@ function Prepare-Archive {
         @{ Name = "log4cplus"; Dlls = @("log4cplus") },
         @{ Name = "openssl";   Dlls = @("libcrypto-3-x64", "libssl-3-x64") },
         @{ Name = "sentry";    Dlls = @("sentry") },
+        @{ Name = "zlib";      Dlls = @("zlib1") },
         @{ Name = "poco";      DLLs = @("PocoCrypto", "PocoFoundation", "PocoJSON", "PocoNet", "PocoNetSSL", "PocoUtil", "PocoXML") }
     )
 

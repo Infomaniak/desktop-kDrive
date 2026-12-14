@@ -146,7 +146,7 @@ namespace Infomaniak.kDrive.Pages
 
         private string GetMySubscriptionTitle(string packDisplayName)
         {
-            if (String.IsNullOrEmpty(packDisplayName))
+            if (String.IsNullOrEmpty(packDisplayName) || PageViewModel.Sync is null)
                 return Localizer.Instance.GetString("labelMySubscription");
             else
                 return Localizer.Instance.GetString("storageSubscriptionTitle", PageViewModel.Sync.Drive.PackDisplayName);

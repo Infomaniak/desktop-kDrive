@@ -57,12 +57,12 @@ void GetAppVersionJob::setQueryParameters(Poco::URI &uri) {
     uri.addQueryParameter("appId", _appId);
     uri.addQueryParameter("channel", toString(_currentChannel));
     uri.addQueryParameter("platform", toString(CommonUtility::platform()));
-    uri.addQueryParameter("os_version", CommonUtility::osVersion());
+    uri.addQueryParameter("deviceOsVersion", CommonUtility::osVersion());
     uri.addQueryParameter("store", "kStore");
     uri.addQueryParameter("name", "com.infomaniak.drive");
     uri.addQueryParameter("app_version", KDRIVE_VERSION_STRING);
     for (const auto &id: _userIdList) {
-        uri.addQueryParameter("user_ids[]", std::to_string(id));
+        uri.addQueryParameter("users[]", std::to_string(id));
     }
 }
 

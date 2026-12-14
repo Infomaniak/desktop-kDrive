@@ -186,8 +186,6 @@ set(BUILD_GUI "ON")
 set(BUILD_GUI_LEGACY "OFF")
 set(CMAKE_BUILD_TYPE "Debug")
 set(CMAKE_INSTALL_PREFIX "C:/Projects/desktop-kDrive/build-dev-debug")
-set(ZLIB_INCLUDE_DIR "C:/Program Files (x86)/zlib-1.2.11/include")
-set(ZLIB_LIBRARY_RELEASE "C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib")
 set(VFS_STATIC_LIBRARY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug/Vfs.lib")
 set(VFS_DIRECTORY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug")
 ```
@@ -234,7 +232,7 @@ Then:
 
 ### zlib (manual for libzip)
 
-Even if zlib is used in Conan dependency chains, libzip setup here still expects a local manual install.
+This manual setup is only for building libzip below. kDrive builds against Conan's zlib and packages `zlib1.dll` from the same Conan package.
 
 Download: [zlib-1.2.11.tar.gz](https://zlib.net/fossils/zlib-1.2.11.tar.gz)
 
@@ -386,8 +384,6 @@ Open `C:\Projects\desktop-kDrive\CMakeLists.txt` in Qt Creator and paste the fol
 -DCMAKE_INSTALL_PREFIX:PATH=%{ActiveProject:RunConfig:Executable:Path}/..
 -DKDRIVE_THEME_DIR:STRING=C:/projects/desktop-kDrive/infomaniak
 -DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins
--DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include
--DZLIB_LIBRARY_RELEASE:FILEPATH=C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib
 -DBUILD_TESTING=OFF
 -DCMAKE_TOOLCHAIN_FILE=C:\Projects\desktop-kDrive\build-windows\build\conan_toolchain.cmake
 ```
