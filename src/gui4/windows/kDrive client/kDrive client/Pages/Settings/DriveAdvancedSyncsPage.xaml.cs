@@ -24,6 +24,7 @@ using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Linq;
@@ -331,7 +332,7 @@ public sealed partial class DriveAdvancedSyncsPage : Page
 
     private async void SyncExclusionButton_Click(object sender, RoutedEventArgs e)
     {
-        Control? control = sender as Control;
+        Button? control = sender as Button;
         if (control is null)
         {
             Logger.LogError("Sync exclusion button is null when clicking on sync exclusion button");
@@ -347,27 +348,45 @@ public sealed partial class DriveAdvancedSyncsPage : Page
             return;
         }
 
-        ContentDialog dialog = new ContentDialog
+        control.IsEnabled = false;
+        var previousButtonContent = control.Content;
+        try
         {
-            XamlRoot = this.XamlRoot,
-            CloseButtonText = Localizer.Instance.GetString("buttonCancel"),
-            PrimaryButtonText = Localizer.Instance.GetString("buttonConfirm"),
-            DefaultButton = ContentDialogButton.Primary
-        };
-        var exclusionPage = new SyncExclusionPage(sync);
-        dialog.Content = exclusionPage;
+            ContentDialog dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                CloseButtonText = Localizer.Instance.GetString("buttonCancel"),
+                PrimaryButtonText = Localizer.Instance.GetString("buttonConfirm"),
+                DefaultButton = ContentDialogButton.Primary
+            };
+            var exclusionPage = new SyncExclusionPage(sync);
+            dialog.Content = exclusionPage;
 
-        _analyticsService.TrackClick(Analytics.Keys.Category.DriveAdvancedSyncsPage, Analytics.Keys.EventName.ShowItemExclusion);
-        var result = await dialog.ShowAsync();
-        if (result == ContentDialogResult.Primary)
-        {
-            Logger.LogInfo("User confirmed sync exclusion changes");
-            await exclusionPage.SaveChanges();
-        }
-        else
-        {
-            Logger.LogInfo("User canceled sync exclusion changes");
-        }
+            _analyticsService.TrackClick(Analytics.Keys.Category.DriveAdvancedSyncsPage, Analytics.Keys.EventName.ShowItemExclusion);
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                Logger.LogInfo("User confirmed sync exclusion changes");
+                control.Content = new ProgressRing
+                {
+                    IsActive = true,
+                    Width = 20,
+                    Height = 20,
+                    IsEnabled = false,
+                    Foreground = (Brush)App.Current.Resources["TextFillColorDisabledBrush"]
+                };
 
+                await exclusionPage.SaveChanges(this.XamlRoot);
+            }
+            else
+            {
+                Logger.LogInfo("User canceled sync exclusion changes");
+            }
+        }
+        finally
+        {
+            control.Content = previousButtonContent;
+            control.IsEnabled = true;
+        }
     }
 }
