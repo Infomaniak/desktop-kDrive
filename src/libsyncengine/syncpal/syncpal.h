@@ -313,6 +313,9 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         virtual void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);
         virtual void removeItemFromTmpBlacklist(const SyncPath &relativePath);
         virtual bool forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide side);
+        //! Returns the last change revision of an item, from the frozen snapshot if a sync is in progress, from the live one
+        //! otherwise. Returns std::nullopt if the item is not found.
+        std::optional<SnapshotRevision> itemSnapshotRevision(const NodeId &nodeId, ReplicaSide side) const;
         //! Handle an access denied error on an item on the local side.
         /*!
          \param relativeLocalPath is the local path of the item.

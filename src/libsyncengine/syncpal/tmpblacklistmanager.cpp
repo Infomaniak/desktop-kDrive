@@ -42,11 +42,13 @@ void TmpBlacklistManager::logMessage(const std::wstring &msg, const NodeId &id, 
 }
 
 void TmpBlacklistManager::increaseErrorCount(const NodeId &nodeId, const NodeType type, const SyncPath &relativePath,
-                                             const ReplicaSide side, ExitInfo exitInfo /*= ExitInfo()*/) {
+                                             const ReplicaSide side, const std::optional<SnapshotRevision> revision,
+                                             ExitInfo exitInfo /*= ExitInfo()*/) {
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
 
     if (const auto errorItem = errors.find(nodeId); errorItem != errors.end()) {
         errorItem->second.lastErrorTime = std::chrono::steady_clock::now();
+        errorItem->second.revision = revision;
         insertInBlacklist(nodeId, side);
 
         sentry::Handler::captureMessage(sentry::Level::Warning, "TmpBlacklistManager::increaseErrorCount",
@@ -57,19 +59,23 @@ void TmpBlacklistManager::increaseErrorCount(const NodeId &nodeId, const NodeTyp
     } else {
         TmpError error;
         error.path = relativePath;
+        error.revision = revision;
         (void) errors.try_emplace(nodeId, error);
         logMessage(L"First time we try to blacklist this item, it is not blacklisted yet", nodeId, side, relativePath);
     }
 }
 
-void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side) {
+void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
+                                        const std::optional<SnapshotRevision> revision) {
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     if (const auto &errorItem = errors.find(nodeId); errorItem != errors.end()) {
         // Reset error timer
         errorItem->second.lastErrorTime = std::chrono::steady_clock::now();
+        errorItem->second.revision = revision;
     } else {
         TmpError error;
         error.path = relativePath;
+        error.revision = revision;
         (void) errors.try_emplace(nodeId, error);
         logMessage(L"Item added in error list", nodeId, side, relativePath);
     }
@@ -116,13 +122,23 @@ void TmpBlacklistManager::refreshBlacklist() {
     const auto now = steady_clock::now();
     for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
         const auto errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
-        auto errorIt = errors.begin();
-        while (errorIt != errors.end()) {
-            if (const duration<double> elapsed_seconds = now - errorIt->second.lastErrorTime; elapsed_seconds.count() > oneHour) {
-                logMessage(L"Removing item from tmp blacklist", errorIt->first, side);
-                removeItemFromTmpBlacklist(errorIt->first, side);
+        const auto &liveSnapshot = _syncPal->liveSnapshot(side);
+        for (const auto &[nodeId, error]: errors) {
+            if (const duration<double> elapsed_seconds = now - error.lastErrorTime; elapsed_seconds.count() > oneHour) {
+                logMessage(L"Removing item from tmp blacklist (timeout)", nodeId, side);
+                removeItemFromTmpBlacklist(nodeId, side);
+                continue;
             }
-            ++errorIt;
+
+            if (!error.revision.has_value() || !liveSnapshot.isValid()) continue;
+
+            if (!liveSnapshot.exists(nodeId)) {
+                logMessage(L"Removing item from tmp blacklist (no longer in snapshot)", nodeId, side);
+                removeItemFromTmpBlacklist(nodeId, side);
+            } else if (liveSnapshot.lastChangeRevision(nodeId) > *error.revision) {
+                logMessage(L"Removing item from tmp blacklist (item changed)", nodeId, side);
+                removeItemFromTmpBlacklist(nodeId, side);
+            }
         }
     }
 }

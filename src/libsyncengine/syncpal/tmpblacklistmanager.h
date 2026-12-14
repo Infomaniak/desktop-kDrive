@@ -20,6 +20,7 @@
 
 #include "utility/types.h"
 #include "syncpal.h"
+#include <optional>
 #include <unordered_map>
 
 namespace KDC {
@@ -29,14 +30,16 @@ class TmpBlacklistManager {
         struct TmpError {
                 std::chrono::time_point<std::chrono::steady_clock> lastErrorTime = std::chrono::steady_clock::now();
                 SyncPath path;
+                std::optional<SnapshotRevision> revision; // Snapshot revision of the item when blacklisted (if known)
         };
 
         explicit TmpBlacklistManager(std::shared_ptr<SyncPal> syncPal);
         ~TmpBlacklistManager();
 
         void increaseErrorCount(const NodeId &nodeId, NodeType type, const SyncPath &relativePath, ReplicaSide side,
-                                ExitInfo exitInfo = ExitInfo());
-        void blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side);
+                                std::optional<SnapshotRevision> revision, ExitInfo exitInfo = ExitInfo());
+        void blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
+                           std::optional<SnapshotRevision> revision);
         void refreshBlacklist();
 
         // Remove the item from local and remote blacklist

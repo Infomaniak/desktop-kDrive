@@ -1666,11 +1666,13 @@ void SyncPal::fixNodeTableDeleteItemsWithNullParentNodeId() {
 
 void SyncPal::increaseErrorCount(const NodeId &nodeId, const NodeType type, const SyncPath &relativePath, const ReplicaSide side,
                                  const ExitInfo exitInfo /*= ExitInfo()*/) {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->increaseErrorCount(nodeId, type, relativePath, side, exitInfo);
+    if (_tmpBlacklistManager)
+        _tmpBlacklistManager->increaseErrorCount(nodeId, type, relativePath, side, itemSnapshotRevision(nodeId, side), exitInfo);
 }
 
 void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side) {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side);
+    if (_tmpBlacklistManager)
+        _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, itemSnapshotRevision(nodeId, side));
 }
 
 bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide side) const {
@@ -1714,6 +1716,22 @@ bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide si
         return _remoteFSObserverWorker->forceUpdateLastChangeRevision(nodeId);
     }
     return false;
+}
+
+std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &nodeId, const ReplicaSide side) const {
+    if (side == ReplicaSide::Unknown || nodeId.empty()) return std::nullopt;
+
+    // If a sync is in progress, use the frozen snapshot
+    if (const auto frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot; frozenSnapshot) {
+        if (!frozenSnapshot->exists(nodeId)) return std::nullopt;
+        return frozenSnapshot->lastChangeRevision(nodeId);
+    }
+
+    const auto fsoWorker = side == ReplicaSide::Local ? _localFSObserverWorker : _remoteFSObserverWorker;
+    if (!fsoWorker) return std::nullopt;
+    const auto &live = fsoWorker->liveSnapshot();
+    if (!live.isValid() || !live.exists(nodeId)) return std::nullopt;
+    return live.lastChangeRevision(nodeId);
 }
 
 ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause) {
@@ -1782,11 +1800,13 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
 
     // Tmp blacklist the item
     if (!localNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local);
+        _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                            itemSnapshotRevision(localNodeId, ReplicaSide::Local));
     }
 
     if (!remoteNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
+        _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                            itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
     }
 
     // Delete nodes from update trees
@@ -1915,11 +1935,13 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
         }
 
         if (!localNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local);
+            _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                                itemSnapshotRevision(localNodeId, ReplicaSide::Local));
         }
 
         if (!remoteNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
+            _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                                itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
         }
 
         LOGW_SYNCPAL_DEBUG(_logger, L"Item " << Utility::formatSyncPath(relativeLocalPath) << L" (NodeId: "
