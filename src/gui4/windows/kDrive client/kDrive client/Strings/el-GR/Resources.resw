@@ -272,6 +272,9 @@
   <data name="buttonCustomLocation" xml:space="preserve"> 
     <value>Προσαρμοσμένη τοποθεσία</value> 
   </data> 
+  <data name="buttonDeleteAndSave" xml:space="preserve"> 
+    <value>Διαγραφή και αποθήκευση</value> 
+  </data> 
   <data name="buttonDisconnectAccount" xml:space="preserve"> 
     <value>Αποσύνδεση αυτού του λογαριασμού</value> 
   </data> 
@@ -539,6 +542,30 @@
   </data> 
   <data name="dialogDriveSetupInvalidFolderTitle" xml:space="preserve"> 
     <value>Αυτός ο φάκελος δεν μπορεί να επιλεγεί</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription" xml:space="preserve"> 
+    <value>Μπορείτε ακόμα να έχετε πρόσβαση σε αυτόν online στο kDrive ή να τον συγχρονίσετε ξανά αργότερα.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural" xml:space="preserve"> 
+    <value>Μπορείτε ακόμα να έχετε πρόσβαση σε αυτούς online στο kDrive ή να τους συγχρονίσετε ξανά αργότερα.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural3" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle" xml:space="preserve"> 
+    <value>%lld φάκελος θα διαγραφεί από αυτόν τον υπολογιστή</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural" xml:space="preserve"> 
+    <value>%lld φάκελοι θα διαγραφούν από αυτόν τον υπολογιστή</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural3" xml:space="preserve"> 
+    <value /> 
   </data> 
   <data name="dialogNewExclusionRulePrimaryButton" xml:space="preserve"> 
     <value>Προσθήκη κανόνα</value> 
