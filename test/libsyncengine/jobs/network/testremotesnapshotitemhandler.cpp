@@ -776,6 +776,14 @@ void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
         CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
     }
 
+    // Reply truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter does
+    // not occupy its own last line.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << R"(3,0,"report#EOF)";
+        CPPUNIT_ASSERT(!RemoteSnapshotItemHandler::replyIsComplete(ss));
+    }
+
     // Empty reply.
     {
         std::stringstream ss;

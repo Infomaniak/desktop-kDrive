@@ -32,7 +32,7 @@ class TestRemoteFileSystemObserverWorker : public CppUnit::TestFixture, public T
         CPPUNIT_TEST(testGenerateRemoteInitialSnapshot);
         CPPUNIT_TEST(testUpdateSnapshot);
         CPPUNIT_TEST(testCheckSnapshotIntegrity);
-        CPPUNIT_TEST(testInsertItemsFromCorruptedCsvReply);
+        CPPUNIT_TEST(testParseCorruptedAndTruncatedCsvReplies);
         CPPUNIT_TEST(testInsertItemWithUnsafeName);
         CPPUNIT_TEST(testInsertSyncedItemWithUnsafeName);
         CPPUNIT_TEST(testProcessPathlessTrashAction);
@@ -48,7 +48,7 @@ class TestRemoteFileSystemObserverWorker : public CppUnit::TestFixture, public T
         void testGenerateRemoteInitialSnapshot();
         void testUpdateSnapshot();
         void testCheckSnapshotIntegrity();
-        void testInsertItemsFromCorruptedCsvReply();
+        void testParseCorruptedAndTruncatedCsvReplies();
         void testInsertItemWithUnsafeName();
         void testInsertSyncedItemWithUnsafeName();
         void testProcessPathlessTrashAction();

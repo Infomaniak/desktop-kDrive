@@ -251,8 +251,9 @@ bool RemoteSnapshotItemHandler::getItem(RemoteSnapshotItem &item, std::stringstr
 }
 
 bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
-    // A complete reply ends with the end-of-file delimiter, optionally followed by a line break. A reply truncated by a
-    // network error does not.
+    // A complete reply ends with a line that contains only the end-of-file delimiter, optionally followed by a line
+    // break. A reply truncated by a network error does not. The last line must not merely end with the delimiter: an
+    // unfinished quoted name could end with the delimiter characters, e.g. `"report#EOF`.
     ss.clear();
     if (!ss.seekg(0, std::ios_base::end)) return false;
     const std::streamoff length = ss.tellg();
@@ -266,7 +267,9 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
 
     while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
-    return tail.ends_with(endOfFileDelimiter);
+    const auto lastLineStart = tail.find_last_of('\n');
+    if (lastLineStart != std::string::npos) tail.erase(0, lastLineStart + 1);
+    return tail == endOfFileDelimiter;
 }
 
 } // namespace KDC

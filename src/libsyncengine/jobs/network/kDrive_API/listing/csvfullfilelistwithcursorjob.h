@@ -60,6 +60,8 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         std::stringstream _csvStream;
         RemoteSnapshotItemHandler _snapshotItemHandler;
         bool _fileSharedWatcherIsSet{false};
+
+        friend class TestRemoteFileSystemObserverWorker;
 };
 
 } // namespace KDC
