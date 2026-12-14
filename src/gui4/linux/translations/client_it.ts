@@ -2402,7 +2402,7 @@ Questi dati consentono al nostro team di correggere e ottimizzare rapidamente lâ
         </message> 
         <message id="statusBarQuitApp"> 
             <source>Quit</source> 
-            <translation>Lascia</translation> 
+            <translation>Esci</translation>
         </message> 
         <message id="statusBarSettings"> 
             <source>Settings</source> 
