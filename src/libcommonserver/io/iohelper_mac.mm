@@ -429,7 +429,9 @@ bool IoHelper::moveItemToTrash(const SyncPath &itemPath, const SyncPath &syncRoo
     if (error != nil) {
         const auto wcharError = reinterpret_cast<const wchar_t *>(
                 [error.localizedDescription cStringUsingEncoding:NSUTF32LittleEndianStringEncoding]);
-        LOGW_WARN(logger(), std::wstring(wcharError) << Utility::formatSyncPath(itemPath));
+        const char *domain = [error.domain UTF8String];
+        LOGW_WARN(logger(), std::wstring(wcharError) << L" (domain='" << (domain ? CommonUtility::s2ws(domain) : L"<unavailable>")
+                                                     << L"', code=" << error.code << L")" << Utility::formatSyncPath(itemPath));
     }
 
     return success;

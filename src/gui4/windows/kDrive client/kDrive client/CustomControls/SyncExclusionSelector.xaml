@@ -54,8 +54,8 @@
                               Tag="{x:Bind}"
                               Click="CheckBox_Click" />
                     <local:SvgIcon Grid.Column="1"
-                                   UriString="{StaticResource Infomaniak.DS.Icons.Documents.folder-outline}"
-                                   Foreground="{ThemeResource TextFillColorPrimary}"
+                                   UriString="{x:Bind IconUri}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    Style="{StaticResource Infomaniak.Style.Icon.Size.S}" />
 
                     <TextBlock Grid.Column="2"
@@ -107,7 +107,7 @@
                               MinWidth="0"
                               MinHeight="0" />
                     <local:SvgIcon Grid.Column="1"
-                                   UriString="{StaticResource Infomaniak.DS.Icons.Documents.folder-block}"
+                                   UriString="{StaticResource Infomaniak.DS.Icons.Documents.folder-lock}"
                                    Foreground="{ThemeResource TextFillColorTertiary}"
                                    Style="{StaticResource Infomaniak.Style.Icon.Size.S}" />
 
@@ -115,12 +115,12 @@
                                Foreground="{ThemeResource TextFillColorTertiary}"
                                Text="{x:Bind Node.Name}" />
 
-                    <local:SvgIcon Grid.Column="3"
-                                   UriString="{StaticResource Infomaniak.DS.Icons.Actions.circle-block}"
-                                   Foreground="{ThemeResource TextFillColorTertiary}"
-                                   HorizontalAlignment="Center"
-                                   Style="{StaticResource Infomaniak.Style.Icon.Size.S}"
-                                   Margin="{StaticResource Infomaniak.Style.Thickness.Right.L}" />
+                    <TextBlock Grid.Column="3"
+                               Text="-"
+                               Foreground="{ThemeResource TextFillColorTertiary}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Margin="{StaticResource Infomaniak.Style.Thickness.Right.XL}"/>
                 </Grid>
             </TreeViewItem>
         </DataTemplate>

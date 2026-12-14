@@ -374,7 +374,7 @@ namespace Infomaniak.kDrive
         {
             var appModel = ServiceProvider.GetRequiredService<AppModel>();
 
-            if (appModel.IsInitialized && !appModel.AllSyncs.Any() && !(CurrentWindow is OnBoarding.OnBoardingWindow))
+            if (appModel.IsInitialized && !appModel.UpdateRequired && !appModel.AllSyncs.Any() && !(CurrentWindow is OnBoarding.OnBoardingWindow))
             {
                 Logger.LogInfo("No users available after initialization, starting onboarding process.");
                 StartOnboarding();
