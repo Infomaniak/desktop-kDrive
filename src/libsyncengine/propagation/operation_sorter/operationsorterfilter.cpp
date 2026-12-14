@@ -63,8 +63,13 @@ void OperationSorterFilter::clear() {
 // delete before move, e.g. user deletes an object at path "x" and moves another object "a" to "x".
 void OperationSorterFilter::filterDeleteBeforeMoveCandidates(const SyncOpPtr &op, OpLocationToOpMap &deleteBeforeMoveCandidates) {
     if (op->type() == OperationType::Delete || op->type() == OperationType::Move) {
-        assert(op->affectedNode()->parentNode());
-        assert(op->affectedNode()->parentNode()->id().has_value());
+        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
+            // Should not happen: an operation with an unknown parent location cannot be ordered.
+            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
+                                                            << op->id() << L" on "
+                                                            << Utility::formatSyncName(op->affectedNode()->name()));
+            return;
+        }
 
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
@@ -80,8 +85,13 @@ void OperationSorterFilter::filterDeleteBeforeMoveCandidates(const SyncOpPtr &op
 
 void OperationSorterFilter::filterMoveBeforeCreateCandidates(const SyncOpPtr &op, OpLocationToOpMap &moveBeforeCreateCandidates) {
     if (op->type() == OperationType::Create) {
-        assert(op->affectedNode()->parentNode());
-        assert(op->affectedNode()->parentNode()->id().has_value());
+        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
+            // Should not happen: an operation with an unknown parent location cannot be ordered.
+            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
+                                                            << op->id() << L" on "
+                                                            << Utility::formatSyncName(op->affectedNode()->name()));
+            return;
+        }
 
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
@@ -199,8 +209,13 @@ void OperationSorterFilter::filterCreateBeforeMoveCandidates(const SyncOpPtr &op
 void OperationSorterFilter::filterDeleteBeforeCreateCandidates(const SyncOpPtr &op,
                                                                OpLocationToOpMap &deleteBeforeCreateCandidates) {
     if (op->type() == OperationType::Delete || op->type() == OperationType::Create) {
-        assert(op->affectedNode()->parentNode());
-        assert(op->affectedNode()->parentNode()->id().has_value());
+        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
+            // Should not happen: an operation with an unknown parent location cannot be ordered.
+            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
+                                                            << op->id() << L" on "
+                                                            << Utility::formatSyncName(op->affectedNode()->name()));
+            return;
+        }
 
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
@@ -219,8 +234,13 @@ void OperationSorterFilter::filterMoveBeforeMoveOccupiedCandidates(const SyncOpP
                                                                    OpLocationToOpMap &moveDestinationCandidates) {
     if (op->type() != OperationType::Move) return;
 
-    assert(op->affectedNode()->parentNode());
-    assert(op->affectedNode()->parentNode()->id().has_value());
+    if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
+        // Should not happen: an operation with an unknown parent location cannot be ordered.
+        LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
+                                                        << op->id() << L" on "
+                                                        << Utility::formatSyncName(op->affectedNode()->name()));
+        return;
+    }
 
     const SyncName destinationName = op->affectedNode()->normalizedName();
     const OpLocation destinationOpLocation{*op->affectedNode()->parentNode()->id(), destinationName};
