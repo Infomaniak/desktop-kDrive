@@ -25,6 +25,7 @@
 #include <config.h>
 #include <cerrno>
 #include <QFile>
+#include <QProcess>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -128,6 +129,21 @@ std::string escapeDesktopEntryString(const std::string &value) {
 std::string desktopExecPath(const SyncPath &path) {
     const std::string written = escapeDesktopEntryString(quoteExecArgument(path.string()));
     return written == path.string() ? written : "/usr/bin/env " + written;
+}
+
+// Returns whether the login URL scheme already opens the desktop entry `desktopFileName`. Unlike `xdg-mime default`, which
+// rewrites mimeapps.list and, under KDE, rebuilds the whole application cache, `xdg-mime query` only reads.
+bool isUrlSchemeRegistered(const std::string &desktopFileName) {
+    using namespace Qt::StringLiterals;
+
+    QProcess process;
+    process.start("xdg-mime"_L1, {"query"_L1, "default"_L1, QLatin1StringView(mimeType)});
+    if (!process.waitForFinished() || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        LOG_WARN(Log::instance()->getLogger(), "Could not query the handler of " << mimeType << " with xdg-mime");
+        return false;
+    }
+
+    return process.readAllStandardOutput().trimmed().toStdString() == desktopFileName;
 }
 
 bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
@@ -396,9 +412,12 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
         res = false; // Do not return yet, try to register scheme anyway.
     }
 
-    // Register scheme
-    if (!runCommand("xdg-mime",
-                    std::vector<std::string>{"default", (std::string(APPLICATION_EXECUTABLE) + ".desktop"), mimeType})) {
+    // Register scheme, unless it already opens this entry: `xdg-mime default` rewrites mimeapps.list on every call, which
+    // desktops reload. It is still checked when the entry is unchanged, to take the scheme back from another application.
+    const std::string desktopFileName = std::string(APPLICATION_EXECUTABLE) + ".desktop";
+    if (!desktopEntryChanged && isUrlSchemeRegistered(desktopFileName)) {
+        LOG_INFO(logger(), "URL scheme " << mimeType << " already registered");
+    } else if (!runCommand("xdg-mime", std::vector<std::string>{"default", desktopFileName, mimeType})) {
         LOGW_WARN(logger(), L"Failed to register URL scheme with xdg-mime");
         res = false;
     } else {
