@@ -501,6 +501,87 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobHardDelete() {
 #endif
 }
 
+void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUndeletableItem() {
+    // Reproduces a real user-reported blocking issue: a folder that the application failed to move to the trash
+    // because of an access permission error, and that could not be hard deleted either. The deletion failure must be
+    // reported as a handled file access error, so that the executor can temporarily blacklist the item and continue
+    // the synchronization instead of aborting it.
+    const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUndeletableItem", _localTempDir.path());
+
+    const bool originalMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
+    ParametersCache::instance()->parameters().setMoveToTrash(true);
+
+    // A directory located in a parent directory that misses owner write permission can neither be moved to the trash
+    // nor hard deleted.
+    const SyncPath parentDirPath = temporaryDirectory.path() / "parent_directory";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(parentDirPath));
+    const SyncPath undeletableDirPath = parentDirPath / "undeletable_directory";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(undeletableDirPath));
+
+    auto rightsError = IoError::Unknown;
+    const testhelpers::RightsSet rightSet(true, false, true); // Read & execute, but no write.
+    CPPUNIT_ASSERT(IoHelper::setRights(parentDirPath, rightSet.read, rightSet.write, rightSet.execute, rightsError));
+
+    GenericLocalDeleteJob deleteJob(_syncPal->localPath(), undeletableDirPath, _syncPal->cacheDirectory());
+    deleteJob.runSynchronously();
+
+#if defined(KD_MACOS) || defined(KD_LINUX)
+    // Both the trash operation and the hard deletion fail. The job reports a file access error, which the executor
+    // handles by blacklisting the item and restarting the sync, instead of an unclassified error that would abort it.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), deleteJob.exitInfo());
+    CPPUNIT_ASSERT(std::filesystem::exists(undeletableDirPath));
+#elif defined(KD_WINDOWS)
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, deleteJob.exitInfo().code());
+#endif
+
+    // Restore the rights so that the temporary directory can be deleted.
+    CPPUNIT_ASSERT(IoHelper::setRights(parentDirPath, true, true, true, rightsError));
+
+    ParametersCache::instance()->parameters().setMoveToTrash(originalMoveToTrash);
+}
+
+void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUnclassifiedDeleteFailure() {
+    // `IoHelper::deleteItemAtomically` can report an unclassified `SystemError-Unknown` failure, e.g. when the OS
+    // raises an error that the platform error mapping does not know. Such a failure has blocked the synchronization
+    // of real users: the job must remap it to a handled file access error so that the executor temporarily
+    // blacklists the item and continues the synchronization instead of aborting it.
+    // A cache directory rooted outside of the item's sync directory makes the guards of
+    // `IoHelper::deleteItemAtomically` reject the atomic rename with an unclassified error, exercising the remapping
+    // through the real code path.
+    const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUnclassifiedFailure", _localTempDir.path());
+    const SyncPath filePath = temporaryDirectory.path() / "test_file.txt";
+    { std::ofstream ofs(filePath); }
+
+    const LocalTemporaryDirectory unrelatedSyncDirectory("genericHardDeleteUnclassifiedFailure_cacheDir");
+    const auto unrelatedCacheDirectory = std::make_shared<CacheDirectory>(unrelatedSyncDirectory.path());
+
+    GenericLocalDeleteJob deleteJob(_syncPal->localPath(), filePath, unrelatedCacheDirectory,
+                                    GenericLocalDeleteJob::ForceHardDelete::Yes);
+    deleteJob.runSynchronously();
+
+    // Without the remapping, the job would report the unclassified `SystemError-Unknown` failure that aborts the
+    // whole synchronization.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), deleteJob.exitInfo());
+    CPPUNIT_ASSERT(std::filesystem::exists(filePath)); // The item is left unmodified.
+}
+
+void KDC::TestLocalJobs::testGenericLocalDeleteJobDeleteFailureExitInfo() {
+    // An unclassified SystemError-Unknown raised by a failed hard deletion, as witnessed on real user systems, must
+    // be remapped to a handled file access error.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError),
+                         GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::Unknown)));
+
+    // Failures with a specific exit info are reported as is.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::NotFound),
+                         GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)));
+    CPPUNIT_ASSERT_EQUAL(
+            ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError),
+            GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError)));
+    CPPUNIT_ASSERT_EQUAL(
+            ExitInfo(ExitCode::LogicError, ExitCause::InvalidArgument),
+            GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::LogicError, ExitCause::InvalidArgument)));
+}
+
 void KDC::TestLocalJobs::testGenericLocalDeleteJobWithLinkedParent() {
     // The item to delete is reached through a directory link located inside the sync directory and pointing outside of
     // it. Whatever the deletion mode, the job must refuse the deletion instead of moving the item located outside of
