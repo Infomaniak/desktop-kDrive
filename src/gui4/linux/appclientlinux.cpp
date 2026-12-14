@@ -70,7 +70,7 @@ QString windowLogName(const QWindow *const window) {
 }
 
 /** Logs every visibility change of the window, whether the app or the window manager makes it. */
-void logWindowVisibility(QWindow *const window) {
+void logWindowVisibility(const QWindow *const window) {
     (void) QObject::connect(window, &QWindow::visibilityChanged, window, [window](const QWindow::Visibility visibility) {
         qCInfo(lcAppClientLinux) << "Window visibility changed | window:" << windowLogName(window)
                                  << "/ visibility:" << visibility;

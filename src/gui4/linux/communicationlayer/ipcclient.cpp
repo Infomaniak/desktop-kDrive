@@ -77,10 +77,10 @@ std::string readablePayloadString(const std::string &value) {
     const QByteArray &decoded = *decoding;
     QStringDecoder utf8Decoder(QStringDecoder::Utf8);
     const QString text = utf8Decoder(decoded);
-    const bool hasControlCharacter = std::ranges::any_of(text, [](const QChar character) {
+    const auto isControlCharacter = [](const QChar character) {
         return character.unicode() < 0x20 && character != u'\n' && character != u'\r' && character != u'\t';
-    });
-    if (utf8Decoder.hasError() || hasControlCharacter) {
+    };
+    if (utf8Decoder.hasError() || std::ranges::any_of(text, isControlCharacter)) {
         return u"<binary, %1 bytes>"_s.arg(decoded.size()).toStdString();
     }
 
@@ -357,7 +357,7 @@ void IpcClient::sendRequest(const RequestNum num, const Poco::DynamicStruct &par
     pendingRequest.sentAtMs = _requestClock.elapsed();
     if (!Logger::instance()->extendedLog()) {
         // The extended logs may be turned on before the response, at startup once the parameters are loaded.
-        pendingRequest.unloggedParams = params;
+        pendingRequest.unloggedParams = std::make_shared<const Poco::DynamicStruct>(params);
     }
 
     qCDebug(lcIpcClient).noquote() << "Request sent | RequestNum:" << num << "/ id:" << id << payloadLogField("params", params);

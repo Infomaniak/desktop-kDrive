@@ -34,7 +34,7 @@
 #include <Poco/Dynamic/Struct.h>
 
 #include <functional>
-#include <optional>
+#include <memory>
 #include <string>
 
 namespace KDC {
@@ -95,7 +95,8 @@ class IpcClient : public QObject {
         struct PendingRequest {
                 qint64 sentAtMs{0}; // From `_requestClock`, to log the request duration.
                 // Parameters of a request sent while the extended logs were off, written with its response if they are on.
-                std::optional<Poco::DynamicStruct> unloggedParams;
+                // Shared pointer: `Poco::DynamicStruct` has no noexcept move constructor.
+                std::shared_ptr<const Poco::DynamicStruct> unloggedParams;
         };
 
         QElapsedTimer _requestClock;
