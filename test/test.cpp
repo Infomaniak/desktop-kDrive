@@ -27,7 +27,13 @@
 
 #include <log4cplus/initializer.h>
 
-int runTestSuite(const std::string &logFileName) {
+#include <cstdint>
+#include <iostream>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+
+int32_t runTestSuite(const std::string &logFileName, const std::span<char *const> args) {
     /* initialize random seed: */
     srand(static_cast<unsigned int>(time(NULL)));
 
@@ -72,8 +78,58 @@ int runTestSuite(const std::string &logFileName) {
 
     // Insert test-suite at test-runner by registry
     CPPUNIT_NS::TestRunner testrunner;
-    testrunner.addTest(CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest());
-    testrunner.run(testresult);
+
+    // Run a single suite when "--suite=<TestSuiteName>" is passed, e.g. "--suite=TestLocalJobs" or
+    // "--suite=KDC::TestLocalJobs". Run every registered suite otherwise.
+    constexpr std::string_view suiteOptionPrefix = "--suite=";
+    std::string_view suiteName;
+    for (const char *const arg: args) {
+        if (const std::string_view argView = arg; argView.starts_with(suiteOptionPrefix)) {
+            suiteName = argView.substr(suiteOptionPrefix.size());
+        }
+    }
+
+    // Give the runner ownership of the complete test tree: the fixture instances of the registered tests are
+    // created when the tree is built and hold resources (e.g. temporary directories) that their destructors
+    // must release, including for the suites that are not selected by the --suite option. The runner deletes
+    // the tree in its destructor, on every code path below.
+    CPPUNIT_NS::Test *const allTests = CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest();
+    testrunner.addTest(allTests);
+
+    if (suiteName.empty()) {
+        testrunner.run(testresult);
+    } else {
+        const auto *allTestsSuite = dynamic_cast<const CPPUNIT_NS::TestSuite *>(allTests);
+        if (!allTestsSuite) {
+            std::cerr << "Unable to enumerate the registered test suites." << std::endl;
+            return 2;
+        }
+
+        // Resolve the requested suite to its test path: the runner keeps the ownership of the complete tree
+        // and runs only the selected suite, so that the fixtures of the unselected suites are still released.
+        std::string selectedSuiteName;
+        for (CPPUNIT_NS::Test *childTest: allTestsSuite->getTests()) {
+            if (const std::string childTestName = childTest->getName();
+                childTestName == suiteName || childTestName == "KDC::" + std::string(suiteName)) {
+                selectedSuiteName = childTestName;
+                break;
+            }
+        }
+        if (selectedSuiteName.empty()) {
+            std::cerr << "Unable to run test suite: " << suiteName << ". Registered suites are:" << std::endl;
+            for (CPPUNIT_NS::Test *childTest: allTestsSuite->getTests()) {
+                std::cerr << "\t" << childTest->getName() << std::endl;
+            }
+            return 2;
+        }
+
+        try {
+            testrunner.run(testresult, selectedSuiteName);
+        } catch (const std::invalid_argument &exception) {
+            std::cerr << "Unable to run test suite " << selectedSuiteName << ": " << exception.what() << std::endl;
+            return 2;
+        }
+    }
 
     // Output results in compiler-format
     CPPUNIT_NS::CompilerOutputter compileroutputter(&collectedresults, std::cerr);
