@@ -319,7 +319,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
           \returns ExitCode::Ok, or the error that prevented the preparation
         */
         ExitInfo prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
-                                          bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job);
+                                          [[maybe_unused]] bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job);
         void monitorFolderHydration(const SyncPath &absoluteLocalPath);
         ExitCode cancelDlDirectJobs(const std::vector<SyncPath> &fileList);
         ExitCode cancelAllDlDirectJobs();

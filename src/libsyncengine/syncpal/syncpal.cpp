@@ -862,7 +862,7 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
 }
 
 ExitInfo SyncPal::prepareDirectDownloadJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
-                                           bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job) {
+                                           [[maybe_unused]] bool primeHydrationFetch, std::shared_ptr<DownloadJob> &job) {
     // Resolve the identity and the size of the item from the file system and the sync database, construct the
     // hydration job and wire its callbacks: the heavy lifting of addDlDirectJob, kept out of the coalescing
     // orchestration to keep both readable.
@@ -911,7 +911,9 @@ ExitInfo SyncPal::prepareDirectDownloadJob(const SyncPath &relativePath, const S
     }
 
     job->setAffectedFilePath(relativePath);
+#if defined(KD_WINDOWS)
     job->setPrimeHydrationFetch(primeHydrationFetch);
+#endif
 
     std::function<void(UniqueId)> callback = std::bind_front(&SyncPal::directDownloadCallback, this);
     job->setAdditionalCallback(callback);

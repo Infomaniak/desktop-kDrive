@@ -45,11 +45,13 @@ namespace KDC {
 #define READ_RETRIES 10
 #define READ_RETRIES_NETWORK_LOST 100
 
+#if defined(KD_WINDOWS)
 // The hydration fetch of the placeholder (Windows): the download waits for cfapi to register the fetch before
 // starting the transfer, since updateFetchStatus reports a cancellation until then. The registration is a local
 // operation of the cloud filter, and the check period only bounds the extra latency of the normal case.
 static constexpr int64_t hydrationFetchRegistrationTimeoutMs = 10000; // 10 s
 static constexpr int64_t hydrationFetchRegistrationCheckPeriodMs = 50; // 50 ms
+#endif
 
 std::function<int64_t(const SyncPath &)> DownloadJob::_getFreeDiskSpaceFn = [](const SyncPath &path) {
     return Utility::getFreeDiskSpace(path);
