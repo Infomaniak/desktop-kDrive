@@ -86,6 +86,7 @@ public enum KDriveResources {
   public static let mountainsTreesSun = ImageAsset(name: "mountains-trees-sun")
   public static let volumeStrokeDots = ImageAsset(name: "volume-stroke-dots")
   public static let kdriveAppIcon = ImageAsset(name: "kdrive-app-icon")
+  public static let kdriveStandAloneLogo = ImageAsset(name: "kdrive-stand-alone-logo")
   public static let ksuiteProLogo = ImageAsset(name: "ksuite-pro-logo")
   public static let matomoLogo = ImageAsset(name: "matomo-logo")
   public static let myKsuiteLogo = ImageAsset(name: "my-ksuite-logo")
