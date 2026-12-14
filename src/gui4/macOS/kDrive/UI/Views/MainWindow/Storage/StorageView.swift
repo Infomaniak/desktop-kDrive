@@ -192,8 +192,10 @@ struct StorageView: View {
                     storageData: volumeStorageData,
                     items: volumeStorageItems,
                     isLocalStorage: true,
-                    showStorageButtonLabel: isShowingVolumeNotFound
-                )
+                    showVolumeNotFound: isShowingVolumeNotFound
+                ) {
+                    Task { await fetchStorageData() }
+                }
 
                 IKSection {
                     InformationBlockContentView(

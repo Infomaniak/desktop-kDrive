@@ -35,6 +35,8 @@ struct StorageSectionView: View {
     var drive: UIDrive?
     var showStorageButtonLabel = false
     var showVolumeNotFound = false
+    /// Called when the user taps the retry button of the volume-not-found state, `nil` hides the button.
+    var onRetry: (@Sendable () -> Void)?
 
     private func byteCountFormat() -> ByteCountFormatStyle.Style {
         return isLocalStorage ? .file : .memory
@@ -92,15 +94,10 @@ struct StorageSectionView: View {
                     imageMaxWidth: 100,
                     title: KDriveLocalizable.storageMissingDiskMacOSTitle,
                     subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: .init(title: KDriveLocalizable.buttonRetry) {
-                        Task {
-//                                    await fetchStorageData()
-                        }
-                    }
+                    action: onRetry.map { IKContentUnavailableView.Action(title: KDriveLocalizable.buttonRetry, action: $0) }
                 )
                 .frame(maxWidth: .infinity)
-            }
-            else {
+            } else {
                 StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
 
                 ForEach(items) { item in
@@ -136,7 +133,7 @@ struct StorageSectionView: View {
             ],
             isLocalStorage: true,
             showVolumeNotFound: true
-        )
+        ) {}
     }
 }
 
