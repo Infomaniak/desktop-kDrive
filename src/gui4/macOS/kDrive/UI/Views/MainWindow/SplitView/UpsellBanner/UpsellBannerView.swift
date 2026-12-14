@@ -77,7 +77,7 @@ private extension UpsellOffer.Plan {
     var logo: Image {
         switch self {
         case .myKSuitePlus:
-            return KDriveResources.ksuitePlusLogo.swiftUIImage
+            return KDriveResources.myKsuitePlusLogo.swiftUIImage
         case .kSuitePro:
             return KDriveResources.ksuiteProLogo.swiftUIImage
         }
