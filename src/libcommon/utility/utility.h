@@ -216,8 +216,8 @@ struct COMMON_EXPORT CommonUtility {
         static bool logToConsoleEnabled();
 
 #if defined(KD_LINUX)
-        // Sets the working directory path and points GIO_MODULE_DIR and OPENSSL_CONF to the AppImage's own files, so that
-        // incompatible host GIO modules and OpenSSL configurations are not loaded.
+        // Sets the working directory path, points GIO_MODULE_DIR to the AppImage's own modules and initializes OpenSSL without
+        // the host configuration, so that incompatible host GIO modules and OpenSSL configurations are not loaded.
         static void initAppImageEnvironment();
 
         /**

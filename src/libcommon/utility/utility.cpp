@@ -59,6 +59,7 @@
 #include <mach-o/dyld.h>
 #elif defined(KD_LINUX)
 #include <sys/statfs.h>
+#include <openssl/crypto.h>
 #elif defined(KD_WINDOWS)
 #include <fileapi.h>
 #include <Poco/Util/WinRegistryKey.h>
@@ -1198,6 +1199,13 @@ int CommonUtility::setenv(const char *const name, const char *const value, const
 void CommonUtility::initAppImageEnvironment() {
     if (const std::string appImageEnvValue = envVarValue("APPIMAGE"); !appImageEnvValue.empty()) {
         // We are running inside an AppImage
+
+        // The bundled OpenSSL rejects host configurations that use options from distribution patches (crypto-policies).
+        // Must run before any other OpenSSL use. An OPENSSL_CONF set by the user is still loaded.
+        if (envVarValue("OPENSSL_CONF").empty() && OPENSSL_init_crypto(OPENSSL_INIT_NO_LOAD_CONFIG, nullptr) != 1) {
+            qWarning() << "Failed to initialize OpenSSL without the host configuration";
+        }
+
         if (const std::string appDirValue = envVarValue("APPDIR"); !appDirValue.empty()) {
             // Use APPDIR which points to the mounted AppImage directory
             _workingDirPath = KDC::SyncPath(appDirValue) / "usr/bin";
@@ -1208,15 +1216,6 @@ void CommonUtility::initAppImageEnvironment() {
             if (setenv("GIO_MODULE_DIR", gioModuleDir.c_str(), 1) == -1) {
                 const int err = errno;
                 qWarning() << "Failed to set GIO_MODULE_DIR to " << gioModuleDir.c_str() << " (errno " << err << ": "
-                           << strerror(err) << ")";
-            }
-
-            // The bundled OpenSSL fails to load host configurations that use distribution-specific options.
-            // This must be set BEFORE any OpenSSL use. An OPENSSL_CONF set by the user is kept.
-            const std::string opensslConf = appDirValue + "/usr/bin/openssl.cnf";
-            if (setenv("OPENSSL_CONF", opensslConf.c_str(), 0) == -1) {
-                const int err = errno;
-                qWarning() << "Failed to set OPENSSL_CONF to " << opensslConf.c_str() << " (errno " << err << ": "
                            << strerror(err) << ")";
             }
         } else {

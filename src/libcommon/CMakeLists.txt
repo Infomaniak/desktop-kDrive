@@ -8,6 +8,9 @@ find_package(Qt6 REQUIRED COMPONENTS Network Gui Sql)
 find_package(Poco 1.15.2 REQUIRED Foundation JSON Util)
 find_package(log4cplus 2.1.2 REQUIRED)
 find_package(sentry REQUIRED)
+if(UNIX AND NOT APPLE)
+    find_package(OpenSSL 3.6.2 REQUIRED COMPONENTS Crypto) # AppImage OpenSSL initialization in utility.cpp
+endif()
 
 if(UNIX AND CMAKE_BUILD_TYPE MATCHES "RelWithDebInfo")
     # Use fallback library types for imported dependencies
@@ -135,7 +138,8 @@ if(UNIX)
     if(NOT APPLE)
         target_link_libraries(${libcommon_NAME}
                 "uuid"  # For UUID generation
-                mount)
+                mount
+                OpenSSL::Crypto)
     endif()
 elseif(WIN32)
     target_link_libraries(${libcommon_NAME}
