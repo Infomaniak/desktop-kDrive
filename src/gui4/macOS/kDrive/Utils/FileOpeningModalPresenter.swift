@@ -193,7 +193,8 @@ final class FileOpeningModalPresenter {
     /// Returns the failure window content height for the given failure: the not-found variant drops the explanation
     /// and the download button, carries the "kDrive" title in its standard title bar instead of a drawn title row,
     /// and the card appears only when the identity of the item is known. The download states replace the download
-    /// button with the progress of the download, or with an error message followed by the fallback button.
+    /// button with the progress of the download, or with an error message above the button, which downloads the item
+    /// again.
     private func failureWindowHeight(phase: FileOpeningStatusPhase, itemName: String,
                                      downloadPhase: FileOpeningFailureView.DownloadPhase = .idle) -> CGFloat {
         if phase == .notFound {
@@ -207,8 +208,6 @@ final class FileOpeningModalPresenter {
         }
     }
 
-    /// Starts the download of the item of the failure window into the download folder of the user. The identity of
-    /// the item is required: when it is unknown, the kDrive web application page of the item is opened instead.
     /// Starts the download of the item of the failure window into the download folder of the user. The window is
     /// presented with the download button only when the identity of the item is known.
     private func startDownload(for jobId: Int64) {
@@ -240,7 +239,7 @@ final class FileOpeningModalPresenter {
     }
 
     /// Handles a download state signal: updates the progress shown by the failure window, closes the window once the
-    /// item has been downloaded, or falls back to the kDrive web application when the download failed.
+    /// item has been downloaded, or displays the download failure and brings the download button back.
     private func handleDownloadState(_ update: FileOpeningDownloadStateUpdate) {
         guard let jobId = failureWindowJobIdsByDownloadId[update.downloadId] else {
             // The reply of a download request reaches the client asynchronously: the first states of a fast

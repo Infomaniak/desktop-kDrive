@@ -25,6 +25,11 @@ public enum FileOpeningDownloadState: Int, Codable, Sendable, Hashable {
     case failed = 2
 }
 
+/// Body of the download state signal of the file opening flow: the state of the fallback download that the failure
+/// window offers after a failed opening — the item is downloaded into the download folder of the user, outside of
+/// the synchronization folders — so that the window can animate its progress gauge, close itself once the item has
+/// been downloaded, or display the download failure and bring the download button back. The signal handler decodes
+/// this payload into a FileOpeningDownloadStateUpdate and forwards it to the download state cache.
 struct FileOpeningDownloadStateSignal: Codable, Sendable {
     let downloadId: Int64
     let state: FileOpeningDownloadState

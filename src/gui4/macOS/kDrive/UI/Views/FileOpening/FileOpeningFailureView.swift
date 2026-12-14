@@ -26,6 +26,8 @@ import UniformTypeIdentifiers
 /// Window title of the file opening pop-up windows: horizontally centered in the title bar strip, where the traffic
 /// lights sit. The native title is left-aligned next to the traffic lights since macOS 26, while the design requires
 /// it centered: the presenter hides the native title, makes the title bar transparent, and the row extends over it.
+/// Shared by the status and the failure windows; the not-found variant of the failure window uses the standard title
+/// bar instead.
 struct FileOpeningWindowTitleRow: View {
     var body: some View {
         Text(KDriveLocalizable.fileOpeningWindowTitle)
@@ -36,8 +38,8 @@ struct FileOpeningWindowTitleRow: View {
     }
 }
 
-/// Card identifying an item through its icon, name, and parent folder path, shared by the pop-up windows of the
-/// file opening flow.
+/// Card identifying an item through its icon, name, and parent folder path, shared by the status and failure
+/// windows of the file opening flow.
 struct FileOpeningItemCard: View {
     let itemName: String
     let itemPath: String
@@ -76,12 +78,21 @@ struct FileOpeningItemCard: View {
     }
 }
 
-/// Content of the failure pop-up window: a title, an explanation inviting the user to download the item from kDrive
-/// in a browser, the card identifying the item when its identity is known, and the actions: downloading the item into
-/// the download folder of the user, and closing the window. When the item does not exist on the remote side (not
-/// found), there is nothing to download: the window shows a dedicated message and offers no download.
+/// Pop-up window presented when the opening of an item through a file opening deeplink failed. The presenter shows
+/// it for the Failed and NotFound outcomes of a request (see FileOpeningModalPresenter) and keeps presenting it
+/// while the user reacts to the failure. The content differs per variant:
+/// - The `Failed` variant shows a title, an explanation inviting the user to download the item from kDrive in a
+///   browser, the card identifying the item when its identity is known, and the actions: downloading the item into
+///   the download folder of the user, and closing the window.
+/// - The `NotFound` variant reports that the item does not exist on the remote side anymore: there is nothing to
+///   download, the window shows a dedicated message, offers no download action, and uses the standard title bar
+///   instead of a drawn title row.
+/// While the recovery download of the item runs, the view is updated in place by the presenter: the download button
+/// is replaced by the progress of the download, the window is closed once the item has been downloaded, and a
+/// download failure brings the download button back, so that the item can be downloaded again.
 struct FileOpeningFailureView: View {
-    /// State of the download of the item into the download folder of the user, triggered from the window.
+    /// State of the download of the item into the download folder of the user, triggered from the window. The
+    /// presenter sets it from the download signals of the server, updating the presented window in place.
     enum DownloadPhase {
         /// The item can be downloaded into the download folder of the user.
         case idle
@@ -97,6 +108,7 @@ struct FileOpeningFailureView: View {
     /// True when the identity of the item is known: the button can then trigger its download into the download
     /// folder of the user.
     let canDownload: Bool
+    /// The state of the recovery download, updated in place by the presenter as its signals arrive.
     var downloadPhase: DownloadPhase = .idle
     var receivedBytes: Int64 = -1
     var totalBytes: Int64 = -1
