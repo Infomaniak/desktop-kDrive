@@ -130,6 +130,8 @@ namespace Infomaniak.kDrive.CustomControls
                 });
             else
                 HasSelectedNode = true;
+
+            RemoveCurrentFolderCreationItem();
         }
 
         private void RemoveCurrentFolderCreationItem()
@@ -338,6 +340,13 @@ namespace Infomaniak.kDrive.CustomControls
             TextBox? textBox = sender as TextBox;
             if (textBox is not null && textBox.Text.Length == 0)
                 RemoveCurrentFolderCreationItem();
+        }
+
+        private void NewItemTextBox_Loaded(object sender, RoutedEventArgs e)
+        {
+            TextBox? textBox = sender as TextBox;
+            if (textBox is not null)
+                textBox.Text = "";
         }
     }
 

@@ -158,7 +158,8 @@
                                      MinWidth="150"
                                      MaxWidth="220"
                                      LostFocus="NewItemTextBox_LostFocus"
-                                     KeyDown="NewItemTextBox_KeyDown" />
+                                     KeyDown="NewItemTextBox_KeyDown"
+                                     Loaded="NewItemTextBox_Loaded" />
                         </controls:ContentLoader.LoaderContent>
                     </controls:ContentLoader>
                 </Grid>
@@ -213,7 +214,7 @@
                                Foreground="{ThemeResource TextFillColorTertiary}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Margin="{StaticResource Infomaniak.Style.Thickness.Right.XL}"/>
+                               Margin="{StaticResource Infomaniak.Style.Thickness.Right.XL}" />
                 </Grid>
             </TreeViewItem>
         </DataTemplate>
