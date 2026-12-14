@@ -1529,6 +1529,32 @@ bool CommonUtility::normalizedSyncName(const SyncName &name, SyncName &normalize
     std::free((void *) strResult);
     return true;
 }
+
+// The full Unicode case folding followed by a canonical composition gives a key with the identity of the name
+// comparison of the case-insensitive volumes of macOS: insensitive to the case and to the normalization form of
+// the name. The folding of some characters is broader than the one of the file systems (e.g. 'ß' folds to "ss",
+// which APFS considers a different name): such names only produce over-restrictive keys, never under-restrictive
+// ones, so a false identity can only shift a destination to an occurrence counter, never overwrite one.
+bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedName) noexcept {
+    if (name.empty()) {
+        foldedName = name;
+        return true;
+    }
+
+    utf8proc_uint8_t *foldedBytes = nullptr;
+    const utf8proc_ssize_t foldedByteCount =
+            utf8proc_map(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()), static_cast<utf8proc_ssize_t>(name.size()),
+                         &foldedBytes, static_cast<utf8proc_option_t>(UTF8PROC_CASEFOLD | UTF8PROC_COMPOSE));
+    if (foldedByteCount < 0) {
+        // Some names cannot be folded, e.g. names with invalid UTF-8 sequences: the caller falls back to the
+        // unfolded name, which only makes the derived identity key more restrictive.
+        return false;
+    }
+
+    foldedName.assign(reinterpret_cast<const char *>(foldedBytes), static_cast<size_t>(foldedByteCount));
+    std::free((void *) foldedBytes);
+    return true;
+}
 #endif
 
 SyncName CommonUtility::preferredPathSeparator() {

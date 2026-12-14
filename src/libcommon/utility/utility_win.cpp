@@ -150,6 +150,41 @@ bool CommonUtility::normalizedSyncName(const SyncName &name, SyncName &normalize
     return true;
 }
 
+// The uppercasing with the invariant locale mirrors the table the file systems of Windows use to compare the item
+// names: two names that the file system considers as one name fold to the same result, and two names it considers
+// as distinct names (e.g. names differing only by their normalization form) fold to distinct results. The fold is
+// only used to build identity keys, so its case (upper or lower) is irrelevant as long as it is used consistently.
+bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedName) noexcept {
+    if (name.empty()) {
+        foldedName = name;
+        return true;
+    }
+
+    // The uppercasing can change the length of the name (e.g. the lowercase letter 'ß' has no single uppercase
+    // counterpart in the invariant table): retry while the destination buffer is too small.
+    static const uint32_t maxIterations = 10;
+    int64_t foldedSize = static_cast<int64_t>(name.length()) + 10;
+    std::wstring folded;
+    for (uint32_t i = 0; i < maxIterations; ++i) {
+        folded.resize(static_cast<size_t>(foldedSize));
+        foldedSize = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(), static_cast<int>(name.length()),
+                                   folded.data(), static_cast<int>(folded.size()));
+        if (foldedSize > 0) {
+            (void) foldedName.assign(folded.data(), static_cast<size_t>(foldedSize));
+            return true;
+        }
+
+        if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+            return false;
+        }
+
+        // A negative return gives the required size.
+        foldedSize = -foldedSize;
+    }
+
+    return false;
+}
+
 std::string CommonUtility::toUnsafeStr(const SyncName &name) {
     std::string unsafeName(name.begin(), name.end());
     return unsafeName;

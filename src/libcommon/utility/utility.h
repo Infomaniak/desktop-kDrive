@@ -306,6 +306,23 @@ struct COMMON_EXPORT CommonUtility {
                                        UnicodeNormalization normalization = UnicodeNormalization::NFC) noexcept;
 
         /**
+         * @brief Fold the case of a name the way the file system holding it compares the item names.
+         *
+         * On Windows, the fold mirrors the uppercasing table the file systems use to compare the item names. On
+         * macOS and Linux, the fold is a full Unicode case folding followed by a canonical composition, so that two
+         * names that a case-insensitive and normalization-insensitive volume considers as one name fold to the same
+         * result. On the case-sensitive file systems of Linux, the fold only makes the result more restrictive: two
+         * distinct names may fold to the same result, but two names of a same folder never fold to distinct results
+         * if the file system considers them as one name.
+         *
+         * @param name The name to fold.
+         * @param foldedName The folded name. Unmodified if the folding failed.
+         * @return True on success. The caller can fall back to the unfolded name on failure, which only makes the
+         * derived identity key more restrictive.
+         */
+        static bool caseFoldedSyncName(const SyncName &name, SyncName &foldedName) noexcept;
+
+        /**
          * Split the input path into a vector of file and directory names.
          * @param path the path to split.
          * @return A vector of the file and directory names composing the path, sorted

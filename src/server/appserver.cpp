@@ -2943,10 +2943,10 @@ void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const Fi
 
 namespace {
 
-// The destinations reserved by the file opening downloads in flight, as the lowercased native paths of their
+// The destinations reserved by the file opening downloads in flight, as the case-folded native paths of their
 // destination files. Two downloads of items with the same name must not resolve the same destination: the move of
 // the second would replace the result of the first, and the file systems of Windows and macOS would not even
-// distinguish two names differing only by their case.
+// distinguish two names differing only by their case, or, on macOS, only by their normalization form.
 std::mutex reservedFileOpeningDestinationsMutex;
 std::set<SyncName, std::less<>> reservedFileOpeningDestinations;
 
@@ -2958,10 +2958,15 @@ struct FileOpeningReservationToken {};
 
 SyncName AppServer::destinationReservationKey(const SyncPath &path) {
     // The file systems of Windows and macOS compare the names of the items of a same folder insensitively to their
-    // case: lowercasing the native representation of the path gives a key with the same identity. On Linux, the
-    // file systems are case sensitive and the lowercasing only makes the key more restrictive.
-    SyncName key = path.native();
-    (void) std::transform(key.begin(), key.end(), key.begin(), [](const SyncChar c) { return std::tolower(c, std::locale()); });
+    // case, and the volumes of macOS also insensitively to their normalization form: the fold of the name gives a
+    // key with the same identity (see CommonUtility::caseFoldedSyncName). On Linux, the file systems are case
+    // sensitive and the fold only makes the key more restrictive.
+    SyncName key;
+    if (!CommonUtility::caseFoldedSyncName(path.native(), key)) {
+        // Fall back to the unfolded name: the key only gets more restrictive, which shifts a colliding destination
+        // to an occurrence counter but cannot overwrite one.
+        key = path.native();
+    }
     return key;
 }
 
@@ -3088,7 +3093,8 @@ ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, co
         downloadJob = std::make_shared<DownloadJob>(
                 nullptr, fileOpeningCacheDirectory,
                 DownloadJob::FileDownloadInfo{driveDbId, CommonUtility::commString2Str(remoteNodeId), finalItemPath,
-                                              fileInfoJob->size(), fileInfoJob->creationTime(), fileInfoJob->modificationTime(), true},
+                                              fileInfoJob->size(), fileInfoJob->creationTime(), fileInfoJob->modificationTime(),
+                                              true},
                 fileInfoJob->modificationTime() > 0 ? DownloadJob::DateTimePolicy::ApplyDateTime
                                                     : DownloadJob::DateTimePolicy::IgnoreDateTime,
                 destinationFolder);

@@ -269,6 +269,43 @@ void TestAppServer::testNonExistingItemPath() {
     (void) reservedDestinations.insert(AppServer::destinationReservationKey(SyncPath("other_folder") / "reserved (2).txt"));
     CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, "reserved.txt", result, reservedDestinations));
     CPPUNIT_ASSERT_EQUAL(folder / "reserved (2).txt", result);
+
+    // The reservation keys fold the case of the non-ASCII letters, like the file systems of Windows and macOS
+    // compare the item names: a destination reserved under one spelling cannot be claimed under another case of
+    // the same letters, although nothing exists on the file system yet.
+    std::set<SyncName, std::less<>> reservedDestinations2;
+    (void) reservedDestinations2.insert(AppServer::destinationReservationKey(folder / Str2Path("École.txt")));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, Str2Path("école.txt"), result, reservedDestinations2));
+    CPPUNIT_ASSERT_EQUAL(folder / Str2Path("école (1).txt"), result);
+
+#if defined(KD_MACOS) || defined(KD_LINUX)
+    // The volumes of macOS also consider two names that differ only by their normalization form as one name, and
+    // the fold makes the keys insensitive to it. On the case-sensitive file systems of Linux, the fold is only
+    // conservative: the destination shifts although the two names could coexist.
+    SyncName nfcName;
+    SyncName nfdName;
+    CPPUNIT_ASSERT(CommonUtility::normalizedSyncName(Str("café.txt"), nfcName, UnicodeNormalization::NFC));
+    CPPUNIT_ASSERT(CommonUtility::normalizedSyncName(Str("café.txt"), nfdName, UnicodeNormalization::NFD));
+    CPPUNIT_ASSERT(nfcName != nfdName);
+    (void) reservedDestinations2.insert(AppServer::destinationReservationKey(folder / SyncPath(nfcName)));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, SyncPath(nfdName), result, reservedDestinations2));
+    SyncName nfdStem;
+    CPPUNIT_ASSERT(CommonUtility::normalizedSyncName(Str("café"), nfdStem, UnicodeNormalization::NFD));
+    CPPUNIT_ASSERT_EQUAL(folder / SyncPath(nfdStem + Str(" (1)") + Str(".txt")), result);
+#endif
+
+#if defined(KD_WINDOWS)
+    // The file systems of Windows are sensitive to the normalization form: two names that differ only by their
+    // normalization form are distinct destinations, and the fold keeps the keys distinct.
+    SyncName nfcName;
+    SyncName nfdName;
+    CPPUNIT_ASSERT(CommonUtility::normalizedSyncName(Str("café.txt"), nfcName, UnicodeNormalization::NFC));
+    CPPUNIT_ASSERT(CommonUtility::normalizedSyncName(Str("café.txt"), nfdName, UnicodeNormalization::NFD));
+    CPPUNIT_ASSERT(nfcName != nfdName);
+    (void) reservedDestinations2.insert(AppServer::destinationReservationKey(folder / SyncPath(nfcName)));
+    CPPUNIT_ASSERT(AppServer::nonExistingItemPath(folder, SyncPath(nfdName), result, reservedDestinations2));
+    CPPUNIT_ASSERT_EQUAL(folder / SyncPath(nfdName), result);
+#endif
 }
 
 void TestAppServer::testCleanup() {
