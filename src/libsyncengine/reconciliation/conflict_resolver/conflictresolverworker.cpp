@@ -180,6 +180,10 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
         // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
         // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
+        if (const auto rootExitInfo = _syncPal->isRootFolderValid(); !rootExitInfo) {
+            return rootExitInfo;
+        }
+
         BlacklistedSubtreeIds detachedIds;
         if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, true, exitInfo.cause(), detachedIds); !res) {
             LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
