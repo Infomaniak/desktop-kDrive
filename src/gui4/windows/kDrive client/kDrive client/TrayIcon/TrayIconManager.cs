@@ -136,6 +136,10 @@ namespace Infomaniak.kDrive.TrayIcon
             _subscriptions.Add(_appModel.ManyDeletesController.WhenPropertyChanged(manyDeletesController => manyDeletesController.CurrentManyDeleteNotification)
                 .Subscribe(_ => UpdateTrayIcon()));
 
+            // subscribe to changes in the UpdateRequired property 
+            _subscriptions.Add(_appModel.WhenAnyPropertyChanged(nameof(AppModel.UpdateRequired), nameof(AppModel.IsInitialized))
+                .Subscribe(_ => UpdateTrayIcon()));
+
             _appModel.SelectedSyncChanged += AppModel_SelectedSyncChanged;
 
             _toolTipCycleTimer = new DispatcherTimer();
@@ -179,6 +183,12 @@ namespace Infomaniak.kDrive.TrayIcon
 
 
             if (_appModel.ManyDeletesController.CurrentManyDeleteNotification is not null)
+            {
+                SetIconError();
+                return;
+            }
+
+            if (_appModel.UpdateRequired)
             {
                 SetIconError();
                 return;
@@ -430,7 +440,7 @@ namespace Infomaniak.kDrive.TrayIcon
             catch (Exception ex)
             {
                 Logger.LogWarning($"Failed to read system theme from registry, falling back to app theme: {ex.Message}",
-                				"Failed to read system theme from registry");
+                                "Failed to read system theme from registry");
             }
 
             // Value not available: fall back to the app theme.
