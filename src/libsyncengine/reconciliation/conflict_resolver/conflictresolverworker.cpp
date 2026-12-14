@@ -23,17 +23,6 @@
 
 namespace KDC {
 
-namespace {
-// Collect the ids of the provided node and of all its descendants.
-void collectSubtreeNodeIds(const std::shared_ptr<Node> &node, NodeSet &ids) {
-    if (!node) return;
-    if (const auto &id = node->id(); id.has_value()) (void) ids.insert(*id);
-    for (const auto &[_, child]: node->children()) {
-        collectSubtreeNodeIds(child, ids);
-    }
-}
-} // namespace
-
 ConflictResolverWorker::ConflictResolverWorker(std::shared_ptr<SyncPal> syncPal, const std::string &name,
                                                const std::string &shortName) :
     OperationProcessor(syncPal, name, shortName) {}
@@ -43,8 +32,7 @@ void ConflictResolverWorker::execute() {
 
     ExitInfo exitInfo = ExitCode::Ok;
     _syncPal->syncOps()->startUpdate();
-    _discardedLocalNodeIds.clear();
-    _discardedRemoteNodeIds.clear();
+    _discardedIds = BlacklistedSubtreeIds{};
 
     do {
         const Conflict conflict = _syncPal->conflictQueue()->top();
@@ -54,12 +42,12 @@ void ConflictResolverWorker::execute() {
         // pass: those items are being removed from the update trees and must not be processed. The ids are checked on
         // the replica of each node, as local and remote ids use independent namespaces.
         if (const auto localNode = conflict.localNode();
-            localNode && localNode->id() && _discardedLocalNodeIds.contains(*localNode->id())) {
+            localNode && localNode->id() && _discardedIds.localIds.contains(*localNode->id())) {
             LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
             continue;
         }
         if (const auto remoteNode = conflict.remoteNode();
-            remoteNode && remoteNode->id() && _discardedRemoteNodeIds.contains(*remoteNode->id())) {
+            remoteNode && remoteNode->id() && _discardedIds.remoteIds.contains(*remoteNode->id())) {
             LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
             continue;
         }
@@ -191,11 +179,8 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
         // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
         // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
-        std::shared_ptr<Node> localBlacklistedNode = nullptr;
-        std::shared_ptr<Node> remoteBlacklistedNode = nullptr;
-        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, true, localBlacklistedNode,
-                                                              remoteBlacklistedNode, exitInfo.cause());
-            !res) {
+        BlacklistedSubtreeIds detachedIds;
+        if (const auto res = _syncPal->handleAccessDeniedItem(moveNodeRelativePath, true, exitInfo.cause(), detachedIds); !res) {
             LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
             return res;
         }
@@ -212,10 +197,10 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         }
 
         // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing
-        // them are skipped when consumed. Only the roots actually blacklisted are used, as the conflict nodes do not
-        // always correspond to them (e.g. for ParentDelete conflicts, the remote node is the deleted ancestor).
-        collectSubtreeNodeIds(localBlacklistedNode, _discardedLocalNodeIds);
-        collectSubtreeNodeIds(remoteBlacklistedNode, _discardedRemoteNodeIds);
+        // them are skipped when consumed. The blacklisted roots may differ from the conflict nodes, e.g. when the
+        // access error is caused by a parent directory.
+        _discardedIds.localIds.merge(detachedIds.localIds);
+        _discardedIds.remoteIds.merge(detachedIds.remoteIds);
 
         // The conflicting item could not be processed and will be reevaluated on next sync.
         continueSolving = true;

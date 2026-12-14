@@ -164,8 +164,7 @@ class ConflictResolverWorker : public OperationProcessor {
 
         // Ids (per replica) of the items blacklisted while solving a conflict of the current pass. The conflicts
         // referencing them are skipped when consumed, as those items are being removed from the update trees.
-        NodeSet _discardedLocalNodeIds;
-        NodeSet _discardedRemoteNodeIds;
+        BlacklistedSubtreeIds _discardedIds;
 
         friend class TestConflictResolverWorker;
 };
