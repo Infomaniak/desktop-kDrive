@@ -249,8 +249,7 @@ DLL_EXP int __cdecl vfsUpdateFetchStatus(const wchar_t *driveId, const wchar_t *
 
 DLL_EXP int32_t __cdecl vfsIsFetchRegistered(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath,
                                              bool *registered) {
-    CloudProvider *cloudProvider = s_cloudProviders[PROVIDERID(driveId, folderId)];
-    if (cloudProvider) {
+    if (CloudProvider *cloudProvider = s_cloudProviders[PROVIDERID(driveId, folderId)]) {
         *registered = cloudProvider->isFetchRegistered(filePath);
     } else {
         TRACE_ERROR(L"Provider not found: %ls", PROVIDERID_CSTR(driveId, folderId));
