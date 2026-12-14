@@ -33,6 +33,7 @@ void ConflictResolverWorker::execute() {
     ExitInfo exitInfo = ExitCode::Ok;
     _syncPal->syncOps()->startUpdate();
     _discardedIds = BlacklistedSubtreeIds{};
+    _rescuedRootNodeIds.clear();
 
     do {
         const Conflict conflict = _syncPal->conflictQueue()->top();
@@ -185,15 +186,46 @@ ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
             return res;
         }
 
-        if (conflict.type() == ConflictType::MoveParentDelete || conflict.type() == ConflictType::CreateParentDelete) {
-            // Preserve the parent-deletion rescue path: solving the conflict would have rescued the modified local
-            // content of the deleted directory before propagating the deletion. Generate the rescue operations now;
-            // the deletion itself will be propagated on a next pass, once the blacklisted item has been removed from
-            // the update trees.
-            const auto deleteNode =
-                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
-            rescueModifiedLocalNodes(conflict,
-                                     deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode));
+        // Preserve the rescue operations that the normal resolution of this conflict would have generated, so that the
+        // unsynced local content is not lost when the deletions propagate on a next pass. Each rescue root is walked at
+        // most once per pass: the walk marks the rescued nodes and walking the same root again would visit them for
+        // nothing.
+        std::shared_ptr<Node> rescueRoot;
+        switch (conflict.type()) {
+            case ConflictType::EditDelete: {
+                // Mirror generateEditDeleteConflictOperation: rescue a locally edited file whose parent is deleted
+                // remotely.
+                const auto deleteNode =
+                        conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+                const auto editNode =
+                        conflict.node()->hasChangeEvent(OperationType::Edit) ? conflict.node() : conflict.otherNode();
+                if (editNode->side() == ReplicaSide::Local && deleteNode->parentNode() &&
+                    deleteNode->parentNode()->hasChangeEvent(OperationType::Delete)) {
+                    rescueRoot = editNode;
+                }
+                break;
+            }
+            case ConflictType::MoveDelete: {
+                // Mirror generateMoveDeleteConflictOperation: rescue the modified content of the moved subtree.
+                rescueRoot = conflict.node()->hasChangeEvent(OperationType::Move) ? conflict.node() : conflict.otherNode();
+                break;
+            }
+            case ConflictType::MoveParentDelete:
+            case ConflictType::CreateParentDelete: {
+                // Mirror generateParentDeleteConflictOperation: rescue the modified local content of the deleted
+                // directory. The deletion itself will be propagated on a next pass, once the blacklisted item has been
+                // removed from the update trees.
+                const auto deleteNode =
+                        conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+                rescueRoot = deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode);
+                break;
+            }
+            default:
+                break;
+        }
+        if (rescueRoot && rescueRoot->side() == ReplicaSide::Local && rescueRoot->id() &&
+            _rescuedRootNodeIds.insert(*rescueRoot->id()).second) {
+            rescueModifiedLocalNodes(conflict, rescueRoot);
         }
 
         // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing

@@ -425,6 +425,63 @@ void TestConflictResolverWorker::testDehydratedPlaceholderAccessErrorParentDelet
     CPPUNIT_ASSERT_EQUAL(aaaPath, op->relativeOriginPath());
 }
 
+void TestConflictResolverWorker::testDehydratedPlaceholderAccessErrorEditDeleteRescue() {
+    // A locally edited file AAA is inaccessible while its parent directory AA is deleted remotely. Skipping its
+    // EditDelete conflict must preserve the local-edit/remote-parent-delete rescue path: the unsynced content of AAA
+    // is moved to the rescue folder, and the deletion of AA is propagated on a next pass.
+    const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");
+    lNodeAAA->setChangeEvents(OperationType::Edit);
+    const auto rNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Remote, "aaa");
+    rNodeAAA->setChangeEvents(OperationType::Delete);
+    const auto rNodeAA = _testSituationGenerator.getNode(ReplicaSide::Remote, "aa");
+    rNodeAA->setChangeEvents(OperationType::Delete);
+
+    // Since the methods needed for tests are mocked, we can put any VirtualFileMode type. It just needs to be different from
+    // VirtualFileMode::Off
+    _syncPal->setVfsMode(VirtualFileMode::Mac);
+
+    // Simulate an access error when retrieving the placeholder status of A/AA/AAA
+    const auto aaaFileName = lNodeAAA->getPath().filename();
+    const auto aaaPath = lNodeAAA->getPath();
+    _mockVfs->setMockStatus([&aaaFileName](const SyncPath &absolutePath, VfsStatus &vfsStatus) -> ExitInfo {
+        if (absolutePath.filename() == aaaFileName) {
+            return {ExitCode::SystemError, ExitCause::FileAccessError};
+        }
+        vfsStatus.isPlaceholder = false;
+        vfsStatus.isHydrated = true;
+        vfsStatus.isSyncing = false;
+        vfsStatus.progress = 0;
+        return ExitCode::Ok;
+    });
+
+    uint32_t nbErrors = 0;
+    _syncPal->setAddErrorCallback([&nbErrors]([[maybe_unused]] const Error &error) { ++nbErrors; });
+
+    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditDelete));
+
+    // The EditDelete conflict on the inaccessible item must be the queue head.
+    CPPUNIT_ASSERT_EQUAL(ConflictType::EditDelete, _syncPal->_conflictQueue->top().type());
+
+    _syncPal->_conflictResolverWorker->execute();
+
+    // The item is reported and blacklisted, and the rescue operation of its unsynced content has been generated.
+    CPPUNIT_ASSERT_EQUAL(uint32_t{1}, nbErrors);
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(aaaPath, ReplicaSide::Remote));
+    CPPUNIT_ASSERT(_syncPal->conflictQueue()->empty());
+
+    CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(1), _syncPal->_syncOps->size());
+    const auto opId = _syncPal->_syncOps->opSortedList().front();
+    const auto op = _syncPal->_syncOps->getOp(opId);
+    CPPUNIT_ASSERT_EQUAL(ReplicaSide::Local, op->targetSide());
+    CPPUNIT_ASSERT_EQUAL(OperationType::Move, op->type());
+    CPPUNIT_ASSERT_EQUAL(true, op->isRescueOperation());
+    CPPUNIT_ASSERT_EQUAL(lNodeAAA, op->affectedNode());
+    CPPUNIT_ASSERT_EQUAL(lNodeAAA, op->correspondingNode());
+    CPPUNIT_ASSERT_EQUAL(aaaPath, op->relativeOriginPath());
+}
+
 void TestConflictResolverWorker::testOmitEditDelete() {
     // Simulate edit of file A/AA/AAA on local replica
     const auto lNodeAAA = _testSituationGenerator.getNode(ReplicaSide::Local, "aaa");
