@@ -37,6 +37,9 @@ IKModal {
                                         ? qsTrId("shareLinkLimitReachedDescription").arg(root.controller.publicLinkLimit)
                                         : qsTrId("shareLinkLimitReachedGenericDescription")
 
+    // Restored when the dialog closes: the control focused at opening, the activity options button or its row.
+    property Item returnFocusItem: null
+
     signal fallbackFocusRequested
 
     title: qsTrId("buttonShare")
@@ -52,7 +55,13 @@ IKModal {
     Component.onDestruction: root.controller.close()
     onClosed: {
         root.controller.close();
-        root.fallbackFocusRequested();
+        // The row may be gone (list refreshed, filter changed): the page then picks a usable control.
+        if (root.returnFocusItem && root.returnFocusItem.visible && root.returnFocusItem.enabled) {
+            root.returnFocusItem.forceActiveFocus();
+        } else {
+            root.fallbackFocusRequested();
+        }
+        root.returnFocusItem = null;
     }
 
     Connections {
@@ -61,6 +70,8 @@ IKModal {
         function onChanged() {
             // `visible` rather than `opened`, which stays false during the opening transition.
             if (root.controller.isOpen && !root.visible) {
+                // The options menu has already closed and given the focus back to the control that opened it.
+                root.returnFocusItem = root.Window.activeFocusItem;
                 root.open();
             } else if (!root.controller.isOpen && root.visible) {
                 root.close();
