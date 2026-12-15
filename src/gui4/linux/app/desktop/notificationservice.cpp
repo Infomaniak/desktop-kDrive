@@ -142,7 +142,8 @@ void NotificationService::handleNotificationClosed(const uint notificationId, co
         return;
     }
 
-    // Reasons of the specification: 1 expired, 2 dismissed by the user, 3 closed by the app, 4 undefined.
+    // Reasons of the NotificationClosed signal: 1 expired, 2 dismissed by the user, 3 closed by the app, 4 undefined.
+    // See https://specifications.freedesktop.org/notification-spec/latest/
     qCDebug(lcNotificationService) << "Notification closed | id:" << notificationId << "/ reason:" << reason;
 
     if (const auto shown = _notificationByAction.find(it->second);
