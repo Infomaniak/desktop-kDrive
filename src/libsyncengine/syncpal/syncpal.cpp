@@ -452,8 +452,11 @@ void SyncPal::createSharedObjects() {
 
 void SyncPal::freeSharedObjects() {
     LOG_SYNCPAL_DEBUG(_logger, "Free shared objects");
-    _localSnapshot.reset();
-    _remoteSnapshot.reset();
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        _localSnapshot.reset();
+        _remoteSnapshot.reset();
+    }
     _localOperationSet.reset();
     _remoteOperationSet.reset();
     _localUpdateTree.reset();
@@ -463,8 +466,11 @@ void SyncPal::freeSharedObjects() {
     clearProgressInfo();
 
     // Check that there is no memory leak
-    LOG_IF_FAIL(_localSnapshot.use_count() == 0);
-    LOG_IF_FAIL(_remoteSnapshot.use_count() == 0);
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        LOG_IF_FAIL(_localSnapshot.use_count() == 0);
+        LOG_IF_FAIL(_remoteSnapshot.use_count() == 0);
+    }
     LOG_IF_FAIL(_localOperationSet.use_count() == 0);
     LOG_IF_FAIL(_remoteOperationSet.use_count() == 0);
     // LOG_IF_FAIL(_localUpdateTree.use_count() == 0); // Can happen if handleAccessDeniedItem is deleting a node
@@ -1041,6 +1047,7 @@ std::shared_ptr<ConstSnapshot> SyncPal::snapshot(const ReplicaSide side) const {
         LOG_ERROR(_logger, "Call to SyncPal::snapshot with 'ReplicaSide::Unknown').");
         return nullptr;
     }
+    const auto lock = std::scoped_lock(_snapshotsMutex);
     LOG_IF_FAIL(_localSnapshot);
     LOG_IF_FAIL(_remoteSnapshot);
     return (side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot);
@@ -1715,7 +1722,12 @@ std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &node
     if (side == ReplicaSide::Unknown || nodeId.empty()) return std::nullopt;
 
     // If a sync is in progress, use the frozen snapshot
-    if (const auto frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot; frozenSnapshot) {
+    std::shared_ptr<ConstSnapshot> frozenSnapshot;
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot;
+    }
+    if (frozenSnapshot) {
         if (!frozenSnapshot->exists(nodeId)) return std::nullopt;
         return frozenSnapshot->lastChangeRevision(nodeId);
     }
@@ -2124,13 +2136,17 @@ void SyncPal::copySnapshots() {
 
     const auto lock = std::scoped_lock(localSnapshot.mutex(), remoteSnapshot.mutex());
 
-    _localSnapshot = std::make_shared<ConstSnapshot>(localSnapshot);
-    _remoteSnapshot = std::make_shared<ConstSnapshot>(remoteSnapshot);
+    {
+        const auto snapshotsLock = std::scoped_lock(_snapshotsMutex);
+        _localSnapshot = std::make_shared<ConstSnapshot>(localSnapshot);
+        _remoteSnapshot = std::make_shared<ConstSnapshot>(remoteSnapshot);
+    }
     localSnapshot.startRead();
     remoteSnapshot.startRead();
 }
 
 void SyncPal::freeSnapshotsCopies() {
+    const auto lock = std::scoped_lock(_snapshotsMutex);
     assert(_localSnapshot.use_count() == 1);
     _localSnapshot.reset();
 

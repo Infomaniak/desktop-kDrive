@@ -481,6 +481,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                                                                 // of each sync, used by synchronization workers
         std::shared_ptr<ConstSnapshot> _remoteSnapshot{nullptr}; // A copy of the real-time remote snapshot taken at the start
                                                                  // of each sync, used by synchronization workers
+        mutable std::mutex _snapshotsMutex; // Protects publication, reset and acquisition of the two pointers above
         std::shared_ptr<FSOperationSet> _localOperationSet{nullptr};
         std::shared_ptr<FSOperationSet> _remoteOperationSet{nullptr};
         std::shared_ptr<UpdateTree> _localUpdateTree{nullptr};
