@@ -89,6 +89,7 @@ void ShareLinkController::close() {
     _publicState = LinkState::Idle;
     _upsellOffer = Offer::None;
     _publicLinkLimit = 0;
+    qCInfo(lcShareLink) << "Share dialog closed";
     emit changed();
 }
 
@@ -143,7 +144,10 @@ void ShareLinkController::copy(const ActivityService::LinkKind kind) {
 }
 
 void ShareLinkController::onCopied(const ActivityService::LinkKind kind, const ActivityService::LinkCopyResult result) {
-    stateOf(kind) = linkState(result);
+    const LinkState state = linkState(result);
+    qCInfo(lcShareLink) << "Share link copy finished | kind:"
+                        << (kind == ActivityService::LinkKind::Public ? "public" : "restricted") << "| state:" << state;
+    stateOf(kind) = state;
     emit changed();
 }
 
