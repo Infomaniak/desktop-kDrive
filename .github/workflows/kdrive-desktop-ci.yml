@@ -153,8 +153,8 @@ jobs:
   # Tests Windows
   Test-Windows:
     needs: build-Windows
-    # Skipped at job level when server tests are unnecessary.
-    if: ${{ !cancelled() && needs.build-Windows.result != 'skipped' && needs.build-Windows.outputs.server_tests != 'false' }}
+    # Expand the matrix even when tests are unnecessary so required checks exist.
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -168,6 +168,10 @@ jobs:
         if: ${{ !cancelled() && ((needs.build-Windows.result != 'success' && needs.build-Windows.result != 'skipped') || (needs.build-Windows.result == 'success' && needs.build-Windows.outputs.server_tests != 'true' && needs.build-Windows.outputs.server_tests != 'false')) }}
         shell: bash
         run: echo "CI selection or required build failed." && exit 1
+
+      - name: Explain skipped tests
+        if: needs.build-Windows.result == 'skipped' || needs.build-Windows.outputs.server_tests == 'false'
+        run: echo "Server tests are not required for these changes."
 
       - name: Checkout the PR
         if: needs.build-Windows.outputs.server_tests == 'true'
@@ -185,7 +189,7 @@ jobs:
   # Tests Linux
   Test-Linux:
     needs: build-Linux
-    if: ${{ !cancelled() && needs.build-Linux.result != 'skipped' && needs.build-Linux.outputs.server_tests != 'false' }}
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -199,6 +203,10 @@ jobs:
         if: ${{ !cancelled() && ((needs.build-Linux.result != 'success' && needs.build-Linux.result != 'skipped') || (needs.build-Linux.result == 'success' && needs.build-Linux.outputs.server_tests != 'true' && needs.build-Linux.outputs.server_tests != 'false')) }}
         shell: bash
         run: echo "CI selection or required build failed." && exit 1
+
+      - name: Explain skipped tests
+        if: needs.build-Linux.result == 'skipped' || needs.build-Linux.outputs.server_tests == 'false'
+        run: echo "Server tests are not required for these changes."
 
       - name: Checkout the PR
         if: needs.build-Linux.outputs.server_tests == 'true'
@@ -216,7 +224,7 @@ jobs:
   # Tests macOS
   Test-macOS:
     needs: build-MacOS
-    if: ${{ !cancelled() && needs.build-MacOS.result != 'skipped' && needs.build-MacOS.outputs.server_tests != 'false' }}
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -230,6 +238,10 @@ jobs:
         if: ${{ !cancelled() && ((needs.build-MacOS.result != 'success' && needs.build-MacOS.result != 'skipped') || (needs.build-MacOS.result == 'success' && needs.build-MacOS.outputs.server_tests != 'true' && needs.build-MacOS.outputs.server_tests != 'false')) }}
         shell: bash
         run: echo "CI selection or required build failed." && exit 1
+
+      - name: Explain skipped tests
+        if: needs.build-MacOS.result == 'skipped' || needs.build-MacOS.outputs.server_tests == 'false'
+        run: echo "Server tests are not required for these changes."
 
       - name: Checkout the PR
         if: needs.build-MacOS.outputs.server_tests == 'true'
