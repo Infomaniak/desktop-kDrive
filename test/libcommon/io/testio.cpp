@@ -278,10 +278,30 @@ void TestIo::testSetFileDates() {
         CPPUNIT_ASSERT_EQUAL(IoError::Success, ioError);
 
         (void) IoHelper::getFileStat(filepath, &filestat, ioError, IoHelper::PathCheckOption::Insensitive);
-#if defined(KD_MACOS) || defined(KD_WINDOWS)
+#if defined(KD_MACOS)
+        // Invalid creation dates are ignored: the file keeps its current creation date.
+        CPPUNIT_ASSERT(filestat.creationTime != 0);
+#elif defined(KD_WINDOWS)
         CPPUNIT_ASSERT_EQUAL(SyncTime{0}, filestat.creationTime);
 #endif
         CPPUNIT_ASSERT_EQUAL(timestamp, filestat.modificationTime);
+
+        // Test with the macOS placeholder creation date that the kDrive backend may return for an existing file.
+#if defined(KD_MACOS)
+        filepath = tempDir.path() / "test6.txt";
+        testhelpers::generateOrEditTestFile(filepath);
+
+        (void) IoHelper::getFileStat(filepath, &filestat, ioError, IoHelper::PathCheckOption::Insensitive);
+        const auto initialCreationTime = filestat.creationTime;
+
+        const SyncTime placeholderCreationDate = 443779200; // 1984-01-24 08:00:00 UTC
+        ioError = IoHelper::setFileDates(filepath, placeholderCreationDate, timestamp + 10, false);
+        CPPUNIT_ASSERT_EQUAL(IoError::Success, ioError);
+
+        (void) IoHelper::getFileStat(filepath, &filestat, ioError, IoHelper::PathCheckOption::Insensitive);
+        CPPUNIT_ASSERT_EQUAL(initialCreationTime, filestat.creationTime);
+        CPPUNIT_ASSERT_EQUAL(timestamp + 10, filestat.modificationTime);
+#endif
 
         // Test with modification date = 0.
         filepath = tempDir.path() / "test4.txt";
