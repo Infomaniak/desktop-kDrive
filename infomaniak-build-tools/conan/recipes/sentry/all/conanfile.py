@@ -1,5 +1,6 @@
 from os.path import join as pjoin
 import os
+import shlex
 
 import shutil
 
@@ -126,12 +127,30 @@ class SentryNativeConan(ConanFile):
             # libunwind is vendored and statically linked into libsentry on Linux
             copy(self, "COPYING", src=pjoin(self.source_folder, "vendor", "libunwind"),
                  dst=pjoin(self.package_folder, "licenses", "libunwind"))
+            # Crashpad and its third-party code are shipped in the AppImage (crashpad_handler)
+            crashpad_folder = pjoin(self.source_folder, "external", "crashpad")
+            copy(self, "LICENSE", src=crashpad_folder, dst=pjoin(self.package_folder, "licenses", "crashpad"))
+            # The pattern applies to the path relative to third_party: the notices are in subfolders.
+            copy(self, "*/LICENSE*", src=pjoin(crashpad_folder, "third_party"),
+                 dst=pjoin(self.package_folder, "licenses", "crashpad", "third_party"))
         cmake = CMake(self)
         cmake.install()
         if self.settings.os == "Macos":
             dsym_path = os.path.join(self.package_folder, "lib", "libsentry.dylib.dSYM")
             if os.path.exists(dsym_path):
                 shutil.rmtree(dsym_path)
+
+        # On Linux, DWARF debug info is embedded directly in the ELF binary by default,
+        # bloating crashpad_handler to ~21 MB. Symbols are not needed at runtime: minidumps
+        # are symbolicated server-side using the main app's debug files.
+        if self.settings.os == "Linux":
+            crashpad_handler_path = os.path.join(self.package_folder, "bin", "crashpad_handler")
+            if os.path.exists(crashpad_handler_path):
+                strip_path = shutil.which("strip")
+                if strip_path:
+                    self.run(f"{shlex.quote(strip_path)} --strip-all {shlex.quote(crashpad_handler_path)}")
+                else:
+                    self.output.warning("strip not found; crashpad_handler debug symbols were not removed")
 
         # Remove auto-generated CMake config files (we use Conan's generated ones)
         cmake_dir = os.path.join(self.package_folder, "lib", "cmake", "sentry")

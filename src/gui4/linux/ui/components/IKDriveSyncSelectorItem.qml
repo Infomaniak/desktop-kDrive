@@ -1,0 +1,212 @@
+/*
+ * Infomaniak kDrive - Desktop
+ * Copyright (C) 2023-2026 Infomaniak Network SA
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import kDrive.UI
+
+// Presents a drive or synchronization selector entry with independent selection, status, and interaction states.
+Button {
+    id: root
+
+    property int entryType: SyncSelectorModel.ClassicSync
+    property string title: ""
+    property string subtitle: ""
+    property color driveColor: IKColors.driveDefaultColor
+    property int errorCount: 0
+    property int accessibleErrorCount: errorCount
+    property bool errorDotVisible: errorCount > 0
+    property bool warning: false
+    property bool selected: false
+    property bool interactive: true
+    property bool showSurface: true
+    property bool showChevron: false
+    // Stable, language-independent id of the action in the user action log (see UserActionLog).
+    required property string actionId
+    // Context appended to the log line: ids, booleans or enum values only, never displayed or typed text.
+    property var actionDetails: ({})
+    readonly property bool advancedSync: entryType === SyncSelectorModel.AdvancedSync
+    readonly property bool hasSubtitle: subtitle.length > 0
+    readonly property string accessibleStatusDescription: {
+        const descriptions = []
+        if (warning) {
+            descriptions.push(qsTrId("logLevelWarning"))
+        }
+        if (accessibleErrorCount > 0) {
+            descriptions.push(qsTrId("informationBlockSynchroErrorTitle", accessibleErrorCount)
+                              .replace("<b>", "").replace("</b>", ""))
+        }
+        return descriptions.join(". ")
+    }
+    readonly property string truncatedTextUnderPointer: {
+        if (!pointerArea.containsMouse) {
+            return ""
+        }
+        if (titleText.truncated && textContainsPointer(titleText)) {
+            return title
+        }
+        if (subtitleText.truncated && textContainsPointer(subtitleText)) {
+            return subtitle
+        }
+        return ""
+    }
+    readonly property string truncatedTextUnderFocus: {
+        if (!visualFocus) {
+            return ""
+        }
+        if (titleText.truncated && subtitleText.truncated) {
+            return text
+        }
+        if (titleText.truncated) {
+            return title
+        }
+        if (subtitleText.truncated) {
+            return subtitle
+        }
+        return ""
+    }
+    readonly property string truncatedText: truncatedTextUnderPointer.length > 0
+                                                  ? truncatedTextUnderPointer
+                                                  : truncatedTextUnderFocus
+    signal triggered
+
+    function textContainsPointer(textItem) {
+        const point = pointerArea.mapToItem(textItem, pointerArea.mouseX, pointerArea.mouseY)
+        return point.x >= 0 && point.x <= textItem.width && point.y >= 0 && point.y <= textItem.height
+    }
+
+    implicitHeight: IKMainWindow.syncSelectorItemHeight(hasSubtitle)
+    padding: 0
+    // Stays enabled when not interactive, so the pointer can still reveal a truncated name in the tooltip.
+    focusPolicy: interactive ? Qt.StrongFocus : Qt.NoFocus
+    hoverEnabled: interactive
+    text: hasSubtitle ? title + ", " + subtitle : title
+    Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
+    Accessible.description: accessibleStatusDescription
+    onClicked: {
+        UserActionLog.action(actionId, actionDetails);
+        triggered();
+    }
+
+    background: Rectangle {
+        radius: IKRadius.r4
+        color: root.selected || root.down || root.hovered ? IKColors.surfaceTertiary
+                                                          : root.showSurface ? IKColors.surfacePrimary : "transparent"
+        border.width: root.visualFocus ? 2 : 0
+        border.color: IKColors.accentPrimary
+    }
+
+    contentItem: Item {
+        IKSyncIcon {
+            id: leadingIcon
+
+            anchors.left: parent.left
+            anchors.leftMargin: IKSpacing.s8
+            anchors.verticalCenter: parent.verticalCenter
+            width: IKMainWindow.syncSelectorIconSize
+            height: IKMainWindow.syncSelectorIconSize
+            advancedSync: root.advancedSync
+            driveColor: root.driveColor
+        }
+
+        Column {
+            id: textColumn
+
+            anchors.left: leadingIcon.right
+            anchors.leftMargin: IKSpacing.s8
+            anchors.right: accessories.left
+            anchors.rightMargin: IKSpacing.s8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            Text {
+                id: titleText
+
+                width: parent.width
+                text: root.title
+                color: IKColors.textPrimary
+                font.pixelSize: IKFonts.bodySize
+                font.weight: IKFonts.regular
+                elide: Text.ElideRight
+            }
+
+            Text {
+                id: subtitleText
+
+                width: parent.width
+                visible: root.hasSubtitle
+                text: root.subtitle
+                color: IKColors.textSecondary
+                font.pixelSize: IKFonts.subheadlineSize
+                font.weight: IKFonts.regular
+                elide: Text.ElideRight
+            }
+        }
+
+        Row {
+            id: accessories
+
+            anchors.right: parent.right
+            anchors.rightMargin: IKSpacing.s8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: IKSpacing.s8
+
+            IKTintedIcon {
+                visible: root.warning
+                width: visible ? IKMainWindow.syncSelectorStatusIconSize : 0
+                height: IKMainWindow.syncSelectorStatusIconSize
+                source: "qrc:/assets/main/triangle-alert.svg"
+                color: IKColors.statusMediumWarning
+            }
+
+            IKBadge {
+                dot: root.errorDotVisible
+                color: IKColors.statusMediumWarning
+            }
+
+            IKTintedIcon {
+                visible: root.showChevron
+                width: visible ? IKIconSizes.small : 0
+                height: IKIconSizes.small
+                source: "qrc:/assets/main/chevron-down.svg"
+                color: IKColors.textSecondary
+            }
+        }
+    }
+
+    MouseArea {
+        id: pointerArea
+
+        anchors.fill: parent
+        hoverEnabled: true
+        // Swallows the clicks of a non-interactive entry, which then never presses nor triggers.
+        acceptedButtons: root.interactive ? Qt.NoButton : Qt.AllButtons
+    }
+
+    HoverHandler {
+        cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+    }
+
+    IKToolTip {
+        targetButton: root.interactive ? root : null
+        showRequested: root.truncatedText.length > 0
+        text: root.truncatedText
+    }
+}
