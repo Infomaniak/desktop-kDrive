@@ -284,7 +284,7 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
         // is left to the parsing pass: its last non-empty line lies beyond the extracted bytes.
         while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
         if (const auto lastLineStart = tail.rfind('\n'); lastLineStart != std::string::npos) {
-            tail.erase(0, lastLineStart + 1);
+            tail = tail.substr(lastLineStart + 1);
         }
         if (!tail.empty() && tail != endOfFileDelimiter) return false;
     }
