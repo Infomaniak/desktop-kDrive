@@ -266,6 +266,10 @@ conan_install_cmd=(
   -vv
 )
 
+if [[ "$platform" == "linux" ]]; then
+  conan_install_cmd+=(--profile:all="$PWD/infomaniak-build-tools/conan/profiles/linux-autotools")
+fi
+
 if [[ "$enable_update" == true ]]; then
   conan_install_cmd+=(--update)
 fi
