@@ -9,7 +9,6 @@ from conan.errors import ConanInvalidConfiguration
 from conan.tools.cmake import CMake, CMakeToolchain, CMakeDeps
 from conan.tools.files import copy
 from conan.tools.scm import Git
-from conan.tools.system import package_manager
 
 required_conan_version = ">=2"
 
@@ -32,11 +31,6 @@ class SentryNativeConan(ConanFile):
     }
     default_options = {"shared": True}
 
-    @property
-    def _is_linux_arm(self):
-        """Check if we're building for Linux ARM architecture."""
-        return self.settings.os == "Linux" and str(self.settings.arch).startswith("arm")
-
     def validate(self):
         if self.settings.os not in ("Macos", "Linux", "Windows"):
             raise ConanInvalidConfiguration(
@@ -47,48 +41,35 @@ class SentryNativeConan(ConanFile):
                 "On Linux, this recipe requires GCC or Clang because the Sentry/Crashpad build uses GCC/Clang-specific preprocessor extensions such as #include_next."
             )
 
-    def system_requirements(self):
-        """Validate required Linux system packages for Sentry and fail if they are missing."""
-        # On Linux, we rely on system packages for c-ares and libcurl to avoid m4 compilation issues with recent GCC versions.
-        if self.settings.os != "Linux":
-            return
-
-        managers = [
-            (package_manager.Apt, ["libc-ares-dev", "libcurl4-openssl-dev"]),  # Debian/Ubuntu/Mint/Raspbian
-            (package_manager.Yum, ["c-ares-devel", "libcurl-devel"]),  # RHEL/CentOS/Amazon Linux
-            (package_manager.Dnf, ["c-ares-devel", "libcurl-devel"]),  # Fedora/RHEL 8+/CentOS 8+
-            (package_manager.PacMan, ["c-ares", "curl"]),  # Arch/Manjaro
-            (package_manager.Zypper, ["libcares2-devel", "libcurl-devel"]),  # openSUSE/SLES
-            (package_manager.Apk, ["c-ares-dev", "curl-dev"]),  # Alpine
-        ]
-
-        for manager_class, packages in managers:
-            manager = manager_class(self)
-            missing = manager.check(packages)
-            if missing is None:
-                # This manager is not active on the current system.
-                continue
-
-            if missing:
-                missing_list = ", ".join(missing)
-                self.output.warning(f"Missing system packages for Sentry: {missing_list}.")
-                raise ConanInvalidConfiguration(
-                    f"Missing Linux system packages required by Sentry recipe: {missing_list}. "
-                    "Install them manually and retry."
-                )
-
-            self.output.info(f"All required Linux system packages for Sentry are installed: {', '.join(packages)}.")
-            return
-
-        self.output.warning(
-            "Unable to detect a supported package manager for Linux system package checks. "
-            "Continuing without strict validation."
-        )
-
     def requirements(self):
         if self.settings.os == "Linux":
             # zlib is required explicitly because Crashpad uses it for compression
             self.requires("zlib/[>=1.2.11 <2]", options={"shared": True})
+            # Transport of the events. crashpad_handler does not link it: it loads the host libcurl.so.4 at runtime.
+            # No CA bundle or path is built in: the one of the build machine is distribution specific (Debian path on
+            # Ubuntu, missing on openSUSE or Fedora). libcurl falls back to the OpenSSL default paths, like the HTTPS
+            # requests of the server.
+            # The threaded resolver provides the AsynchDNS feature that the Sentry curl transport requires.
+            self.requires("libcurl/8.24.0", options={
+                "shared": False,
+                "with_ca_bundle": False,
+                "with_ca_path": False,
+                "with_ca_fallback": True,
+                "with_threaded_resolver": True,
+                # Sentry and crashpad_handler only send HTTPS requests, possibly through a proxy.
+                "with_dict": False,
+                "with_file": False,
+                "with_ftp": False,
+                "with_gopher": False,
+                "with_imap": False,
+                "with_mqtt": False,
+                "with_pop3": False,
+                "with_rtsp": False,
+                "with_smtp": False,
+                "with_telnet": False,
+                "with_tftp": False,
+                "with_websockets": False,
+            })
 
     def source(self):
         git = Git(self)
@@ -112,7 +93,7 @@ class SentryNativeConan(ConanFile):
             tc.cache_variables[key] = value
         tc.generate()
 
-        # Generate CMakeDeps to allow Sentry's CMake to find libcurl and c-ares
+        # Generate CMakeDeps to allow Sentry's CMake to find libcurl and zlib
         deps = CMakeDeps(self)
         deps.generate()
 
@@ -198,10 +179,7 @@ endif()
             comp_sentry.sharedlinkflags = ["-Wl,-E,--build-id=sha1"]
             comp_sentry.system_libs = ["pthread", "dl"]
 
-            # curl and c-ares come from system packages (see system_requirements)
-            comp_sentry.system_libs.extend(["curl", "cares"])
-            # zlib comes from Conan
-            comp_sentry.requires = ["zlib::zlib"]
+            comp_sentry.requires = ["zlib::zlib", "libcurl::curl"]
         else:
             comp_sentry.requires = []
 
