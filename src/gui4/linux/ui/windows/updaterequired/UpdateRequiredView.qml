@@ -75,7 +75,6 @@ Item {
             },
             IKModalButton {
                 text: qsTrId("buttonDownloadManually")
-                external: true
                 actionId: root.actionIdPrefix + ".download"
                 onClicked: root.downloadRequested()
             }

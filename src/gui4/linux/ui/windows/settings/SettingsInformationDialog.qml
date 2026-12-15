@@ -165,13 +165,11 @@ IKModal {
                     IKLinkButton {
                         text: "GPL v3"
                         actionId: root.dialogId + ".license"
-                        external: true
                         onClicked: root.controller.openLicense()
                     }
                     IKLinkButton {
                         text: qsTrId("viewSourceCode")
                         actionId: root.dialogId + ".sources"
-                        external: true
                         onClicked: root.controller.openSources()
                     }
                     // Opens the notices folder of the AppImage in the file manager, not the browser.
@@ -203,7 +201,6 @@ IKModal {
                                                     : root.controller.updateInstallable ? qsTrId("buttonUpdate")
                                                                                         : qsTrId("buttonDownloadManually")
             actionId: root.dialogId + ".download"
-            external: manual
             actionEnabled: !root.controller.updateDownloading
             onClicked: {
                 if (manual) {

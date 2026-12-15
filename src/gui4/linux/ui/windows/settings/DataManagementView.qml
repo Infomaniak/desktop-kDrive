@@ -62,7 +62,6 @@ ScrollView {
         IKLinkButton {
             text: qsTrId("viewSourceCode")
             actionId: root.screenId + ".sources"
-            external: true
             onClicked: root.controller.openSources()
         }
 
