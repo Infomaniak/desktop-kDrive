@@ -20,8 +20,8 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 
-// Output parameters keys
-static const auto outParamsDriveInfo = "driveInfo";
+
+// Signal: SignalNum::DRIVE_UPDATED
 
 namespace KDC {
 
@@ -31,7 +31,7 @@ SignalDriveUpdatedJob::SignalDriveUpdatedJob(const Drive &drive) :
 }
 
 ExitInfo SignalDriveUpdatedJob::serializeOutputParms() {
-    writeParamValue(outParamsDriveInfo, _drive, info2DynamicVar<Drive>);
+    writeParamValue(msgParamDriveInfo, _drive, info2DynamicVar<Drive>);
 
     return ExitCode::Ok;
 }
