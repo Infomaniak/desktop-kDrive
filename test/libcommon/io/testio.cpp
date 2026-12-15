@@ -295,12 +295,12 @@ void TestIo::testSetFileDates() {
         const auto initialCreationTime = filestat.creationTime;
 
         const SyncTime placeholderCreationDate = 443779200; // 1984-01-24 08:00:00 UTC
-        ioError = IoHelper::setFileDates(filepath, placeholderCreationDate, timestamp + 10, false);
+        ioError = IoHelper::setFileDates(filepath, placeholderCreationDate, initialCreationTime + 10, false);
         CPPUNIT_ASSERT_EQUAL(IoError::Success, ioError);
 
         (void) IoHelper::getFileStat(filepath, &filestat, ioError, IoHelper::PathCheckOption::Insensitive);
         CPPUNIT_ASSERT_EQUAL(initialCreationTime, filestat.creationTime);
-        CPPUNIT_ASSERT_EQUAL(timestamp + 10, filestat.modificationTime);
+        CPPUNIT_ASSERT_EQUAL(initialCreationTime + 10, filestat.modificationTime);
 #endif
 
         // Test with modification date = 0.
