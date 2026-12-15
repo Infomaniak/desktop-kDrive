@@ -54,8 +54,8 @@ Offer offerFor(const Drive &drive) {
 }
 
 Offer shareLinkLimitOfferFor(const Drive &drive) {
-    const uint64_t packId = drive.packInfo().id();
-    if (!drive.admin() || packId == kSuiteEnterprisePackId || packId == myKSuitePlusPackId) {
+    if (const uint64_t packId = drive.packInfo().id();
+        !drive.admin() || packId == kSuiteEnterprisePackId || packId == myKSuitePlusPackId) {
         return Offer::None;
     }
     return offerForTarget(drive.packInfo().upsellTarget());
