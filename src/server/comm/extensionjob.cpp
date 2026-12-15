@@ -96,27 +96,26 @@ ExtensionJob::ExtensionJob(std::shared_ptr<CommManager> commManager, const CommS
     _commManager(commManager),
     _commandLineStr(commandLineStr),
     _channels(channels) {
-    _commands = {
-        {"REGISTER_PATH", std::bind_front(&ExtensionJob::commandRegisterFolder, this)},
-        {"UNREGISTER_PATH", std::bind_front(&ExtensionJob::commandUnregisterFolder, this)},
-        {"GET_STRINGS", std::bind_front(&ExtensionJob::commandGetStrings, this)},
-        {"STATUS", std::bind_front(&ExtensionJob::commandForceStatus, this)},
-        {"GET_MENU_ITEMS", std::bind_front(&ExtensionJob::commandGetMenuItems, this)},
-        {"COPY_PUBLIC_LINK", std::bind_front(&ExtensionJob::commandCopyPublicLink, this)},
-        {"COPY_PRIVATE_LINK", std::bind_front(&ExtensionJob::commandCopyPrivateLink, this)},
-        {"OPEN_PRIVATE_LINK", std::bind_front(&ExtensionJob::commandOpenPrivateLink, this)},
-        {"MAKE_AVAILABLE_LOCALLY_DIRECT", std::bind_front(&ExtensionJob::commandMakeAvailableLocallyDirect, this)},
-        {"RETRIEVE_FILE_STATUS", std::bind_front(&ExtensionJob::commandRetrieveFileStatus, this)},
+    _commands = {{"REGISTER_PATH", std::bind_front(&ExtensionJob::commandRegisterFolder, this)},
+                 {"UNREGISTER_PATH", std::bind_front(&ExtensionJob::commandUnregisterFolder, this)},
+                 {"GET_STRINGS", std::bind_front(&ExtensionJob::commandGetStrings, this)},
+                 {"STATUS", std::bind_front(&ExtensionJob::commandForceStatus, this)},
+                 {"GET_MENU_ITEMS", std::bind_front(&ExtensionJob::commandGetMenuItems, this)},
+                 {"COPY_PUBLIC_LINK", std::bind_front(&ExtensionJob::commandCopyPublicLink, this)},
+                 {"COPY_PRIVATE_LINK", std::bind_front(&ExtensionJob::commandCopyPrivateLink, this)},
+                 {"OPEN_PRIVATE_LINK", std::bind_front(&ExtensionJob::commandOpenPrivateLink, this)},
+                 {"MAKE_AVAILABLE_LOCALLY_DIRECT", std::bind_front(&ExtensionJob::commandMakeAvailableLocallyDirect, this)},
+                 {"RETRIEVE_FILE_STATUS", std::bind_front(&ExtensionJob::commandRetrieveFileStatus, this)},
 #if defined(KD_WINDOWS)
-        {"GET_ALL_MENU_ITEMS", std::bind_front(&ExtensionJob::commandGetAllMenuItems, this)},
-        {"GET_THUMBNAIL", std::bind_front(&ExtensionJob::commandGetThumbnail, this)},
+                 {"GET_ALL_MENU_ITEMS", std::bind_front(&ExtensionJob::commandGetAllMenuItems, this)},
+                 {"GET_THUMBNAIL", std::bind_front(&ExtensionJob::commandGetThumbnail, this)},
 #endif
 #if defined(KD_MACOS)
-        {"RETRIEVE_FOLDER_STATUS", std::bind_front(&ExtensionJob::commandRetrieveFolderStatus, this)},
-        {"MAKE_ONLINE_ONLY_DIRECT", std::bind_front(&ExtensionJob::commandMakeOnlineOnlyDirect, this)},
-        {"CANCEL_DEHYDRATION_DIRECT", std::bind_front(&ExtensionJob::commandCancelDehydrationDirect, this)},
-        {"CANCEL_HYDRATION_DIRECT", std::bind_front(&ExtensionJob::commandCancelHydrationDirect, this)},
-        {"SET_THUMBNAIL", std::bind_front(&ExtensionJob::commandSetThumbnail, this)}
+                 {"RETRIEVE_FOLDER_STATUS", std::bind_front(&ExtensionJob::commandRetrieveFolderStatus, this)},
+                 {"MAKE_ONLINE_ONLY_DIRECT", std::bind_front(&ExtensionJob::commandMakeOnlineOnlyDirect, this)},
+                 {"CANCEL_DEHYDRATION_DIRECT", std::bind_front(&ExtensionJob::commandCancelDehydrationDirect, this)},
+                 {"CANCEL_HYDRATION_DIRECT", std::bind_front(&ExtensionJob::commandCancelHydrationDirect, this)},
+                 {"SET_THUMBNAIL", std::bind_front(&ExtensionJob::commandSetThumbnail, this)}
 #endif
     };
 }
@@ -1130,8 +1129,6 @@ void ExtensionJob::openPrivateLink(const std::string &link) {
 }
 
 void ExtensionJob::sendSharingContextMenuOptions(const FileData &fileData, std::shared_ptr<AbstractCommChannel> channel) {
-    auto theme = Theme::instance();
-    if (!(theme->userGroupSharing() || theme->linkSharing())) return;
     if (!fileData.syncDbId) return;
 
     // Find SyncPal associated to sync
@@ -1155,30 +1152,17 @@ void ExtensionJob::sendSharingContextMenuOptions(const FileData &fileData, std::
         return;
     }
 
-    // If sharing is globally disabled, do not show any sharing entries.
     // If there is no permission to share for this file, add a disabled entry saying so
     if (isOnTheServer && !canShare) {
         buildAndSendMenuItemMessage(channel, Str("DISABLED"), false, resharingText(fileData.isDirectory));
     } else {
-        // Do we have public links?
-        bool publicLinksEnabled = theme->linkSharing();
-
-        // Is is possible to create a public link without user choices?
-        bool canCreateDefaultPublicLink = publicLinksEnabled;
-
-        if (canCreateDefaultPublicLink) {
-            buildAndSendMenuItemMessage(channel, Str("COPY_PUBLIC_LINK"), isOnTheServer, copyPublicShareLinkText());
-        } else if (publicLinksEnabled) {
-            buildAndSendMenuItemMessage(channel, Str("MANAGE_PUBLIC_LINKS"), isOnTheServer, copyPublicShareLinkText());
-        }
+        buildAndSendMenuItemMessage(channel, Str("COPY_PUBLIC_LINK"), isOnTheServer, copyPublicShareLinkText());
     }
 
     buildAndSendMenuItemMessage(channel, Str("COPY_PRIVATE_LINK"), isOnTheServer, copyPrivateShareLinkText());
 }
 
 void ExtensionJob::addSharingContextMenuOptions(const FileData &fileData, CommString &response) {
-    auto theme = Theme::instance();
-    if (!(theme->userGroupSharing() || theme->linkSharing())) return;
     if (!fileData.syncDbId) return;
 
     // Find SyncPal associated to sync
@@ -1203,7 +1187,6 @@ void ExtensionJob::addSharingContextMenuOptions(const FileData &fileData, CommSt
     }
 
 
-    // If sharing is globally disabled, do not show any sharing entries.
     // If there is no permission to share for this file, add a disabled entry saying so
     if (isOnTheServer && !canShare) {
         response.append(responseToFinderArgSeparator);
@@ -1213,17 +1196,12 @@ void ExtensionJob::addSharingContextMenuOptions(const FileData &fileData, CommSt
         response.append(responseToFinderArgSeparator);
         response.append(resharingText(fileData.isDirectory));
     } else {
-        // Do we have public links?
-        bool publicLinksEnabled = theme->linkSharing();
-
-        if (publicLinksEnabled) {
-            response.append(responseToFinderArgSeparator);
-            response.append(Str("COPY_PUBLIC_LINK"));
-            response.append(responseToFinderArgSeparator);
-            response.append(isOnTheServer ? Str("") : Str("d"));
-            response.append(responseToFinderArgSeparator);
-            response.append(copyPublicShareLinkText());
-        }
+        response.append(responseToFinderArgSeparator);
+        response.append(Str("COPY_PUBLIC_LINK"));
+        response.append(responseToFinderArgSeparator);
+        response.append(isOnTheServer ? Str("") : Str("d"));
+        response.append(responseToFinderArgSeparator);
+        response.append(copyPublicShareLinkText());
     }
 
     response.append(responseToFinderArgSeparator);

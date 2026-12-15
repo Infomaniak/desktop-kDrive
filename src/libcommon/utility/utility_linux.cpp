@@ -20,8 +20,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <vector>
 #include <unistd.h>
+#include <gnu/libc-version.h>
 #include <sys/types.h>
 #include <sys/vfs.h>
 #include <pwd.h>
@@ -53,12 +55,48 @@ SyncPath CommonUtility::getGenericAppSupportDir() {
     return appSupportPath;
 }
 
-SyncPath CommonUtility::getAppDir() {
-    return {};
+namespace {
+struct AppImagePathState {
+        std::mutex mutex;
+        SyncPath installedPath;
+};
+
+AppImagePathState &appImagePathState() {
+    static AppImagePathState state;
+    return state;
+}
+} // namespace
+
+SyncPath CommonUtility::appImagePath() {
+    auto &state = appImagePathState();
+    {
+        const std::scoped_lock lock(state.mutex);
+        if (!state.installedPath.empty()) {
+            return state.installedPath;
+        }
+    }
+
+    return SyncPath(envVarValue("APPIMAGE"));
 }
 
-bool CommonUtility::hasDarkSystray() {
-    return true;
+void CommonUtility::setAppImagePath(const SyncPath &path) {
+    auto &state = appImagePathState();
+    const std::scoped_lock lock(state.mutex);
+    state.installedPath = path;
+}
+
+// The new AppImage is renamed over the running one, which requires write access to its folder.
+bool CommonUtility::isAppImageUpdatable() {
+    const auto path = appImagePath();
+    if (path.empty()) {
+        return false;
+    }
+
+    return ::access(path.parent_path().c_str(), W_OK) == 0;
+}
+
+SyncPath CommonUtility::getAppDir() {
+    return {};
 }
 
 /**
@@ -104,6 +142,12 @@ std::string extractOsInfo(const std::string &key) {
 std::string CommonUtility::osVersion() {
     static const std::string osVersion = extractOsInfo("VERSION_ID");
     return osVersion;
+}
+
+// Version of the glibc loaded by the process (e.g. "2.39"). The AppImage uses the system glibc.
+std::string CommonUtility::glibcVersion() {
+    static const std::string glibcVersion = gnu_get_libc_version();
+    return glibcVersion;
 }
 
 std::string CommonUtility::distributionName() {

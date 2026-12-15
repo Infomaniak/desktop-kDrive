@@ -20,9 +20,8 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 
-// Output parameters keys
-static const auto outParamsSyncDbId = "syncDbId";
-static const auto outParamsItemInfo = "itemInfo";
+
+// Signal: SignalNum::SYNC_COMPLETEDITEM
 
 namespace KDC {
 
@@ -34,8 +33,8 @@ SignalSyncCompletedItemJob::SignalSyncCompletedItemJob(const SyncDbId syncDbId, 
 }
 
 ExitInfo SignalSyncCompletedItemJob::serializeOutputParms() {
-    writeParamValue(outParamsSyncDbId, _syncDbId);
-    writeParamValue(outParamsItemInfo, _syncFileItem, info2DynamicVar<SyncFileItem>);
+    writeParamValue(msgParamSyncDbId, _syncDbId);
+    writeParamValue(msgParamItemInfo, _syncFileItem, info2DynamicVar<SyncFileItem>);
     return ExitCode::Ok;
 }
 

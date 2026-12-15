@@ -20,8 +20,7 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 
-// Output parameters keys
-static const auto outParamsSyncInfo = "syncInfo";
+// Signal: SignalNum::SYNC_ADDED
 
 namespace KDC {
 
@@ -31,7 +30,7 @@ SignalSyncAddedJob::SignalSyncAddedJob(const BaseSync &syncInfo) :
 }
 
 ExitInfo SignalSyncAddedJob::serializeOutputParms() {
-    writeParamValue(outParamsSyncInfo, _syncInfo, info2DynamicVar<BaseSync>);
+    writeParamValue(msgParamSyncInfo, _syncInfo, info2DynamicVar<BaseSync>);
     return ExitCode::Ok;
 }
 
