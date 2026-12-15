@@ -103,8 +103,8 @@ The exact set of redistributed binaries can vary by platform:
 - **License:** curl
 - **Copyright:** Copyright (c) 1996 - 2026, Daniel Stenberg, <daniel@haxx.se>, and many contributors
 - **Repository:** https://github.com/curl/curl
-- **Note:** Required by the local `sentry` recipe on Linux only. Statically linked into the Sentry Native library and
-  `crashpad_handler`, which use it to send events and crash reports. Redistributed with the application.
+- **Note:** Required by the local `sentry` recipe on Linux only. Statically linked into the Sentry Native library, which
+  uses it to send events. Redistributed with the application.
 
 ### keychain
 

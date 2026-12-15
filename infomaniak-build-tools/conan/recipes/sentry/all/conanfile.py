@@ -45,9 +45,10 @@ class SentryNativeConan(ConanFile):
         if self.settings.os == "Linux":
             # zlib is required explicitly because Crashpad uses it for compression
             self.requires("zlib/[>=1.2.11 <2]", options={"shared": True})
-            # Transport of the events and of the crash reports (crashpad_handler). No CA bundle or path is built in: the
-            # one of the build machine is distribution specific (Debian path on Ubuntu, missing on openSUSE or Fedora).
-            # libcurl falls back to the OpenSSL default paths, like the HTTPS requests of the server.
+            # Transport of the events. crashpad_handler does not link it: it loads the host libcurl.so.4 at runtime.
+            # No CA bundle or path is built in: the one of the build machine is distribution specific (Debian path on
+            # Ubuntu, missing on openSUSE or Fedora). libcurl falls back to the OpenSSL default paths, like the HTTPS
+            # requests of the server.
             # The threaded resolver provides the AsynchDNS feature that the Sentry curl transport requires.
             self.requires("libcurl/8.24.0", options={
                 "shared": False,
