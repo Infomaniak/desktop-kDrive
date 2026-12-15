@@ -25,6 +25,8 @@ struct SearchBarView: View {
     var focusState: FocusState<Bool>.Binding
 
     static let height: CGFloat = 36
+    
+    // This is a test, to be removed
 
     var body: some View {
         HStack(spacing: AppPadding.padding8) {
