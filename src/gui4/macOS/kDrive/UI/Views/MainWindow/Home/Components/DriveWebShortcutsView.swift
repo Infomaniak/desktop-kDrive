@@ -69,7 +69,7 @@ struct DriveWebShortcutsView: View {
     let avatar: Image?
     let drive: UIDrive?
     let userDbId: Int?
-    var remoteFolderId: String? = nil
+    var remoteFolderId: String?
 
     private var topFolders: [WebFolder] {
         return [.favorites, .sharedWithMe, .kDriveHome]
