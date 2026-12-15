@@ -23,6 +23,8 @@ The `kdrive` scheme is registered at server startup by `Utility::registerLoginRe
 - `kdrive://auth-desktop?...` — OAuth login redirect (see `AppServer::onAuthorizationCodeReceived`).
 - `kdrive://open/user/<user id>/drive/<drive id>/file/<node id>` — open an item of a sync identified by the server-side user id, drive id, and node id of the item (see `FileOpeningHandler`; rejected on Linux).
 
+On Linux, the desktop integration (`.desktop`, autostart entry, icons, `xdg-mime`) runs on every start: write it with `Utility::writeFileIfChanged()` and run the desktop commands only after a change. Desktops reload it on every write, and a window shown meanwhile loses its icon.
+
 ## IPC Architecture
 
 The GUI sends typed **job requests** to the server over the IPC channel. Each capability is a separate job class.
