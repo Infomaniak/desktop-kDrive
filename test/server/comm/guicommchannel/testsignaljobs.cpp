@@ -21,6 +21,7 @@
 #include "comm/guijobs/signaldriveupdatedjob.h"
 #include "comm/guijobs/signalupdatershowdialogjob.h"
 #include "comm/guijobs/signalupdaterstatechangedjob.h"
+#include "comm/guijobs/signalloginsendauthorizationcodejob.h"
 #include "comm/guijobs/signalutilityshownotificationjob.h"
 #include "comm/guijobs/signalutilityshowsettingsjob.h"
 #include "comm/guijobs/signalutilityshowsynthesisjob.h"
@@ -29,6 +30,8 @@
 
 #include "testguicommchannel.h"
 #include "../testcommhelpers.h"
+
+#include "libcommon/utility/utility.h"
 
 namespace KDC {
 
@@ -133,6 +136,24 @@ void TestGuiCommChannel::testSignalUtilityLogUploadStateJob() {
 void TestGuiCommChannel::testSignalUtilityQuitJob() {
     SignalUtilityQuitJob job;
     checkSignalCommonMethods(job, SignalNum::UTILITY_QUIT);
+}
+
+void TestGuiCommChannel::testSignalLoginSendAuthorizationCodeJob() {
+    const CommString code = Str("authorization_code");
+    const CommString state = Str("state_123");
+
+    SignalLoginSendAuthorizationCodeJob job(code, state);
+    checkSignalCommonMethods(job, SignalNum::LOGIN_SEND_AUTHORIZATION_CODE);
+
+    CPPUNIT_ASSERT_EQUAL(CommonUtility::commString2Str(code), CommonUtility::commString2Str(job._code));
+    CPPUNIT_ASSERT_EQUAL(CommonUtility::commString2Str(state), CommonUtility::commString2Str(job._state));
+
+    CommString deserializedCode;
+    CommString deserializedState;
+    CommonUtility::readValueFromStruct(job._outParams, msgParamAuthCode, deserializedCode);
+    CommonUtility::readValueFromStruct(job._outParams, msgParamState, deserializedState);
+    CPPUNIT_ASSERT_EQUAL(CommonUtility::commString2Str(code), CommonUtility::commString2Str(deserializedCode));
+    CPPUNIT_ASSERT_EQUAL(CommonUtility::commString2Str(state), CommonUtility::commString2Str(deserializedState));
 }
 
 } // namespace KDC
