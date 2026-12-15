@@ -261,12 +261,11 @@ void AppClientLinux::setupSignalConnections() {
                    &SystemTrayController::hideMainWindow);
     (void) connect(&_onboardingSessionManager, &OnboardingSessionManager::onboardingCompleted, this, [this] {
         _preferSetupHomeWhenUnconfigured = false;
+        // The main window still shows the finished onboarding: route it to the Home in every case, even when the
+        // Settings come back on top, otherwise it stays on the waiting screen.
         QTimer::singleShot(0, this, [this] {
-            if (_restoreSettingsAfterOnboarding) {
-                restoreSettingsAfterOnboarding();
-            } else {
-                openMainWindow();
-            }
+            openMainWindow();
+            restoreSettingsAfterOnboarding();
         });
     });
     (void) connect(&_onboardingSessionManager, &OnboardingSessionManager::onboardingCancelled, this, [this] {
