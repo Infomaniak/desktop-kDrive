@@ -254,8 +254,10 @@ void TestOperationGeneratorWorker::testStaleQueueAfterRestart() {
     // exploration queue loaded. In the meantime the update trees are rebuilt and the queued nodes are detached from them
     // (null parent) while keeping their change events. Exploring the leftovers again must not generate operations with an
     // invalid parent node (this crashed the operation sorter, see Sentry issue KDRIVE-SERVER-7410).
-    const auto staleNode = _situationGenerator.moveNode(ReplicaSide::Remote, "aa", "b");
-    CPPUNIT_ASSERT(staleNode->hasChangeEvent(OperationType::Move));
+    // An Edit node is used on purpose: unlike a Move, it is not filtered by the parent check, so the test only passes if the
+    // queue is cleared at the start of the run.
+    const auto staleNode = _situationGenerator.editNode(ReplicaSide::Local, "aa");
+    CPPUNIT_ASSERT(staleNode->hasChangeEvent(OperationType::Edit));
     (void) staleNode->moveTo(nullptr); // Simulate the teardown of the update trees between two sync runs.
     CPPUNIT_ASSERT(!staleNode->parentNode());
 

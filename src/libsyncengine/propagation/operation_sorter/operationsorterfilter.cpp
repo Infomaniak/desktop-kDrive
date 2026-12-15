@@ -23,8 +23,23 @@ namespace KDC {
 OperationSorterFilter::OperationSorterFilter(const std::unordered_map<UniqueId, SyncOpPtr> &ops) :
     _ops(ops) {}
 
-void OperationSorterFilter::filterOperations() {
+ExitCode OperationSorterFilter::filterOperations() {
     clear();
+
+    for (const auto &[_, op]: _ops) {
+        if (const auto type = op->type();
+            type != OperationType::Delete && type != OperationType::Move && type != OperationType::Create) {
+            continue;
+        }
+        if (!op->affectedNode() || !op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
+            // Should not happen: an operation with an unknown parent location cannot be ordered nor propagated.
+            LOGW_WARN(Log::instance()->getLogger(),
+                      L"Missing parent node for operation "
+                              << op->id() << L" on "
+                              << (op->affectedNode() ? Utility::formatSyncName(op->affectedNode()->name()) : L"<null>"));
+            return ExitCode::DataError;
+        }
+    }
 
     OpLocationToOpMap deleteBeforeMoveCandidates;
     OpLocationToOpMap moveBeforeCreateCandidates;
@@ -47,6 +62,7 @@ void OperationSorterFilter::filterOperations() {
         filterEditBeforeMoveCandidates(op);
         filterMoveBeforeMoveHierarchyFlipCandidates(op, moveBeforeMoveHierarchyFlipCandidates);
     }
+    return ExitCode::Ok;
 }
 
 void OperationSorterFilter::clear() {
@@ -63,14 +79,6 @@ void OperationSorterFilter::clear() {
 // delete before move, e.g. user deletes an object at path "x" and moves another object "a" to "x".
 void OperationSorterFilter::filterDeleteBeforeMoveCandidates(const SyncOpPtr &op, OpLocationToOpMap &deleteBeforeMoveCandidates) {
     if (op->type() == OperationType::Delete || op->type() == OperationType::Move) {
-        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
-            // Should not happen: an operation with an unknown parent location cannot be ordered.
-            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
-                                                            << op->id() << L" on "
-                                                            << Utility::formatSyncName(op->affectedNode()->name()));
-            return;
-        }
-
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
         if (const auto [_, ok] = deleteBeforeMoveCandidates.try_emplace(opLocation, op); !ok) {
@@ -85,14 +93,6 @@ void OperationSorterFilter::filterDeleteBeforeMoveCandidates(const SyncOpPtr &op
 
 void OperationSorterFilter::filterMoveBeforeCreateCandidates(const SyncOpPtr &op, OpLocationToOpMap &moveBeforeCreateCandidates) {
     if (op->type() == OperationType::Create) {
-        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
-            // Should not happen: an operation with an unknown parent location cannot be ordered.
-            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
-                                                            << op->id() << L" on "
-                                                            << Utility::formatSyncName(op->affectedNode()->name()));
-            return;
-        }
-
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
         if (const auto &[otherOpIt, ok] = moveBeforeCreateCandidates.try_emplace(opLocation, op); !ok) {
@@ -209,14 +209,6 @@ void OperationSorterFilter::filterCreateBeforeMoveCandidates(const SyncOpPtr &op
 void OperationSorterFilter::filterDeleteBeforeCreateCandidates(const SyncOpPtr &op,
                                                                OpLocationToOpMap &deleteBeforeCreateCandidates) {
     if (op->type() == OperationType::Delete || op->type() == OperationType::Create) {
-        if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
-            // Should not happen: an operation with an unknown parent location cannot be ordered.
-            LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
-                                                            << op->id() << L" on "
-                                                            << Utility::formatSyncName(op->affectedNode()->name()));
-            return;
-        }
-
         const SyncName name = op->affectedNode()->normalizedName();
         const OpLocation opLocation{*op->affectedNode()->parentNode()->id(), name};
         if (const auto [otherOpIt, ok] = deleteBeforeCreateCandidates.try_emplace(opLocation, op); !ok) {
@@ -233,14 +225,6 @@ void OperationSorterFilter::filterDeleteBeforeCreateCandidates(const SyncOpPtr &
 void OperationSorterFilter::filterMoveBeforeMoveOccupiedCandidates(const SyncOpPtr &op, OpLocationToOpMap &moveOriginCandidates,
                                                                    OpLocationToOpMap &moveDestinationCandidates) {
     if (op->type() != OperationType::Move) return;
-
-    if (!op->affectedNode()->parentNode() || !op->affectedNode()->parentNode()->id().has_value()) {
-        // Should not happen: an operation with an unknown parent location cannot be ordered.
-        LOGW_WARN(Log::instance()->getLogger(), L"Missing parent node for operation "
-                                                        << op->id() << L" on "
-                                                        << Utility::formatSyncName(op->affectedNode()->name()));
-        return;
-    }
 
     const SyncName destinationName = op->affectedNode()->normalizedName();
     const OpLocation destinationOpLocation{*op->affectedNode()->parentNode()->id(), destinationName};
