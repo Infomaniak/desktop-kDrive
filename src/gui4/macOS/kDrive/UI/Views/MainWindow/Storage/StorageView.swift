@@ -57,7 +57,6 @@ struct StorageItem: Sendable, Identifiable {
 struct DriveStorageInfo {
     /// Database id of the drive these values belong to, `nil` when they don't come from a drive.
     let driveDbId: Int?
-    let name: String
     let size: Int64
     let usedSize: Int64
 
@@ -153,11 +152,7 @@ struct StorageView: View {
         }
         return driveStorageInfo
     }
-
-    private var sectionTitle: String {
-        return currentDriveStorage?.name ?? KDriveLocalizable.storageSubscriptionLabel
-    }
-
+    
     private var driveStorageItems: [StorageItem] {
         let driveStorage = currentDriveStorage
         return [
@@ -216,7 +211,7 @@ struct StorageView: View {
                     }
 
                     StorageSectionView(
-                        title: sectionTitle,
+                        title: KDriveLocalizable.storageSubscriptionLabel,
                         storageData: driveStorageData,
                         items: driveStorageItems,
                         isLocalStorage: false,
@@ -287,7 +282,6 @@ struct StorageView: View {
         withAnimation {
             driveStorageInfo = DriveStorageInfo(
                 driveDbId: Int(drive.driveDbId),
-                name: KDriveLocalizable.storageSubscriptionLabel,
                 size: drive.size,
                 usedSize: drive.usedSize
             )
@@ -312,7 +306,6 @@ extension StorageView {
         self.init(mainViewModel: mainViewModel)
         _driveStorageInfo = State(initialValue: DriveStorageInfo(
             driveDbId: mainViewModel.currentDrive?.dbId,
-            name: KDriveLocalizable.storageSubscriptionLabel,
             size: previewDriveSize,
             usedSize: previewDriveUsedSize
         ))
