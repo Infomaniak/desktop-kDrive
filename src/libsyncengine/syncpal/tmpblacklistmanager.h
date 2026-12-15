@@ -63,6 +63,8 @@ class TmpBlacklistManager {
         std::unordered_map<NodeId, TmpError> _localErrors;
         std::unordered_map<NodeId, TmpError> _remoteErrors;
         std::shared_ptr<SyncPal> _syncPal;
+
+        friend class TestSyncPal;
 };
 
 } // namespace KDC

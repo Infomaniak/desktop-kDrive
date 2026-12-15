@@ -253,6 +253,98 @@ void TestSyncPal::testBlacklist() {
     CPPUNIT_ASSERT_EQUAL(false, _syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A/AA"), ReplicaSide::Remote));
 }
 
+namespace {
+void insertLocalFile(LiveSnapshot &snapshot, const NodeId &id, const NodeId &parentId, const SyncName &name) {
+    (void) snapshot.updateItem(SnapshotItem(id, parentId, name, testhelpers::defaultTime, testhelpers::defaultTime,
+                                            NodeType::File, 123, false, true, true));
+}
+} // namespace
+
+void TestSyncPal::testItemSnapshotRevision() {
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+    const auto rootId = _syncPal->syncDb()->rootNode().nodeIdLocal().value();
+    insertLocalFile(liveSnapshot, "l1", rootId, Str("f1"));
+
+    // Invalid live snapshot => no revision
+    liveSnapshot.setValid(false);
+    CPPUNIT_ASSERT(!_syncPal->itemSnapshotRevision("l1", ReplicaSide::Local).has_value());
+
+    // Valid live snapshot => revision of the live snapshot
+    liveSnapshot.setValid(true);
+    const auto liveRevision = _syncPal->itemSnapshotRevision("l1", ReplicaSide::Local);
+    CPPUNIT_ASSERT(liveRevision.has_value());
+    CPPUNIT_ASSERT_EQUAL(liveSnapshot.lastChangeRevision("l1"), *liveRevision);
+
+    // Unknown item / side => no revision
+    CPPUNIT_ASSERT(!_syncPal->itemSnapshotRevision("unknown", ReplicaSide::Local).has_value());
+    CPPUNIT_ASSERT(!_syncPal->itemSnapshotRevision("l1", ReplicaSide::Unknown).has_value());
+
+    // Sync in progress => revision of the frozen snapshot, even if the live snapshot changed
+    _syncPal->copySnapshots();
+    const auto frozenRevision = _syncPal->snapshot(ReplicaSide::Local)->lastChangeRevision("l1");
+    CPPUNIT_ASSERT(liveSnapshot.forceUpdateLastChangeRevision("l1"));
+    CPPUNIT_ASSERT(liveSnapshot.lastChangeRevision("l1") > frozenRevision);
+    CPPUNIT_ASSERT_EQUAL(frozenRevision, _syncPal->itemSnapshotRevision("l1", ReplicaSide::Local).value());
+
+    // Item created after the freeze => no revision
+    insertLocalFile(liveSnapshot, "l2", rootId, Str("f2"));
+    CPPUNIT_ASSERT(!_syncPal->itemSnapshotRevision("l2", ReplicaSide::Local).has_value());
+    _syncPal->freeSnapshotsCopies();
+    CPPUNIT_ASSERT(_syncPal->itemSnapshotRevision("l2", ReplicaSide::Local).has_value());
+}
+
+void TestSyncPal::testRefreshTmpBlacklist() {
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+    const auto rootId = _syncPal->syncDb()->rootNode().nodeIdLocal().value();
+    const auto manager = _syncPal->_tmpBlacklistManager;
+    liveSnapshot.setValid(true);
+
+    insertLocalFile(liveSnapshot, "lUnchanged", rootId, Str("unchanged"));
+    insertLocalFile(liveSnapshot, "lChanged", rootId, Str("changed"));
+    insertLocalFile(liveSnapshot, "lRemoved", rootId, Str("removed"));
+    insertLocalFile(liveSnapshot, "lNoRevision", rootId, Str("noRevision"));
+    insertLocalFile(liveSnapshot, "lExpired", rootId, Str("expired"));
+
+    _syncPal->blacklistTemporarily("lUnchanged", "unchanged", ReplicaSide::Local);
+    _syncPal->blacklistTemporarily("lChanged", "changed", ReplicaSide::Local);
+    _syncPal->blacklistTemporarily("lRemoved", "removed", ReplicaSide::Local);
+    _syncPal->blacklistTemporarily("lExpired", "expired", ReplicaSide::Local);
+    manager->blacklistItem("lNoRevision", "noRevision", ReplicaSide::Local, std::nullopt);
+
+    // Revisions must have been stored
+    CPPUNIT_ASSERT(manager->_localErrors.at("lUnchanged").revision.has_value());
+    CPPUNIT_ASSERT(!manager->_localErrors.at("lNoRevision").revision.has_value());
+
+    // Simulate changes
+    CPPUNIT_ASSERT(liveSnapshot.forceUpdateLastChangeRevision("lChanged"));
+    CPPUNIT_ASSERT(liveSnapshot.removeItem("lRemoved"));
+    CPPUNIT_ASSERT(liveSnapshot.removeItem("lNoRevision"));
+    manager->_localErrors.at("lExpired").lastErrorTime -= std::chrono::hours(2);
+
+    // Invalid snapshot: only the expired item is removed
+    liveSnapshot.setValid(false);
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("unchanged", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("changed", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("removed", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("expired", ReplicaSide::Local));
+
+    // Valid snapshot: changed and removed items are removed, others kept
+    liveSnapshot.setValid(true);
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("unchanged", ReplicaSide::Local));
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("changed", ReplicaSide::Local));
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("removed", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
+
+    // Item without revision is removed after one hour
+    manager->_localErrors.at("lNoRevision").lastErrorTime -= std::chrono::hours(2);
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("unchanged", ReplicaSide::Local));
+}
+
 void TestSyncPal::testAll() {
     // Start sync
     _syncPal->start();

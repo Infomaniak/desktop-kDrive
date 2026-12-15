@@ -39,6 +39,8 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testBlacklist);
         CPPUNIT_TEST(testWipeVirtualFiles);
         CPPUNIT_TEST(testHandleAccessUnknownErrorItem);
+        CPPUNIT_TEST(testItemSnapshotRevision);
+        CPPUNIT_TEST(testRefreshTmpBlacklist);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -66,6 +68,8 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         void testBlacklist();
         void testWipeVirtualFiles();
         void testHandleAccessUnknownErrorItem();
+        void testItemSnapshotRevision();
+        void testRefreshTmpBlacklist();
 
         void testAll();
         void testConflictQueue();
