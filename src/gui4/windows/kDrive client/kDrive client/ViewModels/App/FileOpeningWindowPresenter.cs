@@ -104,13 +104,10 @@ namespace Infomaniak.kDrive.ViewModels
                 window.Close();
             }
 
-            // Only the completion of the download of the item of a failure window closes it. The dismissal of the
-            // file opening request itself must not: the server reports the phases through a concurrent pool, and its
-            // Finished phase can be reordered after the failure one, which has just presented the failure window.
-            if (e.FromItemDownloadCompletion && _failureWindowsByJobId.Remove(e.Request.JobId, out var failureWindow))
-            {
-                failureWindow.Close();
-            }
+            // The dismissal of the file opening request itself must not close a failure window: the server reports
+            // the phases through a concurrent pool, and its Finished phase can be reordered after the failure one,
+            // which has just presented the failure window. The user closes a failure window through the window
+            // chrome.
         }
     }
 }

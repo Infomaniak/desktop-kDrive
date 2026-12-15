@@ -39,7 +39,7 @@
                        Style="{StaticResource Infomaniak.Style.TextBlock.Title}"
                        TextWrapping="Wrap" />
 
-            <!-- Explanation: the item can be downloaded manually from the kDrive web application -->
+            <!-- Explanation: the failure is final, and the item can be opened from the kDrive web interface -->
             <TextBlock x:Name="FailureExplanationTextBlock"
                        TextWrapping="Wrap" />
 
@@ -48,38 +48,6 @@
             <controls:FileOpeningItemCard
                 Visibility="{Binding HasItemName, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <!-- Progress of the download of the item into the download folder of the user, shown while the download
-                 triggered from this window is running -->
-            <StackPanel x:Name="ItemDownloadProgressPanel"
-                        Visibility="Collapsed"
-                        Spacing="{StaticResource Infomaniak.Style.Spacing.S}">
-                <ProgressBar x:Name="ItemDownloadProgressBar" />
-                <TextBlock x:Name="ItemDownloadProgressTextBlock"
-                           Style="{StaticResource Infomaniak.Style.TextBlock.Caption}" />
-            </StackPanel>
-
-            <!-- Error shown when the download of the item into the download folder of the user failed: the download
-                 button then downloads the item again -->
-            <TextBlock x:Name="ItemDownloadErrorTextBlock"
-                       Visibility="Collapsed"
-                       TextWrapping="Wrap" />
-
-            <!-- Actions: close the window, or download the item into the download folder of the user. The two
-                 buttons stack on full-width rows so that the longest localized labels never clip. Hidden while
-                 the download runs: the progress takes their place until the download fails and brings them back -->
-            <StackPanel x:Name="ActionsPanel"
-                        Spacing="{StaticResource Infomaniak.Style.Spacing.S}"
-                        Margin="0,8,0,0">
-                <Button x:Name="CloseButton"
-                        Click="OnCloseClicked"
-                        MinHeight="40"
-                        HorizontalAlignment="Stretch" />
-                <Button x:Name="DownloadButton"
-                        Click="OnDownloadClicked"
-                        MinHeight="40"
-                        HorizontalAlignment="Stretch"
-                        Style="{ThemeResource AccentButtonStyle}" />
-            </StackPanel>
         </StackPanel>
     </Border>
 </Window>
