@@ -1173,20 +1173,6 @@ void AppServer::clearSyncDirErrorsOnAutoResume(const SyncDbId syncDbId) {
     }
 }
 
-void AppServer::sendErrorsCleared(const SyncDbId syncDbId) const {
-    if (useOldCommServer()) {
-        int id = 0;
-
-        QByteArray params;
-        QDataStream paramsStream(&params, QIODevice::WriteOnly);
-        paramsStream << static_cast<qint64>(syncDbId);
-        (void) OldCommServer::instance()->sendSignal(SignalNum::UTILITY_ERRORS_CLEARED, params, id);
-    }
-    if (useCommManager()) {
-        // N/A - See SignalErrorRemovedJob
-    }
-}
-
 void AppServer::sendQuit() const {
     if (_commManager) {
         _commManager->sendGuiSignal(std::make_shared<SignalUtilityQuitJob>());
