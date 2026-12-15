@@ -28,6 +28,7 @@
 #include <system_error>
 #include <sys/types.h>
 
+#include <array>
 #include <fstream>
 #include <random>
 #include <regex>
@@ -1565,8 +1566,8 @@ bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedNam
     foldedName.clear();
     foldedName.reserve(static_cast<size_t>(normalizedCount) * 3);
     for (utf8proc_ssize_t i = 0; i < normalizedCount; ++i) {
-        utf8proc_uint8_t encodedBytes[4];
-        const auto byteCount = utf8proc_encode_char(buffer[static_cast<size_t>(i)], encodedBytes);
+        std::array<utf8proc_uint8_t, 4> encodedBytes{};
+        const auto byteCount = utf8proc_encode_char(buffer[static_cast<size_t>(i)], encodedBytes.data());
         if (byteCount < 0) {
             return false;
         }
