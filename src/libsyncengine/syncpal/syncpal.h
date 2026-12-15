@@ -356,7 +356,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         //! Makes copies of real-time snapshots to be used by synchronization workers.
         void copySnapshots();
-        virtual void freeSnapshotsCopies();
+        void freeSnapshotsCopies();
         void tryToInvalidateSnapshots();
         void forceInvalidateSnapshots();
 
@@ -477,11 +477,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         std::shared_ptr<SyncDb> _syncDb{nullptr};
 
         // Shared objects
-        std::shared_ptr<ConstSnapshot> _localSnapshot{nullptr}; // A copy of the real-time local snapshot taken at the start
-                                                                // of each sync, used by synchronization workers
-        std::shared_ptr<ConstSnapshot> _remoteSnapshot{nullptr}; // A copy of the real-time remote snapshot taken at the start
-                                                                 // of each sync, used by synchronization workers
-        mutable std::mutex _snapshotsMutex; // Protects publication, reset and acquisition of the two pointers above
         std::shared_ptr<FSOperationSet> _localOperationSet{nullptr};
         std::shared_ptr<FSOperationSet> _remoteOperationSet{nullptr};
         std::shared_ptr<UpdateTree> _localUpdateTree{nullptr};
@@ -539,6 +534,11 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         void directDownloadCallback(UniqueId jobId);
 
     private:
+        // Frozen snapshots published at the start of each sync and protected by _snapshotsMutex.
+        std::shared_ptr<ConstSnapshot> _localSnapshot;
+        std::shared_ptr<ConstSnapshot> _remoteSnapshot;
+        mutable std::mutex _snapshotsMutex;
+
         // Finalize the pin/hydration state of a direct download job and stop tracking it.
         // _directDownloadJobsMapMutex must be locked by the caller.
         void finalizeDirectDownload(const std::shared_ptr<DownloadJob> &downloadJob,

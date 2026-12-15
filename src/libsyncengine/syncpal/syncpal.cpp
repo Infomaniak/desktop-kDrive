@@ -1722,14 +1722,12 @@ std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &node
     if (side == ReplicaSide::Unknown || nodeId.empty()) return std::nullopt;
 
     // If a sync is in progress, use the frozen snapshot
-    std::shared_ptr<ConstSnapshot> frozenSnapshot;
     {
         const auto lock = std::scoped_lock(_snapshotsMutex);
-        frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot;
-    }
-    if (frozenSnapshot) {
-        if (!frozenSnapshot->exists(nodeId)) return std::nullopt;
-        return frozenSnapshot->lastChangeRevision(nodeId);
+        if (const auto &frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot; frozenSnapshot) {
+            if (!frozenSnapshot->exists(nodeId)) return std::nullopt;
+            return frozenSnapshot->lastChangeRevision(nodeId);
+        }
     }
 
     const auto fsoWorker = side == ReplicaSide::Local ? _localFSObserverWorker : _remoteFSObserverWorker;
@@ -2147,10 +2145,9 @@ void SyncPal::copySnapshots() {
 
 void SyncPal::freeSnapshotsCopies() {
     const auto lock = std::scoped_lock(_snapshotsMutex);
-    assert(_localSnapshot.use_count() == 1);
+    assert(_localSnapshot.use_count() <= 1);
+    assert(_remoteSnapshot.use_count() <= 1);
     _localSnapshot.reset();
-
-    assert(_remoteSnapshot.use_count() == 1);
     _remoteSnapshot.reset();
 }
 

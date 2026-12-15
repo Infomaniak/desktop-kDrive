@@ -32,7 +32,9 @@
 
 #include <cstdlib>
 #include <future>
-#include <thread>
+#include <sstream>
+#include <string_view>
+#include <vector>
 
 using namespace CppUnit;
 
@@ -245,10 +247,12 @@ void TestSyncPal::testBlacklist() {
             nodeFileAA.nodeIdRemote().value(), nodeDirA.nodeIdRemote().value(), nodeFileAA.nameRemote(),
             nodeFileAA.created().value(), nodeFileAA.lastModifiedRemote().value(), nodeFileAA.type(), 123, false, true, true));
 
-    // Make sure the local and remote items are blacklisted
+    // Blacklisting the parent should replace the existing child entries on both sides.
+    _syncPal->blacklistTemporarily("laa", SyncPath("A/AA"), ReplicaSide::Local);
+    _syncPal->blacklistTemporarily("raa", SyncPath("A/AA"), ReplicaSide::Remote);
     CPPUNIT_ASSERT(_syncPal->handleAccessDeniedItem("A", false, ExitCause::FileAccessError));
-    CPPUNIT_ASSERT_EQUAL(true, _syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A/AA"), ReplicaSide::Local));
-    CPPUNIT_ASSERT_EQUAL(true, _syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A/AA"), ReplicaSide::Remote));
+    CPPUNIT_ASSERT(_syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A"), ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A"), ReplicaSide::Remote));
 
     // Make sure the local and remote items are removed from blacklist (and the descendant)
     _syncPal->removeItemFromTmpBlacklist("ra", ReplicaSide::Remote);
@@ -350,47 +354,56 @@ void TestSyncPal::testRefreshTmpBlacklist() {
 
 void TestSyncPal::testConcurrentTmpBlacklist() {
     const auto manager = _syncPal->_tmpBlacklistManager;
+    std::future<bool> local;
+    std::future<bool> remote;
+    std::future<void> refresh;
+    // If launching a task fails, destroy the promise before waiting for any launched tasks.
     std::promise<void> startSignal;
     const auto start = startSignal.get_future().share();
-    bool localBlacklisted = true;
-    bool remoteBlacklisted = true;
 
-    const auto updateBlacklist = [&](const ReplicaSide side, const std::string &prefix, bool &allBlacklisted) {
-        start.wait();
-        for (uint32_t i = 0; i < 100; ++i) {
-            const auto nodeId = prefix + std::to_string(i);
+    const auto updateBlacklist = [start, manager](const ReplicaSide side, const std::string_view prefix) {
+        constexpr uint32_t itemCount = 100;
+        start.get();
+        bool allBlacklisted = true;
+        std::vector<NodeId> nodeIds;
+        nodeIds.reserve(itemCount);
+        for (uint32_t i = 0; i < itemCount; ++i) {
+            std::ostringstream nodeIdStream;
+            nodeIdStream << prefix << i;
+            const auto &nodeId = nodeIds.emplace_back(nodeIdStream.str());
             const SyncPath path(nodeId);
             manager->increaseErrorCount(nodeId, NodeType::File, path, side, std::nullopt);
             manager->blacklistItem(nodeId, path, side, std::nullopt);
             allBlacklisted &= manager->isTmpBlacklisted(path, side);
         }
-        for (uint32_t i = 0; i < 100; ++i) {
-            manager->removeItemFromTmpBlacklist(prefix + std::to_string(i), side);
+        for (const auto &nodeId: nodeIds) {
+            manager->removeItemFromTmpBlacklist(nodeId, side);
         }
+        return allBlacklisted;
     };
 
-    {
-        std::thread local([&] { updateBlacklist(ReplicaSide::Local, "local", localBlacklisted); });
-        std::thread remote([&] { updateBlacklist(ReplicaSide::Remote, "remote", remoteBlacklisted); });
-        std::thread refresh([&] {
-            start.wait();
-            for (uint32_t i = 0; i < 100; ++i) {
-                manager->refreshBlacklist();
-            }
-        });
-        startSignal.set_value();
-        local.join();
-        remote.join();
-        refresh.join();
-    }
+    local = std::async(std::launch::async, updateBlacklist, ReplicaSide::Local, "local");
+    remote = std::async(std::launch::async, updateBlacklist, ReplicaSide::Remote, "remote");
+    refresh = std::async(std::launch::async, [start, manager] {
+        start.get();
+        for (uint32_t i = 0; i < 100; ++i) {
+            manager->refreshBlacklist();
+        }
+    });
+    startSignal.set_value();
 
+    const bool localBlacklisted = local.get();
+    const bool remoteBlacklisted = remote.get();
+    refresh.get();
     CPPUNIT_ASSERT(localBlacklisted);
     CPPUNIT_ASSERT(remoteBlacklisted);
     CPPUNIT_ASSERT(manager->_localErrors.empty());
     CPPUNIT_ASSERT(manager->_remoteErrors.empty());
     for (const auto side: {ReplicaSide::Local, ReplicaSide::Remote}) {
         NodeSet blacklisted;
-        SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), TmpBlacklistManager::blackListType(side), blacklisted);
+        const auto exitCode =
+                SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), TmpBlacklistManager::blackListType(side), blacklisted);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitCode);
         CPPUNIT_ASSERT(blacklisted.empty());
     }
 }

@@ -50,6 +50,9 @@ class TmpBlacklistManager {
         bool isTmpBlacklisted(const SyncPath &path, ReplicaSide side) const;
 
     private:
+        // These helpers require _mutex to be held by the caller.
+        void removeItemFromTmpBlacklistLocked(const SyncPath &relativePath);
+        void removeItemFromTmpBlacklistLocked(const NodeId &nodeId, ReplicaSide side);
         void insertInBlacklist(const NodeId &nodeId, ReplicaSide side) const;
         void eraseSingleItemFromBlacklist(const NodeId &nodeId, ReplicaSide side);
         SyncDbId syncDbId() const noexcept {
@@ -61,7 +64,7 @@ class TmpBlacklistManager {
             return side == ReplicaSide::Local ? SyncNodeType::TmpLocalBlacklist : SyncNodeType::TmpRemoteBlacklist;
         }
 
-        mutable std::recursive_mutex _mutex;
+        mutable std::mutex _mutex;
         std::unordered_map<NodeId, TmpError> _localErrors;
         std::unordered_map<NodeId, TmpError> _remoteErrors;
         std::shared_ptr<SyncPal> _syncPal;
