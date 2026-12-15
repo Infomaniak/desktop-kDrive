@@ -24,15 +24,21 @@
 
 #include <config.h>
 #include <cerrno>
+#include <QFile>
+#include <QProcess>
+#include <array>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <mutex>
 #include <regex>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <pwd.h>
 #include <spawn.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <unistd.h>
-#include <sys/sysinfo.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -47,41 +53,178 @@ namespace KDC {
 static const auto mimeType = "x-scheme-handler/kdrive";
 
 namespace {
-int parseLineForRamStatus(char *line) {
-    int i = static_cast<int>(strlen(line));
-    const char *p = line;
-    while (*p < '0' || *p > '9') p++;
-    line[i - 3] = '\0';
-    i = atoi(p);
-    return i;
+constexpr auto applicationIconName = "logo_kdrive";
+
+// An icon of the server resources, with its path in the user's hicolor icon theme.
+struct ApplicationIcon {
+        const char *resourcePath;
+        const char *themePath;
+};
+
+constexpr std::array applicationIcons{
+        ApplicationIcon{":/assets/taskbar/logo_kdrive.svg", "scalable/apps/logo_kdrive.svg"},
+        // Monochrome variant of the same icon: desktops look for it by the "-symbolic" suffix and recolor it.
+        ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
+};
+
+// Quotes an argument of an Exec key, only when it must be written differently.
+// https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
+std::string quoteExecArgument(const std::string &argument) {
+    // The reserved characters of the specification, plus `%`, which is written as `%%`.
+    if (constexpr std::string_view charactersToQuote = " \t\n\r\"'\\><~|&;$*?#()`%";
+        !argument.empty() && argument.find_first_of(charactersToQuote) == std::string::npos) {
+        return argument;
+    }
+
+    std::string quoted = "\"";
+    for (const char character: argument) {
+        switch (character) {
+            case '"':
+            case '`':
+            case '$':
+            case '\\':
+                quoted += '\\';
+                quoted += character;
+                break;
+            case '%':
+                quoted += "%%";
+                break;
+            default:
+                quoted += character;
+                break;
+        }
+    }
+    return quoted + '"';
 }
 
-void initCpuUsage(uint64_t &lastTotalUser, uint64_t &lastTotalUserLow, uint64_t &lastTotalSys, uint64_t &lastTotalIdle) {
-    FILE *file = fopen("/proc/stat", "r");
-    if (!file) {
-        return;
+// Escapes a desktop entry string value.
+// https://specifications.freedesktop.org/desktop-entry/latest/value-types.html
+std::string escapeDesktopEntryString(const std::string &value) {
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const char character: value) {
+        switch (character) {
+            case '\\':
+                escaped += R"(\\)";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                escaped += character;
+                break;
+        }
     }
-    if (fscanf(file, "cpu %lu %lu %lu %lu", &lastTotalUser, &lastTotalUserLow, &lastTotalSys, &lastTotalIdle) != 4) {
-        fclose(file);
-        return;
-    }
-    fclose(file);
+    return escaped;
 }
 
-std::string executeCommand(const std::string &command) {
-    std::array<char, 128> buffer{};
-    std::string result;
-    FILE *pipe = popen(command.c_str(), "r");
-    if (!pipe) {
-        throw std::runtime_error("Erreur lors de l'exécution de la commande");
+// Writes a path as the program of an Exec key. xdg-mime >= 1.3.0 checks the program of the desktop file given to
+// `xdg-mime default` from the first word of Exec, without unquoting or unescaping it (xdg-utils issue #253). A path that
+// must be quoted or escaped is therefore started through /usr/bin/env, which xdg-mime finds.
+std::string desktopExecPath(const SyncPath &path) {
+    const std::string written = escapeDesktopEntryString(quoteExecArgument(path.string()));
+    return written == path.string() ? written : "/usr/bin/env " + written;
+}
+
+// Returns whether the login URL scheme already opens the desktop entry `desktopFileName`. Unlike `xdg-mime default`, which
+// rewrites mimeapps.list and, under KDE, rebuilds the whole application cache, `xdg-mime query` only reads.
+bool isUrlSchemeRegistered(const std::string &desktopFileName) {
+    using namespace Qt::StringLiterals;
+
+    QProcess process;
+    process.start("xdg-mime"_L1, {"query"_L1, "default"_L1, QLatin1StringView(mimeType)});
+    if (!process.waitForFinished() || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        LOG_WARN(Log::instance()->getLogger(), "Could not query the handler of " << mimeType << " with xdg-mime");
+        return false;
     }
-    while (fgets(buffer.data(), buffer.size(), pipe) != nullptr) {
-        result += buffer.data();
+
+    return process.readAllStandardOutput().trimmed().toStdString() == desktopFileName;
+}
+
+bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &icon) {
+    const auto utilityLogger = Log::instance()->getLogger();
+    const SyncPath destinationIconPath = homePath / ".local/share/icons/hicolor" / icon.themePath;
+    const SyncPath iconDir = destinationIconPath.parent_path();
+
+    IoError ioError = IoError::Unknown;
+    bool exists = false;
+    if (!IoHelper::checkIfPathExists(iconDir, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+        LOGW_WARN(utilityLogger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(iconDir, ioError));
+        return false;
     }
-    pclose(pipe);
-    return result;
+    if (!exists && !IoHelper::createDirectory(iconDir, true, ioError)) {
+        LOGW_WARN(utilityLogger, L"Could not create application icon folder: " << Utility::formatIoError(iconDir, ioError));
+        return false;
+    }
+
+    QFile sourceIcon(QString::fromLatin1(icon.resourcePath));
+    if (!sourceIcon.open(QIODevice::ReadOnly)) {
+        LOG_WARN(utilityLogger, "Could not read bundled application icon resource: " << icon.resourcePath);
+        return false;
+    }
+
+    bool changed = false;
+    if (!Utility::writeFileIfChanged(destinationIconPath, sourceIcon.readAll().toStdString(), changed)) {
+        LOGW_WARN(utilityLogger, L"Could not install application icon: " << Utility::formatSyncPath(destinationIconPath));
+        return false;
+    }
+    if (changed) {
+        LOGW_INFO(utilityLogger, L"Installed application icon: " << Utility::formatSyncPath(destinationIconPath));
+    }
+
+    return true;
 }
 } // namespace
+
+// The content is written to a temporary file that then replaces `path` in one rename, so the file is never missing or
+// partly written: desktop environments reload it as soon as it changes.
+// Calls are serialized: the updater and a parameters change can write the same entry, and would share its temporary file.
+bool Utility::writeFileIfChanged(const SyncPath &path, const std::string &content, bool &changed) {
+    static std::mutex writeMutex;
+    const std::scoped_lock lock(writeMutex);
+
+    const auto utilityLogger = logger();
+    changed = false;
+
+    if (std::ifstream currentFile{path, std::ios::binary}; currentFile.is_open()) {
+        const std::string currentContent{std::istreambuf_iterator<char>(currentFile), std::istreambuf_iterator<char>()};
+        if (currentContent == content) return true;
+    }
+
+    // Hidden, and without the extension of the target file, so that nothing loads it as a desktop entry or an icon.
+    const SyncPath temporaryPath = path.parent_path() / ("." + path.filename().string() + ".tmp");
+    std::ofstream temporaryFile{temporaryPath, std::ios::binary | std::ios::trunc};
+    if (!temporaryFile.is_open()) {
+        LOGW_WARN(utilityLogger, L"Could not create temporary file: " << Utility::formatSyncPath(temporaryPath));
+        return false;
+    }
+    temporaryFile << content;
+    temporaryFile.close();
+
+    std::error_code ec;
+    if (!temporaryFile) {
+        LOGW_WARN(utilityLogger, L"Could not write temporary file: " << Utility::formatSyncPath(temporaryPath));
+        (void) std::filesystem::remove(temporaryPath, ec);
+        return false;
+    }
+
+    // Not using IoHelper::renameItem, ~/.local/share can be a symlink.
+    std::filesystem::rename(temporaryPath, path, ec);
+    if (ec) {
+        LOGW_WARN(utilityLogger, L"Could not replace file: " << Utility::formatStdError(path, ec));
+        (void) std::filesystem::remove(temporaryPath, ec);
+        return false;
+    }
+
+    changed = true;
+    return true;
+}
 
 bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
     ioError = IoError::Success;
@@ -108,110 +251,6 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     return true;
 }
 
-bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
-    struct sysinfo memInfo;
-
-    if (sysinfo(&memInfo) == 0) {
-        ram = memInfo.totalram;
-        ram *= memInfo.mem_unit;
-        return true;
-    }
-    errorCode = errno;
-    return false;
-}
-
-bool Utility::ramCurrentlyUsed(uint64_t &ram, int &errorCode) {
-    struct sysinfo memInfo;
-
-    if (sysinfo(&memInfo) == 0) {
-        ram = memInfo.totalram - memInfo.freeram;
-        ram *= memInfo.mem_unit;
-        return true;
-    }
-    errorCode = errno;
-    return false;
-}
-
-bool Utility::ramCurrentlyUsedByProcess(uint64_t &ram, int &errorCode) {
-    FILE *file = fopen("/proc/self/status", "r");
-    if (!file) {
-        errorCode = errno;
-        return false;
-    }
-    char line[128];
-
-    while (fgets(line, 128, file) != nullptr) {
-        if (strncmp(line, "VmRSS:", 6) == 0) {
-            ram = static_cast<uint64_t>(parseLineForRamStatus(line));
-            break;
-        }
-    }
-    fclose(file);
-    return true;
-}
-
-bool Utility::cpuUsage(uint64_t &lastTotalUser, uint64_t &lastTotalUserLow, uint64_t &lastTotalSys, uint64_t &lastTotalIdle,
-                       double &percent) {
-    if (lastTotalUser == 0 && lastTotalUser == 0 && lastTotalSys == 0 && lastTotalIdle == 0) {
-        initCpuUsage(lastTotalUser, lastTotalUserLow, lastTotalSys, lastTotalIdle);
-    }
-
-    FILE *file;
-    uint64_t totalUser = 0;
-    uint64_t totalUserLow;
-    uint64_t totalSys;
-    uint64_t totalIdle;
-    uint64_t total;
-
-    file = fopen("/proc/stat", "r");
-    if (!file) {
-        return false;
-    }
-    int ret = fscanf(file, "cpu %lu %lu %lu %lu", &totalUser, &totalUserLow, &totalSys, &totalIdle);
-    fclose(file);
-
-    if (ret != 4) {
-        return false;
-    }
-
-    if (totalUser < lastTotalUser || totalUserLow < lastTotalUserLow || totalSys < lastTotalSys || totalIdle < lastTotalIdle) {
-        // Overflow detection. Just skip this value.
-        percent = -1.0;
-        return false;
-    } else {
-        total = (totalUser - lastTotalUser) + (totalUserLow - lastTotalUserLow) + (totalSys - lastTotalSys);
-        percent = static_cast<double>(total);
-        if (total > 0) {
-            total += (totalIdle - lastTotalIdle);
-            percent /= static_cast<double>(total);
-            percent *= 100;
-        } else {
-            percent = 0;
-        }
-    }
-
-    lastTotalUser = totalUser;
-    lastTotalUserLow = totalUserLow;
-    lastTotalSys = totalSys;
-    lastTotalIdle = totalIdle;
-
-    return true;
-}
-
-bool Utility::cpuUsageByProcess(double &percent) {
-    pid_t pid = getpid();
-    const std::string getCPUCommand = "top -b -n 1 -p " + std::to_string(pid) + " | tail -1 | awk '{print $9 }'";
-    std::string cpuUsageStr = executeCommand(getCPUCommand);
-
-    double cpuUsage;
-    std::istringstream iss(cpuUsageStr);
-    if (!(iss >> cpuUsage)) {
-        return false;
-    }
-    percent = cpuUsage;
-    return true;
-}
-
 std::string Utility::userName() {
     bool isSet = false;
     return CommonUtility::envVarValue("USER", isSet);
@@ -234,45 +273,60 @@ bool Utility::hasLaunchOnStartup(const std::string &appName) {
     return std::filesystem::exists(desktopFileLocation, ec);
 }
 
-bool Utility::setLaunchOnStartup(const std::string &appName, const std::string &guiName, bool enable) {
-    const auto userAutoStartDirPath = getUserAutostartDir();
-    const auto userAutoStartFilePath = userAutoStartDirPath / (appName + ".desktop");
+bool Utility::setLaunchOnStartup(const std::string &appName, bool enable) {
     if (enable) {
-        IoError ioError = IoError::Unknown;
-        std::error_code ec;
-        if (!std::filesystem::exists(userAutoStartDirPath, ec) &&
-            !IoHelper::createDirectory(userAutoStartDirPath, false, ioError)) {
-            LOGW_WARN(logger(), L"Could not create autostart folder: " << Utility::formatIoError(userAutoStartDirPath, ioError));
+        // Outside an AppImage (development build, extracted AppImage) there is no file to launch: an entry with an empty
+        // Exec would replace a valid one written by an installed AppImage.
+        const auto appImagePath = CommonUtility::appImagePath();
+        if (appImagePath.empty()) {
+            LOG_INFO(logger(), "Not running from an AppImage, the autostart entry is left unchanged");
             return false;
         }
 
-        std::ofstream autoStartFile{userAutoStartFilePath};
-        if (!autoStartFile.is_open()) {
-            LOGW_WARN(logger(), L"Could not create autostart desktop file: " << Utility::formatSyncPath(userAutoStartFilePath));
-            return false;
-        }
-        const SyncPath appimageDir{CommonUtility::envVarValue("APPIMAGE")};
-        LOGW_DEBUG(logger(), L"APPIMAGE: " << Utility::formatSyncPath(appimageDir));
-        autoStartFile << "[Desktop Entry]" << std::endl;
-        autoStartFile << "Name=" << guiName << std::endl;
-        autoStartFile << "GenericName=File Synchronizer" << std::endl;
-        autoStartFile << "Exec="
-                      << "'" << appimageDir.native() << "'" << std::endl;
-        autoStartFile << "Terminal=false" << std::endl;
-        autoStartFile << "Icon=" << CommonUtility::toLower(appName) << std::endl;
-        autoStartFile << "Categories=Network" << std::endl;
-        autoStartFile << "Type=Application" << std::endl;
-        autoStartFile << "StartupNotify=false" << std::endl;
-        autoStartFile << "X-GNOME-Autostart-enabled=true" << std::endl;
-        autoStartFile << "X-GNOME-Autostart-Delay=10" << std::endl;
-        autoStartFile.close();
-    } else {
-        IoError ioError = IoError::Unknown;
-        if (!IoHelper::deleteItem(userAutoStartFilePath, ioError)) {
-            LOGW_WARN(logger(),
-                      L"Could not remove autostart desktop file: " << Utility::formatIoError(userAutoStartDirPath, ioError));
-            return false;
-        }
+        return setLaunchOnStartup(appName, appImagePath);
+    }
+
+    const auto userAutoStartFilePath = getUserAutostartDir() / (appName + ".desktop");
+    IoError ioError = IoError::Unknown;
+    if (!IoHelper::deleteItem(userAutoStartFilePath, ioError)) {
+        LOGW_WARN(logger(),
+                  L"Could not remove autostart desktop file: " << Utility::formatIoError(userAutoStartFilePath, ioError));
+        return false;
+    }
+
+    return true;
+}
+
+bool Utility::setLaunchOnStartup(const std::string &appName, const SyncPath &appImagePath) {
+    const auto userAutoStartDirPath = getUserAutostartDir();
+    const auto userAutoStartFilePath = userAutoStartDirPath / (appName + ".desktop");
+    std::error_code ec;
+    if (auto ioError = IoError::Unknown;
+        !std::filesystem::exists(userAutoStartDirPath, ec) && !IoHelper::createDirectory(userAutoStartDirPath, false, ioError)) {
+        LOGW_WARN(logger(), L"Could not create autostart folder: " << Utility::formatIoError(userAutoStartDirPath, ioError));
+        return false;
+    }
+
+    std::ostringstream autoStartEntry;
+    autoStartEntry << "[Desktop Entry]" << '\n';
+    autoStartEntry << "Name=" << appName << '\n';
+    autoStartEntry << "GenericName=File Synchronizer" << '\n';
+    autoStartEntry << "Exec=" << desktopExecPath(appImagePath) << '\n';
+    autoStartEntry << "Terminal=false" << '\n';
+    autoStartEntry << "Icon=" << applicationIconName << '\n';
+    autoStartEntry << "Categories=Network" << '\n';
+    autoStartEntry << "Type=Application" << '\n';
+    autoStartEntry << "StartupNotify=false" << '\n';
+    // Read by Cinnamon, ignored by gnome-session, Plasma and the systemd autostart generator.
+    autoStartEntry << "X-GNOME-Autostart-Delay=10" << '\n';
+
+    bool changed = false;
+    if (!writeFileIfChanged(userAutoStartFilePath, autoStartEntry.str(), changed)) {
+        LOGW_WARN(logger(), L"Could not write autostart desktop file: " << Utility::formatSyncPath(userAutoStartFilePath));
+        return false;
+    }
+    if (changed) {
+        LOGW_DEBUG(logger(), L"Wrote the autostart entry for " << Utility::formatSyncPath(appImagePath));
     }
 
     return true;
@@ -297,6 +351,15 @@ SyncPath Utility::getTrashPath() {
 }
 
 bool Utility::registerLoginRedirection() {
+    SyncPath execPath = CommonUtility::appImagePath();
+    if (execPath.empty()) {
+        execPath = CommonUtility::applicationFilePath();
+    }
+
+    return registerLoginRedirection(execPath);
+}
+
+bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     // Create file .desktop
     const char *homePathEnv = std::getenv("HOME");
     if (!homePathEnv) {
@@ -318,41 +381,52 @@ bool Utility::registerLoginRedirection() {
         return false;
     }
 
-    std::ofstream urlSchemeFile{urlSchemeFilePath};
-    if (!urlSchemeFile.is_open()) {
+    // The icons come first: the desktop entry names one of them, and a desktop that reloads the entry must find it.
+    for (const auto &icon: applicationIcons) {
+        (void) installApplicationIcon(SyncPath(homePathEnv), icon);
+    }
+
+    LOGW_INFO(logger(), L"Registering login URL scheme in " << Utility::formatSyncPath(urlSchemeFilePath) << L" with executable "
+                                                            << Utility::formatSyncPath(execPath));
+    std::ostringstream desktopEntry;
+    desktopEntry << "[Desktop Entry]" << '\n';
+    desktopEntry << "Name=" << APPLICATION_EXECUTABLE << '\n';
+    desktopEntry << "Icon=" << applicationIconName << '\n';
+    // A launch from the applications menu opens the Synthesis window, unlike the autostart entry. The URL comes first:
+    // the server stops parsing options at the first one it recognizes.
+    desktopEntry << "Exec=" << desktopExecPath(execPath) << " %u --synthesis" << '\n';
+    desktopEntry << "Type=Application" << '\n';
+    desktopEntry << "Terminal=false" << '\n';
+    desktopEntry << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
+    desktopEntry << "MimeType=" << mimeType << ";" << '\n';
+
+    bool desktopEntryChanged = false;
+    if (!writeFileIfChanged(urlSchemeFilePath, desktopEntry.str(), desktopEntryChanged)) {
         LOGW_WARN(logger(), L"Could register login redirection: " << Utility::formatSyncPath(urlSchemeFilePath));
         return false;
     }
 
-    SyncPath execPath;
-    const std::string appImageEnv = KDC::CommonUtility::envVarValue("APPIMAGE");
-    if (!appImageEnv.empty()) {
-        execPath = SyncPath(appImageEnv);
-    } else {
-        execPath = KDC::CommonUtility::getAppWorkingDir() / APPLICATION_EXECUTABLE;
-    }
-    urlSchemeFile << "[Desktop Entry]" << std::endl;
-    urlSchemeFile << "Name=" << APPLICATION_EXECUTABLE << std::endl;
-    urlSchemeFile << "Exec="
-                  << "\"" << execPath.string() << "\""
-                  << " %u" << std::endl;
-    urlSchemeFile << "Type=Application" << std::endl;
-    urlSchemeFile << "Terminal=false" << std::endl;
-    urlSchemeFile << "MimeType=" << mimeType << ";" << std::endl;
-    urlSchemeFile.close();
-
-    // Update database
+    // Update database, only for a new entry: the command rewrites the cache in the applications folder, which makes the
+    // desktop reload every entry.
     bool res = true;
     const std::string applicationsDir = std::string(homePathEnv) + "/.local/share/applications/";
-    if (!Utility::runCommand("update-desktop-database", {applicationsDir})) {
+    if (!desktopEntryChanged) {
+        LOG_INFO(logger(), "Desktop entry unchanged, the desktop database is left as is");
+    } else if (!runCommand("update-desktop-database", {applicationsDir})) {
         LOGW_WARN(logger(), L"Failed to update desktop database for: " << CommonUtility::s2ws(applicationsDir));
         res = false; // Do not return yet, try to register scheme anyway.
     }
 
-    // Register scheme
-    if (!Utility::runCommand("xdg-mime", std::vector<std::string>{"default", "kDrive.desktop", mimeType})) {
+    // Register scheme, unless it already opens this entry: `xdg-mime default` rewrites mimeapps.list on every call, which
+    // desktops reload. It is still checked when the entry is unchanged, to take the scheme back from another application.
+    const std::string desktopFileName = std::string(APPLICATION_EXECUTABLE) + ".desktop";
+    if (!desktopEntryChanged && isUrlSchemeRegistered(desktopFileName)) {
+        LOG_INFO(logger(), "URL scheme " << mimeType << " already registered");
+    } else if (!runCommand("xdg-mime", std::vector<std::string>{"default", desktopFileName, mimeType})) {
         LOGW_WARN(logger(), L"Failed to register URL scheme with xdg-mime");
         res = false;
+    } else {
+        LOG_INFO(logger(), "Registered URL scheme " << mimeType << " with xdg-mime");
     }
 
     return res;

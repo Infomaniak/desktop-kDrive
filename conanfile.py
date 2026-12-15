@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -7,6 +8,7 @@ from conan import ConanFile
 from conan.errors import ConanInvalidConfiguration
 from conan.tools.cmake import CMakeToolchain, cmake_layout
 from conan.tools.cmake.toolchain.blocks import VSRuntimeBlock
+from conan.tools.files import save
 
 
 class KDriveDesktop(ConanFile):
@@ -176,11 +178,35 @@ class KDriveDesktop(ConanFile):
         if self.settings.os == "Linux":
             self._set_linux_package_runpath("openssl")
             self._set_linux_package_runpath("poco")
+            self._write_third_party_manifest()
 
         tc.generate()
 
         # Post-process: Append normalization code to the generated toolchain
         self._append_conan_vars_normalization()
+
+    def _write_third_party_manifest(self):
+        """
+        List the host dependencies with their license and package folder in `kdrive_third_party.json`.
+        The AppImage packaging (infomaniak-build-tools/linux/appimage_licenses.py) ships the license of each of them.
+        """
+        dependencies = []
+        for require, dependency in self.dependencies.host.items():
+            if require.test:
+                continue
+            license_value = dependency.license
+            if isinstance(license_value, (list, tuple)):
+                license_value = " AND ".join(license_value)
+            dependencies.append({
+                "name": dependency.ref.name,
+                "version": str(dependency.ref.version),
+                "license": license_value,
+                "homepage": dependency.homepage,
+                "url": dependency.url,
+                "package_folder": dependency.package_folder,
+            })
+        dependencies.sort(key=lambda entry: entry["name"])
+        save(self, os.path.join(self.generators_folder, "kdrive_third_party.json"), json.dumps(dependencies, indent=2))
 
     def layout(self):
         cmake_layout(self)
@@ -194,6 +220,21 @@ class KDriveDesktop(ConanFile):
             # (checked in QtPublicCMakeVersionHelpers.cmake). Provide it via Conan instead
             # of relying on the system CMake (e.g. 3.22.1 on the CI runners).
             self.tool_requires("cmake/[>=3.25 <4]")
+
+    def _repo_version(self):
+        """Read version.json at the repo root and return a (major, minor, patch, build) tuple."""
+        version_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "version.json")
+        with open(version_file, "r") as f:
+            data = json.load(f)
+        # version.json holds one entry per platform, keyed as in VERSION.cmake.
+        if self.settings.os == "Windows":
+            os_key = "Windows"
+        elif self.settings.os == "Macos":
+            os_key = "macOS"
+        else:
+            os_key = "Linux"
+        v = data["Versions"][os_key]
+        return v["major"], v["minor"], v["patch"], v["build"]
 
     def requirements(self):
         """
@@ -228,7 +269,14 @@ class KDriveDesktop(ConanFile):
         if self.settings.os == "Macos":
             self.requires("openssl-macos/3.6.5", options={ "shared": True }) # on macOS => Using the local recipe, using the openssl universal build script.
         else:
-            self.requires("openssl/3.6.5", options={ "shared": True }) # Otherwise, using the conan center recipe.
+            openssl_options = {"shared": True}
+            if self.settings.os == "Linux" and str(self.settings.arch) == "armv8":
+                # OpenSSL TLS certificate compression dispatch crashed with a NULL function-pointer call (seen with 3.2) on
+                # at least one arm64 environment (observed under Apple Virtualization Framework guest). no_comp disables
+                # all TLS/SSL compression: it only affects the handshake's Certificate message.
+                # Scoped to arm64 since amd64 does not have this issue.
+                openssl_options["no_comp"] = True
+            self.requires("openssl/3.6.5", options=openssl_options)  # Otherwise, using the conan center recipe.
 
         self.requires("sentry/0.17.4", options={ "shared": True })
         self.requires("keychain/1.3.1", options={ "shared": False })
