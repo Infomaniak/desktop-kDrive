@@ -312,7 +312,8 @@ void TestRemoteSnapshotItemHandler::testGetItem() {
         CPPUNIT_ASSERT_MESSAGE(result.message, result.success);
     }
 
-    // Harmful line return within the item name: error
+    // The reply ends inside an unterminated quoted name: the item is ignored, and the missing end-of-file delimiter
+    // makes the reply incomplete. The remote file system observer diagnoses such a reply as a network error.
     {
         RemoteSnapshotItem item;
         bool ignore = false;
@@ -324,8 +325,8 @@ void TestRemoteSnapshotItemHandler::testGetItem() {
     )");
         RemoteSnapshotItemHandler handler(_userDbId, _driveId, Log::instance()->getLogger());
         CPPUNIT_ASSERT(handler.getItem(item, ss, error, ignore, eof));
-        CPPUNIT_ASSERT(!ignore);
-        CPPUNIT_ASSERT(error);
+        CPPUNIT_ASSERT(ignore);
+        CPPUNIT_ASSERT(!error);
     }
 
     // Missing required field: no error, but the item will be ignored
@@ -578,7 +579,7 @@ Z",file,4,1789735691,1789735698,1,)csv";
     struct ParsedItem {
             ParsedItem(const bool ignore_, RemoteSnapshotItem item_) :
                 ignore{ignore_},
-                item(std::move(item_)){};
+                item(std::move(item_)) {};
             bool ignore{false};
             RemoteSnapshotItem item;
     };
@@ -812,6 +813,74 @@ void TestRemoteSnapshotItemHandler::testReplyIsComplete() {
     {
         std::stringstream ss;
         ss << header << itemLine << "3,0,test3.jpg,file,-5,1789716406,1789716417,1,1\n" << endOfFileDelimiter;
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
+    }
+
+    // Complete reply followed by empty lines: the delimiter remains the last non-empty line.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << endOfFileDelimiter << "\n\n";
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
+    }
+
+    // Reply with records after the end-of-file delimiter: it does not end with the delimiter and is treated as
+    // truncated.
+    {
+        std::stringstream ss;
+        ss << header << itemLine << endOfFileDelimiter << "\n1,2,unexpected.jpg,file,1,2,3,1,1\n";
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
+    }
+
+    // The replies below are longer than the window on which the check parses the reply, so that the window path is
+    // exercised with a window smaller than the reply.
+    const std::string plainRecord = "2,0,test2,dir,1000,123,124,0,1\n";
+    std::string largeBody;
+    while (largeBody.size() < 2 * 8192) largeBody += plainRecord;
+
+    // Complete reply longer than the window: the parsing of the window reaches the delimiter.
+    {
+        std::stringstream ss;
+        ss << header << largeBody << endOfFileDelimiter;
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
+    }
+
+    // Reply longer than the window, truncated in the middle of the last record: it does not end with the delimiter.
+    {
+        std::stringstream ss;
+        ss << header << largeBody << "3,0,test3.jpg,file,199180,1771473991,1696";
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
+    }
+
+    // Complete reply longer than the window, whose last record has a quoted name containing a line break: the whole
+    // record is inside the window and the delimiter follows it, outside of the quoted value.
+    {
+        std::stringstream ss;
+        ss << header << largeBody << R"(3,0,"report)"
+           << "\n"
+           << R"(#EOF",file,17,1789713856,1789713856,1,1)"
+           << "\n"
+           << endOfFileDelimiter;
+        CPPUNIT_ASSERT(handler.replyIsComplete(ss));
+    }
+
+    // Reply longer than the window, truncated by an unterminated quoted name that swallows the delimiter: the quote was
+    // opened within the window, so the parsing of the window does not reach the delimiter and the whole reply is
+    // parsed, without reaching it either.
+    {
+        std::stringstream ss;
+        ss << header << largeBody << R"(3,0,"report)"
+           << "\n"
+           << endOfFileDelimiter;
+        CPPUNIT_ASSERT(!handler.replyIsComplete(ss));
+    }
+
+    // Reply truncated by an unterminated quoted name longer than the window: the check accepts it, as the window cannot
+    // contain the beginning of the quoted name. The remote file system observer parses the whole reply and diagnoses
+    // the missing end-of-file delimiter as a network error (see
+    // TestRemoteFileSystemObserverWorker::testParseCorruptedAndTruncatedCsvReplies).
+    {
+        std::stringstream ss;
+        ss << header << itemLine << "3,0,\"" << std::string(2 * 8192, 'a') << "\n" << endOfFileDelimiter;
         CPPUNIT_ASSERT(handler.replyIsComplete(ss));
     }
 

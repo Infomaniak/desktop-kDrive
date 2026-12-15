@@ -220,8 +220,11 @@ bool RemoteSnapshotItemHandler::getItem(RemoteSnapshotItem &item, std::stringstr
         // A file name surrounded by double quotes can have a line return in it. If so, read next line and continue parsing
         if (state.readingDoubleQuotedValue) {
             if (ss.eof()) {
+                // The reply ends inside an unterminated quoted name: it is truncated, most likely by a network error.
+                // Ignore the item like any record that cannot be parsed: the missing end-of-file delimiter is detected
+                // at the reply level, where the incomplete reply is diagnosed as a network error.
                 LOG_WARN(_logger, "EOF file reached prematurely");
-                error = true;
+                ignore = true;
                 return true;
             }
 
@@ -256,17 +259,69 @@ bool RemoteSnapshotItemHandler::replyIsComplete(std::stringstream &ss) {
     // which may contain line breaks and end with the delimiter characters, e.g. `"report\n#EOF`. Records with invalid
     // field values, e.g. a negative size, do not prevent the delimiter from being reached: the worker diagnoses them
     // as logic errors. Reusing the CSV parser guarantees that the completeness decision cannot diverge from the
-    // parsing of the reply. The reply is fully buffered and is parsed afterwards anyway, so the extra pass is cheap.
+    // parsing of the reply. The reply is fully buffered and is parsed afterwards anyway, so the extra work is cheap.
     ss.clear();
+    // The stream is owned by the caller and its exception mask is normally empty. Clear it nonetheless, so that the
+    // stream operations below, e.g. `seekg`, cannot throw whatever the caller's configuration.
+    ss.exceptions(std::ios_base::goodbit);
     if (!ss.seekg(0, std::ios_base::end)) return false;
-    if (const std::streamoff length = ss.tellg(); length < static_cast<std::streamoff>(endOfFileDelimiter.size())) {
-        return false;
+    const std::streamoff length = ss.tellg();
+    if (length < static_cast<std::streamoff>(endOfFileDelimiter.size())) return false;
+
+    // Fast path (reject): a complete reply ends with the end-of-file delimiter, as its last line. Read the last bytes
+    // of the reply and reject truncated replies, e.g. replies cut in the middle of the last record, without parsing
+    // them. This is only a necessary condition: a delimiter line at the end of the reply is still scrutinized by the
+    // parsing passes below, which alone can decide whether it is outside of any quoted value.
+    {
+        constexpr std::streamoff maxTailLength = 64;
+        const std::streamoff tailLength = std::min(length, maxTailLength);
+        if (!ss.seekg(length - tailLength, std::ios_base::beg)) return false;
+        std::string tail(static_cast<size_t>(tailLength), '\0');
+        ss.read(tail.data(), tailLength);
+        if (ss.gcount() != static_cast<std::streamsize>(tailLength)) return false;
+
+        // Drop the trailing line breaks, then keep only the last line of the reply. A tail made of line breaks only
+        // is left to the parsing pass: its last non-empty line lies beyond the extracted bytes.
+        while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r')) tail.pop_back();
+        if (const auto lastLineStart = tail.rfind('\n'); lastLineStart != std::string::npos) {
+            tail.erase(0, lastLineStart + 1);
+        }
+        if (!tail.empty() && tail != endOfFileDelimiter) return false;
     }
-    if (!ss.seekg(0, std::ios_base::beg)) return false;
 
     // The check must be transparent for the upcoming parsing of the same reply: restore the first-line state that the
     // parsing consumes, and leave the stream to the caller, which rewinds it before parsing.
     const bool ignoreFirstLine = _ignoreFirstLine;
+
+    // Fast path (accept): parse the last bytes of the reply with the CSV parser itself. The window is much larger than
+    // any record, so the last record, which may spread on several lines and whose quoted name could swallow the
+    // delimiter, is entirely inside it. If the parsing reaches the delimiter within the window, the reply is complete:
+    // the worker parses the same reply afterwards anyway, so a truncation shape that the window cannot detect, e.g. a
+    // record longer than the window whose unterminated quoted name swallowed the delimiter, is diagnosed there.
+    // Otherwise, fall through to the parsing of the whole reply, which alone can decide.
+    {
+        constexpr std::streamoff maxWindowLength = 8192;
+        const std::streamoff windowLength = std::min(length, maxWindowLength);
+        if (!ss.seekg(length - windowLength, std::ios_base::beg)) return false;
+        std::string window(static_cast<size_t>(windowLength), '\0');
+        ss.read(window.data(), windowLength);
+        if (ss.gcount() != static_cast<std::streamsize>(windowLength)) return false;
+
+        std::stringstream windowStream(window);
+        _ignoreFirstLine = true; // The first line of the window may be cut in the middle of a record: skip it.
+        RemoteSnapshotItem item;
+        bool error = false;
+        bool ignore = false;
+        bool eof = false;
+        while (getItem(item, windowStream, error, ignore, eof)) {
+            // Continue past records with invalid field values or corrupted records: only reaching the end-of-file
+            // delimiter makes the reply complete.
+        }
+        _ignoreFirstLine = ignoreFirstLine;
+        if (eof) return true;
+    }
+
+    if (!ss.seekg(0, std::ios_base::beg)) return false;
 
     RemoteSnapshotItem item;
     bool error = false;

@@ -56,18 +56,26 @@ class RemoteSnapshotItemHandler {
          * @param item output value
          * @param ss stringstream containing the CSV file
          * @param error `true` if parsing fails
-         * @param ignore `true` if a line is ignored due to a non-critical parsing issue
+         * @param ignore `true` if the item is ignored due to a non-critical parsing issue, e.g. an incomplete record,
+         * or because the reply ends inside an unterminated quoted name
          * @param eof `true` if the end of file (i.e. a line contains the end of file delimiter) has been reached
          * @return `true` if there are more lines to be read
          */
         bool getItem(RemoteSnapshotItem &item, std::stringstream &ss, bool &error, bool &ignore, bool &eof);
         /**
-         * @brief Check whether a listing reply is complete, i.e. the parser reaches the end-of-file delimiter, outside
+         * @brief Check whether a listing reply is complete, i.e. ends with the end-of-file delimiter, reached outside
          * of any quoted value. A reply truncated by a network error does not. Invalid field values do not make a reply
          * incomplete: the worker diagnoses them as logic errors.
-         * @param ss stringstream containing the CSV reply. Its read position is left at the end of the stream; the
-         * handler's first-line state is left unchanged.
-         * @return `true` if the parser reaches the end-of-file delimiter of the reply
+         *
+         * Replies that do not end with the delimiter line are rejected without parsing. The remaining replies are
+         * parsed on their last bytes, on a window much larger than any record: when the parsing reaches the delimiter
+         * within the window, the reply is complete. When it does not, e.g. when a record longer than the window has an
+         * unterminated quoted name that swallows the delimiter, the whole reply is parsed. The worker parses the same
+         * reply afterwards anyway and diagnoses there the truncation shapes that this check cannot detect.
+         * @param ss stringstream containing the CSV reply. Its read position is left at the end of the stream and its
+         * exception mask is cleared; the handler's first-line state is left unchanged.
+         * @return `true` if the reply ends with the end-of-file delimiter, or if the last bytes of the reply parse up
+         * to the delimiter within the window
          */
         bool replyIsComplete(std::stringstream &ss);
 

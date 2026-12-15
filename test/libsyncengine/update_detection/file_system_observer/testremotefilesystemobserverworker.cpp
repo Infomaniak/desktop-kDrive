@@ -430,36 +430,29 @@ Z",file,4,1789735691,1789735698,1,)csv";
         CPPUNIT_ASSERT(liveSnapshot.removeItem("2891435"));
     }
 
-    // Replies truncated by a network error: no item with unsupported characters must ever be reported, even if the last,
-    // incomplete record looks like a corrupted one.
-    struct TruncatedReplyCase {
-            std::string body;
-            // NetworkError when the reply is truncated in the middle of a record: its ignored items are discarded.
-            // LogicError when the parser reaches the end of the reply inside an unterminated quoted name. Such a reply
-            // is rejected by the completeness check as well; the parse below is a defense in depth.
-            ExitCode expectedExitCode;
-    };
-    const std::array truncatedCases = {
-            TruncatedReplyCase{// Truncated in the middle of the last_modified_at field of the last record.
-                               header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696",
-                               ExitCode::NetworkError},
-            TruncatedReplyCase{// Truncated within a quoted name ending with the characters of the end-of-file delimiter:
-                               // the delimiter does not occupy its own last line.
-                               header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)", ExitCode::LogicError},
-            TruncatedReplyCase{
-                    // Truncated within a quoted name containing a line break and ending with the delimiter
-                    // characters: the last line is the delimiter, but it belongs to the quoted name.
-                    header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter, ExitCode::LogicError},
+    // Replies truncated by a network error: no item with unsupported characters must ever be reported, even if the
+    // last, incomplete record looks like a corrupted one. Whatever the truncation shape, the reply is incomplete and
+    // must be diagnosed as a network error: the completeness check rejects it, and the parse below, which is a defense
+    // in depth for the replies that the check cannot detect, ends without the end-of-file delimiter as well.
+    const std::vector truncatedBodies = {
+            // Truncated in the middle of the last_modified_at field of the last record.
+            header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696",
+            // Truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter
+            // does not occupy its own last line.
+            header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)",
+            // Truncated within a quoted name containing a line break and ending with the delimiter characters: the
+            // last line is the delimiter, but it belongs to the quoted name.
+            header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter,
     };
 
-    for (const auto &truncatedCase: truncatedCases) {
+    for (const auto &truncatedBody: truncatedBodies) {
         nbErrors = 0;
 
         const auto job =
                 std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
                                                                RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
         // CsvFullFileListWithCursorJob::handleResponse rejects a truncated reply before it can be parsed.
-        CPPUNIT_ASSERT(!feedReply(job, truncatedCase.body));
+        CPPUNIT_ASSERT(!feedReply(job, truncatedBody));
 
         // handleResponse rejected the reply and left its stream at the end: reset the stream state and rewind it so
         // that parseCsvReply actually parses the truncated content and the discarding of the ignored items is
@@ -468,7 +461,25 @@ Z",file,4,1789735691,1789735698,1,)csv";
         CPPUNIT_ASSERT(job->_csvStream.seekg(0, std::ios_base::beg));
 
         const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
-        CPPUNIT_ASSERT_EQUAL(truncatedCase.expectedExitCode, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCode::NetworkError, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
+        CPPUNIT_ASSERT_EQUAL(0, nbErrors);
+    }
+
+    // A reply truncated inside a quoted name longer than the window on which the completeness check parses the reply:
+    // the check accepts it, as the window cannot contain the beginning of the unterminated quoted name. The worker
+    // parses the whole reply and diagnoses the missing end-of-file delimiter as a network error.
+    {
+        nbErrors = 0;
+
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        CPPUNIT_ASSERT(feedReply(
+                job, header + commonDocumentsLine + "\n" + "3,0,\"" + std::string(2 * 8192, 'a') + "\n" + endOfFileDelimiter));
+
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::NetworkError, exitInfo.code());
         CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
         CPPUNIT_ASSERT_EQUAL(0, nbErrors);
     }
