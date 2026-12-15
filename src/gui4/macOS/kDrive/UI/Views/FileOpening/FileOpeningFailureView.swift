@@ -79,41 +79,17 @@ struct FileOpeningItemCard: View {
 }
 
 /// Pop-up window presented when the opening of an item through a file opening deeplink failed. The presenter shows
-/// it for the Failed and NotFound outcomes of a request (see FileOpeningModalPresenter) and keeps presenting it
-/// while the user reacts to the failure. The content differs per variant:
-/// - The `Failed` variant shows a title, an explanation inviting the user to download the item from kDrive in a
-///   browser, the card identifying the item when its identity is known, and the actions: downloading the item into
-///   the download folder of the user, and closing the window.
-/// - The `NotFound` variant reports that the item does not exist on the remote side anymore: there is nothing to
-///   download, the window shows a dedicated message, offers no download action, and uses the standard title bar
-///   instead of a drawn title row.
-/// While the recovery download of the item runs, the view is updated in place by the presenter: the download button
-/// is replaced by the progress of the download, the window is closed once the item has been downloaded, and a
-/// download failure brings the download button back, so that the item can be downloaded again.
+/// it for the Failed and NotFound outcomes of a request (see FileOpeningModalPresenter). The window is final and
+/// has no action button: it explains the failure and suggests to open the item from the web interface, and the user
+/// closes it with the window chrome. The content differs per variant:
+/// - The `Failed` variant shows a title, an explanation suggesting to open the item from the kDrive web interface,
+///   and the card identifying the item when its identity is known.
+/// - The `NotFound` variant reports that the item does not exist on the remote side anymore: the window shows a
+///   dedicated message and uses the standard title bar instead of a drawn title row.
 struct FileOpeningFailureView: View {
-    /// State of the download of the item into the download folder of the user, triggered from the window. The
-    /// presenter sets it from the download signals of the server, updating the presented window in place.
-    enum DownloadPhase {
-        /// The item can be downloaded into the download folder of the user.
-        case idle
-        /// The item is being downloaded: the window shows the progress of the download.
-        case downloading
-        /// The download failed: the button downloads the item into the download folder of the user again.
-        case failed
-    }
-
     let itemName: String
     let itemPath: String
     let isNotFound: Bool
-    /// True when the identity of the item is known: the button can then trigger its download into the download
-    /// folder of the user.
-    let canDownload: Bool
-    /// The state of the recovery download, updated in place by the presenter as its signals arrive.
-    var downloadPhase: DownloadPhase = .idle
-    var receivedBytes: Int64 = -1
-    var totalBytes: Int64 = -1
-    let onDownload: () -> Void
-    let onClose: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -137,79 +113,10 @@ struct FileOpeningFailureView: View {
                 if !itemName.isEmpty {
                     FileOpeningItemCard(itemName: itemName, itemPath: itemPath)
                 }
-
-                if !isNotFound && canDownload {
-                    switch downloadPhase {
-                    case .idle, .failed:
-                        actionButton(KDriveLocalizable.fileOpeningDownloadButton,
-                                     background: ColorToken.Action.primary.asColor,
-                                     foreground: ColorToken.Action.onPrimary.asColor,
-                                     action: onDownload)
-                    case .downloading:
-                        downloadProgress
-                    }
-                }
-
-                if !isNotFound && downloadPhase == .failed {
-                    Text(KDriveLocalizable.fileOpeningDownloadFailureMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(ColorToken.Text.primary.asColor)
-                }
-
-                actionButton(KDriveLocalizable.buttonClose,
-                             background: ColorToken.Surface.secondary.asColor,
-                             foreground: ColorToken.Text.primary.asColor,
-                             action: onClose)
             }
             .padding(AppPadding.padding16)
         }
         .frame(width: 392)
         .ignoresSafeArea(edges: isNotFound ? [] : .top)
-    }
-
-    /// Progress of the download of the item into the download folder of the user, as shown by the progress window.
-    @ViewBuilder
-    private var downloadProgress: some View {
-        ProgressView(value: progressFraction)
-            .progressViewStyle(DownloadGaugeStyle())
-
-        if totalBytes > 0, receivedBytes >= 0 {
-            Text(KDriveLocalizable.fileOpeningDownloadProgress(
-                Self.byteCountFormatter.string(fromByteCount: receivedBytes),
-                Self.byteCountFormatter.string(fromByteCount: totalBytes)
-            ))
-            .font(.subheadline)
-            .foregroundStyle(ColorToken.Text.secondary.asColor)
-        }
-    }
-
-    /// Formats the downloaded amounts as localized byte sizes (e.g. "12,5 Mo" in French).
-    private static let byteCountFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-
-    private var progressFraction: Double {
-        guard totalBytes > 0, receivedBytes >= 0 else { return 0 }
-        return min(max(Double(receivedBytes) / Double(totalBytes), 0), 1)
-    }
-
-    private func actionButton(_ title: String, background: Color, foreground: Color, action: @escaping () -> Void)
-        -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(foreground)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                // The hit area of a button styled with the plain style is the content shape of its label, which for
-                // a Text is the rendered text only: extend it to the capsule, else the clicks landing on the capsule
-                // around the text are ignored — or start a window drag, the failure window being movable by its
-                // background.
-                .contentShape(Capsule())
-        }
-        .background(Capsule().fill(background))
-        .buttonStyle(.plain)
     }
 }
