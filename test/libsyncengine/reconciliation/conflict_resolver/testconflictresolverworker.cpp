@@ -453,8 +453,8 @@ void TestConflictResolverWorker::testDehydratedPlaceholderAccessErrorRescuedSibl
         affectedNodes.push_back(op->affectedNode());
     }
     CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(2), affectedNodes.size());
-    CPPUNIT_ASSERT(std::find(affectedNodes.begin(), affectedNodes.end(), lNodeAAA) != affectedNodes.end());
-    CPPUNIT_ASSERT(std::find(affectedNodes.begin(), affectedNodes.end(), lNodeAAB) != affectedNodes.end());
+    CPPUNIT_ASSERT(std::ranges::find(affectedNodes, lNodeAAA) != affectedNodes.end());
+    CPPUNIT_ASSERT(std::ranges::find(affectedNodes, lNodeAAB) != affectedNodes.end());
 }
 
 void TestConflictResolverWorker::testDehydratedPlaceholderAccessErrorParentDeleteRescue() {
