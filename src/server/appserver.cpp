@@ -1135,44 +1135,6 @@ ExitCode AppServer::clearErrors(const SyncDbId syncDbId, const bool autoResolved
     return exitCode;
 }
 
-void AppServer::clearSyncDirErrorsOnAutoResume(const SyncDbId syncDbId) {
-    Sync sync;
-    bool found = false;
-    if (!ParmsDb::instance()->selectSync(syncDbId, sync, found)) {
-        LOG_WARN(_logger, "Error in ParmsDb::selectSync");
-        return;
-    }
-    if (!found) {
-        LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncDbId);
-        return;
-    }
-
-    bool exists = false;
-    auto ioError = IoError::Unknown;
-    if (!IoHelper::checkIfPathExists(sync.localPath(), exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
-        LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists " << Utility::formatIoError(sync.localPath(), ioError));
-        return;
-    }
-    if (!exists || ioError != IoError::Success) {
-        // The sync folder is still inaccessible, keep the errors.
-        return;
-    }
-
-    // checkIfPathExists only proves that the folder can be looked up, not read: make sure a directory listing is
-    // possible before declaring the folder accessible again.
-    IoHelper::DirectoryIterator dirIterator(sync.localPath(), /*recursive=*/false, ioError,
-                                            /*skipPermissionDenied=*/false);
-    if (ioError != IoError::Success) {
-        LOGW_WARN(_logger, L"Cannot read the sync folder " << Utility::formatIoError(sync.localPath(), ioError));
-        return;
-    }
-
-    // The sync folder is accessible again: the related errors are obsolete and must not linger in the GUI.
-    for (const ExitCause exitCause: {ExitCause::SyncDirAccessError, ExitCause::SyncDirDiskMissing}) {
-        resolveSyncErrorsByExitCause(syncDbId, exitCause);
-    }
-}
-
 void AppServer::sendQuit() const {
     if (_commManager) {
         _commManager->sendGuiSignal(std::make_shared<SignalUtilityQuitJob>());
@@ -3674,8 +3636,6 @@ void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
             Utility::restartFinderExtension();
 #endif
-            // The sync folder may have become accessible again (e.g. the volume was reconnected).
-            clearSyncDirErrorsOnAutoResume(syncPal->syncDbId());
         }
     }
 }
