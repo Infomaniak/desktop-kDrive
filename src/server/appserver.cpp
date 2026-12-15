@@ -37,7 +37,6 @@
 
 #include "jobs/network/kDrive_API/searchjob.h"
 #include "jobs/network/kDrive_API/downloadjob.h"
-#include "jobs/network/kDrive_API/getfileinfojob.h"
 #include "jobs/network/jobexceptions.h"
 #include "jobs/network/kDrive_API/upload/loguploadjob.h"
 #include "jobs/network/kDrive_API/upload/upload_session/uploadsessioncanceljob.h"
@@ -66,7 +65,6 @@
 #include "server/comm/guijobs/signalutilityshowsynthesisjob.h"
 #include "server/comm/guijobs/signalutilityloguploadstatejob.h"
 #include "server/comm/guijobs/signalutilityquitjob.h"
-#include "server/comm/guijobs/signalfileopeningdownloadstatejob.h"
 
 #include "libcommon/data/driveavailable.h"
 #include "libcommon/theme/theme.h"
@@ -74,7 +72,6 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/utility/logiffail.h"
 #include "libcommon/comm.h"
-#include "libcommonserver/io/cachedirectory.h"
 #include "libcommon/data/user.h"
 #include "libcommon/data/exclusiontemplate.h"
 #include "libcommon/log/sentry/handler.h"
@@ -2929,32 +2926,12 @@ void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPha
             maxFileOpeningSignalRetries);
 }
 
-void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase, const DriveDbId driveDbId,
-                                       const CommString &remoteNodeId) const {
-    // Inform the client interface that the file opening request failed: its pop-up window is replaced by a failure
-    // window. No notification is sent: the failure window replaces it. The drive database id and the remote node id
-    // of the item are reported as well, so that the failure window can trigger its download into the download
-    // folder of the user. They are not reported to the legacy client interface, which does not use them.
+void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase) const {
+    // Inform the client interface that the file opening request failed: its pop-up window is replaced by a final
+    // failure window, which suggests to open the item from the web interface.
     if (!useCommManager()) return;
     sendFileOpeningSignalWithRetry(
-            [jobId, failurePhase, driveDbId, remoteNodeId] {
-                return std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase, driveDbId, remoteNodeId);
-            },
-            maxFileOpeningSignalRetries);
-}
-
-void AppServer::sendFileOpeningDownloadState(const UniqueId downloadId, const FileOpeningDownloadState state,
-                                             const int8_t percent, const int64_t receivedBytes, const int64_t totalBytes,
-                                             const CommString &finalPath) const {
-    // Inform the client interface of the state of the download of the item of a failed file opening request, so that
-    // its failure window can display the progress, close itself once the item has been downloaded, or display the
-    // download failure and bring the download button back.
-    if (!useCommManager()) return;
-    sendFileOpeningSignalWithRetry(
-            [downloadId, state, percent, receivedBytes, totalBytes, finalPath] {
-                return std::make_shared<SignalFileOpeningDownloadStateJob>(downloadId, state, percent, receivedBytes, totalBytes,
-                                                                           finalPath);
-            },
+            [jobId, failurePhase] { return std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase); },
             maxFileOpeningSignalRetries);
 }
 
@@ -2975,218 +2952,6 @@ void AppServer::sendFileOpeningSignalWithRetry(const std::function<std::shared_p
         return;
     }
     _commManager->sendGuiSignal(signalFactory());
-}
-
-namespace {
-
-// The destinations reserved by the file opening downloads in flight, as the case-folded native paths of their
-// destination files. Two downloads of items with the same name must not resolve the same destination: the move of
-// the second would replace the result of the first, and the file systems of Windows and macOS would not even
-// distinguish two names differing only by their case, or, on macOS, only by their normalization form.
-std::mutex reservedFileOpeningDestinationsMutex;
-std::set<SyncName, std::less<>> reservedFileOpeningDestinations;
-
-// The meaningless payload of a file opening reservation token: the token exists only to own its deleter, which
-// erases the reservation of the destination when the download job that holds the token is destroyed.
-struct FileOpeningReservationToken {};
-
-} // namespace
-
-SyncName AppServer::destinationReservationKey(const SyncPath &path) {
-    // The file systems of Windows and macOS compare the names of the items of a same folder insensitively to their
-    // case, and the volumes of macOS also insensitively to their normalization form: the fold of the name gives a
-    // key with the same identity (see CommonUtility::caseFoldedSyncName). On Linux, the file systems are case
-    // sensitive and the fold only makes the key more restrictive.
-    SyncName key;
-    if (!CommonUtility::caseFoldedSyncName(path.native(), key)) {
-        // Fall back to the unfolded name: the key only gets more restrictive, which shifts a colliding destination
-        // to an occurrence counter but cannot overwrite one.
-        key = path.native();
-    }
-    return key;
-}
-
-ExitInfo AppServer::nonExistingItemPath(const SyncPath &folder, const SyncPath &itemPath, SyncPath &result,
-                                        const std::set<SyncName, std::less<>> &reservedDestinations) {
-    // Never overwrite an existing item: shift the item file name with an occurrence counter, like a web browser
-    // would, until it does not collide with any existing item of the folder. The comparison is insensitive to the
-    // case of the file names, as the file systems of the supported platforms may be insensitive to it.
-    const auto itemName = itemPath.filename();
-    // The double extensions (e.g. ".tar.gz") shift as a whole, like a web browser would name a second download of
-    // the same item: the occurrence counter goes before the whole extension chain ("archive (1).tar.gz").
-    static const std::array<std::string, 4> doubleExtensions = {".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"};
-    const auto name = SyncName2Str(itemName.native());
-    const auto doubleExtension = std::ranges::find_if(
-            doubleExtensions, [&name](const std::string &de) { return CommonUtility::endsWithInsensitive(name, de); });
-    SyncName itemStem;
-    SyncName itemSuffix;
-    if (doubleExtension != doubleExtensions.end()) {
-        const auto cut = itemName.native().size() - doubleExtension->size();
-        itemStem = itemName.native().substr(0, cut);
-        itemSuffix = itemName.native().substr(cut);
-    } else {
-        itemStem = itemPath.stem().native();
-        itemSuffix = itemPath.extension().native();
-    }
-
-    auto pathExists = [&reservedDestinations](const SyncPath &path) {
-        bool exists = false;
-        if (IoError ioError = IoError::Success;
-            !IoHelper::checkIfPathExists(path, exists, ioError, IoHelper::PathCheckOption::Insensitive))
-            return true;
-
-        return exists || reservedDestinations.contains(destinationReservationKey(path));
-    };
-
-    // Give up after a bounded number of shifts: a destination folder holding that many items with the same name is
-    // pathological, and the download must fail rather than loop or overwrite.
-    constexpr int32_t maxItemNameOccurrences = 5000;
-
-    SyncPath candidatePath(folder / itemName);
-    for (int32_t occurrence = 1; occurrence <= maxItemNameOccurrences && pathExists(candidatePath); ++occurrence) {
-        candidatePath = folder / (itemStem + Str2SyncName(" (" + std::to_string(occurrence) + ")") + itemSuffix);
-    }
-    if (pathExists(candidatePath)) return {ExitCode::SystemError, ExitCause::Unknown};
-
-    result = candidatePath;
-    return ExitCode::Ok;
-}
-
-ExitInfo AppServer::prepareFileOpeningItemDownload(const DriveDbId driveDbId, const CommString &remoteNodeId,
-                                                   const CommString &destinationFolderPath,
-                                                   std::shared_ptr<DownloadJob> &downloadJob, UniqueId &downloadId,
-                                                   CommString &finalPath) {
-    // The item is downloaded by the engine from the kDrive API, into a temporary directory, then moved into the
-    // destination folder: the request returns immediately, and the client interface follows the progress and the
-    // completion of the download through the download state signals. The download job is only prepared here: the
-    // caller starts it with startFileOpeningItemDownload once the reply carrying the download id has been sent to
-    // the client interface, so that no download state signal can precede the reply: the client interface discards
-    // the signals of a download whose id it has not registered by processing the reply yet.
-    try {
-        // Item information: the name gives the destination file name, and the size feeds the progress.
-        const auto fileInfoJob = std::make_shared<GetFileInfoJob>(driveDbId, CommonUtility::commString2Str(remoteNodeId));
-        if (const auto exitInfo = fileInfoJob->runSynchronously(); !exitInfo) {
-            LOGW_WARN(_logger, L"Error in GetFileInfoJob::runSynchronously - driveDbId=" << driveDbId << L": " << exitInfo);
-            return exitInfo;
-        }
-
-        // Resolve the destination folder: the download folder of the user when the client interface does not provide
-        // one.
-        SyncPath destinationFolder;
-        if (destinationFolderPath.empty()) {
-            if (const auto exitInfo = CommonUtility::downloadsDirectory(destinationFolder); !exitInfo) {
-                LOGW_WARN(_logger, L"Error in CommonUtility::downloadsDirectory: " << exitInfo);
-                return exitInfo;
-            }
-        } else {
-            destinationFolder = CommonUtility::commString2SyncPath(destinationFolderPath);
-        }
-
-        SyncPath finalItemPath;
-        SyncName reservationKey;
-        {
-            // The destinations of the downloads in flight are reserved: resolve a destination that is neither taken
-            // on the file system nor reserved by another download of an item with the same name, and reserve it.
-            // The registry lock is held during the resolution, so that the resolution of another download cannot
-            // resolve and reserve the same destination in between.
-            const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
-            if (const auto exitInfo = nonExistingItemPath(destinationFolder, Str2Path(fileInfoJob->name()), finalItemPath,
-                                                          reservedFileOpeningDestinations);
-                !exitInfo) {
-                LOGW_WARN(_logger, L"Error in AppServer::nonExistingItemPath: " << exitInfo);
-                return exitInfo;
-            }
-            reservationKey = destinationReservationKey(finalItemPath);
-            (void) reservedFileOpeningDestinations.insert(reservationKey);
-        }
-        // The reservation is held by the download job itself: it is released when the job is destroyed, once the
-        // download has completed or failed, or when a prepared download is dropped because its request failed.
-        std::shared_ptr<FileOpeningReservationToken> destinationReservation(
-                new FileOpeningReservationToken,
-                [reservationKey = std::move(reservationKey)](FileOpeningReservationToken *const) {
-                    const std::scoped_lock lock(reservedFileOpeningDestinationsMutex);
-                    (void) reservedFileOpeningDestinations.erase(reservationKey);
-                });
-
-        // The temporary files of the downloads are kept out of the destination folder, in a temporary directory
-        // purged when the download job is destroyed. All the downloads share one cache directory, like the
-        // downloads of a sync: the destructor of a per-download cache directory purges every temporary file of the
-        // directory it wraps, and would delete the active temporary files of the concurrent downloads. The jobs
-        // remove their own temporary file when they are destroyed; the shared cache directory purges the leftovers
-        // of a crashed run when the application exits.
-        static const std::shared_ptr<CacheDirectory> fileOpeningCacheDirectory = [&] {
-            SyncPath tmpRootDirectory;
-            if (const auto exitInfo = CommonUtility::tempDirectoryPath(tmpRootDirectory); !exitInfo) {
-                LOGW_WARN(_logger, L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
-                return std::shared_ptr<CacheDirectory>();
-            }
-            return std::make_shared<CacheDirectory>(tmpRootDirectory);
-        }();
-        if (!fileOpeningCacheDirectory) {
-            return {ExitCode::SystemError, ExitCause::TmpDirAccessError};
-        }
-
-        downloadJob = std::make_shared<DownloadJob>(
-                nullptr, fileOpeningCacheDirectory,
-                DownloadJob::FileDownloadInfo{driveDbId, CommonUtility::commString2Str(remoteNodeId), finalItemPath,
-                                              fileInfoJob->size(), fileInfoJob->creationTime(), fileInfoJob->modificationTime(),
-                                              true},
-                fileInfoJob->modificationTime() > 0 ? DownloadJob::DateTimePolicy::ApplyDateTime
-                                                    : DownloadJob::DateTimePolicy::IgnoreDateTime,
-                destinationFolder);
-        downloadJob->setProgressSizeCallback(std::bind_front(&AppServer::onFileOpeningDownloadProgress, this,
-                                                             CommonUtility::syncPath2CommString(finalItemPath),
-                                                             std::make_shared<FileOpeningDownloadThrottleState>()));
-        downloadJob->setAdditionalCallback([this, job = std::weak_ptr<DownloadJob>(downloadJob),
-                                            finalPath = CommonUtility::syncPath2CommString(finalItemPath),
-                                            destinationReservation = std::move(destinationReservation)](UniqueId downloadId) {
-            onFileOpeningDownloadJobFinished(job, finalPath, downloadId);
-        });
-
-        downloadId = downloadJob->jobId();
-        finalPath = CommonUtility::syncPath2CommString(finalItemPath);
-
-        return ExitCode::Ok;
-    } catch (const JobException &e) {
-        LOGW_WARN(_logger, L"Error in GetFileInfoJob::GetFileInfoJob: error=" << CommonUtility::s2ws(e.what()));
-        return {ExitCode::SystemError, ExitCause::Unknown};
-    }
-}
-
-void AppServer::startFileOpeningItemDownload(const std::shared_ptr<DownloadJob> &downloadJob) {
-    SyncJobManagerSingleton::instance()->queueAsyncJob(downloadJob, Poco::Thread::PRIO_NORMAL);
-}
-
-void AppServer::onFileOpeningDownloadProgress(const CommString &finalPath,
-                                              const std::shared_ptr<FileOpeningDownloadThrottleState> &throttleState,
-                                              const UniqueId downloadId, const int64_t receivedBytes, const int64_t totalBytes) {
-    // Throttle the notifications: inform the client interface when the percentage changed and at most every 500 ms,
-    // so that a large item does not flood it with updates.
-    const auto now = std::chrono::steady_clock::now();
-    const int8_t percent = totalBytes > 0 ? static_cast<int8_t>(100 * receivedBytes / totalBytes) : -1;
-    if (now - throttleState->lastNotify < std::chrono::milliseconds(500) && percent != 100) {
-        return;
-    }
-
-    throttleState->lastNotify = now;
-    throttleState->lastPercent = percent;
-    sendFileOpeningDownloadState(downloadId, FileOpeningDownloadState::Downloading, percent, receivedBytes, totalBytes,
-                                 finalPath);
-}
-
-void AppServer::onFileOpeningDownloadJobFinished(const std::weak_ptr<DownloadJob> &job, const CommString &finalPath,
-                                                 const UniqueId downloadId) {
-    // The job is still alive: the callback is invoked by the job itself at the end of its run.
-    if (const auto downloadJob = job.lock(); downloadJob && downloadJob->exitInfo()) {
-        LOGW_INFO(_logger, L"Item downloaded into the download folder - " << Utility::formatSyncPath(downloadJob->localPath()));
-        sendFileOpeningDownloadState(downloadId, FileOpeningDownloadState::Done, 100, downloadJob->size(), downloadJob->size(),
-                                     finalPath);
-
-        return;
-    }
-
-    LOGW_WARN(_logger, L"Failed to download the item of a failed file opening request");
-    sendFileOpeningDownloadState(downloadId, FileOpeningDownloadState::Failed, -1, -1, -1, finalPath);
 }
 
 ExitInfo AppServer::cancelFileOpeningJob(const UniqueId jobId) {

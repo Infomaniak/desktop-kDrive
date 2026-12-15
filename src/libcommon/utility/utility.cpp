@@ -1530,53 +1530,6 @@ bool CommonUtility::normalizedSyncName(const SyncName &name, SyncName &normalize
     std::free((void *) strResult);
     return true;
 }
-
-// The full Unicode case folding followed by a canonical composition gives a key with the identity of the name
-// comparison of the case-insensitive volumes of macOS: insensitive to the case and to the normalization form of
-// the name. The folding of some characters is broader than the one of the file systems (e.g. 'ß' folds to "ss",
-// which APFS considers a different name): such names only produce over-restrictive keys, never under-restrictive
-// ones, so a false identity can only shift a destination to an occurrence counter, never overwrite one.
-bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedName) noexcept {
-    if (name.empty()) {
-        foldedName = name;
-        return true;
-    }
-
-    // The same pipeline as utf8proc_map, driven through a local buffer: decompose the name with the case folding,
-    // compose it in place, and encode each code point into the folded name.
-    const auto options = static_cast<utf8proc_option_t>(UTF8PROC_CASEFOLD | UTF8PROC_COMPOSE);
-    const auto codePointCount = utf8proc_decompose(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()),
-                                                   static_cast<utf8proc_ssize_t>(name.size()), nullptr, 0, options);
-    if (codePointCount < 0) {
-        // Some names cannot be folded, e.g. names with invalid UTF-8 sequences: the caller falls back to the
-        // unfolded name, which only makes the derived identity key more restrictive.
-        return false;
-    }
-
-    std::vector<utf8proc_int32_t> buffer(static_cast<size_t>(codePointCount));
-    if (utf8proc_decompose(reinterpret_cast<const utf8proc_uint8_t *>(name.c_str()), static_cast<utf8proc_ssize_t>(name.size()),
-                           buffer.data(), codePointCount, options) < 0) {
-        return false;
-    }
-    const auto normalizedCount = utf8proc_normalize_utf32(buffer.data(), codePointCount, options);
-    if (normalizedCount < 0) {
-        return false;
-    }
-
-    foldedName.clear();
-    foldedName.reserve(static_cast<size_t>(normalizedCount) * 3);
-    for (utf8proc_ssize_t i = 0; i < normalizedCount; ++i) {
-        std::array<utf8proc_uint8_t, 4> encodedBytes{};
-        const auto byteCount = utf8proc_encode_char(buffer[static_cast<size_t>(i)], encodedBytes.data());
-        if (byteCount < 0) {
-            return false;
-        }
-        for (utf8proc_int32_t byteIndex = 0; byteIndex < byteCount; ++byteIndex) {
-            foldedName.push_back(static_cast<char>(encodedBytes[static_cast<size_t>(byteIndex)]));
-        }
-    }
-    return true;
-}
 #endif
 
 SyncName CommonUtility::preferredPathSeparator() {
@@ -1833,27 +1786,6 @@ ExitInfo CommonUtility::tempDirectoryPath(SyncPath &directoryPath) noexcept {
             if (ec.value()) return stdErrorToExitInfo(ec);
         }
 #endif
-    }
-
-    return ExitCode::Ok;
-}
-
-ExitInfo CommonUtility::downloadsDirectory(SyncPath &directoryPath) noexcept {
-    directoryPath = getGenericDownloadsDir();
-    if (directoryPath.empty()) {
-        // Fallback to the default download directory of the default home directory when the system does not provide
-        // the location preferred by the user.
-        if (const auto exitInfo = homeDirectoryPath(directoryPath); !exitInfo) return exitInfo;
-        directoryPath /= "Downloads";
-    }
-
-    if (std::error_code ec; !std::filesystem::exists(directoryPath, ec) && !ec) {
-        // The download directory may not exist yet on a fresh system: create it, as a download into it would
-        // otherwise fail.
-        (void) std::filesystem::create_directories(directoryPath, ec);
-        if (ec.value()) return stdErrorToExitInfo(ec.value());
-    } else if (ec.value()) {
-        return stdErrorToExitInfo(ec.value());
     }
 
     return ExitCode::Ok;

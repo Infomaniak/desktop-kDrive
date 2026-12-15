@@ -85,8 +85,8 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
         [[nodiscard]] bool isSyncEngineRunning(SyncDbId syncDbId) const;
         void handleFileOpeningSuccess();
         //! Reports the failure of the request to the client interface, which shows its failure window with it. The
-        //! failure phase (Failed or NotFound) drives the content of the window: a NotFound failure offers no
-        //! download, since the item does not exist on the remote side.
+        //! failure phase (Failed or NotFound) drives the content of the window, which is final and suggests to open
+        //! the item from the web interface.
         void handleFileOpeningFailure(FileOpeningPhase failurePhase);
         void handleFileOpeningCanceled();
         //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with
@@ -98,9 +98,8 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
         AppServer *_appServer{nullptr};
         std::string _url;
         UniqueId _jobId{0};
-        //! The job is kept alive until the handler is destroyed: its identity (the drive database id) is read on the
-        //! application thread when the failure is reported, after the job manager has already released the job — a
-        //! weak pointer would let the job expire in between and the failure window would lose its download offer.
+        //! The job is kept alive until the handler is destroyed: `cancel()` must reach it, and the callbacks of the
+        //! job hold back references to the handler, which must therefore outlive them.
         std::shared_ptr<OpenFileJob> _job;
 
         friend class AppServer;

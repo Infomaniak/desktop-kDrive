@@ -83,16 +83,6 @@ SyncPath CommonUtility::getGenericAppSupportDir() {
     return tempDirPath.parent_path().parent_path().native();
 }
 
-SyncPath CommonUtility::getGenericDownloadsDir() {
-    if (PWSTR path = nullptr; SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, KF_FLAG_NO_ALIAS, nullptr, &path))) {
-        SyncPath downloadsPath = path;
-        CoTaskMemFree(path);
-        return downloadsPath;
-    }
-
-    return {};
-}
-
 SyncPath CommonUtility::getAppDir() {
     return "";
 }
@@ -147,38 +137,6 @@ bool CommonUtility::normalizedSyncName(const SyncName &name, SyncName &normalize
 
     (void) normalizedName.assign(strResult, iSizeEstimated - 1);
     (void) HeapFree(hHeap, 0, strResult);
-    return true;
-}
-
-// The uppercasing with the invariant locale mirrors the table the file systems of Windows use to compare the item
-// names: two names that the file system considers as one name fold to the same result, and two names it considers
-// as distinct names (e.g. names differing only by their normalization form) fold to distinct results. The fold is
-// only used to build identity keys, so its case (upper or lower) is irrelevant as long as it is used consistently.
-bool CommonUtility::caseFoldedSyncName(const SyncName &name, SyncName &foldedName) noexcept {
-    if (name.empty()) {
-        foldedName = name;
-        return true;
-    }
-
-    // A first call with a null destination returns the required size of the folded name, terminating null
-    // included. The uppercasing can change the length of the name (e.g. the lowercase letter 'ß' has no single
-    // uppercase counterpart in the invariant table), so the size cannot be derived from the length of the input.
-    const int32_t requiredSize = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(),
-                                               static_cast<int32_t>(name.length()), nullptr, 0, nullptr, nullptr, 0);
-    if (requiredSize <= 0) {
-        return false;
-    }
-
-    std::wstring folded(static_cast<size_t>(requiredSize), L'\0');
-    const int32_t writtenSize =
-            LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, name.c_str(), static_cast<int32_t>(name.length()),
-                          folded.data(), requiredSize, nullptr, nullptr, 0);
-    if (writtenSize <= 0) {
-        return false;
-    }
-
-    // The size of a successful writing call excludes the terminating null.
-    (void) foldedName.assign(folded.data(), static_cast<size_t>(writtenSize));
     return true;
 }
 

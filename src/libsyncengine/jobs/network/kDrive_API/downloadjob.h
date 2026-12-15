@@ -49,8 +49,7 @@ class DownloadJob : public AbstractTokenNetworkJob {
         };
 
         DownloadJob(const std::shared_ptr<Vfs> vfs, std::shared_ptr<CacheDirectory> cacheDirectory,
-                    const FileDownloadInfo &fileDownloadInfo, DateTimePolicy dateTimePolicy,
-                    const SyncPath &containmentRootPath = {});
+                    const FileDownloadInfo &fileDownloadInfo, DateTimePolicy dateTimePolicy);
         ~DownloadJob() override;
 
         const RemoteNodeId &remoteNodeId() const { return _fileDownloadInfo.remoteFileId; }
@@ -87,9 +86,6 @@ class DownloadJob : public AbstractTokenNetworkJob {
         ExitInfo createLink(const std::string &mimeType, const std::string &data);
         bool removeTmpFile();
         ExitInfo moveTmpFile();
-        //! Returns the root the destination of the download is validated against: the containment root passed by the
-        //! caller, or the root of the cache directory when the caller provided none (the sync directory).
-        [[nodiscard]] SyncPath effectiveContainmentRoot() const;
         //! Create a tmp file from a std::istream or a std::string
         /*!
           \param istr is a stream used to read the file data.
@@ -121,9 +117,6 @@ class DownloadJob : public AbstractTokenNetworkJob {
         FileDownloadInfo _fileDownloadInfo;
         DateTimePolicy _dateTimePolicy;
 
-        //! The directory the downloaded item must stay inside: the sync directory for the sync-engine downloads, and
-        //! the destination folder for the downloads that target no sync directory (e.g. the file opening flow).
-        SyncPath _containmentRootPath;
         bool _shouldDownload = true;
 #if defined(KD_WINDOWS)
         bool _primeHydrationFetch = false; // Whether to prime the cfapi hydration fetch (Windows, file opening flow).

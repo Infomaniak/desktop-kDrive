@@ -401,18 +401,9 @@ enum class FileOpeningPhase {
     Finished = 0,
     WaitingSync, //!< The item exists on the remote side but is not synchronized yet.
     Hydrating, //!< The item is a dehydrated placeholder being downloaded.
-    Failed, //!< The opening failed: the client interface shows a failure window instead of a notification.
-    NotFound, //!< The opening failed because the item does not exist on the remote side: the failure window offers
-              //!< no download, since there is nothing to download.
-    EnumEnd
-};
-
-//! State of the download of an item triggered from the failure window of a file opening request, reported to the
-//! client interface.
-enum class FileOpeningDownloadState {
-    Downloading = 0, //!< The item is being downloaded into the destination folder.
-    Done, //!< The item has been downloaded successfully into the destination folder.
-    Failed, //!< The download failed: the failure window shows an error and falls back to the web application.
+    Failed, //!< The opening failed: the client interface shows a failure window suggesting to open the item from the
+            //!< web interface.
+    NotFound, //!< The opening failed because the item does not exist on the remote side anymore.
     EnumEnd
 };
 

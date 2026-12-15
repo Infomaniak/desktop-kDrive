@@ -61,7 +61,6 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testManageInvalidTokenErrorForUser);
         CPPUNIT_TEST(testDriveAccessErrorWithInvalidToken);
         CPPUNIT_TEST(testProxyConfigUpdate);
-        CPPUNIT_TEST(testNonExistingItemPath);
         CPPUNIT_TEST(testCleanup); // Must be the last test
         CPPUNIT_TEST_SUITE_END();
 
@@ -76,7 +75,6 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         void testManageInvalidTokenErrorForUser();
         void testDriveAccessErrorWithInvalidToken();
         void testProxyConfigUpdate();
-        void testNonExistingItemPath();
 
         void testCleanup();
 

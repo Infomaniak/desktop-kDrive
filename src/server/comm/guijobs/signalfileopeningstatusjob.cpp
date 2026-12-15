@@ -26,8 +26,6 @@ static const auto outParamsItemName = "itemName";
 static const auto outParamsItemPath = "itemPath";
 static const auto outParamsReceivedBytes = "receivedBytes";
 static const auto outParamsTotalBytes = "totalBytes";
-static const auto outParamsDriveDbId = "driveDbId";
-static const auto outParamsRemoteNodeId = "remoteNodeId";
 
 namespace KDC {
 
@@ -44,12 +42,9 @@ SignalFileOpeningStatusJob::SignalFileOpeningStatusJob(const UniqueId jobId, con
     _signalNum = SignalNum::FILE_OPENING_STATUS;
 }
 
-SignalFileOpeningStatusJob::SignalFileOpeningStatusJob(const UniqueId jobId, const FileOpeningPhase failurePhase,
-                                                       const DriveDbId driveDbId, const CommString &remoteNodeId) :
+SignalFileOpeningStatusJob::SignalFileOpeningStatusJob(const UniqueId jobId, const FileOpeningPhase failurePhase) :
     _jobId(jobId),
-    _phase(failurePhase),
-    _driveDbId(driveDbId),
-    _remoteNodeId(remoteNodeId) {
+    _phase(failurePhase) {
     _signalNum = SignalNum::FILE_OPENING_STATUS;
 }
 
@@ -61,8 +56,6 @@ ExitInfo SignalFileOpeningStatusJob::serializeOutputParms() {
     writeParamValue(outParamsItemPath, _itemPath);
     writeParamValue(outParamsReceivedBytes, _receivedBytes);
     writeParamValue(outParamsTotalBytes, _totalBytes);
-    writeParamValue(outParamsDriveDbId, _driveDbId);
-    writeParamValue(outParamsRemoteNodeId, _remoteNodeId);
 
     return ExitCode::Ok;
 }
