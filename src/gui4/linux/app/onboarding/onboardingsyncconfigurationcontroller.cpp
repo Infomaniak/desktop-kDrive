@@ -282,7 +282,7 @@ void OnboardingSyncConfigurationController::handleDefaultFolderProposal(const Av
     const QString defaultPath = makeUniqueLocalPath(
             serverPath, [this](const QString &candidate) { return conflictsWithAnotherDraft(candidate, _currentRow); });
     qCDebug(lcOnboardingSyncConfiguration) << "Default local folder proposed | driveId:" << key.driveId
-                                           << "/ server path:" << serverPath << "/ unique path:" << defaultPath;
+                                           << "/ server path:" << serverPath << "/ default path:" << defaultPath;
     if (defaultPath.isEmpty() || defaultPath == serverPath) {
         finishDefaultFolderRequest(key, generation, defaultPath);
         return;
