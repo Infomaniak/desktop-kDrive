@@ -23,6 +23,7 @@
 #include "libcommonserver/keychainmanager/keychainmanager.h"
 #include "libcommonserver/utility/utility.h"
 #include "libsyncengine/jobs/network/kDrive_API/movejob.h"
+#include "libsyncengine/requests/syncnodecache.h"
 
 #include "mocks/libcommonserver/db/mockdb.h"
 #include "mocks/mockkeychainstorage.h"
@@ -30,6 +31,8 @@
 #include "test_utility/testhelpers.h"
 
 #include <cstdlib>
+#include <latch>
+#include <thread>
 
 using namespace CppUnit;
 
@@ -343,6 +346,48 @@ void TestSyncPal::testRefreshTmpBlacklist() {
     manager->refreshBlacklist();
     CPPUNIT_ASSERT(!manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
     CPPUNIT_ASSERT(manager->isTmpBlacklisted("unchanged", ReplicaSide::Local));
+}
+
+void TestSyncPal::testConcurrentTmpBlacklist() {
+    const auto manager = _syncPal->_tmpBlacklistManager;
+    std::latch start(3);
+    bool localBlacklisted = true;
+    bool remoteBlacklisted = true;
+
+    const auto updateBlacklist = [&](const ReplicaSide side, const std::string &prefix, bool &allBlacklisted) {
+        start.arrive_and_wait();
+        for (uint32_t i = 0; i < 100; ++i) {
+            const auto nodeId = prefix + std::to_string(i);
+            const SyncPath path(nodeId);
+            manager->increaseErrorCount(nodeId, NodeType::File, path, side, std::nullopt);
+            manager->blacklistItem(nodeId, path, side, std::nullopt);
+            allBlacklisted &= manager->isTmpBlacklisted(path, side);
+        }
+        for (uint32_t i = 0; i < 100; ++i) {
+            manager->removeItemFromTmpBlacklist(prefix + std::to_string(i), side);
+        }
+    };
+
+    {
+        std::jthread local([&] { updateBlacklist(ReplicaSide::Local, "local", localBlacklisted); });
+        std::jthread remote([&] { updateBlacklist(ReplicaSide::Remote, "remote", remoteBlacklisted); });
+        std::jthread refresh([&] {
+            start.arrive_and_wait();
+            for (uint32_t i = 0; i < 100; ++i) {
+                manager->refreshBlacklist();
+            }
+        });
+    }
+
+    CPPUNIT_ASSERT(localBlacklisted);
+    CPPUNIT_ASSERT(remoteBlacklisted);
+    CPPUNIT_ASSERT(manager->_localErrors.empty());
+    CPPUNIT_ASSERT(manager->_remoteErrors.empty());
+    for (const auto side: {ReplicaSide::Local, ReplicaSide::Remote}) {
+        NodeSet blacklisted;
+        SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), TmpBlacklistManager::blackListType(side), blacklisted);
+        CPPUNIT_ASSERT(blacklisted.empty());
+    }
 }
 
 void TestSyncPal::testAll() {

@@ -20,6 +20,7 @@
 
 #include "utility/types.h"
 #include "syncpal.h"
+#include <mutex>
 #include <optional>
 #include <unordered_map>
 
@@ -60,6 +61,7 @@ class TmpBlacklistManager {
             return side == ReplicaSide::Local ? SyncNodeType::TmpLocalBlacklist : SyncNodeType::TmpRemoteBlacklist;
         }
 
+        mutable std::recursive_mutex _mutex;
         std::unordered_map<NodeId, TmpError> _localErrors;
         std::unordered_map<NodeId, TmpError> _remoteErrors;
         std::shared_ptr<SyncPal> _syncPal;

@@ -44,6 +44,7 @@ void TmpBlacklistManager::logMessage(const std::wstring &msg, const NodeId &id, 
 void TmpBlacklistManager::increaseErrorCount(const NodeId &nodeId, const NodeType type, const SyncPath &relativePath,
                                              const ReplicaSide side, const std::optional<SnapshotRevision> revision,
                                              ExitInfo exitInfo /*= ExitInfo()*/) {
+    const std::scoped_lock lock(_mutex);
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
 
     if (const auto errorItem = errors.find(nodeId); errorItem != errors.end()) {
@@ -67,6 +68,7 @@ void TmpBlacklistManager::increaseErrorCount(const NodeId &nodeId, const NodeTyp
 
 void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
                                         const std::optional<SnapshotRevision> revision) {
+    const std::scoped_lock lock(_mutex);
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     if (const auto &errorItem = errors.find(nodeId); errorItem != errors.end()) {
         // Reset error timer
@@ -95,6 +97,7 @@ void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &re
 }
 
 void TmpBlacklistManager::clear() {
+    const std::scoped_lock lock(_mutex);
     for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
         auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
         auto errorIt = errors.begin();
@@ -118,6 +121,7 @@ void TmpBlacklistManager::clear() {
 }
 
 void TmpBlacklistManager::refreshBlacklist() {
+    const std::scoped_lock lock(_mutex);
     using namespace std::chrono;
     const auto now = steady_clock::now();
     for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
@@ -144,6 +148,7 @@ void TmpBlacklistManager::refreshBlacklist() {
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePath) {
+    const std::scoped_lock lock(_mutex);
     NodeId remotedId;
     NodeId localId;
 
@@ -172,12 +177,14 @@ void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePat
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side) {
+    const std::scoped_lock lock(_mutex);
     if (const auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors; errors.contains(nodeId)) {
         removeItemFromTmpBlacklist(errors.at(nodeId).path);
     }
 }
 
 bool TmpBlacklistManager::isTmpBlacklisted(const SyncPath &path, const ReplicaSide side) const {
+    const std::scoped_lock lock(_mutex);
     for (auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors; const auto &error: errors) {
         if (CommonUtility::isDescendantOrEqual(path, error.second.path)) return true;
     }
