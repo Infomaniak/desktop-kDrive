@@ -154,7 +154,7 @@ jobs:
   Test-Windows:
     needs: build-Windows
     # Skipped at job level when server tests are unnecessary.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.build-Windows.result != 'skipped' && needs.build-Windows.outputs.server_tests != 'false' }}
     strategy:
       fail-fast: false
       matrix:
