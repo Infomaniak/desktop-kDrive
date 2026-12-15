@@ -1727,10 +1727,6 @@ std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &node
     return live.lastChangeRevision(nodeId);
 }
 
-ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause) {
-    std::shared_ptr<Node> dummyNodePtr;
-    return handleAccessDeniedItem(relativeLocalPath, deleteNodeLater, dummyNodePtr, dummyNodePtr, cause);
-}
   
 namespace {
 
