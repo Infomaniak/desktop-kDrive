@@ -87,6 +87,13 @@ public struct SynchroProgressInfo: Hashable, Sendable {
     public let syncProgress: SyncProgress
     public let nbItems: UInt64
 
+    public init(syncStatus: KDC.SyncStatus, syncStep: KDC.SyncStep, syncProgress: SyncProgress, nbItems: UInt64) {
+        self.syncStatus = syncStatus
+        self.syncStep = syncStep
+        self.syncProgress = syncProgress
+        self.nbItems = nbItems
+    }
+
     public func withSyncStatus(_ newStatus: KDC.SyncStatus) -> SynchroProgressInfo {
         SynchroProgressInfo(syncStatus: newStatus, syncStep: syncStep, syncProgress: syncProgress, nbItems: nbItems)
     }

@@ -17,7 +17,7 @@
  */
 
 @testable import kDrive
-@testable import kDriveCore
+import kDriveCore
 import kDriveCoreUI
 import Testing
 
