@@ -54,6 +54,17 @@ void ConflictResolverWorker::execute() {
             continue;
         }
 
+        // Skip the conflicts on local files for which an operation has already been generated in this pass (e.g. a
+        // rescue while solving a parent-deletion conflict on their directory): solving them again would schedule an
+        // operation against the pre-rescue path, executed after the rescue move, and it would fail with NotFound.
+        // The conflicts on directories and on untouched siblings are not affected.
+        if (const auto localNode = conflict.localNode();
+            localNode && localNode->type() == NodeType::File && localNode->status() == NodeStatus::ConflictOpGenerated) {
+            LOG_SYNCPAL_DEBUG(_logger,
+                              "Ignoring conflict on a local file with an already generated operation: " << conflict.type());
+            continue;
+        }
+
         bool continueSolving = false;
         exitInfo = generateOperations(conflict, continueSolving);
 

@@ -41,6 +41,7 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorAccessibleSibling);
         CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorParentDeleteRescue);
         CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorEditDeleteRescue);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorRescuedSibling);
         CPPUNIT_TEST(testDehydratedPlaceholderStatusNotFoundLocalDeletion);
         CPPUNIT_TEST(testDehydratedPlaceholderStatusNotFoundSnapshotInvalidation);
         CPPUNIT_TEST(testOmitEditDelete);
@@ -82,6 +83,7 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         void testDehydratedPlaceholderAccessErrorAccessibleSibling();
         void testDehydratedPlaceholderAccessErrorParentDeleteRescue();
         void testDehydratedPlaceholderAccessErrorEditDeleteRescue();
+        void testDehydratedPlaceholderAccessErrorRescuedSibling();
         void testDehydratedPlaceholderStatusNotFoundLocalDeletion();
         void testDehydratedPlaceholderStatusNotFoundSnapshotInvalidation();
         void testOmitEditDelete();
