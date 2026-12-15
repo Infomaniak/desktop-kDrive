@@ -101,6 +101,7 @@ jobs:
     runs-on: [ self-hosted, iOS ]
     env:
       DEVELOPER_DIR: /Applications/Xcode-Latest.app/Contents/Developer
+      KDRIVE_DERIVED_DATA_PATH: ${{ runner.temp }}/kdrive-gui4-tests-${{ github.run_id }}-${{ github.run_attempt }}
 
     # We disable code signing to avoid issues with missing certificates/provisioning profiles on the CI runner
     # More info here: https://github.com/orgs/community/discussions/175498
@@ -117,6 +118,7 @@ jobs:
           xcodebuild \
             -scheme kDrive \
             -destination "platform=macOS,arch=arm64" \
+            -derivedDataPath "$KDRIVE_DERIVED_DATA_PATH" \
             KDRIVE_VERSION="${KDRIVE_VERSION_FULL%.*}" \
             KDRIVE_VERSION_BUILD="${KDRIVE_VERSION_FULL##*.}" \
             CODE_SIGNING_ALLOWED=NO \
@@ -131,6 +133,7 @@ jobs:
           xcodebuild \
             -scheme kDrive \
             -destination "platform=macOS,arch=arm64" \
+            -derivedDataPath "$KDRIVE_DERIVED_DATA_PATH" \
             test-without-building
 
   swiftlint:
