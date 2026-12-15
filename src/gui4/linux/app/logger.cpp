@@ -79,8 +79,29 @@ static QString formatLogMessageWithShortFile(const QtMsgType type, const QMessag
         const SyncPath filePath(ctx.file);
         fileName = filePath.filename();
     }
+
+    // Our own categories are known from the file name; the others (Qt, QML) are named to be told apart.
+    QString displayedMessage = message;
+    (void) displayedMessage.remove(QChar(Logger::fileOnlyMarker));
+    if (ctx.category != nullptr) {
+        if (const QString category = QString::fromUtf8(ctx.category);
+            category != QStringLiteral("gui.v4") && !category.startsWith(QStringLiteral("gui.v4."))) {
+            (void) displayedMessage.prepend(QStringLiteral("[%1] ").arg(category));
+        }
+    }
+
     const QMessageLogContext ctxNew(fileName.c_str(), ctx.line, ctx.function, ctx.category);
-    return qFormatLogMessage(type, ctxNew, message);
+    QString formattedMessage = qFormatLogMessage(type, ctxNew, displayedMessage);
+
+    // Qt internal messages have no location: drop the empty " :0 - " the pattern leaves.
+    if (fileName.empty() && ctx.line == 0) {
+        static const auto missingLocation = QStringLiteral(" :0 - ");
+        if (const qsizetype position = formattedMessage.indexOf(missingLocation); position >= 0) {
+            (void) formattedMessage.replace(position, missingLocation.size(), QStringLiteral(" "));
+        }
+    }
+
+    return formattedMessage;
 }
 
 static QString formatSentryBreadcrumb(const QMessageLogContext &ctx, const QString &message) {
@@ -94,7 +115,12 @@ static QString formatSentryBreadcrumb(const QMessageLogContext &ctx, const QStri
 }
 
 static void addSentryBreadcrumb(const QtMsgType type, const QMessageLogContext &ctx, const QString &message) {
-    const std::string breadcrumbMessage = formatSentryBreadcrumb(ctx, message).toStdString();
+    // What follows `Logger::fileOnlyMarker` (IPC payloads) stays out of Sentry.
+    QString breadcrumbText = message;
+    if (const qsizetype markerPosition = message.indexOf(QChar(Logger::fileOnlyMarker)); markerPosition >= 0) {
+        breadcrumbText = message.left(markerPosition).trimmed();
+    }
+    const std::string breadcrumbMessage = formatSentryBreadcrumb(ctx, breadcrumbText).toStdString();
     const sentry_value_t breadcrumb = sentry_value_new_breadcrumb("default", breadcrumbMessage.c_str());
     (void) sentry_value_set_by_key(breadcrumb, "level", sentry_value_new_string(sentryLevelForMessageType(type)));
 
@@ -123,7 +149,9 @@ void Logger::handleMessage(const QtMsgType type, const QMessageLogContext &ctx, 
     addSentryBreadcrumb(type, ctx, message);
     auto *const logger = instance();
     const auto level = logLevelForMessageType(type);
-    if (level < logger->_minLogLevel.load()) {
+    // Extended logs write everything from Debug up, whatever the chosen level.
+    const LogLevel minLevel = logger->_extendedLog.load() ? LogLevel::Debug : logger->_minLogLevel.load();
+    if (level < minLevel) {
         return;
     }
 
@@ -175,6 +203,10 @@ Logger::~Logger() {
 
 bool Logger::setMinLogLevel(const LogLevel level) {
     return _minLogLevel.exchange(level) != level;
+}
+
+bool Logger::setExtendedLog(const bool enabled) {
+    return _extendedLog.exchange(enabled) != enabled;
 }
 
 bool Logger::isLoggingToFile() const {
@@ -236,7 +268,16 @@ QString Logger::logAppName() {
 }
 
 void Logger::enableLog() {
-    QLoggingCategory::setFilterRules(QStringLiteral("*=false\ngui.v4.*=true"));
+    // Every category logs from Info up, except Qt from Warning up: its Info messages are internal traces. Debug messages
+    // only come from our own categories and QML. The Wayland text input warns on every focus change without consequence.
+    QLoggingCategory::setFilterRules(
+            QStringLiteral("*=true\n"
+                           "*.debug=false\n"
+                           "qt.*.info=false\n"
+                           "gui.*.debug=true\n"
+                           "qml.debug=true\n"
+                           "qml.*.debug=true\n"
+                           "qt.qpa.wayland.textinput.warning=false"));
     SyncPath path;
     (void) CommonUtility::logDirectoryPath(path);
     const QString logDirPath = Path2QStr(path);

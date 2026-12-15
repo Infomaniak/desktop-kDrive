@@ -57,6 +57,9 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
 #if defined(KD_MACOS) || defined(KD_LINUX)
         CPPUNIT_TEST(testEscapePath);
 #endif
+#if defined(KD_LINUX)
+        CPPUNIT_TEST(testWriteFileIfChanged);
+#endif
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -96,6 +99,9 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testExtractChecksum();
 #if defined(KD_MACOS) || defined(KD_LINUX)
         void testEscapePath();
+#endif
+#if defined(KD_LINUX)
+        void testWriteFileIfChanged();
 #endif
 
     private:
