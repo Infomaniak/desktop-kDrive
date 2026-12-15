@@ -51,9 +51,45 @@ struct SyncNotifyManyDeletesParsingTest {
         #expect(signal.id == 16969)
         #expect(signal.num == SignalNum.SYNC_NOTIFY_MANY_DELETES)
         #expect(signal.body.syncDbId == 1)
-        #expect(signal.body.notificationType == .HardLimit)
+        #expect(signal.body.notificationType == .hardLimit)
         #expect(signal.body.nbFiles == 12345)
         let expectedFilesPaths = ["/Users/test/kDrive/Documents/report.pdf", "/Users/test/kDrive/Photos/été.jpg"]
         #expect(signal.body.filesPaths == expectedFilesPaths)
+    }
+
+    @Test("Preserves IPC notification types when decoding and encoding", arguments: [
+        (0, ManyDeletesNotificationType.unknown),
+        (1, ManyDeletesNotificationType.softLimit),
+        (2, ManyDeletesNotificationType.hardLimit),
+        (3, ManyDeletesNotificationType.enumEnd)
+    ])
+    func notificationTypeRoundTrip(rawValue: Int, expectedType: ManyDeletesNotificationType) throws {
+        let data = Data("""
+        {"syncDbId":1,"notificationType":\(rawValue),"nbFiles":12345,"filesPaths":[]}
+        """.utf8)
+
+        let signal = try decoder.decode(SyncNotifyManyDeletesSignal.self, from: data)
+        #expect(signal.notificationType == expectedType)
+
+        let notification = ManyDeletesNotification(syncDbId: signal.syncDbId,
+                                                   notificationType: signal.notificationType,
+                                                   nbFiles: signal.nbFiles,
+                                                   filesPaths: signal.filesPaths)
+        #expect(notification.notificationType == expectedType)
+
+        let encodedData = try JSONEncoder().encode(signal)
+        let encodedSignal = try #require(JSONSerialization.jsonObject(with: encodedData) as? [String: Any])
+        #expect(encodedSignal["notificationType"] as? Int == rawValue)
+    }
+
+    @Test("Rejects invalid IPC notification types", arguments: [-1, 4])
+    func invalidNotificationType(rawValue: Int) {
+        let data = Data("""
+        {"syncDbId":1,"notificationType":\(rawValue),"nbFiles":12345,"filesPaths":[]}
+        """.utf8)
+
+        #expect(throws: DecodingError.self) {
+            try decoder.decode(SyncNotifyManyDeletesSignal.self, from: data)
+        }
     }
 }

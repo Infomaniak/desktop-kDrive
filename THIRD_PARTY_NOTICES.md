@@ -97,6 +97,15 @@ The exact set of redistributed binaries can vary by platform:
 - **Repository:** https://github.com/libunwind/libunwind
 - **Note:** Statically linked into the Sentry Native library on Linux only. Redistributed with the application.
 
+### libcurl
+
+- **Version:** 8.24.0
+- **License:** curl
+- **Copyright:** Copyright (c) 1996 - 2026, Daniel Stenberg, <daniel@haxx.se>, and many contributors
+- **Repository:** https://github.com/curl/curl
+- **Note:** Required by the local `sentry` recipe on Linux only. Statically linked into the Sentry Native library, which
+  uses it to send events. Redistributed with the application.
+
 ### keychain
 
 - **Version:** 1.3.1
