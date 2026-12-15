@@ -192,7 +192,7 @@ SituationMap SituationComparator::getRemoteSituation(const NodeId &remoteDirId /
     // listed and compared against the (relative-to-sync-root) expected situation.
     const NodeId dirId = !remoteDirId.empty() ? remoteDirId : _syncPal->syncDb()->rootNode().nodeIdRemote().value_or(NodeId());
 
-    CsvFullFileListWithCursorJob job(_syncPal->driveDbId(), dirId);
+    CsvFullFileListWithCursorJob job(_syncPal->driveDbId(), dirId, CsvFullFileListWithCursorJob::FolderType::SyncRoot);
     if (const auto exitInfo = job.runSynchronously(); !exitInfo) {
         std::ostringstream oss;
         oss << "Error in CsvFullFileListWithCursorJob::runSynchronously: " << exitInfo;

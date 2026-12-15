@@ -20,9 +20,7 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 
-// Output parameters keys
-static const auto outParamsError = "errorInfo";
-
+// Signal: SignalNum::UTILITY_ERROR_ADDED
 namespace KDC {
 
 SignalErrorAddedJob::SignalErrorAddedJob(const Error &error) :
@@ -31,7 +29,7 @@ SignalErrorAddedJob::SignalErrorAddedJob(const Error &error) :
 }
 
 ExitInfo SignalErrorAddedJob::serializeOutputParms() {
-    writeParamValue(outParamsError, _error, info2DynamicVar<Error>);
+    writeParamValue(msgParamErrorInfo, _error, info2DynamicVar<Error>);
     return ExitCode::Ok;
 }
 
