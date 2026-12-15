@@ -18,6 +18,7 @@
 
 #include "testconflictresolverworker.h"
 #include "reconciliation/platform_inconsistency_checker/platforminconsistencycheckerutility.h"
+#include "update_detection/file_system_observer/filesystemobserverworker.h"
 #include "mocks/libcommonserver/db/mockdb.h"
 #include "mocks/libsyncengine/vfs/mockvfs.h"
 
@@ -1221,21 +1222,35 @@ void TestConflictResolverWorker::testDehydratedPlaceholderStatusNotFoundSnapshot
     uint32_t nbErrors = 0;
     _syncPal->setAddErrorCallback([&nbErrors]([[maybe_unused]] const Error &error) { ++nbErrors; });
 
-    // Two identical conflicts are queued: the conflicts on the out-of-sync snapshots are skipped.
-    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit));
-    _syncPal->_conflictQueue->push(Conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit));
+    // An invalidation request only invalidates a valid live snapshot, and only after three consecutive requests: make
+    // both live snapshots valid so that the requests of the resolver are counted.
+    _syncPal->_localFSObserverWorker->_liveSnapshot.setValid(true);
+    _syncPal->_remoteFSObserverWorker->_liveSnapshot.setValid(true);
 
-    CPPUNIT_ASSERT_EQUAL(ConflictType::EditEdit, _syncPal->_conflictQueue->top().type());
+    // Three passes with two conflicts per pass: the resolver requests at most one snapshot invalidation per pass, and
+    // the snapshots are only invalidated by the third consecutive request. They therefore stay valid after the first
+    // two passes and are invalidated in the third pass.
+    const Conflict conflict(lNodeAAA, rNodeAAA, ConflictType::EditEdit);
+    for (int32_t pass = 1; pass <= 3; ++pass) {
+        _syncPal->_conflictQueue->push(conflict);
+        _syncPal->_conflictQueue->push(conflict);
 
-    _syncPal->_conflictResolverWorker->execute();
+        CPPUNIT_ASSERT_EQUAL(ConflictType::EditEdit, _syncPal->_conflictQueue->top().type());
 
-    // No item has been blacklisted and no operation has been generated: the snapshots will be recomputed on next sync.
-    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, nbErrors);
-    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
-    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(lNodeAAA->getPath(), ReplicaSide::Local));
-    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(rNodeAAA->getPath(), ReplicaSide::Remote));
-    CPPUNIT_ASSERT(_syncPal->conflictQueue()->empty());
-    CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(0), _syncPal->_syncOps->size());
+        _syncPal->_conflictResolverWorker->execute();
+
+        // The conflicts are skipped: no item is blacklisted and no operation is generated.
+        CPPUNIT_ASSERT_EQUAL(uint32_t{0}, nbErrors);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->_conflictResolverWorker->exitCode());
+        CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(lNodeAAA->getPath(), ReplicaSide::Local));
+        CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(rNodeAAA->getPath(), ReplicaSide::Remote));
+        CPPUNIT_ASSERT(_syncPal->conflictQueue()->empty());
+        CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(0), _syncPal->_syncOps->size());
+
+        const bool snapshotsExpectedValid = (pass < 3);
+        CPPUNIT_ASSERT_EQUAL(snapshotsExpectedValid, _syncPal->_localFSObserverWorker->liveSnapshot().isValid());
+        CPPUNIT_ASSERT_EQUAL(snapshotsExpectedValid, _syncPal->_remoteFSObserverWorker->liveSnapshot().isValid());
+    }
 }
 
 } // namespace KDC
