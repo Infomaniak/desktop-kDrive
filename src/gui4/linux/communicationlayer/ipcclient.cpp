@@ -77,10 +77,11 @@ std::string readablePayloadString(const std::string &value) {
     const QByteArray &decoded = *decoding;
     QStringDecoder utf8Decoder(QStringDecoder::Utf8);
     const QString text = utf8Decoder(decoded);
-    const auto isControlCharacter = [](const QChar character) {
-        return character.unicode() < 0x20 && character != u'\n' && character != u'\r' && character != u'\t';
-    };
-    if (utf8Decoder.hasError() || std::ranges::any_of(text, isControlCharacter)) {
+    if (const auto isControlCharacter =
+                [](const QChar character) {
+                    return character.unicode() < 0x20 && character != u'\n' && character != u'\r' && character != u'\t';
+                };
+        utf8Decoder.hasError() || std::ranges::any_of(text, isControlCharacter)) {
         return u"<binary, %1 bytes>"_s.arg(decoded.size()).toStdString();
     }
 
