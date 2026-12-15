@@ -36,8 +36,8 @@ class MainSelectionStore;
  * QML-facing state of the "Share" dialog of an activity: copies the restricted or the public link of its node.
  *
  * Each link has its own state. The node is fixed when the dialog opens; the public link limit and the upgrade offer
- * follow the drive. Responses of a previous opening are ignored, and the dialog closes when the selected
- * synchronization changes.
+ * follow the drive. Only the reply of the last copy of the current opening is applied, and the dialog closes when the
+ * selected synchronization changes.
  */
 class ShareLinkController final : public QObject {
         Q_OBJECT
@@ -107,7 +107,7 @@ class ShareLinkController final : public QObject {
         LinkState _publicState{LinkState::Idle};
         Offer _upsellOffer{Offer::None};
         qint64 _publicLinkLimit{0};
-        // Responses of a previous opening are ignored.
+        // Bumped by each opening, closing and copy: only the reply of the last copy is applied.
         uint64_t _generation{0};
 };
 

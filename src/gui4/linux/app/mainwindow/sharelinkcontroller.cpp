@@ -120,18 +120,26 @@ void ShareLinkController::copy(const ActivityService::LinkKind kind) {
     if (!isOpen() || state == LinkState::Creating || state == LinkState::PermissionDenied || state == LinkState::LimitReached) {
         return;
     }
+    // Only the last copy reaches the clipboard: a pending copy of the other link is abandoned.
+    LinkState &otherState = stateOf(kind == ActivityService::LinkKind::Public ? ActivityService::LinkKind::Restricted
+                                                                              : ActivityService::LinkKind::Public);
+    if (otherState == LinkState::Creating) {
+        otherState = LinkState::Idle;
+    }
     state = LinkState::Creating;
     emit changed();
 
     const QPointer<ShareLinkController> guard{this};
-    const uint64_t generation = _generation;
-    _activityService.copyLink(kind, _target.driveDbId, _target.remoteNodeId,
-                              [guard, generation, kind](const ActivityService::LinkCopyResult result) {
-                                  if (guard.isNull() || guard->_generation != generation) {
-                                      return;
-                                  }
-                                  guard->onCopied(kind, result);
-                              });
+    const uint64_t generation = ++_generation;
+    _activityService.copyLink(
+            kind, _target.driveDbId, _target.remoteNodeId,
+            [guard, generation] { return !guard.isNull() && guard->_generation == generation; },
+            [guard, kind](const ActivityService::LinkCopyResult result) {
+                if (guard.isNull()) {
+                    return;
+                }
+                guard->onCopied(kind, result);
+            });
 }
 
 void ShareLinkController::onCopied(const ActivityService::LinkKind kind, const ActivityService::LinkCopyResult result) {

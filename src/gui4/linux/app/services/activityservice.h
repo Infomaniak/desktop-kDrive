@@ -53,6 +53,8 @@ class ActivityService final : public QObject {
             Failed
         };
         using LinkCopyCallback = std::function<void(LinkCopyResult)>;
+        // Whether the caller still wants the reply, checked before the clipboard is written.
+        using LinkCurrentCheck = std::function<bool()>;
 
         explicit ActivityService(CommService &commService, ServiceActionTracker &serviceActionTracker,
                                  ServiceEventBus &serviceEventBus, QObject *parent = nullptr);
@@ -61,9 +63,11 @@ class ActivityService final : public QObject {
         void openOnline(GenericId activityLocalId, DriveDbId driveDbId, const NodeId &remoteNodeId);
         /**
          * Copies a link of the remote node to the clipboard. Failures are logged and returned, not notified: the caller
-         * shows them. The callback is not called once the service is destroyed.
+         * shows them. A reply is dropped, without touching the clipboard nor calling the callback, once `isCurrent`
+         * returns false or the service is destroyed.
          */
-        void copyLink(LinkKind kind, DriveDbId driveDbId, const NodeId &remoteNodeId, const LinkCopyCallback &callback);
+        void copyLink(LinkKind kind, DriveDbId driveDbId, const NodeId &remoteNodeId, const LinkCurrentCheck &isCurrent,
+                      const LinkCopyCallback &callback);
 
     signals:
         void loadingChanged();
@@ -76,8 +80,7 @@ class ActivityService final : public QObject {
         void notifyRequestFailure(const ExitInfo &exitInfo, RequestNum requestNum, GenericId activityLocalId);
 
         void handlePrivateLinkUrl(const ExitInfo &exitInfo, const QString &urlText, GenericId activityLocalId);
-        static void handleLinkUrl(LinkKind kind, const ExitInfo &exitInfo, const QString &urlText,
-                                  const LinkCopyCallback &callback);
+        static LinkCopyResult copyLinkUrl(LinkKind kind, const ExitInfo &exitInfo, const QString &urlText);
 
         CommService &_commService;
         ServiceActionTracker &_serviceActionTracker;

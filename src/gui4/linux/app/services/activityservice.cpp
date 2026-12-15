@@ -107,7 +107,7 @@ void ActivityService::openOnline(const GenericId activityLocalId, const DriveDbI
 }
 
 void ActivityService::copyLink(const LinkKind kind, const DriveDbId driveDbId, const NodeId &remoteNodeId,
-                               const LinkCopyCallback &callback) {
+                               const LinkCurrentCheck &isCurrent, const LinkCopyCallback &callback) {
     if (driveDbId <= 0 || remoteNodeId.empty()) {
         qCWarning(lcActivityService) << "Link copy rejected because its target is incomplete | kind:" << linkKindName(kind)
                                      << "| driveDbId:" << driveDbId << "| remoteNodeId:" << QString::fromStdString(remoteNodeId);
@@ -116,11 +116,13 @@ void ActivityService::copyLink(const LinkKind kind, const DriveDbId driveDbId, c
     }
 
     const QPointer<ActivityService> guard{this};
-    const auto onReply = [guard, kind, callback](const ExitInfo &exitInfo, const QString &urlText) {
-        if (guard.isNull()) {
+    const auto onReply = [guard, kind, isCurrent, callback](const ExitInfo &exitInfo, const QString &urlText) {
+        // A late reply must not overwrite the link of a newer request in the clipboard.
+        if (guard.isNull() || !isCurrent()) {
+            qCDebug(lcActivityService) << "Outdated link reply dropped | kind:" << linkKindName(kind);
             return;
         }
-        handleLinkUrl(kind, exitInfo, urlText, callback);
+        callback(copyLinkUrl(kind, exitInfo, urlText));
     };
     if (kind == LinkKind::Public) {
         _commService.requestSyncGetPublicLinkUrl(driveDbId, remoteNodeId, onReply);
@@ -150,29 +152,26 @@ void ActivityService::handlePrivateLinkUrl(const ExitInfo &exitInfo, const QStri
     }
 }
 
-void ActivityService::handleLinkUrl(const LinkKind kind, const ExitInfo &exitInfo, const QString &urlText,
-                                    const LinkCopyCallback &callback) {
+ActivityService::LinkCopyResult ActivityService::copyLinkUrl(const LinkKind kind, const ExitInfo &exitInfo,
+                                                             const QString &urlText) {
     if (!exitInfo) {
         qCWarning(lcActivityService) << "Link request failed | kind:" << linkKindName(kind) << "| code:" << exitInfo.code()
                                      << "| cause:" << exitInfo.cause();
-        callback(linkFailureResult(exitInfo));
-        return;
+        return linkFailureResult(exitInfo);
     }
 
     const QUrl url{urlText};
     if (!isSupportedWebUrl(url)) {
         qCWarning(lcActivityService) << "Link URL is empty or invalid | kind:" << linkKindName(kind);
-        callback(LinkCopyResult::Failed);
-        return;
+        return LinkCopyResult::Failed;
     }
     auto *const clipboard = QGuiApplication::clipboard();
     if (clipboard == nullptr) {
         qCWarning(lcActivityService) << "Clipboard unavailable for the link | kind:" << linkKindName(kind);
-        callback(LinkCopyResult::Failed);
-        return;
+        return LinkCopyResult::Failed;
     }
     clipboard->setText(url.toString());
-    callback(LinkCopyResult::Copied);
+    return LinkCopyResult::Copied;
 }
 
 bool ActivityService::beginAction(const ServiceActionTracker::ActionKey &actionKey,

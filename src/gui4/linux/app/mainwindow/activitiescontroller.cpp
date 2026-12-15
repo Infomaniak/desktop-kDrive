@@ -272,17 +272,18 @@ void ActivitiesController::copyShareLink(const QString &rowId) {
 
     emit shareLinkCopyStarted(rowId);
     const QPointer<ActivitiesController> guard{this};
-    _activityService.copyLink(ActivityService::LinkKind::Public, context->drive.dbId(), target->remoteNodeId,
-                              [guard, rowId](const ActivityService::LinkCopyResult result) {
-                                  if (guard.isNull()) {
-                                      return;
-                                  }
-                                  if (result == ActivityService::LinkCopyResult::Copied) {
-                                      emit guard->shareLinkCopied(rowId);
-                                  } else {
-                                      emit guard->shareLinkCopyFailed(rowId);
-                                  }
-                              });
+    _activityService.copyLink(
+            ActivityService::LinkKind::Public, context->drive.dbId(), target->remoteNodeId, [guard] { return !guard.isNull(); },
+            [guard, rowId](const ActivityService::LinkCopyResult result) {
+                if (guard.isNull()) {
+                    return;
+                }
+                if (result == ActivityService::LinkCopyResult::Copied) {
+                    emit guard->shareLinkCopied(rowId);
+                } else {
+                    emit guard->shareLinkCopyFailed(rowId);
+                }
+            });
 }
 
 void ActivitiesController::requestFixErrors(const QString &rowId) {
