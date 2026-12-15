@@ -420,7 +420,7 @@ WindowMenuRequest showX11WindowMenu(const QWindow *const window, const QPointF &
     }
 
     const auto windowId = static_cast<xcb_window_t>(window->winId());
-    const auto root = windowId == 0 ? XCB_NONE : x11RootWindow(connection, windowId);
+    const xcb_window_t root = windowId == 0 ? xcb_window_t{XCB_NONE} : x11RootWindow(connection, windowId);
     if (root == XCB_NONE) {
         return {.outcome = WindowMenuRequest::Outcome::Failed, .reason = u"no native X11 window"_s};
     }

@@ -22,8 +22,10 @@
 #include "app/cache/parametersstore.h"
 #include "app/services/commservice.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 
+#include <cstddef>
 #include <cstdint>
 
 namespace KDC {
@@ -104,12 +106,17 @@ class CachePopulator : public QObject {
         void markBranchCompleted(PopulationMode mode, PopulationBranch branch);
         void activateLiveInfoRefresh() const;
         [[nodiscard]] bool handlePopulationFailure(const char *stage, const ExitInfo &exitInfo, PopulationMode mode);
+        [[nodiscard]] bool isSuperseded(const char *stage, uint64_t generation) const;
+        void logStageLoaded(const char *stage, size_t count) const;
+        [[nodiscard]] static const char *modeName(PopulationMode mode);
 
         CommService &_commService;
         AppCache &_appCache;
         ParametersStore &_parametersStore;
         PopulationProgress _populationProgress;
         uint64_t _populationGeneration{0};
+        // Time since the current run started, logged with each loaded stage.
+        QElapsedTimer _populationTimer;
 };
 
 } // namespace KDC
