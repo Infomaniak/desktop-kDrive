@@ -52,7 +52,6 @@ Item {
             iconSource: "qrc:/assets/main/home/hard-drive.svg"
             // Only an admin can add storage; the others can only close the banner.
             primaryActionText: root.controller.driveAdmin ? qsTrId("buttonAddStorage") : ""
-            primaryActionExternal: true
             dismissText: qsTrId("buttonClose")
             actionId: "main.home.driveFullBanner.addStorage"
             visible: root.controller.banner === HomeController.DriveFull

@@ -164,17 +164,7 @@ Conan version 2.x.x
     os=Linux
    ```
 
-3. **Linux only**: The Sentry Conan recipe validates that the required system packages are already installed in order to avoid building `c-ares` and `libcurl` from source.
-
-    On Debian/Ubuntu-based systems, the recipe checks for:
-    - `libc-ares-dev` (c-ares development library)
-    - `libcurl4-openssl-dev` (libcurl with OpenSSL support)
-
-    Install them manually before running `conan install`:
-    ```bash
-    sudo apt update && sudo apt install -y libc-ares-dev libcurl4-openssl-dev
-    ```
-    If these packages are missing, the Conan recipe fails with an explicit error and asks you to install them manually.
+3. **Linux only**: The Sentry Conan recipe builds `libcurl` from ConanCenter, without any CA bundle path built in: it uses the OpenSSL default paths at runtime. `build_dependencies.sh` adds the `infomaniak-build-tools/conan/profiles/linux-autotools` profile, which replaces `m4/1.4.19` with `m4/1.4.20` so that the autotools build of `libcurl` compiles with recent GCC versions. Pass this profile too if you run `conan install` yourself.
 
 4. **Linux only**: The keychain Conan recipe validates that the `glib` and `libsecret` development packages are already installed. With the custom recipe, they are no longer provided by Conan, and upstream finds them through `pkg-config` at configure time.
 
