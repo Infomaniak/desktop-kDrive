@@ -31,7 +31,7 @@
 #include "test_utility/testhelpers.h"
 
 #include <cstdlib>
-#include <latch>
+#include <future>
 #include <thread>
 
 using namespace CppUnit;
@@ -350,12 +350,13 @@ void TestSyncPal::testRefreshTmpBlacklist() {
 
 void TestSyncPal::testConcurrentTmpBlacklist() {
     const auto manager = _syncPal->_tmpBlacklistManager;
-    std::latch start(3);
+    std::promise<void> startSignal;
+    const auto start = startSignal.get_future().share();
     bool localBlacklisted = true;
     bool remoteBlacklisted = true;
 
     const auto updateBlacklist = [&](const ReplicaSide side, const std::string &prefix, bool &allBlacklisted) {
-        start.arrive_and_wait();
+        start.wait();
         for (uint32_t i = 0; i < 100; ++i) {
             const auto nodeId = prefix + std::to_string(i);
             const SyncPath path(nodeId);
@@ -369,14 +370,18 @@ void TestSyncPal::testConcurrentTmpBlacklist() {
     };
 
     {
-        std::jthread local([&] { updateBlacklist(ReplicaSide::Local, "local", localBlacklisted); });
-        std::jthread remote([&] { updateBlacklist(ReplicaSide::Remote, "remote", remoteBlacklisted); });
-        std::jthread refresh([&] {
-            start.arrive_and_wait();
+        std::thread local([&] { updateBlacklist(ReplicaSide::Local, "local", localBlacklisted); });
+        std::thread remote([&] { updateBlacklist(ReplicaSide::Remote, "remote", remoteBlacklisted); });
+        std::thread refresh([&] {
+            start.wait();
             for (uint32_t i = 0; i < 100; ++i) {
                 manager->refreshBlacklist();
             }
         });
+        startSignal.set_value();
+        local.join();
+        remote.join();
+        refresh.join();
     }
 
     CPPUNIT_ASSERT(localBlacklisted);
