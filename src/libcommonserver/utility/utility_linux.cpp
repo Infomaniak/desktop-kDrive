@@ -30,6 +30,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -183,7 +184,11 @@ bool installApplicationIcon(const SyncPath &homePath, const ApplicationIcon &ico
 
 // The content is written to a temporary file that then replaces `path` in one rename, so the file is never missing or
 // partly written: desktop environments reload it as soon as it changes.
+// Calls are serialized: the updater and a parameters change can write the same entry, and would share its temporary file.
 bool Utility::writeFileIfChanged(const SyncPath &path, const std::string &content, bool &changed) {
+    static std::mutex writeMutex;
+    const std::scoped_lock lock(writeMutex);
+
     const auto utilityLogger = logger();
     changed = false;
 
