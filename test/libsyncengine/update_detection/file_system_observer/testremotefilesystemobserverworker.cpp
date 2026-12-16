@@ -570,24 +570,6 @@ void TestRemoteFileSystemObserverWorker::testInsertSyncedItemWithUnsafeName() {
     CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs/child", ReplicaSide::Local));
     CPPUNIT_ASSERT(manager->isTmpBlacklisted("Docs/child", ReplicaSide::Remote));
 
-    manager->removeItemFromTmpBlacklist("LocalDocs");
-    manager->removeItemFromTmpBlacklist("18", ReplicaSide::Remote);
-    manager->clear();
-    liveSnapshot.setValid(true);
-    manager->refreshBlacklist();
-    CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs/child", ReplicaSide::Local));
-    CPPUNIT_ASSERT(manager->isTmpBlacklisted("Docs/child", ReplicaSide::Remote));
-
-    const RemoteSnapshotItem safeItem("18", "1", Str("RenamedDocs"), testhelpers::defaultTime, testhelpers::defaultTime,
-                                      NodeType::Directory, 0, false, true, true);
-    remoteFSObserverWorker->setUpdateFlagValue(true);
-    CPPUNIT_ASSERT(remoteFSObserverWorker->insertItemInRemoteSnapshot(safeItem, existingFiles));
-    manager->refreshBlacklist();
-    CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs", ReplicaSide::Local));
-    remoteFSObserverWorker->setUpdateFlagValue(false);
-    manager->refreshBlacklist();
-    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("LocalDocs", ReplicaSide::Local));
-    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("Docs", ReplicaSide::Remote));
     _syncPal->setAddErrorCallback(nullptr);
 }
 

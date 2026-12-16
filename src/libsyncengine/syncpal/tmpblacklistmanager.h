@@ -18,27 +18,36 @@
 
 #pragma once
 
-#include "utility/types.h"
-#include "syncpal.h"
+#include "libcommon/utility/types.h"
+
+#include <chrono>
 #include <list>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <unordered_map>
 
 namespace KDC {
 
+class SyncPal;
+
+enum class TmpBlacklistPolicy {
+    AutoExpire,
+    NoAutoExpire
+};
+
 class TmpBlacklistManager {
     public:
+        enum class TmpBlacklistClearPolicy {
+            AutoExpireOnly,
+            IncludeNoAutoExpire
+        };
+
         struct TmpError {
                 std::chrono::time_point<std::chrono::steady_clock> lastErrorTime = std::chrono::steady_clock::now();
                 SyncPath path;
                 std::optional<SnapshotRevision> revision; // Snapshot revision of the item when blacklisted (if known)
-                NodeId protectedByRemoteId; // Set on both replicas when a remote name cannot be represented.
-        };
-
-        enum class RemoteValidation {
-            Present,
-            Removed
+                TmpBlacklistPolicy policy = TmpBlacklistPolicy::AutoExpire;
         };
 
         explicit TmpBlacklistManager(std::shared_ptr<SyncPal> syncPal);
@@ -46,34 +55,29 @@ class TmpBlacklistManager {
 
         void increaseErrorCount(const NodeId &nodeId, NodeType type, const SyncPath &relativePath, ReplicaSide side,
                                 std::optional<SnapshotRevision> revision, ExitInfo exitInfo = ExitInfo());
-        void blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
-                           std::optional<SnapshotRevision> revision);
-        [[nodiscard]] ExitCode protectUnsupportedRemoteItem(const NodeId &remoteId, const SyncPath &remotePath,
-                                                            const NodeId &localId, const SyncPath &localPath);
-        void confirmRemoteItem(const NodeId &remoteId, RemoteValidation validation);
-        void discardRemoteValidations();
-        [[nodiscard]] bool hasRemoteNameProtection() const;
+        ExitCode blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
+                               std::optional<SnapshotRevision> revision,
+                               TmpBlacklistPolicy policy = TmpBlacklistPolicy::AutoExpire);
+        [[nodiscard]] bool hasNonExpiringItems() const;
         void refreshBlacklist();
 
         // Remove the item from local and remote blacklist
-        void clear();
+        void clear(TmpBlacklistClearPolicy policy);
         void removeItemFromTmpBlacklist(const SyncPath &relativePath);
         void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);
         bool isTmpBlacklisted(const SyncPath &path, ReplicaSide side) const;
 
     private:
         // These helpers require _mutex to be held by the caller.
-        using LocalRechecks = std::list<std::pair<SyncPath, OperationType>>;
+        using LocalRediscoveryEvents = std::list<std::pair<SyncPath, OperationType>>;
         void removeItemFromTmpBlacklistLocked(const SyncPath &relativePath, ReplicaSide side,
-                                              LocalRechecks *localRechecks = nullptr);
-        void removeItemFromTmpBlacklistLocked(const NodeId &nodeId, ReplicaSide side, LocalRechecks *localRechecks = nullptr);
-        void releaseRevalidatedRemoteItems(LocalRechecks &localRechecks);
+                                              LocalRediscoveryEvents *localRediscoveryEvents = nullptr);
+        void removeItemFromTmpBlacklistLocked(const NodeId &nodeId, ReplicaSide side,
+                                              LocalRediscoveryEvents *localRediscoveryEvents = nullptr);
         ExitCode insertInBlacklist(const NodeId &nodeId, ReplicaSide side) const;
-        bool eraseSingleItemFromBlacklist(const NodeId &nodeId, ReplicaSide side, LocalRechecks *localRechecks = nullptr);
-        SyncDbId syncDbId() const noexcept {
-            assert(_syncPal);
-            return _syncPal->syncDbId();
-        };
+        bool eraseSingleItemFromBlacklist(const NodeId &nodeId, ReplicaSide side,
+                                          LocalRediscoveryEvents *localRediscoveryEvents = nullptr);
+        SyncDbId syncDbId() const noexcept;
         void logMessage(const std::wstring &msg, const NodeId &id, const ReplicaSide side, const SyncPath &path = "") const;
         static SyncNodeType blackListType(const ReplicaSide side) {
             return side == ReplicaSide::Local ? SyncNodeType::TmpLocalBlacklist : SyncNodeType::TmpRemoteBlacklist;
@@ -82,7 +86,6 @@ class TmpBlacklistManager {
         mutable std::mutex _mutex;
         std::unordered_map<NodeId, TmpError> _localErrors;
         std::unordered_map<NodeId, TmpError> _remoteErrors;
-        std::unordered_map<NodeId, RemoteValidation> _revalidatedRemoteItems;
         std::shared_ptr<SyncPal> _syncPal;
 
         friend class TestSyncPal;

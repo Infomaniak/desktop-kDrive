@@ -42,7 +42,7 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testItemSnapshotRevision);
         CPPUNIT_TEST(testRefreshTmpBlacklist);
         CPPUNIT_TEST(testRetryMissingLocalItem);
-        CPPUNIT_TEST(testProtectedRemoteItemDoesNotExpire);
+        CPPUNIT_TEST(testClearTmpBlacklistPolicy);
         CPPUNIT_TEST(testConcurrentTmpBlacklist);
         CPPUNIT_TEST_SUITE_END();
 
@@ -73,7 +73,7 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         void testItemSnapshotRevision();
         void testRefreshTmpBlacklist();
         void testRetryMissingLocalItem();
-        void testProtectedRemoteItemDoesNotExpire();
+        void testClearTmpBlacklistPolicy();
         void testConcurrentTmpBlacklist();
 
         void testAll();

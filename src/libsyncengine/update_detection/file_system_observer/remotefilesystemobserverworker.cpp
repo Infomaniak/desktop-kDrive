@@ -200,6 +200,11 @@ void RemoteFileSystemObserverWorker::execute() {
         }
 
         if (!_liveSnapshot.isValid()) {
+            // A rebuild clears blacklist entries that the current sync pass may still need.
+            if (const auto step = _syncPal->step(); step != SyncStep::Idle && step != SyncStep::None) {
+                Utility::msleep(LOOP_EXEC_SLEEP_PERIOD);
+                continue;
+            }
             _listingContinueBackoff.reset();
             exitInfo = generateInitialSnapshot();
             if (!exitInfo) {
@@ -325,17 +330,15 @@ ExitInfo RemoteFileSystemObserverWorker::checkIfRemoteSnapshotCanBeReused() {
 
 ExitInfo RemoteFileSystemObserverWorker::generateInitialSnapshot() {
     LOG_SYNCPAL_INFO(_logger, "Starting remote snapshot generation.");
-    setUpdateFlagValue(true);
     _liveSnapshot.init();
-    if (_syncPal->_tmpBlacklistManager) {
-        _syncPal->_tmpBlacklistManager->discardRemoteValidations();
-    }
+    _syncPal->clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy::IncludeNoAutoExpire);
 
     const auto start = std::chrono::steady_clock::now();
     sentry::pTraces::scoped::RFSOGenerateInitialSnapshot perfMonitor(syncDbId());
 
     countListingRequests();
 
+    setUpdateFlagValue(true);
     _liveSnapshot.setValid(true); // Allows to detect invalidation during the snapshot generation (e.g. if the user changes the
                                   // exclusion template).
     ExitInfo exitInfo = initWithCursor();
@@ -649,7 +652,7 @@ ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const Remote
 
     // Check unsupported characters
     if (const auto exitInfo = checkForUnsupportedCharacters(item.name(), item.id(), item.type()); !exitInfo) {
-        if (exitInfo.cause() != ExitCause::InvalidName) return exitInfo;
+        if (exitInfo.cause() == ExitCause::TmpDirAccessError) return exitInfo;
 
         return ExitCode::Ok;
     }
@@ -685,12 +688,7 @@ ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const Remote
         return ExitCode::Ok;
     }
 
-    const bool itemInserted = _liveSnapshot.updateItem(item);
-    if (itemInserted && _syncPal->_tmpBlacklistManager) {
-        _syncPal->_tmpBlacklistManager->confirmRemoteItem(item.id(), TmpBlacklistManager::RemoteValidation::Present);
-    }
-
-    if (itemInserted && ParametersCache::isExtendedLogEnabled()) {
+    if (_liveSnapshot.updateItem(item) && ParametersCache::isExtendedLogEnabled()) {
         assert(!item.name().empty());
         LOGW_SYNCPAL_DEBUG(_logger, L"Item inserted in remote snapshot: name:"
                                             << Utility::quotedSyncName(item.name()) << L", inode:"
@@ -1090,27 +1088,26 @@ ExitInfo RemoteFileSystemObserverWorker::processActions(const Poco::JSON::Array:
         _listingContinueBackoff.reset();
     }
 
+    // Filter out items
+    // - whose actions should be ignored, or
+    // - whose names contain unsupported characters, unless the action only removes the item.
+    for (auto it = actionInfoList.begin(); it != actionInfoList.end();) {
+        const auto &actionInfo = *it;
+        if (shouldBeIgnored(actionInfo.actionCode)) {
+            it = actionInfoList.erase(it);
+        } else if (isRemovalAction(actionInfo.actionCode)) {
+            ++it;
+        } else if (const auto exitInfo = checkForUnsupportedCharacters(
+                           actionInfo.snapshotItem.name(), actionInfo.snapshotItem.id(), actionInfo.snapshotItem.type());
+                   !exitInfo) {
+            if (exitInfo.cause() == ExitCause::TmpDirAccessError) return exitInfo;
+            it = actionInfoList.erase(it);
+        } else
+            ++it;
+    }
+
     MoveItemMap movedItems;
-    NodeSet itemsWithRejectedNames;
     for (auto &actionInfo: actionInfoList) {
-        if (shouldBeIgnored(actionInfo.actionCode)) continue;
-
-        // Validate names in event order so a newer unsupported name supersedes any earlier successful validation.
-        if (!isRemovalAction(actionInfo.actionCode)) {
-            if (const auto exitInfo = checkForUnsupportedCharacters(actionInfo.snapshotItem.name(), actionInfo.snapshotItem.id(),
-                                                                    actionInfo.snapshotItem.type());
-                !exitInfo) {
-                if (exitInfo.cause() != ExitCause::InvalidName) return exitInfo;
-                (void) itemsWithRejectedNames.insert(actionInfo.snapshotItem.id());
-                if (actionInfo.actionCode == ActionCode::ActionCodeMoveIn) {
-                    // Pair with a move-out even though the move-in cannot be reflected in the snapshot.
-                    keepTrackOfMovedItem(actionInfo, movedItems);
-                }
-                continue;
-            }
-            (void) itemsWithRejectedNames.erase(actionInfo.snapshotItem.id());
-        }
-
         sentry::pTraces::scoped::RFSOChangeDetected perfMonitor(syncDbId());
         if (const auto exitInfo = processAction(actionInfo, movedItems); !exitInfo) {
             LOG_SYNCPAL_WARN(_logger, "Error in RemoteFileSystemObserverWorker::processAction: " << exitInfo);
@@ -1121,9 +1118,6 @@ ExitInfo RemoteFileSystemObserverWorker::processActions(const Poco::JSON::Array:
     // Items remaining in "movedItems" have been either
     // blacklisted or whitelisted. A special handling is required for these items, as they have been moved in or out of the
     // watched folder.
-    for (const auto &id: itemsWithRejectedNames) {
-        (void) movedItems.erase(id);
-    }
     return handleMovedItems(movedItems);
 }
 
@@ -1239,12 +1233,6 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
     }
 
     _syncPal->removeItemFromTmpBlacklist(actionInfo.snapshotItem.id(), ReplicaSide::Remote);
-    const auto confirmRemoteItem = [this, &actionInfo] {
-        if (_syncPal->_tmpBlacklistManager) {
-            _syncPal->_tmpBlacklistManager->confirmRemoteItem(actionInfo.snapshotItem.id(),
-                                                              TmpBlacklistManager::RemoteValidation::Present);
-        }
-    };
 
     // Process action
     switch (actionInfo.actionCode) {
@@ -1271,11 +1259,11 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
         case ActionCode::ActionCodeMoveIn:
         case ActionCode::ActionCodeRestore:
         case ActionCode::ActionCodeCreate:
-        case ActionCode::ActionCodeEdit:
         case ActionCode::ActionCodeRename: {
-            // Check before inserting an item that was missing from the snapshot.
-            const bool directoryExplorationRequired = isDirectoryExplorationRequired(actionInfo, movedItems);
-            const bool updated = _liveSnapshot.updateItem(actionInfo.snapshotItem);
+            const bool directoryExplorationRequired = isDirectoryExplorationRequired(actionInfo,
+                                                                                     movedItems); // Must be called before
+                                                                                                  // updateItem
+            (void) _liveSnapshot.updateItem(actionInfo.snapshotItem);
             if (directoryExplorationRequired) {
                 // Retrieve all children
                 const auto exitInfo = exploreDirectoryForListing(actionInfo.snapshotItem.id());
@@ -1290,12 +1278,16 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
             if (actionInfo.actionCode == ActionCode::ActionCodeMoveIn) {
                 keepTrackOfMovedItem(actionInfo, movedItems);
             }
-            if (updated) confirmRemoteItem();
             break;
         }
 
         case ActionCode::ActionCodeMoveOut:
             keepTrackOfMovedItem(actionInfo, movedItems);
+            break;
+
+        // Item edited
+        case ActionCode::ActionCodeEdit:
+            (void) _liveSnapshot.updateItem(actionInfo.snapshotItem);
             break;
 
         // Item removed
@@ -1362,12 +1354,7 @@ bool RemoteFileSystemObserverWorker::isDirectoryExplorationRequired(const Action
 }
 
 ExitInfo RemoteFileSystemObserverWorker::removeItemFromSnapshot(const NodeId &id) {
-    if (_liveSnapshot.removeItem(id)) {
-        if (_syncPal->_tmpBlacklistManager) {
-            _syncPal->_tmpBlacklistManager->confirmRemoteItem(id, TmpBlacklistManager::RemoteValidation::Removed);
-        }
-        return ExitCode::Ok;
-    }
+    if (_liveSnapshot.removeItem(id)) return ExitCode::Ok;
 
     LOG_SYNCPAL_WARN(_logger, "Fail to remove item for ID: " << id);
     invalidateSnapshot();
@@ -1416,7 +1403,7 @@ ExitInfo RemoteFileSystemObserverWorker::checkRightsAndUpdateItem(const NodeId &
     return ExitCode::Ok;
 }
 
-ExitInfo RemoteFileSystemObserverWorker::protectSyncedItemWithUnsupportedName(const NodeId &remoteNodeId) {
+void RemoteFileSystemObserverWorker::blacklistSyncedItemTemporarily(const NodeId &remoteNodeId) {
     // An item that is ignored here is missing from the remote snapshot. If it was already synchronized, this would be
     // interpreted as a remote deletion and its local copy would be deleted. Blacklist both replicas, using the paths stored
     // in the sync DB (the new remote name cannot be trusted), so that the item and its descendants are left untouched.
@@ -1424,28 +1411,28 @@ ExitInfo RemoteFileSystemObserverWorker::protectSyncedItemWithUnsupportedName(co
     DbNodeId dbNodeId = 0;
     if (!_syncPal->syncDb()->dbId(ReplicaSide::Remote, remoteNodeId, dbNodeId, found)) {
         LOG_SYNCPAL_WARN(_logger, "Error in SyncDb::dbId for nodeId=" << remoteNodeId);
-        return ExitCode::DbError;
+        return;
     }
-    if (!found) return ExitCode::Ok; // Not synchronized yet: there is nothing to protect.
+    if (!found) return; // Not synchronized yet: there is nothing to protect.
 
     SyncPath localPath;
     SyncPath remotePath;
     if (!_syncPal->syncDb()->path(dbNodeId, localPath, remotePath, found) || !found) {
         LOG_SYNCPAL_WARN(_logger, "Error in SyncDb::path for dbNodeId=" << dbNodeId);
-        return ExitCode::DbError;
+        return;
     }
 
     NodeId localNodeId;
-    if (!_syncPal->syncDb()->id(ReplicaSide::Local, dbNodeId, localNodeId, found)) {
-        LOG_SYNCPAL_WARN(_logger, "Error in SyncDb::id for dbNodeId=" << dbNodeId);
-        return ExitCode::DbError;
+    if (!_syncPal->syncDb()->correspondingNodeId(ReplicaSide::Remote, remoteNodeId, localNodeId, found)) {
+        LOG_SYNCPAL_WARN(_logger, "Error in SyncDb::correspondingNodeId for nodeId=" << remoteNodeId);
+        return;
     }
 
-    if (_syncPal->_tmpBlacklistManager) {
-        return _syncPal->_tmpBlacklistManager->protectUnsupportedRemoteItem(remoteNodeId, remotePath, localNodeId, localPath);
+    constexpr auto policy = TmpBlacklistPolicy::NoAutoExpire;
+    if (found && !localNodeId.empty()) {
+        _syncPal->blacklistTemporarily(localNodeId, localPath, ReplicaSide::Local, policy);
     }
-    LOG_SYNCPAL_WARN(_logger, "Cannot protect an omitted remote item without a temporary blacklist");
-    return ExitCode::LogicError;
+    _syncPal->blacklistTemporarily(remoteNodeId, remotePath, ReplicaSide::Remote, policy);
 }
 
 ExitInfo RemoteFileSystemObserverWorker::checkForUnsupportedCharacters(const SyncName &name, const NodeId &remoteNodeId,
@@ -1457,7 +1444,7 @@ ExitInfo RemoteFileSystemObserverWorker::checkForUnsupportedCharacters(const Syn
                                                                 << CommonUtility::s2ws(remoteNodeId) << L". Item is ignored.");
         _syncPal->addError(
                 Error(_syncPal->syncDbId(), "", remoteNodeId, type, name, ConflictType::None, InconsistencyType::ForbiddenChar));
-        if (const auto exitInfo = protectSyncedItemWithUnsupportedName(remoteNodeId); !exitInfo) return exitInfo;
+        blacklistSyncedItemTemporarily(remoteNodeId);
         return {ExitCode::SystemError, ExitCause::InvalidName};
     }
 
@@ -1488,7 +1475,7 @@ ExitInfo RemoteFileSystemObserverWorker::checkForUnsupportedCharacters(const Syn
                                    << exitInfo << L", " << Utility::formatSyncName(name) << L". Item is ignored.");
         _syncPal->addError(Error(_syncPal->syncDbId(), "", remoteNodeId, type, name, ConflictType::None,
                                  InconsistencyType::NotYetSupportedChar));
-        if (const auto protection = protectSyncedItemWithUnsupportedName(remoteNodeId); !protection) return protection;
+        blacklistSyncedItemTemporarily(remoteNodeId);
         exitInfo = {ExitCode::SystemError, ExitCause::InvalidName};
     }
 #endif

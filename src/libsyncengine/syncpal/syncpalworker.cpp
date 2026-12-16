@@ -533,7 +533,6 @@ void SyncPalWorker::execute() {
         }
 
         if (isStepInProgress) {
-            // Do not release protection while a sync pass is using frozen snapshots.
             if (_step == SyncStep::Idle) _syncPal->refreshTmpBlacklist();
 
             // Check workers status

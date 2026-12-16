@@ -23,6 +23,7 @@
 #include "io/cachedirectory.h"
 #include "progress/progressinfo.h"
 #include "syncpal/conflictingfilescorrector.h"
+#include "syncpal/tmpblacklistmanager.h"
 #include "update_detection/file_system_observer/snapshot/livesnapshot.h"
 #include "update_detection/file_system_observer/snapshot/snapshot.h"
 #include "update_detection/file_system_observer/fsoperationset.h"
@@ -67,8 +68,6 @@ class ConflictResolverWorker;
 class OperationGeneratorWorker;
 class OperationSorterWorker;
 class ExecutorWorker;
-
-class TmpBlacklistManager;
 
 class DownloadJob;
 class GetSizeJob;
@@ -310,9 +309,12 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         virtual void increaseErrorCount(const NodeId &nodeId, NodeType type, const SyncPath &relativePath, ReplicaSide side,
                                         ExitInfo exitInfo = ExitInfo());
-        virtual void blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side);
+        virtual void blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
+                                          TmpBlacklistPolicy policy = TmpBlacklistPolicy::AutoExpire);
         virtual bool isTmpBlacklisted(const SyncPath &relativePath, ReplicaSide side) const;
-        virtual void clearTmpBlacklist();
+        // IncludeNoAutoExpire requires the caller to invalidate the remote snapshot before clearing.
+        virtual void clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy policy =
+                                               TmpBlacklistManager::TmpBlacklistClearPolicy::AutoExpireOnly);
         virtual void refreshTmpBlacklist();
         virtual void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);
         virtual void removeItemFromTmpBlacklist(const SyncPath &relativePath);

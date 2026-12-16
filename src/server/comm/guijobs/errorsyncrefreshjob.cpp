@@ -75,6 +75,7 @@ ExitInfo ErrorSyncRefreshJob::process() {
     }
 
     syncpalPtr->clearTmpBlacklist();
+    syncpalPtr->forceInvalidateSnapshots();
 
     const int maxWaitTime = 30000; // 30 seconds
     const auto startTime = std::chrono::steady_clock::now();

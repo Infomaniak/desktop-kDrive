@@ -19,6 +19,7 @@
 #include "tmpblacklistmanager.h"
 
 #include "requests/syncnodecache.h"
+#include "syncpal.h"
 #include "update_detection/file_system_observer/localfilesystemobserverworker.h"
 
 #include <algorithm>
@@ -32,6 +33,11 @@ TmpBlacklistManager::TmpBlacklistManager(std::shared_ptr<SyncPal> syncPal) :
 
 TmpBlacklistManager::~TmpBlacklistManager() {
     LOG_SYNCPAL_DEBUG(Log::instance()->getLogger(), "TmpBlacklistManager destroyed");
+}
+
+SyncDbId TmpBlacklistManager::syncDbId() const noexcept {
+    assert(_syncPal);
+    return _syncPal->syncDbId();
 }
 
 void TmpBlacklistManager::logMessage(const std::wstring &msg, const NodeId &id, const ReplicaSide side,
@@ -64,27 +70,28 @@ void TmpBlacklistManager::increaseErrorCount(const NodeId &nodeId, const NodeTyp
     _syncPal->addError(err);
 }
 
-void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
-                                        const std::optional<SnapshotRevision> revision) {
+ExitCode TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
+                                            const std::optional<SnapshotRevision> revision, const TmpBlacklistPolicy policy) {
     const std::scoped_lock lock(_mutex);
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
-    if (const auto &errorItem = errors.find(nodeId); errorItem != errors.end()) {
-        // Reset error timer
+    const TmpError entry{.path = relativePath, .revision = revision, .policy = policy};
+    const auto [errorItem, inserted] = errors.try_emplace(nodeId, entry);
+    if (inserted) {
+        logMessage(L"Item added in error list", nodeId, side, relativePath);
+    } else if (policy == TmpBlacklistPolicy::NoAutoExpire) {
+        errorItem->second = entry;
+    } else if (errorItem->second.policy == TmpBlacklistPolicy::AutoExpire) {
         errorItem->second.lastErrorTime = std::chrono::steady_clock::now();
         errorItem->second.revision = revision;
-    } else {
-        TmpError error;
-        error.path = relativePath;
-        error.revision = revision;
-        (void) errors.try_emplace(nodeId, error);
-        logMessage(L"Item added in error list", nodeId, side, relativePath);
     }
 
-    if (insertInBlacklist(nodeId, side) != ExitCode::Ok) return;
+    if (const auto code = insertInBlacklist(nodeId, side); code != ExitCode::Ok) return code;
+    if (errorItem->second.policy == TmpBlacklistPolicy::NoAutoExpire) return ExitCode::Ok;
 
     std::list<NodeId> toBeRemoved;
     for (const auto &[id, error]: errors) {
-        if (error.protectedByRemoteId.empty() && CommonUtility::isDescendantOrEqual(error.path, relativePath) && id != nodeId) {
+        if (error.policy == TmpBlacklistPolicy::AutoExpire && CommonUtility::isDescendantOrEqual(error.path, relativePath) &&
+            id != nodeId) {
             toBeRemoved.push_back(id);
         }
     }
@@ -92,50 +99,29 @@ void TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath &re
     for (const auto &id: toBeRemoved) {
         removeItemFromTmpBlacklistLocked(id, side);
     }
-}
-
-ExitCode TmpBlacklistManager::protectUnsupportedRemoteItem(const NodeId &remoteId, const SyncPath &remotePath,
-                                                           const NodeId &localId, const SyncPath &localPath) {
-    const std::scoped_lock lock(_mutex);
-    (void) _revalidatedRemoteItems.erase(remoteId);
-    _remoteErrors[remoteId] = TmpError{.path = remotePath, .protectedByRemoteId = remoteId};
-    if (const auto code = insertInBlacklist(remoteId, ReplicaSide::Remote); code != ExitCode::Ok) return code;
-    if (!localId.empty()) {
-        _localErrors[localId] = TmpError{.path = localPath, .protectedByRemoteId = remoteId};
-        return insertInBlacklist(localId, ReplicaSide::Local);
-    }
     return ExitCode::Ok;
 }
 
-void TmpBlacklistManager::confirmRemoteItem(const NodeId &remoteId, const RemoteValidation validation) {
+bool TmpBlacklistManager::hasNonExpiringItems() const {
     const std::scoped_lock lock(_mutex);
-    if (const auto it = _remoteErrors.find(remoteId); it != _remoteErrors.end() && !it->second.protectedByRemoteId.empty()) {
-        (void) _revalidatedRemoteItems.insert_or_assign(remoteId, validation);
-    }
+    const auto nonExpiring = [](const auto &entry) { return entry.second.policy == TmpBlacklistPolicy::NoAutoExpire; };
+    return std::ranges::any_of(_remoteErrors, nonExpiring) || std::ranges::any_of(_localErrors, nonExpiring);
 }
 
-void TmpBlacklistManager::discardRemoteValidations() {
+void TmpBlacklistManager::clear(const TmpBlacklistClearPolicy policy) {
     const std::scoped_lock lock(_mutex);
-    _revalidatedRemoteItems.clear();
-}
-
-bool TmpBlacklistManager::hasRemoteNameProtection() const {
-    const std::scoped_lock lock(_mutex);
-    return std::ranges::any_of(_remoteErrors, [](const auto &entry) { return !entry.second.protectedByRemoteId.empty(); });
-}
-
-void TmpBlacklistManager::clear() {
-    const std::scoped_lock lock(_mutex);
+    const auto shouldClear = [policy](const auto &entry) {
+        return policy == TmpBlacklistClearPolicy::IncludeNoAutoExpire || entry.second.policy == TmpBlacklistPolicy::AutoExpire;
+    };
     for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
         auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
         const auto blacklistType_ = blackListType(side);
 
-        // Force a new detection of changes for all the nodes that were blacklisted.
         NodeSet tmp;
         if (SyncNodeCache::instance()->syncNodes(syncDbId(), blacklistType_, tmp) != ExitCode::Ok) continue;
 
         for (auto it = tmp.begin(); it != tmp.end();) {
-            if (const auto error = errors.find(*it); error != errors.end() && !error->second.protectedByRemoteId.empty()) {
+            if (const auto error = errors.find(*it); error != errors.end() && !shouldClear(*error)) {
                 ++it;
             } else {
                 (void) _syncPal->forceUpdateLastChangeRevision(*it, side);
@@ -144,54 +130,25 @@ void TmpBlacklistManager::clear() {
         }
 
         if (SyncNodeCache::instance()->update(syncDbId(), blacklistType_, tmp) == ExitCode::Ok) {
-            (void) std::erase_if(errors, [](const auto &entry) { return entry.second.protectedByRemoteId.empty(); });
+            (void) std::erase_if(errors, shouldClear);
         }
-    }
-}
-
-void TmpBlacklistManager::releaseRevalidatedRemoteItems(LocalRechecks &localRechecks) {
-    if (_revalidatedRemoteItems.empty() || _syncPal->_remoteFSObserverWorker->updating()) return;
-
-    const auto &snapshot = _syncPal->liveSnapshot(ReplicaSide::Remote);
-    if (!snapshot.isValid()) return;
-
-    for (auto it = _revalidatedRemoteItems.begin(); it != _revalidatedRemoteItems.end();) {
-        const auto &[remoteId, validation] = *it;
-        const bool present = snapshot.exists(remoteId);
-        if (present != (validation == RemoteValidation::Present) ||
-            (present && (snapshot.type(remoteId) == NodeType::Unknown || snapshot.isOrphan(remoteId)))) {
-            ++it;
-            continue;
-        }
-
-        const auto localItem = std::ranges::find_if(
-                _localErrors, [&remoteId](const auto &entry) { return entry.second.protectedByRemoteId == remoteId; });
-        if ((localItem != _localErrors.end() &&
-             !eraseSingleItemFromBlacklist(localItem->first, ReplicaSide::Local, &localRechecks)) ||
-            !eraseSingleItemFromBlacklist(remoteId, ReplicaSide::Remote)) {
-            ++it;
-            continue;
-        }
-        it = _revalidatedRemoteItems.erase(it);
     }
 }
 
 void TmpBlacklistManager::refreshBlacklist() {
-    LocalRechecks localRechecks;
+    LocalRediscoveryEvents localRediscoveryEvents;
     {
         const std::scoped_lock lock(_mutex);
-        releaseRevalidatedRemoteItems(localRechecks);
-
         const auto now = std::chrono::steady_clock::now();
         for (const auto side: std::array<ReplicaSide, 2>{ReplicaSide::Local, ReplicaSide::Remote}) {
             const auto errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
             const auto &liveSnapshot = _syncPal->liveSnapshot(side);
             for (const auto &[nodeId, error]: errors) {
-                if (!error.protectedByRemoteId.empty()) continue;
+                if (error.policy == TmpBlacklistPolicy::NoAutoExpire) continue;
 
                 if (now - error.lastErrorTime > std::chrono::hours(1)) {
                     logMessage(L"Removing item from tmp blacklist (timeout)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRechecks);
+                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
                     continue;
                 }
 
@@ -199,21 +156,21 @@ void TmpBlacklistManager::refreshBlacklist() {
 
                 if (!liveSnapshot.exists(nodeId)) {
                     logMessage(L"Removing item from tmp blacklist (no longer in snapshot)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRechecks);
+                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
                 } else if (liveSnapshot.lastChangeRevision(nodeId) > *error.revision) {
                     logMessage(L"Removing item from tmp blacklist (item changed)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRechecks);
+                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
                 }
             }
         }
     }
 
     // The local observer calls back into the blacklist manager while processing changes.
-    if (!localRechecks.empty()) {
+    if (!localRediscoveryEvents.empty()) {
         const auto observer = std::dynamic_pointer_cast<LocalFileSystemObserverWorker>(_syncPal->_localFSObserverWorker);
         if (!observer) {
             LOG_SYNCPAL_WARN(Log::instance()->getLogger(), "Cannot reread expired local items without a local observer");
-        } else if (const auto exitInfo = observer->changesDetected(localRechecks); !exitInfo) {
+        } else if (const auto exitInfo = observer->changesDetected(localRediscoveryEvents); !exitInfo) {
             LOG_SYNCPAL_WARN(Log::instance()->getLogger(), "Failed to reread expired local items: " << exitInfo);
             observer->invalidateSnapshot();
         }
@@ -232,23 +189,23 @@ void TmpBlacklistManager::removeItemFromTmpBlacklist(const NodeId &nodeId, const
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklistLocked(const SyncPath &relativePath, const ReplicaSide side,
-                                                           LocalRechecks *localRechecks) {
+                                                           LocalRediscoveryEvents *localRediscoveryEvents) {
     const auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     for (const auto &[nodeId, error]: errors) {
-        if (error.protectedByRemoteId.empty() && error.path == relativePath) {
-            (void) eraseSingleItemFromBlacklist(nodeId, side, localRechecks);
+        if (error.policy == TmpBlacklistPolicy::AutoExpire && error.path == relativePath) {
+            (void) eraseSingleItemFromBlacklist(nodeId, side, localRediscoveryEvents);
             return;
         }
     }
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklistLocked(const NodeId &nodeId, const ReplicaSide side,
-                                                           LocalRechecks *localRechecks) {
+                                                           LocalRediscoveryEvents *localRediscoveryEvents) {
     const auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
-    if (const auto it = errors.find(nodeId); it != errors.end() && it->second.protectedByRemoteId.empty()) {
+    if (const auto it = errors.find(nodeId); it != errors.end() && it->second.policy == TmpBlacklistPolicy::AutoExpire) {
         const auto path = it->second.path;
-        if (eraseSingleItemFromBlacklist(nodeId, side, localRechecks)) {
-            removeItemFromTmpBlacklistLocked(path, otherSide(side), localRechecks);
+        if (eraseSingleItemFromBlacklist(nodeId, side, localRediscoveryEvents)) {
+            removeItemFromTmpBlacklistLocked(path, otherSide(side), localRediscoveryEvents);
         }
     }
 }
@@ -279,7 +236,7 @@ ExitCode TmpBlacklistManager::insertInBlacklist(const NodeId &nodeId, const Repl
 }
 
 bool TmpBlacklistManager::eraseSingleItemFromBlacklist(const NodeId &nodeId, const ReplicaSide side,
-                                                       LocalRechecks *localRechecks) {
+                                                       LocalRediscoveryEvents *localRediscoveryEvents) {
     const SyncNodeType blacklistType_ = blackListType(side);
 
     NodeSet tmp;
@@ -290,8 +247,8 @@ bool TmpBlacklistManager::eraseSingleItemFromBlacklist(const NodeId &nodeId, con
 
     const bool itemInSnapshot = _syncPal->forceUpdateLastChangeRevision(nodeId, side);
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
-    if (!itemInSnapshot && localRechecks && side == ReplicaSide::Local) {
-        (void) localRechecks->emplace_back(_syncPal->localPath() / errors.at(nodeId).path, OperationType::Create);
+    if (!itemInSnapshot && localRediscoveryEvents && side == ReplicaSide::Local) {
+        (void) localRediscoveryEvents->emplace_back(_syncPal->localPath() / errors.at(nodeId).path, OperationType::Create);
     }
     logMessage(L"Item removed from tmp blacklist", nodeId, side);
     (void) errors.erase(nodeId);

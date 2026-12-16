@@ -35,7 +35,6 @@ class SyncPalTest final : public SyncPal {
         // No implementation of the following methods in tests because `_tmpBlacklistManager` is not defined.
         void increaseErrorCount(const NodeId & /*nodeId*/, NodeType /*type*/, const SyncPath & /*relativePath*/,
                                 ReplicaSide /*side*/, ExitInfo /*exitInfo*/) override {}
-        void blacklistTemporarily(const NodeId & /*nodeId*/, const SyncPath & /*relativePath*/, ReplicaSide /*side*/) override {}
         void refreshTmpBlacklist() override {}
         void removeItemFromTmpBlacklist(const NodeId & /*nodeId*/, ReplicaSide /*side*/) override {}
 };

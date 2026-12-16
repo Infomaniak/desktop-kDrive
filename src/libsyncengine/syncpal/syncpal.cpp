@@ -553,7 +553,7 @@ void SyncPal::freeWorkers() {
     // The remote FS observer will be freed when the SyncPal is destroyed.
     if (_remoteFSObserverWorker) {
         _remoteFSObserverWorker->stop();
-        if (_tmpBlacklistManager && _tmpBlacklistManager->hasRemoteNameProtection()) {
+        if (_tmpBlacklistManager && _tmpBlacklistManager->hasNonExpiringItems()) {
             // The replacement blacklist must never start empty against a snapshot that omitted protected items.
             _remoteFSObserverWorker->invalidateSnapshot();
         }
@@ -1674,9 +1674,17 @@ void SyncPal::increaseErrorCount(const NodeId &nodeId, const NodeType type, cons
         _tmpBlacklistManager->increaseErrorCount(nodeId, type, relativePath, side, itemSnapshotRevision(nodeId, side), exitInfo);
 }
 
-void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side) {
-    if (_tmpBlacklistManager)
-        _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, itemSnapshotRevision(nodeId, side));
+void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
+                                   const TmpBlacklistPolicy policy) {
+    if (!_tmpBlacklistManager) {
+        if (policy == TmpBlacklistPolicy::NoAutoExpire) {
+            LOG_SYNCPAL_WARN(_logger, "Cannot blacklist node " << nodeId << " without a temporary blacklist manager");
+        }
+        return;
+    }
+
+    const auto revision = policy == TmpBlacklistPolicy::AutoExpire ? itemSnapshotRevision(nodeId, side) : std::nullopt;
+    (void) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, revision, policy);
 }
 
 bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide side) const {
@@ -1684,8 +1692,8 @@ bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide s
     return false;
 }
 
-void SyncPal::clearTmpBlacklist() {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->clear();
+void SyncPal::clearTmpBlacklist(const TmpBlacklistManager::TmpBlacklistClearPolicy policy) {
+    if (_tmpBlacklistManager) _tmpBlacklistManager->clear(policy);
 }
 
 void SyncPal::refreshTmpBlacklist() {
@@ -1745,7 +1753,7 @@ std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &node
     return live.lastChangeRevision(nodeId);
 }
 
-  
+
 namespace {
 
 // Same maximum depth as UpdateTree::deleteNode, which also walks whole subtrees.
