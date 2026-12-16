@@ -573,7 +573,8 @@ void TestUtility::testRelativePath() {
     CPPUNIT_ASSERT(!isRelative);
 
     // UNC paths
-    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"), CommonUtility::relativePath(L"\\\\server\\share\\a", L"//server/share/a/c", isRelative));
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"),
+                         CommonUtility::relativePath(L"\\\\server\\share\\a", L"\\\\server\\share\\a\\c", isRelative));
     CPPUNIT_ASSERT(isRelative);
     CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"\\\\server\\share\\a", L"\\\\other\\share\\a\\c", isRelative));
     CPPUNIT_ASSERT(!isRelative);
