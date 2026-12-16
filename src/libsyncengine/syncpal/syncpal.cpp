@@ -553,6 +553,10 @@ void SyncPal::freeWorkers() {
     // The remote FS observer will be freed when the SyncPal is destroyed.
     if (_remoteFSObserverWorker) {
         _remoteFSObserverWorker->stop();
+        if (_tmpBlacklistManager && _tmpBlacklistManager->hasRemoteNameProtection()) {
+            // The replacement blacklist must never start empty against a snapshot that omitted protected items.
+            _remoteFSObserverWorker->invalidateSnapshot();
+        }
         // Break the SyncPal <-> remote FS observer shared_ptr reference cycle: the worker object is kept alive but must not keep
         // the SyncPal alive. Its reference to the SyncPal is restored in createWorkers() when the SyncPal is restarted.
         _remoteFSObserverWorker->setSyncPal(nullptr);
@@ -1685,11 +1689,15 @@ void SyncPal::clearTmpBlacklist() {
 }
 
 void SyncPal::refreshTmpBlacklist() {
+    if (!_tmpBlacklistManager || !_localFSObserverWorker->liveSnapshot().isValid() || _localFSObserverWorker->updating()) {
+        return;
+    }
+
     if (std::chrono::steady_clock::now() - _lastTmpBlacklistRefreshTime < std::chrono::seconds(15)) return;
 
     _lastTmpBlacklistRefreshTime = std::chrono::steady_clock::now();
 
-    if (_tmpBlacklistManager) _tmpBlacklistManager->refreshBlacklist();
+    _tmpBlacklistManager->refreshBlacklist();
 }
 
 void SyncPal::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side) {

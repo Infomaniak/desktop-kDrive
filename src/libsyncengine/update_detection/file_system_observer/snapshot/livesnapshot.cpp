@@ -289,6 +289,10 @@ bool LiveSnapshot::forceUpdateLastChangeRevision(const NodeId &itemId) {
     const std::scoped_lock lock(_mutex);
     if (const auto item = findItem(itemId); item) {
         item->forceUpdateLastChangeRevision();
+        // Change detection may already have skipped all descendants while the directory was blacklisted.
+        for (const auto &descendantId: getDescendantIds(itemId)) {
+            _items.at(descendantId)->forceUpdateLastChangeRevision();
+        }
         if (!isOrphan(itemId)) {
             startUpdate();
         }

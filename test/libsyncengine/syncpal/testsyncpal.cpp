@@ -20,6 +20,7 @@
 #include "syncpal/tmpblacklistmanager.h"
 #include "update_detection/file_system_observer/filesystemobserverworker.h"
 
+#include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/keychainmanager/keychainmanager.h"
 #include "libcommonserver/utility/utility.h"
 #include "libsyncengine/jobs/network/kDrive_API/movejob.h"
@@ -254,10 +255,16 @@ void TestSyncPal::testBlacklist() {
     CPPUNIT_ASSERT(_syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A"), ReplicaSide::Local));
     CPPUNIT_ASSERT(_syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A"), ReplicaSide::Remote));
 
-    // Make sure the local and remote items are removed from blacklist (and the descendant)
+    const auto &localSnapshot = _syncPal->liveSnapshot(ReplicaSide::Local);
+    const auto &remoteSnapshot = _syncPal->liveSnapshot(ReplicaSide::Remote);
+    const auto lastSyncedLocalRevision = localSnapshot.revision();
+    const auto lastSyncedRemoteRevision = remoteSnapshot.revision();
+
     _syncPal->removeItemFromTmpBlacklist("ra", ReplicaSide::Remote);
     CPPUNIT_ASSERT_EQUAL(false, _syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A/AA"), ReplicaSide::Local));
     CPPUNIT_ASSERT_EQUAL(false, _syncPal->_tmpBlacklistManager->isTmpBlacklisted(SyncPath("A/AA"), ReplicaSide::Remote));
+    CPPUNIT_ASSERT(localSnapshot.lastChangeRevision("laa") > lastSyncedLocalRevision);
+    CPPUNIT_ASSERT(remoteSnapshot.lastChangeRevision("raa") > lastSyncedRemoteRevision);
 }
 
 namespace {
@@ -344,12 +351,50 @@ void TestSyncPal::testRefreshTmpBlacklist() {
     CPPUNIT_ASSERT(!manager->isTmpBlacklisted("changed", ReplicaSide::Local));
     CPPUNIT_ASSERT(!manager->isTmpBlacklisted("removed", ReplicaSide::Local));
     CPPUNIT_ASSERT(manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
+}
 
-    // Item without revision is removed after one hour
-    manager->_localErrors.at("lNoRevision").lastErrorTime -= std::chrono::hours(2);
+void TestSyncPal::testRetryMissingLocalItem() {
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+    liveSnapshot.setValid(true);
+
+    const SyncPath relativePath = "retry.txt";
+    const auto absolutePath = _syncPal->localPath() / relativePath;
+    testhelpers::generateTestFile(absolutePath, testhelpers::defaultFileSize);
+    NodeId nodeId;
+    CPPUNIT_ASSERT(IoHelper::getNodeId(absolutePath, nodeId));
+    CPPUNIT_ASSERT(!liveSnapshot.exists(nodeId));
+    bool found = true;
+    DbNodeId dbNodeId = 0;
+    CPPUNIT_ASSERT(_syncPal->syncDb()->dbId(ReplicaSide::Local, nodeId, dbNodeId, found));
+    CPPUNIT_ASSERT(!found);
+
+    const auto manager = _syncPal->_tmpBlacklistManager;
+    manager->blacklistItem(nodeId, relativePath, ReplicaSide::Local, std::nullopt);
+    manager->_localErrors.at(nodeId).lastErrorTime -= std::chrono::hours(2);
     manager->refreshBlacklist();
-    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("noRevision", ReplicaSide::Local));
-    CPPUNIT_ASSERT(manager->isTmpBlacklisted("unchanged", ReplicaSide::Local));
+
+    // Nothing was started on the folder watcher; expiry itself must cause the observer to reread the file.
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted(relativePath, ReplicaSide::Local));
+    CPPUNIT_ASSERT(liveSnapshot.exists(nodeId));
+}
+
+void TestSyncPal::testProtectedRemoteItemDoesNotExpire() {
+    auto &remoteSnapshot = _syncPal->_remoteFSObserverWorker->_liveSnapshot;
+    remoteSnapshot.setValid(true);
+    const auto manager = _syncPal->_tmpBlacklistManager;
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, manager->protectUnsupportedRemoteItem("r1", "remote", "l1", "local"));
+    manager->_remoteErrors.at("r1").lastErrorTime -= std::chrono::hours(2);
+    manager->_localErrors.at("l1").lastErrorTime -= std::chrono::hours(2);
+    manager->refreshBlacklist();
+
+    NodeSet localBlacklist;
+    NodeSet remoteBlacklist;
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist,
+                                                                            localBlacklist));
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(),
+                                                                            SyncNodeType::TmpRemoteBlacklist, remoteBlacklist));
+    CPPUNIT_ASSERT(localBlacklist.contains("l1"));
+    CPPUNIT_ASSERT(remoteBlacklist.contains("r1"));
 }
 
 void TestSyncPal::testConcurrentTmpBlacklist() {

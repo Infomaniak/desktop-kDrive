@@ -20,6 +20,7 @@
 #include "update_detection/file_system_observer/remotefilesystemobserverworker.h"
 #include "jobs/network/kDrive_API/listing/remotesnapshotitemhandler.h"
 #include "requests/syncnodecache.h"
+#include "syncpal/tmpblacklistmanager.h"
 
 #include "libcommon/utility/utility.h"
 
@@ -525,15 +526,10 @@ void TestRemoteFileSystemObserverWorker::testInsertSyncedItemWithUnsafeName() {
     const auto syncDb = _syncPal->syncDb();
     DbNodeId dirDbId = 0;
     bool constraintError = false;
-    const DbNode dirNode(0, syncDb->rootNode().nodeId(), Str("Docs"), Str("Docs"), "l_18", "18", testhelpers::defaultTime,
+    const DbNode dirNode(0, syncDb->rootNode().nodeId(), Str("LocalDocs"), Str("Docs"), "l_18", "18", testhelpers::defaultTime,
                          testhelpers::defaultTime, testhelpers::defaultTime, NodeType::Directory, 0, std::nullopt);
     CPPUNIT_ASSERT(syncDb->insertNode(dirNode, dirDbId, constraintError));
 
-    std::vector<std::tuple<NodeId, SyncPath, ReplicaSide>> blacklistedItems;
-    _syncPal->setBlacklistTemporarilyCallback(
-            [&blacklistedItems](const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side) {
-                blacklistedItems.emplace_back(nodeId, relativePath, side);
-            });
     _syncPal->setAddErrorCallback([](const Error &reportedError) {
         CPPUNIT_ASSERT_EQUAL(InconsistencyType::ForbiddenChar, reportedError.inconsistencyType());
     });
@@ -570,11 +566,28 @@ void TestRemoteFileSystemObserverWorker::testInsertSyncedItemWithUnsafeName() {
     CPPUNIT_ASSERT_EQUAL(NodeType::Directory, liveSnapshot.type("20"));
     CPPUNIT_ASSERT_EQUAL(std::string("..%0x"), SyncName2Str(liveSnapshot.name("20")));
 
-    const std::vector<std::tuple<NodeId, SyncPath, ReplicaSide>> expectedItems{{"l_18", "Docs", ReplicaSide::Local},
-                                                                               {"18", "Docs", ReplicaSide::Remote}};
-    CPPUNIT_ASSERT(expectedItems == blacklistedItems);
+    const auto manager = _syncPal->_tmpBlacklistManager;
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs/child", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("Docs/child", ReplicaSide::Remote));
 
-    _syncPal->setBlacklistTemporarilyCallback(nullptr);
+    manager->removeItemFromTmpBlacklist("LocalDocs");
+    manager->removeItemFromTmpBlacklist("18", ReplicaSide::Remote);
+    manager->clear();
+    liveSnapshot.setValid(true);
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs/child", ReplicaSide::Local));
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("Docs/child", ReplicaSide::Remote));
+
+    const RemoteSnapshotItem safeItem("18", "1", Str("RenamedDocs"), testhelpers::defaultTime, testhelpers::defaultTime,
+                                      NodeType::Directory, 0, false, true, true);
+    remoteFSObserverWorker->setUpdateFlagValue(true);
+    CPPUNIT_ASSERT(remoteFSObserverWorker->insertItemInRemoteSnapshot(safeItem, existingFiles));
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(manager->isTmpBlacklisted("LocalDocs", ReplicaSide::Local));
+    remoteFSObserverWorker->setUpdateFlagValue(false);
+    manager->refreshBlacklist();
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("LocalDocs", ReplicaSide::Local));
+    CPPUNIT_ASSERT(!manager->isTmpBlacklisted("Docs", ReplicaSide::Remote));
     _syncPal->setAddErrorCallback(nullptr);
 }
 
