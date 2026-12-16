@@ -100,7 +100,8 @@ code. When the user corrects a working rule, add it to the matching section in o
   `kDrive.UI` holds manual registrations. The exceptions are the external singletons (`UserActionLog`,
   `SystemColorScheme`), provided before any manual registration.
 - Follow the desktop color scheme through `SystemColorScheme`, never `QStyleHints::colorScheme()`: Qt keeps the app
-  dark after GNOME returns to light.
+  dark after GNOME returns to light. The portal "no preference" value means light on GNOME only; Cinnamon also sends it
+  with dark themes.
 - Design storage and presentation contracts for the final feature: an inactive UI keeps the model state it will need.
 
 ## QML Conventions And Pitfalls
