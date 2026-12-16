@@ -170,8 +170,8 @@ void TmpBlacklistManager::refreshBlacklist() {
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePath) {
     const std::scoped_lock lock(_mutex);
-    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Local);
-    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Remote);
+    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Local, nullptr);
+    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Remote, nullptr);
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side) {

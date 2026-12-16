@@ -70,7 +70,7 @@ class TmpBlacklistManager {
     private:
         using LocalRediscoveryEvents = std::list<std::pair<SyncPath, OperationType>>;
         void removeItemFromTmpBlacklist(const SyncPath &relativePath, ReplicaSide side,
-                                        LocalRediscoveryEvents *localRediscoveryEvents = nullptr);
+                                        LocalRediscoveryEvents *localRediscoveryEvents);
         void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side, LocalRediscoveryEvents *localRediscoveryEvents);
         ExitCode insertInBlacklist(const NodeId &nodeId, ReplicaSide side) const;
         bool eraseSingleItemFromBlacklist(const NodeId &nodeId, ReplicaSide side,
