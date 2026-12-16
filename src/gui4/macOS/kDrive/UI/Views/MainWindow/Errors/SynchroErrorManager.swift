@@ -66,7 +66,10 @@ final class SynchroErrorManager: ObservableObject {
         do {
             try await SyncJobs().startSync(syncDbId: Int32(error.metadata.synchroDbId))
         } catch {
-            isShowingGenericError = true
+            guard error.isWellDefinedSyncError else {
+                isShowingGenericError = true
+                return
+            }
         }
     }
 
