@@ -39,7 +39,7 @@ namespace {
 
 constexpr auto tccDbPath = "/Library/Application Support/com.apple.TCC/TCC.db";
 
-std::string sqliteError(sqlite3 *db, const int32_t result) {
+std::string sqliteError(sqlite3 *const db, const int32_t result) {
     std::ostringstream description;
     description << sqlite3_errstr(result) << " (code " << result;
     if (db) {
@@ -53,28 +53,28 @@ std::string sqliteError(sqlite3 *db, const int32_t result) {
 std::string ownerName(const uid_t uid) {
     struct passwd entry{};
     struct passwd *found = nullptr;
-    std::array<char, 4096> buffer{};
-    if (getpwuid_r(uid, &entry, buffer.data(), buffer.size(), &found) != 0 || !found) {
-        return "unknown";
+    if (std::array<char, 4096> buffer{}; getpwuid_r(uid, &entry, buffer.data(), buffer.size(), &found) == 0 && found) {
+        return found->pw_name;
     }
-    return found->pw_name;
+    return "unknown";
 }
 
 std::string groupName(const gid_t gid) {
     struct group entry{};
     struct group *found = nullptr;
-    std::array<char, 4096> buffer{};
-    if (getgrgid_r(gid, &entry, buffer.data(), buffer.size(), &found) != 0 || !found) {
-        return "unknown";
+    if (std::array<char, 4096> buffer{}; getgrgid_r(gid, &entry, buffer.data(), buffer.size(), &found) == 0 && found) {
+        return found->gr_name;
     }
-    return found->gr_name;
+    return "unknown";
 }
 
-std::string fileDescription(const char *path) {
+std::string fileDescription(const char *const path) {
     struct stat fileStat{};
     if (stat(path, &fileStat) != 0) {
         const int32_t error = errno;
-        return "unavailable, " + std::string(std::strerror(error)) + " (errno " + std::to_string(error) + ")";
+        std::ostringstream description;
+        description << "unavailable, " << std::strerror(error) << " (errno " << error << ")";
+        return description.str();
     }
 
     std::tm modificationTime{};
@@ -87,7 +87,8 @@ std::string fileDescription(const char *path) {
     return description.str();
 }
 
-std::optional<int32_t> readAuthValue(sqlite3 *db, const std::string &service, const std::string &client, std::string &outcome) {
+std::optional<int32_t> readAuthValue(sqlite3 *const db, const std::string &service, const std::string &client,
+                                     std::string &outcome) {
     sqlite3_stmt *rawStatement = nullptr;
     int32_t result =
             sqlite3_prepare_v2(db, "SELECT auth_value FROM access WHERE service = ?1 AND client = ?2 AND client_type = 0", -1,
@@ -106,7 +107,9 @@ std::optional<int32_t> readAuthValue(sqlite3 *db, const std::string &service, co
     switch (result) {
         case SQLITE_ROW: {
             const int32_t value = sqlite3_column_int(statement.get(), 0);
-            outcome = "auth_value " + std::to_string(value);
+            std::ostringstream description;
+            description << "auth_value " << value;
+            outcome = description.str();
             return value;
         }
         case SQLITE_DONE:
