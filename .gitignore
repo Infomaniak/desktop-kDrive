@@ -221,3 +221,4 @@ enc_temp_folder
 PR.md
 /signature-usage-*.csv
 ./BundleArtifacts*
+__pycache__/
