@@ -60,14 +60,14 @@ Item {
 
     function badgeSurfaceColor() {
         if (root.securityBadge) {
-            return IKColors.statusLightSecurity;
+            return IKColors.blockingErrorSecurityBadgeSurface;
         }
         return root.neutralBadge ? IKColors.statusLightNeutral : IKColors.statusLightWarning;
     }
 
     function badgeColor() {
         if (root.securityBadge) {
-            return IKColors.statusMediumSecurity;
+            return IKColors.blockingErrorSecurityBadge;
         }
         return root.neutralBadge ? IKColors.statusMediumNeutral : IKColors.statusMediumWarning;
     }

@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QDBusVariant>
 #include <QObject>
 #include <QString>
@@ -35,6 +36,9 @@ namespace KDC {
  * unknown scheme, then guesses it from the GTK theme name. That name changes after the color scheme, so the app stays
  * dark once the desktop has been dark. The portal value is therefore mapped directly: dark when the desktop prefers
  * dark, light otherwise. Until the portal answers, and on desktops without it, the Qt color scheme is followed.
+ *
+ * The accent color comes from the `accent-color` setting of the same namespace. Desktops without it (GNOME before 47,
+ * for example) leave `accentColor` invalid, and the brand colors apply.
  */
 class SystemColorScheme final : public QObject {
         Q_OBJECT
@@ -42,6 +46,7 @@ class SystemColorScheme final : public QObject {
         QML_SINGLETON
         QML_UNCREATABLE("SystemColorScheme is owned by AppClientLinux and provided as an external singleton.")
         Q_PROPERTY(bool dark READ isDark NOTIFY colorSchemeChanged FINAL)
+        Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged FINAL)
 
     public:
         explicit SystemColorScheme(QObject *parent = nullptr);
@@ -50,8 +55,19 @@ class SystemColorScheme final : public QObject {
         [[nodiscard]] Qt::ColorScheme colorScheme() const { return _colorScheme; }
         [[nodiscard]] bool isDark() const { return _colorScheme == Qt::ColorScheme::Dark; }
 
+        /** Invalid when the desktop has no accent color. */
+        [[nodiscard]] QColor accentColor() const { return _accentColor; }
+
+        /**
+         * Tone of the brand palette for `accent`, as `AccentPalette::deriveTone` computes it. QML passes `accentColor`
+         * itself, so that its bindings are reevaluated when the accent changes.
+         */
+        Q_INVOKABLE [[nodiscard]] QColor accentTone(const QColor &accent, const QColor &brandAccent, const QColor &brandTone,
+                                                    const QColor &contrastReference) const;
+
     signals:
         void colorSchemeChanged();
+        void accentColorChanged();
 
     private slots:
         // D-Bus signal `SettingChanged(s namespace, s key, v value)` of `org.freedesktop.portal.Settings`.
@@ -61,9 +77,12 @@ class SystemColorScheme final : public QObject {
         void readPortalColorScheme();
         void setPortalPreference(uint32_t preference);
         void updateColorScheme();
+        void setPortalAccentColor(const QVariant &value);
 
         std::optional<Qt::ColorScheme> _portalColorScheme;
         Qt::ColorScheme _colorScheme{Qt::ColorScheme::Unknown};
+        bool _accentColorReceived{false};
+        QColor _accentColor;
 };
 
 } // namespace KDC

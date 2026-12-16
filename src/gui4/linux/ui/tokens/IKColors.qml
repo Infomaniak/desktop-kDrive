@@ -113,6 +113,23 @@ QtObject {
         readonly property color kSuiteOrange: "#FD8C3D"
         readonly property color kSuiteProSurface: "#222633"
         readonly property color kSuiteProAction: "#1384FF"
+
+        // Accent: each kDrive blue moved to the desktop accent color, the brand blues when the desktop has none. The tone
+        // keeps at least the contrast its brand blue has with the color drawn on or under it (second argument).
+        function accentTone(brandTone: color, contrastReference: color): color {
+            return SystemColorScheme.accentTone(SystemColorScheme.accentColor, blue600, brandTone, contrastReference);
+        }
+
+        readonly property color accentBlue100: accentTone(blue100, neutralBlue800)
+        readonly property color accentBlue400: accentTone(blue400, neutralBlue800)
+        readonly property color accentBlue500: accentTone(blue500, neutralBlue50)
+        readonly property color accentBlue600: accentTone(blue600, neutralBlue100)
+        readonly property color accentBlue950: accentTone(blue950, neutralBlue50)
+        readonly property color accentBluePale: accentTone(bluePale, neutralBlue800)
+        readonly property color accentKDrive500: accentTone(kDrive500, neutralBlue50)
+        readonly property color accentKDrive600: accentTone(kDrive600, neutralBlue800)
+        readonly property color accentKDriveLight: accentTone(kDriveLight, neutralBlue800)
+        readonly property color accentKDriveDark: accentTone(kDriveDark, neutralBlue50)
     }
 
     readonly property Primitives _p: Primitives {}
@@ -122,8 +139,8 @@ QtObject {
     // -------------------------------------------------------------------------
 
     // Accent
-    readonly property color accentPrimary: darkMode ? _p.blue400 : _p.blue600
-    readonly property color accentSecondary: darkMode ? _p.kDrive600 : _p.kDrive500
+    readonly property color accentPrimary: darkMode ? _p.accentBlue400 : _p.accentBlue600
+    readonly property color accentSecondary: darkMode ? _p.accentKDrive600 : _p.accentKDrive500
 
     // Action
     readonly property color actionPrimary: accentPrimary
@@ -197,17 +214,18 @@ QtObject {
     readonly property color informationBlockSurface: surfaceSecondary
     readonly property color homeIdleBadgeForeground: darkMode ? _p.green400 : _p.green600
     readonly property color homeIdleBadgeSurface: darkMode ? _p.green950 : _p.green100
-    readonly property color homeIdleIllustrationStroke: darkMode ? _p.kDriveLight : _p.blue600
-    readonly property color homeOfflineForeground: darkMode ? _p.kDriveLight : _p.blue600
-    readonly property color homeOfflineSurface: darkMode ? _p.kDriveDark : _p.bluePale
+    readonly property color homeIdleIllustrationStroke: darkMode ? _p.accentKDriveLight : _p.accentBlue600
+    readonly property color homeOfflineForeground: darkMode ? _p.accentKDriveLight : _p.accentBlue600
+    readonly property color homeOfflineSurface: darkMode ? _p.accentKDriveDark : _p.accentBluePale
     readonly property color homePausedForeground: darkMode ? _p.orange400 : _p.orangeDeep
     readonly property color homePausedSurface: darkMode ? _p.brown950 : _p.orangePale
-    readonly property color homeSyncingForeground: darkMode ? _p.kDriveLight : _p.blue600
-    readonly property color homeSyncingSurface: darkMode ? _p.kDriveDark : _p.bluePale
+    readonly property color homeSyncingForeground: darkMode ? _p.accentKDriveLight : _p.accentBlue600
+    readonly property color homeSyncingSurface: darkMode ? _p.accentKDriveDark : _p.accentBluePale
     readonly property color homeSettingsShortcutSurface: actionPrimary
     readonly property color homeSettingsShortcutGlyph: actionOnPrimary
     readonly property color homeSyncBadgeSurface: surfacePrimary
     readonly property color activitiesFilterSurface: surfaceSecondary
+    readonly property color activitiesEmptyIllustration: darkMode ? _p.accentKDriveLight : _p.accentBlue600
     readonly property color activitiesRowAlternateSurface: surfaceSecondary
     readonly property color activitiesRowCurrent: surfaceTertiary
     readonly property color activitiesDivider: surfaceTertiary
@@ -268,6 +286,12 @@ QtObject {
     readonly property color blockingStateBorder: surfaceTertiary
     readonly property color blockingErrorDriveLabelSurface: darkMode ? _p.neutralBlue900 : _p.white
     readonly property color blockingErrorDriveLabelBorder: surfaceTertiary
+    // Asleep and waking up drives: the security badge follows the accent color.
+    readonly property color blockingErrorSecurityBadge: darkMode ? _p.accentBlue400 : _p.accentBlue500
+    readonly property color blockingErrorSecurityBadgeSurface: darkMode ? _p.accentBlue950 : _p.accentBlue100
+    // Generated onboarding animations: their kDrive blue follows the accent color, the kDrive logo stays in brand colors.
+    readonly property color onboardingSyncFileAccent: darkMode ? _p.accentKDriveLight : _p.accentBlue600
+    readonly property color onboardingLoaderStroke: darkMode ? _p.accentKDrive600 : _p.accentBlue600
     readonly property color sidebarNotificationSurface: surfacePrimary
     readonly property color sidebarNotificationBorder: surfaceTertiary
     // Sidebar upsell card: my kSuite+ follows the theme, kSuite Pro is always dark.
@@ -308,7 +332,7 @@ QtObject {
     readonly property color syncConfigurationRowCurrent: surfaceTertiary
     readonly property color syncConfigurationRowSelectedSurface: surfaceSecondary
     readonly property color syncConfigurationRowHover: surfaceTertiary
-    readonly property color remoteFolderPickerRowSelected: darkMode ? _p.blue950 : _p.blue100
+    readonly property color remoteFolderPickerRowSelected: darkMode ? _p.accentBlue950 : _p.accentBlue100
     readonly property color remoteFolderPickerCreateIcon: actionPrimary
     readonly property color syncConfigurationDivider: surfaceTertiary
     readonly property color syncConfigurationFolderIcon: textTertiary

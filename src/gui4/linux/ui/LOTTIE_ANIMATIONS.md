@@ -22,9 +22,11 @@ window's `animations/` directory. They carry a generated-file header and are exc
 
 Under `ui/windows/`:
 
-- `onboarding/animations/LoaderStrokeAnimation.qml`: `kDrive-LoaderStroke-LIGHT.lottie`, front page as outline.
+- `onboarding/animations/LoaderStrokeAnimation.qml`: `kDrive-LoaderStroke-LIGHT.lottie`, front page as outline;
+  `#446FDD` loader stroke.
 - `onboarding/animations/SyncFileLightAnimation.qml` and `SyncFileDarkAnimation.qml`: `kDrive-SyncroFile-LIGHT.lottie`
-  and `kDrive-SyncroFile-DARK.lottie`.
+  and `kDrive-SyncroFile-DARK.lottie`; `#446FDD` (Light) and `#84A9F9` (Dark) accent. The other blues draw the kDrive
+  logo and stay generated.
 - `main/home/animations/HomeIdleAnimation.qml`: `WIN_LINUX_kDrive-Check-LIGHT.json`; `#2A8F36` badge foreground,
   `#E0F8E2` badge surface, `#446FDD` illustration stroke.
 - `main/home/animations/HomeSyncingAnimation.qml`: `kDrive-Sync-LIGHT.lottie`; `#446FDD` foreground, `#DEE7FD` surface.
@@ -53,5 +55,8 @@ animation:
    manually.` and `// Generated from Lottie file <normalized file name>`.
 6. For Home animations, replace each generated color with `IKColors.home<State>*` per the list above, add
    `// Palette bindings use IKColors for automatic Light/Dark adaptation.` to the header and `import kDrive.UI`.
+   For onboarding animations, replace the colors listed above with `IKColors.onboardingLoaderStroke` and
+   `IKColors.onboardingSyncFileAccent`, add `// Palette bindings use IKColors for the accent color.` to the header and
+   `import kDrive.UI`.
 
 Compare each regenerated animation with the previous one in a real window, in both themes, before committing.

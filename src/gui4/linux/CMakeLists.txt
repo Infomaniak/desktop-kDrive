@@ -64,6 +64,8 @@ set(GUI_SOURCE_FILES # C++ files for the GUI application
         app/cache/parametersstore.h
         app/cache/syncerrorsprojection.cpp
         app/cache/syncerrorsprojection.h
+        app/desktop/accentpalette.cpp
+        app/desktop/accentpalette.h
         app/desktop/filemanager.cpp
         app/desktop/filemanager.h
         app/desktop/notificationservice.cpp
@@ -463,6 +465,7 @@ set(GUI_ASSETS # Assets for the app (e.g. svg, png, lottie.json, etc.)
         ui/assets/main/activities.svg
         ui/assets/main/activities/empty.svg
         ui/assets/main/activities/empty-dark.svg
+        ui/assets/main/activities/no-activity.svg
         ui/assets/main/activities/file-3d.svg
         ui/assets/main/activities/file-3d-dark.svg
         ui/assets/main/activities/file.svg
