@@ -166,7 +166,33 @@ struct COMMON_EXPORT CommonUtility {
         // Color threshold check
         static bool colorThresholdCheck(int red, int green, int blue);
 
+        /*!
+         * \brief Computes the path of `path` relative to `rootPath`, without following symbolic links.
+         *
+         * The comparison is purely lexical: nothing is read from the file system, and the paths are not normalized
+         * (`.` and `..` components are compared as ordinary names). Paths are compared component by component, so
+         * "/a/bc" is not considered to be under "/a/b". A trailing separator in `rootPath` is ignored. On Windows,
+         * `/` and `\` are equivalent separators, and the result uses the preferred separator.
+         *
+         * \param rootPath Root path, i.e. the candidate ancestor of `path`.
+         * \param path Path to express relatively to `rootPath`.
+         * \param isRelative Output: `true` if `rootPath` is a prefix of `path` (or equal to it), `false` otherwise.
+         * \return The path of `path` relative to `rootPath`. It is empty if both paths are equal, or if
+         * `isRelative` is `false`.
+         *
+         * \note The comparison is case-sensitive, including on Windows.
+         * \note An empty `rootPath` is a prefix of any path, so `path` is returned as is.
+         *
+         * Examples:
+         * - relativePath("/a/b", "/a/b/c/d") returns "c/d", isRelative == true
+         * - relativePath("/a/b/", "/a/b") returns "", isRelative == true
+         * - relativePath("a/..", "a/../b/file") returns "b/file", isRelative == true
+         * - relativePath("/a/b", "/a/bc") returns "", isRelative == false
+         */
         static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path, bool &isRelative);
+
+        // Overload without `isRelative` output: returns an empty path if `rootPath` is not a prefix of `path`.
+        // Use only if you are certain that `rootPath` is a prefix of `path`.
         static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path);
 
         static SyncPath getAppDir();

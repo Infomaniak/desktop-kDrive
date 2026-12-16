@@ -858,20 +858,17 @@ bool CommonUtility::colorThresholdCheck(const int red, const int green, const in
 SyncPath CommonUtility::relativePath(const SyncPath &rootPath, const SyncPath &path, bool &isRelative) {
     isRelative = false;
 
-    const SyncPath root = rootPath.lexically_normal();
-    const SyncPath target = path.lexically_normal();
-
     // Compare component by component.
-    auto rootIt = root.begin();
-    auto targetIt = target.begin();
-    for (; rootIt != root.end(); ++rootIt, ++targetIt) {
+    auto rootIt = rootPath.begin();
+    auto targetIt = path.begin();
+    for (; rootIt != rootPath.end(); ++rootIt, ++targetIt) {
         // A trailing separator yields an empty last component: ignore it.
         if (rootIt->empty()) break;
-        if (targetIt == target.end() || *rootIt != *targetIt) return {};
+        if (targetIt == path.end() || *rootIt != *targetIt) return {};
     }
 
     SyncPath result;
-    for (; targetIt != target.end(); ++targetIt) result /= *targetIt;
+    for (; targetIt != path.end(); ++targetIt) result /= *targetIt;
 
     isRelative = true;
     return result;
