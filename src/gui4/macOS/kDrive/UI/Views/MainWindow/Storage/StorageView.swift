@@ -192,23 +192,22 @@ struct StorageView: View {
                     Task { await fetchStorageData() }
                 }
 
-                    IKSection {
-                        InformationBlockContentView(
-                            title: KDriveLocalizable.storageSyncBlockTitle,
-                            subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
-                            button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
-                        )
-                    }
-
-                    StorageSectionView(
-                        title: KDriveLocalizable.storageSubscriptionLabel,
-                        storageData: driveStorageData,
-                        items: driveStorageItems,
-                        isLocalStorage: false,
-                        drive: mainViewModel.currentDrive,
-                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                IKSection {
+                    InformationBlockContentView(
+                        title: KDriveLocalizable.storageSyncBlockTitle,
+                        subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
+                        button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
                     )
                 }
+
+                StorageSectionView(
+                    title: KDriveLocalizable.storageSubscriptionLabel,
+                    storageData: driveStorageData,
+                    items: driveStorageItems,
+                    isLocalStorage: false,
+                    drive: mainViewModel.currentDrive,
+                    showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                )
             }
         }
         .onReceive(storagePublisher.receive(on: RunLoop.main), perform: handleUpdatedStorageData)

@@ -48,7 +48,7 @@ struct StorageSectionView: View {
         // Trailing closure instead of passing `onRetry` directly: avoids a spurious Sendable
         // conversion warning when the struct's MainActor isolation is inferred from View.
         return IKContentUnavailableView.Action(title: KDriveLocalizable.buttonRetry) { onRetry() }
-}
+    }
 
     private var logo: Image? {
         switch drive?.currentPlan {
@@ -83,19 +83,20 @@ struct StorageSectionView: View {
 
                     Spacer()
 
-                if !showVolumeNotFound {
-                    switch storageData {
-                    case .loading:
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .controlSize(.small)
-                    case .data(let usedBytes, let availableBytes):
-                        if !showVolumeNotFound && (!showStorageButtonLabel || isLocalStorage) {
-                            Text(KDriveLocalizable.storageUsageLabel(
-                                usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
-                                availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
-                            ))
-                            .foregroundStyle(.secondary)
+                    if !showVolumeNotFound {
+                        switch storageData {
+                        case .loading:
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .controlSize(.small)
+                        case .data(let usedBytes, let availableBytes):
+                            if !showVolumeNotFound && (!showStorageButtonLabel || isLocalStorage) {
+                                Text(KDriveLocalizable.storageUsageLabel(
+                                    usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
+                                    availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
+                                ))
+                                .foregroundStyle(.secondary)
+                            }
                         }
                     }
 
@@ -120,22 +121,22 @@ struct StorageSectionView: View {
                         .accessibilityLabel(Text(KDriveLocalizable.buttonUpgradeSubscription))
                     }
                 }
-            }
 
-            if showVolumeNotFound {
-                IKContentUnavailableView(
-                    image: KDriveResources.volumeStrokeDots.swiftUIImage,
-                    imageMaxWidth: 100,
-                    title: KDriveLocalizable.storageMissingDiskMacOSTitle,
-                    subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: retryAction
-                )
-                .frame(maxWidth: .infinity)
-            } else {
-                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
+                if showVolumeNotFound {
+                    IKContentUnavailableView(
+                        image: KDriveResources.volumeStrokeDots.swiftUIImage,
+                        imageMaxWidth: 100,
+                        title: KDriveLocalizable.storageMissingDiskMacOSTitle,
+                        subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
+                        action: retryAction
+                    )
+                    .frame(maxWidth: .infinity)
+                } else {
+                    StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
 
-                ForEach(items) { item in
-                    StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+                    ForEach(items) { item in
+                        StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+                    }
                 }
             }
         }
