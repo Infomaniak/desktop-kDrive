@@ -40,6 +40,10 @@ struct HomeView: View {
     }
 
     private var state: HomeState {
+        if mainViewModel.currentSynchro == nil {
+            return .noSync
+        }
+        
         guard networkObserver.isConnected else {
             return .offline
         }

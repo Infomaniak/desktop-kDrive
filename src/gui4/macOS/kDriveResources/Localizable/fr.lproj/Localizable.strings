@@ -1113,6 +1113,12 @@
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Langue";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Synchronisez vos kDrive sur cet appareil";
+
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Bienvenue sur kDrive";
+
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "Le dossier complet est volumineux.\nPour accélérer l’envoi, nous vous recommandons de n’envoyer que la dernière session kDrive.";
 
