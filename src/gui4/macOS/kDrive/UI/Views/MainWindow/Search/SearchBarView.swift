@@ -23,6 +23,7 @@ import SwiftUI
 struct SearchBarView: View {
     @Binding var searchText: String
     var focusState: FocusState<Bool>.Binding
+    let driveName: String?
 
     static let height: CGFloat = 36
 
@@ -31,9 +32,15 @@ struct SearchBarView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(ColorToken.Text.secondary.asColor)
                 .accessibilityHidden(true)
-            TextField(KDriveLocalizable.searchPlaceholder, text: $searchText)
+
+            let placeholder = driveName.map {
+                KDriveLocalizable.searchBoxPlaceholder($0)
+            } ?? KDriveLocalizable.searchPlaceholder
+
+            TextField(placeholder, text: $searchText)
                 .textFieldStyle(.plain)
                 .focused(focusState)
+
             if !searchText.isEmpty {
                 Button {
                     searchText = ""

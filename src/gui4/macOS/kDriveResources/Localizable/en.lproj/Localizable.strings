@@ -147,10 +147,6 @@
 
 /* loco:6989c98657a76723c20d0e92 */
 "buttonCancel" = "Cancel";
-"fileOpeningDownloadingMessage" = "Downloading %@…";
-"fileOpeningHydratingMessage" = "Downloading the item…";
-"fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
-"fileOpeningWindowTitle" = "kDrive";
 
 /* loco:69c0f0398ae1831b640e5a62 */
 "buttonChangeFolder" = "Change folder";
@@ -807,6 +803,8 @@
 
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "File already exists";
+"fileOpeningHydratingMessage" = "Downloading the item…";
+"fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
 
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "File sync mode";
@@ -1455,6 +1453,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Search in %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Search…";
@@ -1724,3 +1725,5 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "View source code";
+"fileOpeningDownloadingMessage" = "Downloading %@…";
+"fileOpeningWindowTitle" = "kDrive";
