@@ -259,7 +259,7 @@ extension MainViewController {
             driveId: driveId,
             synchroLocalPath: synchroContext.synchro.localPath
         )
-        let searchSheetView = SearchSheetView(viewModel: searchViewModel)
+        let searchSheetView = SearchSheetView(viewModel: searchViewModel, driveName: synchroContext.drive.name)
         let hostingController = NSHostingController(rootView: searchSheetView)
         presentAsSheet(hostingController)
 
