@@ -138,11 +138,13 @@ final class MainWindowController: NSWindowController {
         switch state {
         case .notConnected:
             router.navigate(to: .preloading(isShowingError: false))
-        case .error:
+        case .error, .serverCrashed:
+            // A server interruption is transient: the server self-restarts, re-registers its XPC endpoint with
+            // the login item agent (which pushes it back to the client through `serverIsRunning`), and the
+            // connection manager also retries every 10 seconds, re-initializing the caches on reconnect.
+            // Stay alive on the preloading screen so a daemon restart is invisible to the user instead of
+            // closing the app on them.
             router.navigate(to: .preloading(isShowingError: true))
-        case .serverCrashed:
-            IKLogger.general.error("[KD] Server connection interrupted (possible server crash), terminating the app")
-            NSApp.terminate(nil)
         case .connected:
             Task {
                 guard await !presentPermissionsViewIfNecessary() else { return }
