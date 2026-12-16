@@ -536,7 +536,7 @@ void TestUtility::testRelativePath() {
     CPPUNIT_ASSERT(isRelative);
 
     // The result uses the preferred separator, even when the input uses "/"
-    CPPUNIT_ASSERT_EQUAL(std::wstring(L"c\\d"), CommonUtility::relativePath(L"C:/a/b", L"C:/a/b/c/d", isRelative).native());
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:/a/b", L"C:/a/b/c/d", isRelative).native());
 
     // Trailing separators, of both kinds
     CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"), CommonUtility::relativePath(L"C:\\a\\b\\", L"C:\\a\\b\\c", isRelative));
