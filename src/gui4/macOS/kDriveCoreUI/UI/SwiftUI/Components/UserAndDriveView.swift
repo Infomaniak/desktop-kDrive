@@ -24,7 +24,7 @@ public struct UserAndDriveView: View {
     let driveColor: Color?
     let avatarAccessibilityLabel: String
     let driveAccessibilityLabel: String
-    let isAdvancedSync: Bool
+    let isAdvancedSynchro: Bool
 
     var onAvatarTap: (() -> Void)?
     var onDriveTap: (() -> Void)?
@@ -39,7 +39,7 @@ public struct UserAndDriveView: View {
         onDriveTap: (() -> Void)?,
         avatarAccessibilityLabel: String,
         driveAccessibilityLabel: String,
-        isAdvancedSync: Bool
+        isAdvancedSynchro: Bool
     ) {
         self.avatar = avatar
         self.driveColor = driveColor
@@ -47,7 +47,7 @@ public struct UserAndDriveView: View {
         self.onDriveTap = onDriveTap
         self.avatarAccessibilityLabel = avatarAccessibilityLabel
         self.driveAccessibilityLabel = driveAccessibilityLabel
-        self.isAdvancedSync = isAdvancedSync
+        self.isAdvancedSynchro = isAdvancedSynchro
     }
 
     public var body: some View {
@@ -85,7 +85,7 @@ public struct UserAndDriveView: View {
                     .fill(Color(nsColor: .windowBackgroundColor))
                     .frame(width: 20, height: 20)
                     .overlay {
-                        (isAdvancedSync ? KDriveResources.folderFill.swiftUIImage : KDriveResources.kdriveFoldersStackedFilled
+                        (isAdvancedSynchro ? KDriveResources.folderFill.swiftUIImage : KDriveResources.kdriveFoldersStackedFilled
                             .swiftUIImage)
                             .resizable(at: AppIconSize.iconSize12)
                             .scaledToFit()
@@ -133,7 +133,7 @@ public struct UserAndDriveView: View {
         onDriveTap: nil,
         avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
         driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(PreviewHelper.drive1.name),
-        isAdvancedSync: true
+        isAdvancedSynchro: true
     )
 }
 
@@ -145,6 +145,6 @@ public struct UserAndDriveView: View {
         onDriveTap: nil,
         avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
         driveAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
-        isAdvancedSync: false
+        isAdvancedSynchro: false
     )
 }
