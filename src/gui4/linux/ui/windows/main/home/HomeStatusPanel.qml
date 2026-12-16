@@ -47,26 +47,27 @@ Rectangle {
     border.width: 1
     border.color: IKColors.accentSecondary
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: root.border.width
-        anchors.rightMargin: root.border.width
-        anchors.topMargin: root.border.width
-        height: Math.min(Math.max(0, parent.height - 2 * root.border.width), 180)
-        radius: Math.max(0, root.radius - root.border.width)
-        opacity: IKColors.darkMode ? 0.16 : 0.24
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: IKColors.accentSecondary
-            }
-            GradientStop {
-                position: 1
-                color: "transparent"
-            }
-        }
+    // Background and accent glow: an ellipse centered above the panel, drawn by a dithered shader so that it does not
+    // band on large panels. The shader reads its uniforms from the properties of the same name.
+    ShaderEffect {
+        id: glow
+
+        readonly property real radiusX: Math.max(1, glow.width * IKMainWindow.homeStatusGlowRadiusX)
+        readonly property real radiusY: Math.max(1, glow.height * IKMainWindow.homeStatusGlowRadiusY)
+        readonly property real centerY: glow.height * IKMainWindow.homeStatusGlowCenterY
+        readonly property color backgroundColor: root.color
+        readonly property color glowColor: IKColors.accentSecondary
+        readonly property vector2d itemSize: Qt.vector2d(glow.width, glow.height)
+        readonly property vector2d glowCenter: Qt.vector2d(glow.width / 2, glow.centerY)
+        readonly property vector2d glowRadius: Qt.vector2d(glow.radiusX, glow.radiusY)
+        readonly property real cornerRadius: Math.max(0, root.radius - root.border.width)
+        readonly property real intensity: IKMainWindow.homeStatusGlowOpacity
+
+        x: root.border.width
+        y: root.border.width
+        width: Math.max(0, root.width - 2 * root.border.width)
+        height: Math.max(0, root.height - 2 * root.border.width)
+        fragmentShader: "qrc:/shaders/homestatusglow.frag.qsb"
     }
 
     Loader {
