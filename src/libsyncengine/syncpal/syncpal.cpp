@@ -1675,15 +1675,16 @@ void SyncPal::increaseErrorCount(const NodeId &nodeId, const NodeType type, cons
 }
 
 void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
-                                   const TmpBlacklistPolicy policy) {
+                                   const TmpBlacklistManager::TmpBlacklistPolicy policy) {
     if (!_tmpBlacklistManager) {
-        if (policy == TmpBlacklistPolicy::NoAutoExpire) {
+        if (policy == TmpBlacklistManager::TmpBlacklistPolicy::NoAutoExpire) {
             LOG_SYNCPAL_WARN(_logger, "Cannot blacklist node " << nodeId << " without a temporary blacklist manager");
         }
         return;
     }
 
-    const auto revision = policy == TmpBlacklistPolicy::AutoExpire ? itemSnapshotRevision(nodeId, side) : std::nullopt;
+    const auto revision =
+            policy == TmpBlacklistManager::TmpBlacklistPolicy::AutoExpire ? itemSnapshotRevision(nodeId, side) : std::nullopt;
     (void) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, revision, policy);
 }
 
@@ -1714,6 +1715,18 @@ void SyncPal::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide
 
 void SyncPal::removeItemFromTmpBlacklist(const SyncPath &relativePath) {
     if (_tmpBlacklistManager) _tmpBlacklistManager->removeItemFromTmpBlacklist(relativePath);
+}
+
+void SyncPal::rediscoverLocalItems(const std::list<std::pair<SyncPath, OperationType>> &events) {
+    if (events.empty()) return;
+
+    const auto observer = std::dynamic_pointer_cast<LocalFileSystemObserverWorker>(_localFSObserverWorker);
+    if (!observer) {
+        LOG_SYNCPAL_WARN(_logger, "Cannot reread expired local items without a local observer");
+    } else if (const auto exitInfo = observer->changesDetected(events); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Failed to reread expired local items: " << exitInfo);
+        observer->invalidateSnapshot();
+    }
 }
 
 bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide side) {

@@ -39,6 +39,7 @@
 #include "libparms/db/parmsdb.h"
 
 #include <functional>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -309,8 +310,9 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         virtual void increaseErrorCount(const NodeId &nodeId, NodeType type, const SyncPath &relativePath, ReplicaSide side,
                                         ExitInfo exitInfo = ExitInfo());
-        virtual void blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
-                                          TmpBlacklistPolicy policy = TmpBlacklistPolicy::AutoExpire);
+        virtual void blacklistTemporarily(
+                const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
+                TmpBlacklistManager::TmpBlacklistPolicy policy = TmpBlacklistManager::TmpBlacklistPolicy::AutoExpire);
         virtual bool isTmpBlacklisted(const SyncPath &relativePath, ReplicaSide side) const;
         // IncludeNoAutoExpire requires the caller to invalidate the remote snapshot before clearing.
         virtual void clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy policy =
@@ -536,6 +538,8 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         void directDownloadCallback(UniqueId jobId);
 
     private:
+        void rediscoverLocalItems(const std::list<std::pair<SyncPath, OperationType>> &events);
+
         // Frozen snapshots published at the start of each sync and protected by _snapshotsMutex.
         std::shared_ptr<ConstSnapshot> _localSnapshot;
         std::shared_ptr<ConstSnapshot> _remoteSnapshot;

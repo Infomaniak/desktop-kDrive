@@ -1428,7 +1428,7 @@ void RemoteFileSystemObserverWorker::blacklistSyncedItemTemporarily(const NodeId
         return;
     }
 
-    constexpr auto policy = TmpBlacklistPolicy::NoAutoExpire;
+    constexpr auto policy = TmpBlacklistManager::TmpBlacklistPolicy::NoAutoExpire;
     if (found && !localNodeId.empty()) {
         _syncPal->blacklistTemporarily(localNodeId, localPath, ReplicaSide::Local, policy);
     }

@@ -20,7 +20,6 @@
 
 #include "requests/syncnodecache.h"
 #include "syncpal.h"
-#include "update_detection/file_system_observer/localfilesystemobserverworker.h"
 
 #include <algorithm>
 
@@ -166,15 +165,7 @@ void TmpBlacklistManager::refreshBlacklist() {
     }
 
     // The local observer calls back into the blacklist manager while processing changes.
-    if (!localRediscoveryEvents.empty()) {
-        const auto observer = std::dynamic_pointer_cast<LocalFileSystemObserverWorker>(_syncPal->_localFSObserverWorker);
-        if (!observer) {
-            LOG_SYNCPAL_WARN(Log::instance()->getLogger(), "Cannot reread expired local items without a local observer");
-        } else if (const auto exitInfo = observer->changesDetected(localRediscoveryEvents); !exitInfo) {
-            LOG_SYNCPAL_WARN(Log::instance()->getLogger(), "Failed to reread expired local items: " << exitInfo);
-            observer->invalidateSnapshot();
-        }
-    }
+    _syncPal->rediscoverLocalItems(localRediscoveryEvents);
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePath) {

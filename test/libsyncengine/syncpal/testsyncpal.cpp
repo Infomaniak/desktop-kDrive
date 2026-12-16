@@ -386,7 +386,7 @@ void TestSyncPal::testClearTmpBlacklistPolicy() {
     localSnapshot.setValid(true);
 
     const auto manager = _syncPal->_tmpBlacklistManager;
-    constexpr auto policy = TmpBlacklistPolicy::NoAutoExpire;
+    constexpr auto policy = TmpBlacklistManager::TmpBlacklistPolicy::NoAutoExpire;
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, manager->blacklistItem("r1", "remote", ReplicaSide::Remote, 0, policy));
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, manager->blacklistItem("l1", "local", ReplicaSide::Local, 0, policy));
     manager->_remoteErrors.at("r1").lastErrorTime -= std::chrono::hours(2);

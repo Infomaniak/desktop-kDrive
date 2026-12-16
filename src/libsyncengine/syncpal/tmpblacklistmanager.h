@@ -31,13 +31,13 @@ namespace KDC {
 
 class SyncPal;
 
-enum class TmpBlacklistPolicy {
-    AutoExpire,
-    NoAutoExpire
-};
-
 class TmpBlacklistManager {
     public:
+        enum class TmpBlacklistPolicy {
+            AutoExpire,
+            NoAutoExpire
+        };
+
         enum class TmpBlacklistClearPolicy {
             AutoExpireOnly,
             IncludeNoAutoExpire
