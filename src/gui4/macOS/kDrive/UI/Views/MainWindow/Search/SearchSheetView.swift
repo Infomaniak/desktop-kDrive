@@ -22,6 +22,7 @@ import SwiftUI
 
 struct SearchSheetView: View {
     @ObservedObject var viewModel: SearchViewModel
+    let driveName: String?
 
     @FocusState private var isSearchFieldFocused: Bool
 
@@ -29,7 +30,8 @@ struct SearchSheetView: View {
         VStack(spacing: 0) {
             SearchBarView(
                 searchText: $viewModel.searchText,
-                focusState: $isSearchFieldFocused
+                focusState: $isSearchFieldFocused,
+                driveName: driveName
             )
 
             // A macOS List resets its scroll position and stops displaying rows when a page is appended, so results are
@@ -102,5 +104,8 @@ struct SearchSheetView: View {
 }
 
 #Preview {
-    SearchSheetView(viewModel: SearchViewModel(syncDbId: 0, driveId: 0, synchroLocalPath: URL(fileURLWithPath: "/")))
+    SearchSheetView(
+        viewModel: SearchViewModel(syncDbId: 0, driveId: 0, synchroLocalPath: URL(fileURLWithPath: "/")),
+        driveName: nil
+    )
 }
