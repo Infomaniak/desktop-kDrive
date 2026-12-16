@@ -104,12 +104,6 @@ struct GeneralPreferencesVersionSection: View {
                     }
                 }
             }
-
-            IKLabeledContent(KDriveLocalizable.aboutKDrive) {
-                InformationButton {
-                    (NSApp.delegate as? AppDelegate)?.showAboutPanel()
-                }
-            }
         }
         .onAppear {
             updatePropertiesFromParametersInfo(repository.parametersInfo)
