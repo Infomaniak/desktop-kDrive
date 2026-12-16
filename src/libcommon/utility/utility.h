@@ -166,6 +166,7 @@ struct COMMON_EXPORT CommonUtility {
         // Color threshold check
         static bool colorThresholdCheck(int red, int green, int blue);
 
+        static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path, bool &isRelative);
         static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path);
 
         static SyncPath getAppDir();
