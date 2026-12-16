@@ -146,29 +146,30 @@ sentry_value_t beforeSendCallback(sentry_value_t event, sentry_hint_t *hint, voi
 }
 
 std::shared_ptr<Handler> Handler::instance() {
-    if (!_instance) {
-        assert(false && "Handler must be initialized before calling instance");
-        // TODO: When the logger will be moved to the common library, add a log there.
-        return std::shared_ptr<Handler>(new Handler()); // Create a dummy instance to avoid crash but should never
-                                                        // happen (the sentry will not be sent)
+    if (_instance) {
+        return _instance;
     }
-    return _instance;
+    // Sentry is disabled (e.g. KDRIVE_SENTRY_ENVIRONMENT="") or not yet initialized. This is a legitimate runtime
+    // state, not a programming error: return a shared, inert handler so instance()->... calls are safe no-ops
+    // (all Sentry paths are guarded by _isSentryActivated == false).
+    struct DisabledHandler final : Handler {};
+    return std::make_shared<DisabledHandler>();
 }
 
-void Handler::init(AppType appType, int breadCrumbsSize) {
+void Handler::init(AppType appType, int32_t breadCrumbsSize, const std::string &dsnOverride,
+                   const std::string &dbPathSubdirOverride) {
     if (_instance) {
         assert(false && "Handler already initialized");
+        return;
+    }
+
+    if (appType == AppType::None) {
         return;
     }
 
     _instance = std::shared_ptr<Handler>(new Handler());
     if (!_instance) {
         assert(false);
-        return;
-    }
-
-    if (appType == AppType::None) {
-        _instance->_isSentryActivated = false;
         return;
     }
 
@@ -192,37 +193,48 @@ void Handler::init(AppType appType, int breadCrumbsSize) {
 
     // Sentry init
     sentry_options_t *options = sentry_options_new();
-    switch (_appType) {
-        case AppType::Server:
-            sentry_options_set_dsn(options, SENTRY_SERVER_DSN);
-            break;
-        case AppType::Client:
-            sentry_options_set_dsn(options, SENTRY_CLIENT_DSN);
-            break;
-        case AppType::Test:
-            sentry_options_set_dsn(options, SENTRY_TEST_DSN);
-            break;
-        default:
-            assert(false && "Invalid app type for sentry initialization");
-            return;
+    const auto cleanupBeforeSentryInit = [&options] {
+        sentry_options_free(options);
+        options = nullptr;
+        _instance.reset();
+        _appType = AppType::None;
+    };
+
+    if (!dsnOverride.empty()) {
+        sentry_options_set_dsn(options, dsnOverride.c_str());
+    } else {
+        switch (_appType) {
+            case AppType::Server:
+                sentry_options_set_dsn(options, SENTRY_SERVER_DSN);
+                break;
+            case AppType::Test:
+                sentry_options_set_dsn(options, SENTRY_TEST_DSN);
+                break;
+            default:
+                assert(false && "Invalid app type for sentry initialization");
+                cleanupBeforeSentryInit();
+                return;
+        }
     }
 
     const SyncPath appWorkingPath = CommonUtility::getAppWorkingDir() / SENTRY_CRASHPAD_HANDLER_NAME;
 
     SyncPath appSupportPath = CommonUtility::getAppSupportDir();
-    switch (_appType) {
-        case AppType::Server:
-            appSupportPath /= SENTRY_SERVER_DB_PATH;
-            break;
-        case AppType::Client:
-            appSupportPath /= SENTRY_CLIENT_DB_PATH;
-            break;
-        case AppType::Test:
-            appSupportPath /= SENTRY_TEST_DB_PATH;
-            break;
-        default:
-            assert(false && "Invalid app type for sentry initialization");
-            return;
+    if (!dbPathSubdirOverride.empty()) {
+        appSupportPath /= dbPathSubdirOverride;
+    } else {
+        switch (_appType) {
+            case AppType::Server:
+                appSupportPath /= SENTRY_SERVER_DB_PATH;
+                break;
+            case AppType::Test:
+                appSupportPath /= SENTRY_TEST_DB_PATH;
+                break;
+            default:
+                assert(false && "Invalid app type for sentry initialization");
+                cleanupBeforeSentryInit();
+                return;
+        }
     }
 #if defined(Q_OS_WIN)
     sentry_options_set_handler_pathw(options, appWorkingPath.c_str());
@@ -254,7 +266,7 @@ void Handler::init(AppType appType, int breadCrumbsSize) {
         sentry_options_set_environment(options, "dev_unknown");
 #endif
     } else if (environment.empty()) { // Disable sentry
-        _instance->_isSentryActivated = false;
+        cleanupBeforeSentryInit();
         return;
     } else {
         environment = "dev_" + environment; // We add a prefix to avoid any conflict with the sentry environment.
@@ -268,15 +280,36 @@ void Handler::init(AppType appType, int breadCrumbsSize) {
 #endif
     sentry_options_set_max_spans(options, 1000); // Maximum number of spans per transaction
 
-    // Init sentry
-    int res = sentry_init(options);
-    if (res) {
-        std::cerr << "sentry_init returned " << res << std::endl;
+    // Init sentry. A non-zero result means Sentry (an optional telemetry component) failed to start, e.g. the
+    // crashpad handler is missing or the database path is not writable. That is a runtime failure, not a
+    // programming error: log it and keep Sentry inert instead of aborting the whole application.
+    if (const int32_t res = sentry_init(options); res != 0) {
+        std::cerr << "sentry_init returned " << res << "; Sentry disabled" << std::endl;
+        _instance->setIsSentryActivated(false);
+        return; // sentry_init takes ownership of `options`; do not free them here.
     }
-    assert(res == 0);
     // Set the Anonymous user right away, otherwise sentry-native sends a persistent installation id as user id.
     _instance->updateEffectiveSentryUser();
     _instance->setDistributionChannel(DistributionChannel::Unknown);
+}
+
+void Handler::shutdown() {
+    if (!_instance) {
+        return;
+    }
+    // Here, the std::move makes _instance empty,
+    // and Handler::shutdown's scope owns the shared_ptr and decrements the refcount at the end of the method, so it is properly
+    // destroyed once sentry_close() has returned, ensuring the Handler outlives any in-flight Sentry callbacks.
+    const auto instance = std::move(_instance);
+    instance->setIsSentryActivated(false);
+    try {
+        sentry_close();
+    } catch (const std::exception &e) {
+        std::cerr << "sentry_close threw during shutdown: " << e.what() << std::endl;
+    } catch (...) {
+        std::cerr << "sentry_close threw during shutdown" << std::endl;
+    }
+    _appType = AppType::None;
 }
 
 void Handler::setAuthenticatedUser(const SentryUser &user) {
@@ -347,7 +380,7 @@ void Handler::handleEventsRateLimit(SentryEvent &event, bool &toUpload) {
     }
 
     auto &storedEvent = it->second;
-    storedEvent.captureCount = (std::min) (storedEvent.captureCount + 1, UINT_MAX - 1);
+    storedEvent.captureCount = (std::min)(storedEvent.captureCount + 1, UINT_MAX - 1);
     event.captureCount = storedEvent.captureCount;
 
     if (lastEventCaptureIsOutdated(storedEvent)) { // Reset the capture count if the last capture was more than 10 minutes ago
@@ -499,13 +532,11 @@ void Handler::setIsSentryActivated(bool isSentryActivated) {
 Handler::~Handler() {
     if (this == _instance.get()) {
         _instance.reset();
-#if !defined(Q_OS_LINUX)
         try {
             sentry_close();
         } catch (...) {
             // Do nothing
         }
-#endif
     }
 }
 

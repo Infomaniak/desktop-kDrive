@@ -4,10 +4,13 @@ else()
     project(libcommon LANGUAGES C CXX)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Network Widgets Gui Sql)
+find_package(Qt6 REQUIRED COMPONENTS Network Gui Sql)
 find_package(Poco 1.15.2 REQUIRED Foundation JSON Util)
 find_package(log4cplus 2.1.2 REQUIRED)
 find_package(sentry REQUIRED)
+if(UNIX AND NOT APPLE)
+    find_package(OpenSSL 3.6.2 REQUIRED COMPONENTS Crypto) # AppImage OpenSSL initialization in utility.cpp
+endif()
 
 if(UNIX AND CMAKE_BUILD_TYPE MATCHES "RelWithDebInfo")
     # Use fallback library types for imported dependencies
@@ -23,6 +26,7 @@ add_definitions(-D_UNICODE)
 # Sources
 set(libcommon_SRCS
     comm.h
+    commjson.h commjson.cpp
     utility/cstypes.h
     utility/types.h utility/types.cpp
     utility/utility_base.h utility/utility.h utility/utility.cpp
@@ -122,7 +126,7 @@ endif()
 
 # Link
 target_link_libraries(${libcommon_NAME}
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Sql
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Sql
     Poco::Foundation Poco::JSON Poco::Util
     log4cplus::log4cplus
     sentry::sentry
@@ -134,7 +138,8 @@ if(UNIX)
     if(NOT APPLE)
         target_link_libraries(${libcommon_NAME}
                 "uuid"  # For UUID generation
-                mount)
+                mount
+                OpenSSL::Crypto)
     endif()
 elseif(WIN32)
     target_link_libraries(${libcommon_NAME}

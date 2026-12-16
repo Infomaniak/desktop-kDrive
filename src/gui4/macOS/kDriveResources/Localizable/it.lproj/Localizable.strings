@@ -1469,6 +1469,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Cerca in %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Cerca…";
@@ -1516,7 +1519,7 @@
 "statusBarOpenApp" = "Apri kDrive";
 
 /* loco:69ccce749ecf25eb9005e002 */
-"statusBarQuitApp" = "Lascia";
+"statusBarQuitApp" = "Esci";
 
 /* loco:69ccce9808d1b71a410eab92 */
 "statusBarSettings" = "Impostazioni";

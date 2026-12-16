@@ -1469,6 +1469,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Teste";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Pesquisar em %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Pesquisar…";

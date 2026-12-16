@@ -8,9 +8,8 @@ on:
         description: Build Windows executables
         options:
           - Do not build
-          - Legacy client
-          - New client
-        default: Legacy client
+          - Build
+        default: Build
       use_ksp_cert:
         type: boolean
         description: Use release certificate
@@ -20,24 +19,24 @@ on:
         description: Build macOS executables
         options:
           - Do not build
-          - Legacy client
-        default: Legacy client
+          - Build
+        default: Build
       build_linux:
         type: choice
         description: Build Linux executables
         options:
           - Do not build
-          - Legacy client (all)
-          - Legacy client (amd64)
-          - Legacy client (arm64)
-        default: Legacy client (all)
+          - Build (all)
+          - Build (amd64)
+          - Build (arm64)
+        default: Build (all)
       enable_safety_checks_and_upload_builds_to_kdrive:
         type: boolean
         description: Enable safety checks and upload builds to kDrive
         default: true
 
 concurrency:
-  group: kDrive-desktop-release-${{ github.head_ref }}
+  group: kDrive-desktop-release-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -218,10 +217,9 @@ jobs:
           debug_cert_thumbprint: ${{ secrets.WINDOWS_DEBUG_CERT_THUMBPRINT }}
           use_ksp_cert: ${{ inputs.use_ksp_cert }}
           release_build: true
-          build_new_client: ${{ inputs.build_windows == 'New client' }}
 
   build-Linux-amd:
-    if: ${{ inputs.build_linux == 'Legacy client (all)' || inputs.build_linux == 'Legacy client (amd64)' }}
+    if: ${{ inputs.build_linux == 'Build (all)' || inputs.build_linux == 'Build (amd64)' }}
     needs: [ check-release-notes, check-translations ]
     runs-on: [ self-hosted, Linux, X64, desktop-kdrive ]
     steps:
@@ -237,7 +235,7 @@ jobs:
           release_build: true
 
   build-Linux-arm:
-    if: ${{ inputs.build_linux == 'Legacy client (all)' || inputs.build_linux == 'Legacy client (arm64)' }}
+    if: ${{ inputs.build_linux == 'Build (all)' || inputs.build_linux == 'Build (arm64)' }}
     needs: [ check-release-notes, check-translations ]
     runs-on: [ self-hosted, macOS, ARM64, desktop-kdrive ]
     steps:
@@ -316,17 +314,12 @@ jobs:
           .\sentry-cli.exe debug-files upload --project kdrive-server .\build-windows\kDrive.pdb 
           .\sentry-cli.exe debug-files upload --project kdrive-server --type sourcebundle .\build-windows\kDrive.src.zip
           
-          if ("${{ inputs.build_windows }}" -eq "New client") {
-            .\sentry-cli.exe debug-files upload --project kdrive-win-client .\build-windows\kDrive_client.pdb
-          } else {
-            .\sentry-cli.exe debug-files upload --project kdrive-client .\build-windows\kDrive_client.pdb
-            .\sentry-cli.exe debug-files upload --project kdrive-client --type sourcebundle .\build-windows\kDrive_client.src.zip          
-          }
+          .\sentry-cli.exe debug-files upload --project kdrive-win-client .\build-windows\kDrive_client.pdb
 
         shell: powershell
 
   upload-to-kDrive-and-sentry-Linux-amd:
-    if: ${{ (inputs.build_linux == 'Legacy client (all)' || inputs.build_linux == 'Legacy client (amd64)') && inputs.enable_safety_checks_and_upload_builds_to_kdrive }}
+    if: ${{ (inputs.build_linux == 'Build (all)' || inputs.build_linux == 'Build (amd64)') && inputs.enable_safety_checks_and_upload_builds_to_kdrive }}
     needs: [build-Linux-amd]
     runs-on: [windows-latest]
     env:
@@ -362,14 +355,16 @@ jobs:
 
       - name: Upload sentry artifacts - Linux
         run: |
-          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux\kDrive.dbg
-          .\sentry-cli.exe debug-files upload --project kdrive-client .\build-linux\kDrive_client.dbg
-          .\sentry-cli.exe debug-files upload --project kdrive-server --type sourcebundle .\build-linux\kDrive.src.zip
-          .\sentry-cli.exe debug-files upload --project kdrive-client --type sourcebundle .\build-linux\kDrive_client.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux-amd64\kDrive.dbg
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client .\build-linux-amd64\kdrive_qml.dbg
+          .\sentry-cli.exe debug-files upload --project kdrive-server --type sourcebundle .\build-linux-amd64\kDrive.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client --type sourcebundle .\build-linux-amd64\kdrive_qml.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux-amd64\kDrive
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client .\build-linux-amd64\kdrive_qml
         shell: powershell
 
   upload-to-kDrive-and-sentry-Linux-arm:
-    if: ${{ (inputs.build_linux == 'Legacy client (all)' || inputs.build_linux == 'Legacy client (arm64)') && inputs.enable_safety_checks_and_upload_builds_to_kdrive }}
+    if: ${{ (inputs.build_linux == 'Build (all)' || inputs.build_linux == 'Build (arm64)') && inputs.enable_safety_checks_and_upload_builds_to_kdrive }}
     needs: [build-Linux-arm]
     runs-on: [windows-latest]
     env:
@@ -405,10 +400,12 @@ jobs:
 
       - name: Upload sentry artifacts - Linux
         run: |
-          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux\kDrive.dbg
-          .\sentry-cli.exe debug-files upload --project kdrive-client .\build-linux\kDrive_client.dbg
-          .\sentry-cli.exe debug-files upload --project kdrive-server --type sourcebundle .\build-linux\kDrive.src.zip
-          .\sentry-cli.exe debug-files upload --project kdrive-client --type sourcebundle .\build-linux\kDrive_client.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux-arm64\kDrive.dbg
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client .\build-linux-arm64\kdrive_qml.dbg
+          .\sentry-cli.exe debug-files upload --project kdrive-server --type sourcebundle .\build-linux-arm64\kDrive.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client --type sourcebundle .\build-linux-arm64\kdrive_qml.src.zip
+          .\sentry-cli.exe debug-files upload --project kdrive-server .\build-linux-arm64\kDrive
+          .\sentry-cli.exe debug-files upload --project kdrive-linux-client .\build-linux-arm64\kdrive_qml
         shell: powershell
 
   upload-to-kDrive-and-sentry-macOS:

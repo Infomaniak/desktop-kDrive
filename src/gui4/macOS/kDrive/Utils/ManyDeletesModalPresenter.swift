@@ -49,13 +49,13 @@ final class ManyDeletesModalPresenter {
             .store(in: &bindStore)
     }
 
-    private func severity(of notificationType: KDC.TooManyDeletesNotificationType) -> Int {
+    private func severity(of notificationType: ManyDeletesNotificationType) -> Int {
         switch notificationType {
-        case .HardLimit:
+        case .hardLimit:
             return 2
-        case .SoftLimit:
+        case .softLimit:
             return 1
-        default:
+        case .unknown, .enumEnd:
             return 0
         }
     }
@@ -129,9 +129,9 @@ final class ManyDeletesModalPresenter {
         )
 
         switch notification.notificationType {
-        case .SoftLimit:
+        case .softLimit:
             await runSoftLimitAlert(nbFiles: notification.nbFiles, driveId: Int(driveId))
-        case .HardLimit:
+        case .hardLimit:
             guard let userChoice = await runHardLimitAlert(nbFiles: notification.nbFiles, filesPaths: notification.filesPaths)
             else {
                 IKLogger.general.info("[KD] Many deletes confirmation aborted syncDbId=\(syncDbId)")
@@ -139,7 +139,7 @@ final class ManyDeletesModalPresenter {
             }
 
             await acknowledge(syncDbId: syncDbId, userChoice: userChoice)
-        default:
+        case .unknown, .enumEnd:
             break
         }
     }
