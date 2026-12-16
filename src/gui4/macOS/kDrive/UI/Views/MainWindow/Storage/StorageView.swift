@@ -152,7 +152,7 @@ struct StorageView: View {
         }
         return driveStorageInfo
     }
-    
+
     private var driveStorageItems: [StorageItem] {
         let driveStorage = currentDriveStorage
         return [
