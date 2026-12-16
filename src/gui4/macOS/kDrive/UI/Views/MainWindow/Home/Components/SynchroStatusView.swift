@@ -193,7 +193,10 @@ struct SynchroStatusView: View {
                 try await SyncJobs().startSync(syncDbId: Int32(synchroDbId))
             } catch {
                 IKLogger.general.error("Failed to resume synchro: \(error)")
-                isShowingGenericError = true
+                guard error.isWellDefinedSyncError else {
+                    isShowingGenericError = true
+                    return
+                }
             }
         }
     }

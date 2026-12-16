@@ -60,8 +60,7 @@ bool OnboardingDefaultPathResolver::pathTakenByAnotherDrive(const QString &path,
                                [this, &path, &excludedKey](const AvailableDriveKey &key) {
                                    if (key == excludedKey) return false;
                                    const auto config = _onboardingState.pendingSyncConfig(key);
-                                   return config && !config->localPath.isEmpty() &&
-                                          localPathsOverlap(path, config->localPath);
+                                   return config && !config->localPath.isEmpty() && localPathsOverlap(path, config->localPath);
                                });
 }
 
@@ -116,13 +115,12 @@ void OnboardingDefaultPathResolver::handleGoodPathResult(const AvailableDriveKey
     // by a sync whose local folder the user deleted by hand, which `QFileInfo::exists()` reports as free.
     // The key stays pending until the answer comes back: onboarding must keep waiting for it.
     const QPointer self(this);
-    _commService.requestIsPathValidForNewSync(QStr2Path(defaultPath), SyncConfiguration::Classic,
-                                              [self, key, generation, defaultPath, exitInfo](const ExitInfo &checkInfo,
-                                                                                             const bool valid) {
-                                                  if (!self || generation != self->_generation) return;
-                                                  self->applyDefaultPath(key, checkInfo && valid ? defaultPath : QString{},
-                                                                         exitInfo);
-                                              });
+    _commService.requestIsPathValidForNewSync(
+            QStr2Path(defaultPath), SyncConfiguration::Classic,
+            [self, key, generation, defaultPath, exitInfo](const ExitInfo &checkInfo, const bool valid) {
+                if (!self || generation != self->_generation) return;
+                self->applyDefaultPath(key, checkInfo && valid ? defaultPath : QString{}, exitInfo);
+            });
 }
 
 void OnboardingDefaultPathResolver::applyDefaultPath(const AvailableDriveKey &key, const QString &defaultPath,

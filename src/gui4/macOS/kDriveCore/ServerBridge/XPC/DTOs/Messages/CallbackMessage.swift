@@ -23,6 +23,27 @@ enum CallbackError: Error, Equatable {
     case serverError(code: KDC.ExitCode, cause: KDC.ExitCause)
 }
 
+extension CallbackError {
+    /// The kind of sync error carried by a failed server reply, or `nil` when the failure cannot be classified as a
+    /// known sync error (e.g. transport or unexpected failures).
+    var synchroErrorKind: SynchroErrorKind? {
+        guard case .serverError(let code, let cause) = self else {
+            return nil
+        }
+
+        let kind = SynchroErrorKind(serverReplyCode: code, serverReplyCause: cause)
+        return kind == .unknown ? nil : kind
+    }
+}
+
+public extension Error {
+    /// Whether this error is a failed server job reply that maps to a known sync error, in which case the server
+    /// already re-added the error to the errors list and no generic error popup is needed.
+    var isWellDefinedSyncError: Bool {
+        (self as? CallbackError)?.synchroErrorKind != nil
+    }
+}
+
 public struct CallbackMessage<Body: Codable>: Codable, CustomStringConvertible {
     public let code: KDC.ExitCode
     public let cause: KDC.ExitCause

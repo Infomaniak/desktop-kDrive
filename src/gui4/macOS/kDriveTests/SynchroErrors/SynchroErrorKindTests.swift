@@ -67,6 +67,34 @@ struct SynchroErrorKindTests {
         #expect(SynchroErrorKind(errorInfo: errorInfo) == .invalidLinkTarget)
     }
 
+    @Test("Classifies a failed server reply as a missing sync directory disk error")
+    func serverReplySyncDirDiskMissingError() {
+        #expect(
+            SynchroErrorKind(serverReplyCode: .SystemError, serverReplyCause: .SyncDirDiskMissing) == .systemSyncDirDiskMissing
+        )
+    }
+
+    @Test("Leaves an unclassified failed server reply unknown")
+    func serverReplyUnknownFailure() {
+        #expect(SynchroErrorKind(serverReplyCode: .Unknown, serverReplyCause: .Unknown) == .unknown)
+    }
+
+    @Test("Exposes the sync error kind carried by a failed server reply")
+    func callbackErrorSynchroErrorKind() {
+        let diskMissingError = CallbackError.serverError(code: .SystemError, cause: .SyncDirDiskMissing)
+
+        #expect(diskMissingError.synchroErrorKind == .systemSyncDirDiskMissing)
+        #expect(CallbackError.serverError(code: .Unknown, cause: .Unknown).synchroErrorKind == nil)
+    }
+
+    @Test("Exposes whether a failed server reply is a well-defined sync error")
+    func errorIsWellDefinedSyncError() {
+        let diskMissingError = CallbackError.serverError(code: .SystemError, cause: .SyncDirDiskMissing)
+
+        #expect(diskMissingError.isWellDefinedSyncError)
+        #expect(!CallbackError.serverError(code: .Unknown, cause: .Unknown).isWellDefinedSyncError)
+    }
+
     private func makeErrorInfo(
         exitCode: KDC.ExitCode,
         exitCause: KDC.ExitCause,
