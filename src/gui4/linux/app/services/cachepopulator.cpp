@@ -55,13 +55,15 @@ void CachePopulator::reconcile() {
 void CachePopulator::startPopulation(const PopulationMode mode) {
     const uint64_t generation = ++_populationGeneration;
     _populationProgress = {};
+    _populationTimer.start();
+    qCInfo(lcCachePopulator) << "Cache population started | mode:" << modeName(mode) << "/ generation:" << generation;
     loadParameters(mode, generation);
     loadUserData(mode, generation);
 }
 
 void CachePopulator::loadParameters(const PopulationMode mode, const uint64_t generation) {
     _commService.requestParametersInfo([this, mode, generation](const ExitInfo &exitInfo, const Parameters &parameters) {
-        if (generation != _populationGeneration) {
+        if (isSuperseded("parameters", generation)) {
             return;
         }
 
@@ -70,6 +72,7 @@ void CachePopulator::loadParameters(const PopulationMode mode, const uint64_t ge
         }
 
         _parametersStore.replaceParameters(parameters);
+        logStageLoaded("parameters", 1);
         markBranchCompleted(mode, PopulationBranch::Parameters);
     });
 }
@@ -77,7 +80,7 @@ void CachePopulator::loadParameters(const PopulationMode mode, const uint64_t ge
 void CachePopulator::loadUserData(const PopulationMode mode, const uint64_t generation) {
     _commService.requestUserDisplayInfoList(
             [this, mode, generation](const ExitInfo &exitInfo, const std::vector<UserDisplayInfo> &list) {
-                if (generation != _populationGeneration) {
+                if (isSuperseded("users", generation)) {
                     return;
                 }
 
@@ -86,13 +89,14 @@ void CachePopulator::loadUserData(const PopulationMode mode, const uint64_t gene
                 }
 
                 _appCache.replaceUsers(list);
+                logStageLoaded("users", list.size());
                 loadAccounts(mode, generation);
             });
 }
 
 void CachePopulator::loadAccounts(const PopulationMode mode, const uint64_t generation) {
     _commService.requestAccountInfoList([this, mode, generation](const ExitInfo &exitInfo, const std::vector<Account> &list) {
-        if (generation != _populationGeneration) {
+        if (isSuperseded("accounts", generation)) {
             return;
         }
 
@@ -101,13 +105,14 @@ void CachePopulator::loadAccounts(const PopulationMode mode, const uint64_t gene
         }
 
         _appCache.replaceAccounts(list);
+        logStageLoaded("accounts", list.size());
         loadDrives(mode, generation);
     });
 }
 
 void CachePopulator::loadDrives(const PopulationMode mode, const uint64_t generation) {
     _commService.requestDriveList([this, mode, generation](const ExitInfo &exitInfo, const std::vector<Drive> &list) {
-        if (generation != _populationGeneration) {
+        if (isSuperseded("drives", generation)) {
             return;
         }
 
@@ -116,13 +121,14 @@ void CachePopulator::loadDrives(const PopulationMode mode, const uint64_t genera
         }
 
         _appCache.replaceDrives(list);
+        logStageLoaded("drives", list.size());
         loadSyncs(mode, generation);
     });
 }
 
 void CachePopulator::loadSyncs(const PopulationMode mode, const uint64_t generation) {
     _commService.requestSyncInfoList([this, mode, generation](const ExitInfo &exitInfo, const std::vector<BaseSync> &list) {
-        if (generation != _populationGeneration) {
+        if (isSuperseded("syncs", generation)) {
             return;
         }
 
@@ -131,13 +137,14 @@ void CachePopulator::loadSyncs(const PopulationMode mode, const uint64_t generat
         }
 
         _appCache.replaceSyncs(list);
+        logStageLoaded("syncs", list.size());
         loadSyncErrors(mode, generation);
     });
 }
 
 void CachePopulator::loadSyncErrors(const PopulationMode mode, const uint64_t generation) {
     _commService.requestErrorList([this, mode, generation](const ExitInfo &exitInfo, const std::vector<Error> &list) {
-        if (generation != _populationGeneration) {
+        if (isSuperseded("errors", generation)) {
             return;
         }
 
@@ -146,6 +153,7 @@ void CachePopulator::loadSyncErrors(const PopulationMode mode, const uint64_t ge
         }
 
         replaceErrorsByLevel(list);
+        logStageLoaded("errors", list.size());
         markBranchCompleted(mode, PopulationBranch::UserData);
     });
 }
@@ -192,6 +200,8 @@ void CachePopulator::markBranchCompleted(const PopulationMode mode, const Popula
     }
 
     _populationProgress.terminalSignalEmitted = true;
+    qCInfo(lcCachePopulator) << "Cache population completed | mode:" << modeName(mode)
+                             << "/ duration (ms):" << _populationTimer.elapsed();
     if (mode == PopulationMode::Bootstrap) {
         emit bootstrapCompleted();
     } else {
@@ -223,6 +233,33 @@ bool CachePopulator::handlePopulationFailure(const char *const stage, const Exit
         emit reconciliationFailed();
     }
     return true;
+}
+
+/** Whether a response belongs to a run superseded by a newer one: it is then ignored. */
+bool CachePopulator::isSuperseded(const char *const stage, const uint64_t generation) const {
+    if (generation == _populationGeneration) {
+        return false;
+    }
+
+    qCDebug(lcCachePopulator) << "Cache population response ignored: superseded run | stage:" << stage
+                              << "/ generation:" << generation << "/ current generation:" << _populationGeneration;
+    return true;
+}
+
+void CachePopulator::logStageLoaded(const char *const stage, const size_t count) const {
+    qCDebug(lcCachePopulator) << "Cache population stage loaded | stage:" << stage << "/ count:" << count
+                              << "/ elapsed (ms):" << _populationTimer.elapsed();
+}
+
+const char *CachePopulator::modeName(const PopulationMode mode) {
+    switch (mode) {
+        case PopulationMode::Bootstrap:
+            return "bootstrap";
+        case PopulationMode::Reconciliation:
+            return "reconciliation";
+    }
+
+    Q_UNREACHABLE();
 }
 
 } // namespace KDC
