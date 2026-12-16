@@ -1294,7 +1294,7 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
     /* TODO: Re enable after 4.1.1
-    * 
+    *
 #if defined(KD_LINUX)
     // TODO: When this feature is implemented on Linux, show the kdrive://open lines of optionsC (--help) there again.
     LOG_ERROR(_logger, "Opening a file from a link is not supported on Linux: '" << urlStr.toStdString() << "'");
@@ -1534,11 +1534,11 @@ ExitCode AppServer::migrateConfiguration(bool &proxyNotSupported) {
 
     MigrationParams mp = MigrationParams();
     std::vector<std::pair<migrateptr, std::string>> migrateArr = {
-        {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
-        {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
-        {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
+            {&MigrationParams::migrateGeneralParams, "migrateGeneralParams"},
+            {&MigrationParams::migrateAccountsParams, "migrateAccountsParams"},
+            {&MigrationParams::migrateTemplateExclusion, "migrateFileExclusion"},
 #if defined(KD_MACOS)
-        {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
+            {&MigrationParams::migrateAppExclusion, "migrateAppExclusion"},
 #endif
     };
 

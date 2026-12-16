@@ -119,3 +119,30 @@ extension SynchroErrorKind {
         self = matchingError
     }
 }
+
+extension SynchroErrorKind {
+    /// Classifies a failed server job reply, which only carries an exit code and a cause.
+    init(serverReplyCode: KDC.ExitCode, serverReplyCause: KDC.ExitCause) {
+        self.init(
+            errorInfo: ErrorInfo(
+                dbId: 0,
+                synchroDbId: 0,
+                time: 0,
+                level: .SyncPal,
+                functionName: "",
+                workerName: "",
+                exitCode: serverReplyCode,
+                exitCause: serverReplyCause,
+                localNodeId: "",
+                remoteNodeId: "",
+                nodeType: .Unknown,
+                path: "",
+                conflictType: .None,
+                cancelType: .None,
+                inconsistencyType: .None,
+                destinationPath: "",
+                autoResolved: false
+            )
+        )
+    }
+}
