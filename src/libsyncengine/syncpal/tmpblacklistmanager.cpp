@@ -96,7 +96,7 @@ ExitCode TmpBlacklistManager::blacklistItem(const NodeId &nodeId, const SyncPath
     }
 
     for (const auto &id: toBeRemoved) {
-        removeItemFromTmpBlacklistLocked(id, side);
+        removeItemFromTmpBlacklist(id, side);
     }
     return ExitCode::Ok;
 }
@@ -147,7 +147,7 @@ void TmpBlacklistManager::refreshBlacklist() {
 
                 if (now - error.lastErrorTime > std::chrono::hours(1)) {
                     logMessage(L"Removing item from tmp blacklist (timeout)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
+                    removeItemFromTmpBlacklist(nodeId, side, &localRediscoveryEvents);
                     continue;
                 }
 
@@ -155,10 +155,10 @@ void TmpBlacklistManager::refreshBlacklist() {
 
                 if (!liveSnapshot.exists(nodeId)) {
                     logMessage(L"Removing item from tmp blacklist (no longer in snapshot)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
+                    removeItemFromTmpBlacklist(nodeId, side, &localRediscoveryEvents);
                 } else if (liveSnapshot.lastChangeRevision(nodeId) > *error.revision) {
                     logMessage(L"Removing item from tmp blacklist (item changed)", nodeId, side);
-                    removeItemFromTmpBlacklistLocked(nodeId, side, &localRediscoveryEvents);
+                    removeItemFromTmpBlacklist(nodeId, side, &localRediscoveryEvents);
                 }
             }
         }
@@ -170,17 +170,17 @@ void TmpBlacklistManager::refreshBlacklist() {
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePath) {
     const std::scoped_lock lock(_mutex);
-    removeItemFromTmpBlacklistLocked(relativePath, ReplicaSide::Local);
-    removeItemFromTmpBlacklistLocked(relativePath, ReplicaSide::Remote);
+    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Local);
+    removeItemFromTmpBlacklist(relativePath, ReplicaSide::Remote);
 }
 
 void TmpBlacklistManager::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side) {
-    const std::scoped_lock lock(_mutex);
-    removeItemFromTmpBlacklistLocked(nodeId, side);
+    removeItemFromTmpBlacklist(nodeId, side, nullptr);
 }
 
-void TmpBlacklistManager::removeItemFromTmpBlacklistLocked(const SyncPath &relativePath, const ReplicaSide side,
-                                                           LocalRediscoveryEvents *localRediscoveryEvents) {
+void TmpBlacklistManager::removeItemFromTmpBlacklist(const SyncPath &relativePath, const ReplicaSide side,
+                                                     LocalRediscoveryEvents *localRediscoveryEvents) {
+    const std::scoped_lock lock(_mutex);
     const auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     for (const auto &[nodeId, error]: errors) {
         if (error.policy == TmpBlacklistPolicy::AutoExpire && error.path == relativePath) {
@@ -190,13 +190,14 @@ void TmpBlacklistManager::removeItemFromTmpBlacklistLocked(const SyncPath &relat
     }
 }
 
-void TmpBlacklistManager::removeItemFromTmpBlacklistLocked(const NodeId &nodeId, const ReplicaSide side,
-                                                           LocalRediscoveryEvents *localRediscoveryEvents) {
+void TmpBlacklistManager::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side,
+                                                     LocalRediscoveryEvents *localRediscoveryEvents) {
+    const std::scoped_lock lock(_mutex);
     const auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     if (const auto it = errors.find(nodeId); it != errors.end() && it->second.policy == TmpBlacklistPolicy::AutoExpire) {
         const auto path = it->second.path;
         if (eraseSingleItemFromBlacklist(nodeId, side, localRediscoveryEvents)) {
-            removeItemFromTmpBlacklistLocked(path, otherSide(side), localRediscoveryEvents);
+            removeItemFromTmpBlacklist(path, otherSide(side), localRediscoveryEvents);
         }
     }
 }

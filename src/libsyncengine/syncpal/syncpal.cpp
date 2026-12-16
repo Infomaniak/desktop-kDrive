@@ -1677,15 +1677,11 @@ void SyncPal::increaseErrorCount(const NodeId &nodeId, const NodeType type, cons
 void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
                                    const TmpBlacklistManager::TmpBlacklistPolicy policy) {
     if (!_tmpBlacklistManager) {
-        if (policy == TmpBlacklistManager::TmpBlacklistPolicy::NoAutoExpire) {
-            LOG_SYNCPAL_WARN(_logger, "Cannot blacklist node " << nodeId << " without a temporary blacklist manager");
-        }
+        LOG_SYNCPAL_WARN(_logger, "Cannot blacklist node " << nodeId << " without a temporary blacklist manager");
         return;
     }
 
-    const auto revision =
-            policy == TmpBlacklistManager::TmpBlacklistPolicy::AutoExpire ? itemSnapshotRevision(nodeId, side) : std::nullopt;
-    (void) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, revision, policy);
+    (void) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, itemSnapshotRevision(nodeId, side), policy);
 }
 
 bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide side) const {
