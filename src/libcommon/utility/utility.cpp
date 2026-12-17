@@ -856,25 +856,30 @@ bool CommonUtility::colorThresholdCheck(const int red, const int green, const in
     return 1.0 - (0.299 * red + 0.587 * green + 0.114 * blue) / 255.0 > 0.5;
 }
 
-SyncPath CommonUtility::relativePath(const SyncPath &rootPath, const SyncPath &path) {
-    const auto &pathStr = path.native();
-    const auto &rootStr = rootPath.native();
-    auto rootIt = rootStr.begin();
-    auto pathIt = pathStr.begin();
-    const auto rootItEnd = rootStr.end();
-    const auto pathItEnd = pathStr.end();
-    while (rootIt != rootItEnd && pathIt != pathItEnd &&
-           (*rootIt == *pathIt || (*rootIt == '/' && *pathIt == '\\') || (*rootIt == '\\' && *pathIt == '/'))) {
-        ++rootIt;
-        ++pathIt;
+SyncPath CommonUtility::relativePath(const SyncPath &rootPath, const SyncPath &path, bool &isRelative) {
+    isRelative = false;
+
+    // Compare component by component.
+    auto rootIt = rootPath.begin();
+    auto targetIt = path.begin();
+    for (; rootIt != rootPath.end(); ++rootIt, ++targetIt) {
+        // A trailing separator yields an empty last component: ignore it.
+        if (rootIt->empty()) break;
+        if (targetIt == path.end() || *rootIt != *targetIt) return {};
     }
 
-    if (rootIt != rootItEnd || pathIt == pathItEnd) {
-        // path is not a subpath of rootPath or the relative Path is empty
-        return {};
-    }
-    while (pathIt != pathItEnd && (*pathIt == '\\' || *pathIt == '/')) ++pathIt;
-    return {pathIt, pathItEnd};
+    SyncPath result;
+    for (; targetIt != path.end(); ++targetIt) result /= *targetIt;
+
+    isRelative = true;
+    return result;
+}
+
+SyncPath CommonUtility::relativePath(const SyncPath &rootPath, const SyncPath &path) {
+    bool isRelative = false;
+    const auto relativePath = CommonUtility::relativePath(rootPath, path, isRelative);
+    assert(isRelative);
+    return relativePath;
 }
 
 QStringList CommonUtility::languageCodeList(const Language enforcedLocale) {

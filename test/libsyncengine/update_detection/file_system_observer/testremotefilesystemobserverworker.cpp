@@ -19,6 +19,7 @@
 #include "testremotefilesystemobserverworker.h"
 #include "update_detection/file_system_observer/remotefilesystemobserverworker.h"
 #include "jobs/network/kDrive_API/listing/remotesnapshotitemhandler.h"
+#include "jobs/network/kDrive_API/listing/csvfullfilelistwithcursorjob.h"
 #include "requests/syncnodecache.h"
 
 #include "libcommon/utility/utility.h"
@@ -42,6 +43,7 @@
 #include "test_utility/testhelpers_requests.h"
 #include "test_utility/testhelpers.h"
 
+#include <array>
 #include <fstream>
 #include <memory>
 
@@ -349,7 +351,7 @@ void TestRemoteFileSystemObserverWorker::testCheckSnapshotIntegrity() {
     CPPUNIT_ASSERT_EQUAL(0, nbErrors);
 }
 
-void TestRemoteFileSystemObserverWorker::testInsertItemsFromCorruptedCsvReply() {
+void TestRemoteFileSystemObserverWorker::testParseCorruptedAndTruncatedCsvReplies() {
     // This test does not require any remote drive access.
     const auto remoteFSObserverWorker =
             std::dynamic_pointer_cast<RemoteFileSystemObserverWorker>(_syncPal->_remoteFSObserverWorker);
@@ -377,6 +379,8 @@ void TestRemoteFileSystemObserverWorker::testInsertItemsFromCorruptedCsvReply() 
 2891435,2891434,myVirus.txt,file,,1786459004,1788263590,1,
 Z",file,4,1789735691,1789735698,1,)csv";
 
+    const std::string header = "id,parent_id,name,type,size,created_at,last_modified_at,can_write,is_link\n";
+
     const std::vector csvBodies = {
             commonDocumentsLine + "\n" + symlinkLine + "\n" + myVirusLine + "\n" + corruptedItemLines, // Case 1
             commonDocumentsLine + "\n" + symlinkLine + "\n" + corruptedItemLines + "\n" + myVirusLine, // Case 2
@@ -384,8 +388,6 @@ Z",file,4,1789735691,1789735698,1,)csv";
             commonDocumentsLine + "\n" + corruptedItemLines + "\n" + myVirusLine + "\n" + symlinkLine, // Case 4
     };
 
-    // Whatever the position of the corrupted item in the reply, getItemsInDir reports an error for it instead of
-    // inserting it into the snapshot. Replicate this behavior and check that exactly one error is reported per case.
     int nbErrors = 0;
     _syncPal->setAddErrorCallback([&nbErrors](const Error &reportedError) {
         ++nbErrors;
@@ -394,45 +396,28 @@ Z",file,4,1789735691,1789735698,1,)csv";
         CPPUNIT_ASSERT_EQUAL(InconsistencyType::ForbiddenChar, reportedError.inconsistencyType());
     });
 
+    // Feed a reply body to a job as if it had been received from the backend. The test suite is a friend of
+    // CsvFullFileListWithCursorJob, whose handleResponse() is protected.
+    const auto feedReply = [](const std::shared_ptr<CsvFullFileListWithCursorJob> &job, const std::string &replyBody) {
+        std::stringstream replyStream(replyBody);
+        return job->handleResponse(replyStream);
+    };
+
+    // Complete replies containing a malformed record: whatever the position of the malformed item, the valid items must
+    // be inserted into the snapshot, exactly one error must be reported for the malformed item (id 2891437), which must
+    // remain absent from the snapshot.
     for (const auto &csvBody: csvBodies) {
         nbErrors = 0;
 
-        // Parse the reply and insert the valid items into the snapshot, as done by getItemsInDir.
-        std::stringstream ss;
-        ss << "id,parent_id,name,type,size,created_at,last_modified_at,can_write,is_link\n"
-           << csvBody << "\n"
-           << endOfFileDelimiter;
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        CPPUNIT_ASSERT(feedReply(job, header + csvBody + "\n" + endOfFileDelimiter));
 
-        RemoteSnapshotItemHandler handler(_userDbId, _driveId, Log::instance()->getLogger());
-        RemoteSnapshotItem item;
-        bool error = false;
-        bool ignore = false;
-        bool eof = false;
-        SyncNameSet existingFiles;
-        while (handler.getItem(item, ss, error, ignore, eof)) {
-            if (ignore) {
-                // Replicate getItemsInDir: report an error for the malformed item instead of inserting it.
-                if (!item.id().empty() && !item.name().empty()) {
-                    SyncPath parentPath;
-                    if (bool dummy = false; !liveSnapshot.path(item.id(), parentPath, dummy)) {
-                        LOGW_WARN(_logger, L"Fail to get path for item: " << CommonUtility::s2ws(item.id()));
-                    }
-
-                    _syncPal->addError(Error(_syncPal->syncDbId(), "", item.id(), item.type(), parentPath / item.name(),
-                                             ConflictType::None, InconsistencyType::ForbiddenChar));
-                }
-                continue;
-            }
-            if (eof) break;
-
-            CPPUNIT_ASSERT(remoteFSObserverWorker->insertItemInRemoteSnapshot(item, existingFiles));
-        }
-        CPPUNIT_ASSERT(!error);
-        CPPUNIT_ASSERT(eof);
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT(exitInfo);
         CPPUNIT_ASSERT_EQUAL(1, nbErrors);
 
-        // Whatever the position of the corrupted item in the reply, the valid items must be inserted into the snapshot
-        // and the corrupted item (id 2891437) must be absent.
         CPPUNIT_ASSERT(liveSnapshot.exists("3"));
         CPPUNIT_ASSERT(liveSnapshot.exists("2891434"));
         CPPUNIT_ASSERT(liveSnapshot.exists("2891435"));
@@ -443,6 +428,77 @@ Z",file,4,1789735691,1789735698,1,)csv";
         CPPUNIT_ASSERT(liveSnapshot.removeItem("3"));
         CPPUNIT_ASSERT(liveSnapshot.removeItem("2891434"));
         CPPUNIT_ASSERT(liveSnapshot.removeItem("2891435"));
+    }
+
+    // Replies truncated by a network error: no item with unsupported characters must ever be reported, even if the
+    // last, incomplete record looks like a corrupted one. Whatever the truncation shape, the reply is incomplete and
+    // must be diagnosed as a network error: the completeness check rejects it, and the parse below, which is a defense
+    // in depth for the replies that the check cannot detect, ends without the end-of-file delimiter as well.
+    const std::vector truncatedBodies = {
+            // Truncated in the middle of the last_modified_at field of the last record.
+            header + commonDocumentsLine + "\n" + "157082,4842,picture.jpg,file,199180,1771473991,1696",
+            // Truncated within a quoted name ending with the characters of the end-of-file delimiter: the delimiter
+            // does not occupy its own last line.
+            header + commonDocumentsLine + "\n" + R"(3,0,"report#EOF)",
+            // Truncated within a quoted name containing a line break and ending with the delimiter characters: the
+            // last line is the delimiter, but it belongs to the quoted name.
+            header + commonDocumentsLine + "\n" + R"(3,0,"report)" + "\n" + endOfFileDelimiter,
+    };
+
+    for (const auto &truncatedBody: truncatedBodies) {
+        nbErrors = 0;
+
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        // CsvFullFileListWithCursorJob::handleResponse rejects a truncated reply before it can be parsed.
+        CPPUNIT_ASSERT(!feedReply(job, truncatedBody));
+
+        // handleResponse rejected the reply and left its stream at the end: reset the stream state and rewind it so
+        // that parseCsvReply actually parses the truncated content and the discarding of the ignored items is
+        // exercised.
+        job->_csvStream.clear();
+        CPPUNIT_ASSERT(job->_csvStream.seekg(0, std::ios_base::beg));
+
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::NetworkError, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
+        CPPUNIT_ASSERT_EQUAL(0, nbErrors);
+    }
+
+    // A reply truncated inside a quoted name longer than the window on which the completeness check parses the reply:
+    // the check accepts it, as the window cannot contain the beginning of the unterminated quoted name. The worker
+    // parses the whole reply and diagnoses the missing end-of-file delimiter as a network error.
+    {
+        nbErrors = 0;
+
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        CPPUNIT_ASSERT(feedReply(
+                job, header + commonDocumentsLine + "\n" + "3,0,\"" + std::string(2 * 8192, 'a') + "\n" + endOfFileDelimiter));
+
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::NetworkError, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
+        CPPUNIT_ASSERT_EQUAL(0, nbErrors);
+    }
+
+    // A complete reply containing an invalid field value is not considered truncated: the worker parses it and
+    // diagnoses a logic error rather than reporting a network issue.
+    {
+        nbErrors = 0;
+
+        const auto job =
+                std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::Regular,
+                                                               RemoteNodeIdSet{}, CsvFullFileListWithCursorJob::Zip::Off);
+        CPPUNIT_ASSERT(feedReply(job, header + commonDocumentsLine + "\n" +
+                                              "2891435,1,myVirus.txt,file,-5,1789716406,1789716417,1,\n" + endOfFileDelimiter));
+
+        const auto exitInfo = remoteFSObserverWorker->parseCsvReply(RemoteFileSystemObserverWorker::CursorPersistence::None, job);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::LogicError, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FullListParsingError, exitInfo.cause());
+        CPPUNIT_ASSERT_EQUAL(0, nbErrors);
     }
 
     _syncPal->setAddErrorCallback(nullptr);
