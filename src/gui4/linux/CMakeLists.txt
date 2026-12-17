@@ -6,7 +6,7 @@ project(${APPLICATION_CLIENTV4_EXECUTABLE} LANGUAGES C CXX)
 
 
 find_package(Qt6 6.12 REQUIRED COMPONENTS
-        Core Concurrent DBus Gui Network Qml Quick Sql Widgets QuickControls2 QuickEffects LinguistTools)
+        Core Concurrent DBus Gui Network Qml Quick Widgets QuickControls2 QuickEffects LinguistTools)
 # The Linux client runs on X11 and Wayland: without one of them, its window integration would silently drop.
 foreach (qt_feature IN ITEMS xcb wayland)
     if (NOT QT_FEATURE_${qt_feature})
@@ -628,7 +628,6 @@ target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::QuickEffects
-        Qt6::Sql     # Added because libcommon depends on it; Qt will warn if it's not linked.
         Qt6::Widgets
         ${libcommon_NAME}
         keychain::keychain
