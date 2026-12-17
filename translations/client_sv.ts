@@ -312,7 +312,7 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         <translation>kDrive-klienten är redan igång!</translation>
     </message>
     <message>
-        <location filename="../src/gui/appclient.cpp" line="736"/>
+        <location filename="../src/gui/appclient.cpp" line="723"/>
         <source>The user %1 is not connected. Please log in again.</source>
         <translation>Användaren %1 är inte inloggad. Logga in igen.</translation>
     </message>
@@ -325,7 +325,7 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         <translation>Delningslänken har kopierats till urklipp</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="4126"/>
+        <location filename="../src/server/appserver.cpp" line="4127"/>
         <source>%1 and %n other file(s) have been removed.</source>
         <translation>
             <numerusform>%1 och %n annan fil har tagits bort.</numerusform>
@@ -333,13 +333,13 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4128"/>
+        <location filename="../src/server/appserver.cpp" line="4129"/>
         <source>%1 has been removed.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 har tagits bort.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="4133"/>
+        <location filename="../src/server/appserver.cpp" line="4134"/>
         <source>%1 and %n other file(s) have been added.</source>
         <translation>
             <numerusform>%1 och %n annan fil har lagts till.</numerusform>
@@ -347,13 +347,13 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4135"/>
+        <location filename="../src/server/appserver.cpp" line="4136"/>
         <source>%1 has been added.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 har lagts till.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="4140"/>
+        <location filename="../src/server/appserver.cpp" line="4141"/>
         <source>%1 and %n other file(s) have been updated.</source>
         <translation>
             <numerusform>%1 och %n annan fil har uppdaterats.</numerusform>
@@ -361,13 +361,13 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4142"/>
+        <location filename="../src/server/appserver.cpp" line="4143"/>
         <source>%1 has been updated.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 har uppdaterats.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="4147"/>
+        <location filename="../src/server/appserver.cpp" line="4148"/>
         <source>%1 has been moved to %2 and %n other file(s) have been moved.</source>
         <translation>
             <numerusform>%1 har flyttats till %2 och %n annan fil har flyttats.</numerusform>
@@ -375,12 +375,12 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4150"/>
+        <location filename="../src/server/appserver.cpp" line="4151"/>
         <source>%1 has been moved to %2.</source>
         <translation>%1 har flyttats till %2.</translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="4158"/>
+        <location filename="../src/server/appserver.cpp" line="4159"/>
         <source>Sync Activity</source>
         <translation>Synkroniseringsaktivitet</translation>
     </message>
@@ -469,128 +469,128 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
 <context>
     <name>KDC::ClientGui</name>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="192"/>
+        <location filename="../src/gui/clientgui.cpp" line="190"/>
         <source>Failed to fix conflict(s) on %1 item(s) in sync folder: %2</source>
         <translation>Det gick inte att lösa konflikterna för %1 objekt i synkroniseringsmappen: %2</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="245"/>
+        <location filename="../src/gui/clientgui.cpp" line="243"/>
         <source>Please sign in</source>
         <translation>Logga in</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="295"/>
+        <location filename="../src/gui/clientgui.cpp" line="293"/>
         <source>Folder %1: %2</source>
         <translation>Mappen %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="301"/>
+        <location filename="../src/gui/clientgui.cpp" line="299"/>
         <source>There are no sync folders configured.</source>
         <translation>Det finns inga synkroniseringsmappar konfigurerade.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1545"/>
+        <location filename="../src/gui/clientgui.cpp" line="1509"/>
         <source>Synthesis</source>
         <translation>Sammanfattning</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1546"/>
+        <location filename="../src/gui/clientgui.cpp" line="1510"/>
         <source>Preferences</source>
         <translatorcomment>Préférences</translatorcomment>
         <translation>Inställningar</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1547"/>
+        <location filename="../src/gui/clientgui.cpp" line="1511"/>
         <source>Quit</source>
         <translation>Avsluta</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="676"/>
+        <location filename="../src/gui/clientgui.cpp" line="674"/>
         <source>Undefined State.</source>
         <translation>Odefinierat tillstånd.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="679"/>
+        <location filename="../src/gui/clientgui.cpp" line="677"/>
         <source>Waiting to start syncing.</source>
         <translation>Väntar på att synkroniseringen ska starta.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="682"/>
+        <location filename="../src/gui/clientgui.cpp" line="680"/>
         <source>Sync is running.</source>
         <translation>Synkroniseringen pågår.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="686"/>
+        <location filename="../src/gui/clientgui.cpp" line="684"/>
         <source>Sync was successful, unresolved conflicts.</source>
         <translation>Synkroniseringen lyckades, men det finns olösta konflikter.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="688"/>
+        <location filename="../src/gui/clientgui.cpp" line="686"/>
         <source>Last Sync was successful.</source>
         <translation>Den senaste synkroniseringen genomfördes utan problem.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="695"/>
+        <location filename="../src/gui/clientgui.cpp" line="693"/>
         <source>User Abort.</source>
         <translation>Användaren avbryter.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="699"/>
+        <location filename="../src/gui/clientgui.cpp" line="697"/>
         <source>Sync is paused.</source>
         <translation>Synkroniseringen är pausad.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="708"/>
+        <location filename="../src/gui/clientgui.cpp" line="706"/>
         <source>%1 (Sync is paused)</source>
         <translation>%1 (Synkroniseringen är pausad)</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1286"/>
+        <location filename="../src/gui/clientgui.cpp" line="1250"/>
         <source>Do you really want to remove the synchronizations of the account &lt;i&gt;%1&lt;/i&gt; ?&lt;br&gt;&lt;b&gt;Note:&lt;/b&gt; This will &lt;b&gt;not&lt;/b&gt; delete any files.</source>
         <translation>Vill du verkligen ta bort synkroniseringarna för kontot &lt;i&gt;%1&lt;/i&gt;?&lt;br&gt;&lt;b&gt;Obs!&lt;/b&gt; Detta raderar inga filer.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1290"/>
+        <location filename="../src/gui/clientgui.cpp" line="1254"/>
         <source>REMOVE ALL SYNCHRONIZATIONS</source>
         <translation>TA BORT ALLA SYNKRONISERINGAR</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1291"/>
+        <location filename="../src/gui/clientgui.cpp" line="1255"/>
         <source>CANCEL</source>
         <translation>AVBRYT</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1418"/>
+        <location filename="../src/gui/clientgui.cpp" line="1382"/>
         <source>%1 items have been deleted from your from your local sync folder &lt;a style=&quot;%2&quot; href=&quot;file:///%3&quot;&gt;%3&lt;/a&gt;. To avoid unintended deletions the synchronization have been paused.&lt;br&gt;Do you want to propagate those deletion to your kDrive?</source>
         <translation>%1 objekt har tagits bort från din lokala synkmapp &lt;a style=&quot;%2&quot; href=&quot;file:///%3&quot;&gt;%3&lt;/a&gt;. För att undvika oavsiktliga borttagningar har synkroniseringen pausats.&lt;br&gt;Vill du sprida dessa borttagningar till ditt kDrive?</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1456"/>
+        <location filename="../src/gui/clientgui.cpp" line="1420"/>
         <source>Several files have been deleted from your local sync folder &lt;a style=&quot;%1&quot; href=&quot;file:///%2&quot;&gt;%2&lt;/a&gt;. Deleted files can be found in kDrive&apos;s &lt;a style=&quot;%1&quot; href=&quot;%3&quot;&gt;trash&lt;/a&gt;.</source>
         <translation>Flera filer har tagits bort från din lokala synkmapp &lt;a style=&quot;%1&quot; href=&quot;file:///%2&quot;&gt;%2&lt;/a&gt;. Borttagna filer finns i kDrives &lt;a style=&quot;%1&quot; href=&quot;%3&quot;&gt;papperskorg&lt;/a&gt;.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1462"/>
+        <location filename="../src/gui/clientgui.cpp" line="1426"/>
         <source>Don&apos;t show again</source>
         <translation>Visa inte igen</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="1713"/>
+        <location filename="../src/gui/clientgui.cpp" line="1677"/>
         <source>Failed to start synchronizations!</source>
         <translation>Det gick inte att starta synkroniseringarna!</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="886"/>
+        <location filename="../src/gui/clientgui.cpp" line="850"/>
         <source>Unable to open folder path %1.</source>
         <translation>Det går inte att öppna mappsökvägen %1.</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="119"/>
+        <location filename="../src/gui/clientgui.cpp" line="117"/>
         <source>Unable to initialize kDrive client</source>
         <translation>Det går inte att starta kDrive-klienten</translation>
     </message>
     <message>
-        <location filename="../src/gui/clientgui.cpp" line="258"/>
+        <location filename="../src/gui/clientgui.cpp" line="256"/>
         <source>Synchronization is paused</source>
         <translation>Synkroniseringen är pausad</translation>
     </message>
@@ -1293,29 +1293,6 @@ Välj en annan mapp. Om du fortsätter kommer Lite Sync att inaktiveras.&lt;br&g
         <location filename="../src/gui/fileexclusionnamedialog.cpp" line="65"/>
         <source>CANCEL</source>
         <translation>AVBRYT</translation>
-    </message>
-</context>
-<context>
-    <name>KDC::FileOpeningDialog</name>
-    <message>
-        <location filename="../src/gui/fileopeningdialog.cpp" line="74"/>
-        <source>Cancel</source>
-        <translation>Avbryt</translation>
-    </message>
-    <message>
-        <location filename="../src/gui/fileopeningdialog.cpp" line="92"/>
-        <source>This item is not synchronized yet. Synchronizing it may take some time.</source>
-        <translation>Det här objektet är inte synkroniserat än. Synkroniseringen kan ta en stund.</translation>
-    </message>
-    <message>
-        <location filename="../src/gui/fileopeningdialog.cpp" line="99"/>
-        <source>Downloading the item...</source>
-        <translation>Laddar ner objektet...</translation>
-    </message>
-    <message>
-        <location filename="../src/gui/fileopeningdialog.cpp" line="100"/>
-        <source>Downloading &lt;b&gt;%1&lt;/b&gt;...</source>
-        <translation>Laddar ner &lt;b&gt;%1&lt;/b&gt;...</translation>
     </message>
 </context>
 <context>

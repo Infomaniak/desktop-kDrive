@@ -34,6 +34,7 @@ class TestUpdateTree : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testInsertionOfFileNamesWithDifferentEncodings);
         CPPUNIT_TEST(testClear);
         CPPUNIT_TEST(testDelete);
+        CPPUNIT_TEST(testDeleteNodeIdLess);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -47,6 +48,7 @@ class TestUpdateTree : public CppUnit::TestFixture, public TestBase {
         void testInsertionOfFileNamesWithDifferentEncodings();
         void testClear();
         void testDelete();
+        void testDeleteNodeIdLess();
 
     private:
         UpdateTree *_myTree;
