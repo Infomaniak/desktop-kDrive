@@ -152,6 +152,16 @@ void TestServerRequests::testFindGoodPathForNewSync() {
     CPPUNIT_ASSERT(error.empty());
     CPPUNIT_ASSERT(defaultPath != returnedPath);
     CPPUNIT_ASSERT(!std::filesystem::exists(returnedPath));
+
+    const SyncName suiteName = Str("KsUiTe ") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum());
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), ServerRequests::findGoodPathForNewSync(
+                                                         suiteName + Str(" (owner+drive@example.com)"), returnedPath, error));
+    CPPUNIT_ASSERT_EQUAL(homePath / (suiteName + Str(" (owner+drive)")), returnedPath);
+
+    const SyncName localPart = Str("owner-") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum());
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok),
+                         ServerRequests::findGoodPathForNewSync(localPart + Str("@ex\u00e4mple.com"), returnedPath, error));
+    CPPUNIT_ASSERT_EQUAL(homePath / (Str2SyncName(Theme::instance()->appName()) + Str(" ") + localPart), returnedPath);
 }
 
 static void insertRule(const SyncPath &path, SyncFolderRuleType type) {

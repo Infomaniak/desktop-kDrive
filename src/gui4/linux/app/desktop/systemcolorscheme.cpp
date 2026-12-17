@@ -18,6 +18,8 @@
 
 #include "systemcolorscheme.h"
 
+#include "app/desktop/desktopenvironment.h"
+
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -42,7 +44,34 @@ constexpr auto appearanceNamespace = "org.freedesktop.appearance"_L1;
 constexpr auto colorSchemeKey = "color-scheme"_L1;
 
 // `color-scheme` values of the portal: 0 no preference, 1 prefer dark, 2 prefer light.
+// https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html
 constexpr uint32_t preferDark = 1;
+constexpr uint32_t preferLight = 2;
+
+// Unknown values count as no preference, as the portal specification requires.
+PortalColorScheme toPortalColorScheme(const uint32_t preference) {
+    switch (preference) {
+        case preferDark:
+            return PortalColorScheme::PreferDark;
+        case preferLight:
+            return PortalColorScheme::PreferLight;
+        default:
+            return PortalColorScheme::NoPreference;
+    }
+}
+
+const char *toString(const PortalColorScheme portalColorScheme) {
+    switch (portalColorScheme) {
+        case PortalColorScheme::PreferDark:
+            return "prefer dark";
+        case PortalColorScheme::PreferLight:
+            return "prefer light";
+        case PortalColorScheme::NoPreference:
+            break;
+    }
+
+    return "no preference";
+}
 
 const char *toString(const Qt::ColorScheme colorScheme) {
     switch (colorScheme) {
@@ -112,21 +141,60 @@ void SystemColorScheme::handlePortalSettingChanged(const QString &settingNamespa
     setPortalPreference(value.variant().toUInt());
 }
 
-/** Maps "no preference" to light, as GNOME sends it for its light mode. */
 void SystemColorScheme::setPortalPreference(const uint32_t preference) {
-    _portalColorScheme = preference == preferDark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light;
+    const PortalColorScheme portalColorScheme = toPortalColorScheme(preference);
+    if (_portalColorScheme == portalColorScheme) {
+        return;
+    }
+
+    _portalColorScheme = portalColorScheme;
+    qCDebug(lcSystemColorScheme) << "Desktop portal color scheme changed | preference:" << toString(portalColorScheme);
+    emit portalColorSchemeChanged();
+
     updateColorScheme();
 }
 
+/**
+ * Maps "no preference" to light on GNOME only, which sends it for its light mode. Elsewhere it carries no information,
+ * so Qt decides.
+ */
+std::optional<Qt::ColorScheme> SystemColorScheme::portalDerivedColorScheme() const {
+    if (!_portalColorScheme.has_value()) {
+        return std::nullopt;
+    }
+
+    switch (_portalColorScheme.value()) {
+        case PortalColorScheme::PreferDark:
+            return Qt::ColorScheme::Dark;
+        case PortalColorScheme::PreferLight:
+            return Qt::ColorScheme::Light;
+        case PortalColorScheme::NoPreference:
+            break;
+    }
+
+    switch (currentDesktopEnvironment()) {
+        case DesktopEnvironment::GnomeClassic:
+        case DesktopEnvironment::UbuntuGnome:
+        case DesktopEnvironment::Gnome:
+            return Qt::ColorScheme::Light;
+        case DesktopEnvironment::Kde:
+        case DesktopEnvironment::Other:
+            break;
+    }
+
+    return std::nullopt;
+}
+
 void SystemColorScheme::updateColorScheme() {
-    const Qt::ColorScheme colorScheme = _portalColorScheme.value_or(QGuiApplication::styleHints()->colorScheme());
+    const std::optional<Qt::ColorScheme> portalColorScheme = portalDerivedColorScheme();
+    const Qt::ColorScheme colorScheme = portalColorScheme.value_or(QGuiApplication::styleHints()->colorScheme());
     if (colorScheme == _colorScheme) {
         return;
     }
 
     _colorScheme = colorScheme;
     qCDebug(lcSystemColorScheme) << "System color scheme changed | scheme:" << toString(colorScheme)
-                                 << "| source:" << (_portalColorScheme.has_value() ? "desktop portal" : "Qt");
+                                 << "| source:" << (portalColorScheme.has_value() ? "desktop portal" : "Qt");
     emit colorSchemeChanged();
 }
 

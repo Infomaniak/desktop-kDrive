@@ -43,7 +43,7 @@ class AbstractUploadSession : public SyncJob {
         };
 
         AbstractUploadSession(const SyncPath &filepath, const SyncName &filename, uint64_t nbParallelThread);
-        virtual ~AbstractUploadSession() = default;
+        ~AbstractUploadSession() override;
         void uploadChunkCallback(UniqueId jobId);
         void abort() override;
         UploadSessionType _uploadSessionType = UploadSessionType::Unknown;
@@ -83,6 +83,7 @@ class AbstractUploadSession : public SyncJob {
         ExitInfo sendChunks();
         ExitInfo closeSession();
         ExitInfo cancelSession();
+        void abortChunkJobs();
         void waitForJobsToComplete(bool all);
 
         log4cplus::Logger _logger;
