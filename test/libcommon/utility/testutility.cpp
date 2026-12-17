@@ -211,119 +211,6 @@ void TestUtility::testStringToAppStateValue() {
     CPPUNIT_ASSERT(!CommonUtility::stringToAppStateValue("", value));
 }
 
-void TestUtility::testArgsWriter() {
-    {
-        const int a = 1;
-        const auto byteArray = QByteArray(ArgsReader(a));
-
-        int b = -1;
-        ArgsWriter(byteArray).write(b);
-
-        CPPUNIT_ASSERT_EQUAL(1, b);
-    }
-
-    {
-        const char c = 'c';
-        const auto byteArray = QByteArray(ArgsReader(c));
-
-        char d = ' ';
-        ArgsWriter(byteArray).write(d);
-
-        CPPUNIT_ASSERT_EQUAL(c, d);
-    }
-
-    {
-        const double e = 1.5;
-        const float f = -2.0f;
-
-        const auto byteArray = QByteArray(ArgsReader(e, f));
-
-        double g = -1.0;
-        float h = -1.0f;
-        ArgsWriter(byteArray).write(g, h);
-
-        CPPUNIT_ASSERT_EQUAL(e, g);
-        CPPUNIT_ASSERT_EQUAL(f, h);
-    }
-
-    {
-        const char a = 'a';
-        const bool b = true;
-        const float c = 1.0f;
-
-        const auto byteArray = QByteArray(ArgsReader(a, b, c));
-
-        char d = 'd';
-        bool e = false;
-        float f = -1.0f;
-        ArgsWriter(byteArray).write(d, e, f);
-
-        CPPUNIT_ASSERT_EQUAL(a, d);
-        CPPUNIT_ASSERT_EQUAL(b, e);
-        CPPUNIT_ASSERT_EQUAL(c, f);
-    }
-
-    {
-        const qint8 a = 100;
-        const qint16 b = 200;
-        const qint32 c = 300;
-
-        const auto byteArray = QByteArray(ArgsReader(a, b, c));
-
-        qint8 d = -1;
-        qint16 e = 0;
-        qint32 f = -1;
-        ArgsWriter(byteArray).write(d, e, f);
-
-        CPPUNIT_ASSERT_EQUAL(a, d);
-        CPPUNIT_ASSERT_EQUAL(b, e);
-        CPPUNIT_ASSERT_EQUAL(c, f);
-    }
-
-    {
-        const qint32 a = 100;
-        const qint64 b = 200;
-        const char *c = "test";
-        const double d = 1.0;
-
-        const auto byteArray = QByteArray(ArgsReader(a, b, c, d));
-
-        qint32 e = -1;
-        qint64 f = 0;
-        char *g = nullptr;
-        double h = -1.0;
-        ArgsWriter(byteArray).write(e, f, g, h);
-
-        CPPUNIT_ASSERT_EQUAL(a, e);
-        CPPUNIT_ASSERT_EQUAL(b, f);
-        CPPUNIT_ASSERT_EQUAL(0, strcmp(c, g));
-        CPPUNIT_ASSERT_EQUAL(d, h);
-    }
-
-    {
-        const qint16 a = 100;
-        const qint32 b = 200;
-        const char *c = "test";
-        const double d = 1.0;
-        const float e = 2.0f;
-
-        const auto byteArray = QByteArray(ArgsReader(a, b, c, d, e));
-
-        qint16 f = -1;
-        qint32 g = 0;
-        char *h = nullptr;
-        double i = -1.0;
-        float j = -1.0f;
-        ArgsWriter(byteArray).write(f, g, h, i, j);
-
-        CPPUNIT_ASSERT_EQUAL(a, f);
-        CPPUNIT_ASSERT_EQUAL(b, g);
-        CPPUNIT_ASSERT_EQUAL(0, strcmp(c, h));
-        CPPUNIT_ASSERT_EQUAL(d, i);
-        CPPUNIT_ASSERT_EQUAL(e, j);
-    }
-}
-
 void TestUtility::testCompressFile() {
     const LocalTemporaryDirectory tmpDir("CommonUtility_compressFile");
     const SyncPath filePath = tmpDir.path() / "testFile.txt";
@@ -583,57 +470,171 @@ void TestUtility::testLogIfFail() {
 }
 
 void TestUtility::testRelativePath() {
-    const std::vector<char> separators = {'/', '\\'};
-    const std::vector<std::string> rootPathItems = {"dir1", "dir2", "??"}; // "/dir1/dir2/??
-    const std::vector<std::string> relativePathItems = {"syncDir1", "syncDir2", "syncDir3"}; // "syncDir1/syncDir2/syncDir3
+    bool isRelative = false;
 
-    // Root path is empty
-    std::vector<SyncPath> relativePaths;
-    generatePaths(relativePathItems, separators, false, relativePaths);
+    // Direct child and nested descendant
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("c")), CommonUtility::relativePath(Str("/a/b"), Str("/a/b/c"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("c/d/file.txt")),
+                         CommonUtility::relativePath(Str("/a/b"), Str("/a/b/c/d/file.txt"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
 
-    for (const auto &relativePath: relativePaths) {
-        CPPUNIT_ASSERT_EQUAL(relativePath, CommonUtility::relativePath(SyncPath(), relativePath));
-    }
+    // Same path: empty relative path
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b"), Str("/a/b"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b/"), Str("/a/b"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
 
-    // Absolute path is empty
-    std::vector<SyncPath> rootPaths;
-    generatePaths(rootPathItems, separators, true, rootPaths);
+    // Trailing separators
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("c")), CommonUtility::relativePath(Str("/a/b/"), Str("/a/b/c"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
 
-    for (const auto &rootPath: rootPaths) {
-        CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(rootPath, SyncPath()));
-    }
+    // Non-normalized input
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/./b"), Str("/a/x/../b/c"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("b/file")), CommonUtility::relativePath(Str("a/.."), Str("a/../b/file"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
 
-    // Both paths are empty
-    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(SyncPath(), SyncPath()));
+    // Root is "/"
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("a/b")), CommonUtility::relativePath(Str("/"), Str("/a/b"), isRelative));
+    CPPUNIT_ASSERT(isRelative);
 
-    // Both paths are the same
-    for (const auto &rootPath: rootPaths) {
-        for (const auto &absolutePath: rootPaths) {
-            CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(rootPath, absolutePath));
-        }
-    }
+    // Not a descendant
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b"), Str("/a/c/d"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
 
-    // Absolute path is a subpath of the root path
-    std::vector<std::pair<SyncPath /*Absolute path*/, SyncPath /*Relative paths*/>> absolutePaths;
-    for (const auto &rootPath: rootPaths) {
-        if (rootPath.string().back() == separators[0] || rootPath.string().back() == separators[1]) continue;
-        for (const auto &relativePath: relativePaths) {
-            for (const auto &separator: separators) {
-                const SyncPath absolutePath = rootPath.string() + separator + relativePath.string();
-                (void) absolutePaths.emplace_back(absolutePath, relativePath);
-            }
-        }
-    }
+    // Parent of root
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b"), Str("/a"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
 
-    for (const auto &rootPath: rootPaths) {
-        for (const auto &[absolutePath, relativePath]: absolutePaths) {
-            CPPUNIT_ASSERT_EQUAL_MESSAGE("Root path: " + rootPath.string() + " Absolute path: " + absolutePath.string(),
-                                         relativePath, CommonUtility::relativePath(rootPath, absolutePath));
-        }
-    }
+    // Same prefix but different component: "/a/bc" is not under "/a/b"
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b"), Str("/a/bc"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
 
-    // Absolute path is not a subpath of the root path
-    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(SyncPath("dir1"), SyncPath("dir2/test")));
+    // Absolute vs relative
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/b"), Str("a/b/c"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Case sensitivity (POSIX)
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(Str("/a/B"), Str("/a/b/c"), isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Overload without isRelative
+    CPPUNIT_ASSERT_EQUAL(SyncPath(Str("c/d")), CommonUtility::relativePath(Str("/a/b"), Str("/a/b/c/d")));
+
+#if defined(KD_WINDOWS)
+    // Mixed and identical separators give the same result
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:\\a\\b", L"C:\\a\\b\\c\\d", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:/a/b", L"C:/a/b/c/d", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:\\a\\b", L"C:/a/b/c/d", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:/a/b", L"C:\\a\\b\\c\\d", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:\\a/b", L"C:/a\\b/c\\d", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+
+    // The result uses the preferred separator, even when the input uses "/"
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c\\d"), CommonUtility::relativePath(L"C:/a/b", L"C:/a/b/c/d", isRelative));
+
+    // Trailing separators, of both kinds
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"), CommonUtility::relativePath(L"C:\\a\\b\\", L"C:\\a\\b\\c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"), CommonUtility::relativePath(L"C:/a/b/", L"C:\\a\\b\\c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:/a/b/", L"C:\\a\\b", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+
+    // Drive root
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"a\\b"), CommonUtility::relativePath(L"C:\\", L"C:/a/b", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+
+    // Non-normalized input
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:\\a\\.\\b", L"C:/a/x/../b/c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Different drives
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:\\a\\b", L"D:\\a\\b\\c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Same prefix but different component, with both separators
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:\\a\\b", L"C:\\a\\bc", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:/a/b", L"C:/a/bc/d", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Parent of root
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:\\a\\b", L"C:/a", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Drive-relative vs absolute: "C:a" is not under "C:\a"
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"C:\\a", L"C:a\\b", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // UNC paths
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"),
+                         CommonUtility::relativePath(L"\\\\server\\share\\a", L"\\\\server\\share\\a\\c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath(L"\\\\server\\share\\a", L"\\\\other\\share\\a\\c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Extended-length prefix is only comparable with the same prefix
+    CPPUNIT_ASSERT_EQUAL(SyncPath(L"c"), CommonUtility::relativePath(L"\\\\?\\C:\\a\\b", L"\\\\?\\C:\\a\\b\\c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+#else
+#if defined(KD_MACOS)
+    CPPUNIT_ASSERT_EQUAL(SyncPath("Docs/file.txt"),
+                         CommonUtility::relativePath("/Volumes/USB DISK", "/Volumes/USB DISK/Docs/file.txt", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("/Volumes/USB DISK", "/Volumes/USB DISK 1/Docs", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("/Volumes/Macintosh HD", "/Users/me/file.txt", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    // Network share mounted by Finder
+    CPPUNIT_ASSERT_EQUAL(SyncPath("a/b"), CommonUtility::relativePath("/Volumes/share", "/Volumes/share/a/b", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+#else
+    CPPUNIT_ASSERT_EQUAL(SyncPath("Docs/file.txt"),
+                         CommonUtility::relativePath("/media/user/USB DISK", "/media/user/USB DISK/Docs/file.txt", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath("a/b"), CommonUtility::relativePath("/mnt/nas", "/mnt/nas/a/b", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("/run/media/user/USB", "/run/media/user/USB2/a", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    // GVfs / SMB mount
+    CPPUNIT_ASSERT_EQUAL(SyncPath("a"),
+                         CommonUtility::relativePath("/run/user/1000/gvfs/smb-share:server=nas,share=docs",
+                                                     "/run/user/1000/gvfs/smb-share:server=nas,share=docs/a", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+#endif
+
+    // Nested mount point: purely lexical, still a descendant
+    CPPUNIT_ASSERT_EQUAL(SyncPath("mnt/usb/file"), CommonUtility::relativePath("/data", "/data/mnt/usb/file", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+
+    // UNC-like paths are ordinary relative-looking names on POSIX; "//" is kept as the root-name-less path
+    CPPUNIT_ASSERT_EQUAL(SyncPath("c"), CommonUtility::relativePath("//server/share/a", "//server/share/a/c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("//server/share/a", "//other/share/a/c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Backslash is a regular filename character on POSIX, not a separator
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("\\\\server\\share\\a", "\\\\server\\share\\a\\c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath("c"), CommonUtility::relativePath("/a\\b", "/a\\b/c", isRelative));
+    CPPUNIT_ASSERT(isRelative);
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("/a/b", "/a\\b/c", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // SMB URL-like strings are not paths of a mount
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("smb://server/share", "/Volumes/share/a", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+
+    // Case sensitivity: volumes may be case-insensitive (APFS default), but the comparison is lexical and case-sensitive
+    CPPUNIT_ASSERT_EQUAL(SyncPath(), CommonUtility::relativePath("/Volumes/usb", "/Volumes/USB/a", isRelative));
+    CPPUNIT_ASSERT(!isRelative);
+#endif
 }
 
 void TestUtility::testSplitSyncPath() {

@@ -972,7 +972,8 @@ void TestNetworkJobs::testCheckHashMatch() {
 
 void TestNetworkJobs::testFullFileListWithCursorCsv() {
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, {}, CsvFullFileListWithCursorJob::Zip::Off);
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, CsvFullFileListWithCursorJob::FolderType::Regular, {},
+                                         CsvFullFileListWithCursorJob::Zip::Off);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -996,7 +997,8 @@ void TestNetworkJobs::testFullFileListWithCursorCsv() {
 
 void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, {}, CsvFullFileListWithCursorJob::Zip::On);
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"3"}, CsvFullFileListWithCursorJob::FolderType::Regular, {},
+                                         CsvFullFileListWithCursorJob::Zip::On);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -1019,7 +1021,7 @@ void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
 
     // Send a request that violates validation rules and make sure the reply is correctly decompressed.
     {
-        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"invalid"},
+        CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"invalid"}, CsvFullFileListWithCursorJob::FolderType::SyncRoot,
                                          /*blacklist*/ {}, CsvFullFileListWithCursorJob::Zip::On);
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT(!exitInfo);
@@ -1030,7 +1032,8 @@ void TestNetworkJobs::testFullFileListWithCursorCsvZip() {
 }
 
 void TestNetworkJobs::testFullFileListWithCursorCsvBlacklist() {
-    CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"1"}, {pictureDirRemoteId}, CsvFullFileListWithCursorJob::Zip::On);
+    CsvFullFileListWithCursorJob job(_driveDbId, RemoteNodeId{"1"}, CsvFullFileListWithCursorJob::FolderType::SyncRoot,
+                                     {pictureDirRemoteId}, CsvFullFileListWithCursorJob::Zip::On);
     const ExitInfo exitInfo = job.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -1052,7 +1055,7 @@ void TestNetworkJobs::testFullFileListWithCursorCsvBlacklist() {
 }
 
 void TestNetworkJobs::testFullFileListWithCursorMissingEof() {
-    CsvFullFileListWithCursorJob job(_driveDbId, "1");
+    CsvFullFileListWithCursorJob job(_driveDbId, "1", CsvFullFileListWithCursorJob::FolderType::SyncRoot);
     const ExitInfo exitInfo = job.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
 
@@ -1092,6 +1095,34 @@ void TestNetworkJobs::testGetInfoDrive() {
     CPPUNIT_ASSERT_EQUAL(std::string("kDrive Desktop Team"), job.name());
     CPPUNIT_ASSERT_EQUAL(std::string("pro"), job.packInfo().name());
     CPPUNIT_ASSERT(!job.packInfo().isFree());
+    // The API documents this quota as text: check the real shape.
+    CPPUNIT_ASSERT(job.sharedLinkQuota() > 0);
+}
+
+void TestNetworkJobs::testGetInfoDriveSharedLinkQuota() {
+    class GetInfoDriveJobMock final : public GetInfoDriveJob {
+        public:
+            using GetInfoDriveJob::GetInfoDriveJob;
+            using GetInfoDriveJob::handleJsonResponse;
+    };
+
+    const auto replyBody = [](const std::string &quotaJson) {
+        return R"({"result":"success","data":{"name":"drive","size":1000,"account_admin":true,"account_id":1,)"
+               R"("is_locked":false,"used_size":10)" +
+               quotaJson + "}}";
+    };
+
+    {
+        GetInfoDriveJobMock job(_driveDbId);
+        CPPUNIT_ASSERT(job.handleJsonResponse(replyBody(R"(,"quota":{"shared_link":{"current":3,"max":1000}})")));
+        CPPUNIT_ASSERT_EQUAL(int64_t{1000}, job.sharedLinkQuota());
+    }
+    // The quota is optional: the drive info must still load without it.
+    {
+        GetInfoDriveJobMock job(_driveDbId);
+        CPPUNIT_ASSERT(job.handleJsonResponse(replyBody("")));
+        CPPUNIT_ASSERT_EQUAL(int64_t{0}, job.sharedLinkQuota());
+    }
 }
 
 void TestNetworkJobs::testThumbnail() {

@@ -52,7 +52,7 @@ If you want the shortest path to a working Debug build:
 3. Configure [Conan](#conan-required).
 4. Build/deploy the extension (`extensions/windows/cfapi/kDriveExt.sln`).
 5. Open the repository folder in Visual Studio and select the `conan-debug` CMake configuration.
-6. Run `Install` on `kDrive` and `kDrive_client` targets.
+6. Run `Install` on `kDrive`. With `BUILD_GUI=ON`, this also builds and installs the WinUI client.
 
 ---
 
@@ -179,15 +179,11 @@ os=Windows
 Create `%USERPROFILE%/.conan2/profiles/debug_vars.cmake`:
 
 ```cmake
-set(APPLICATION_CLIENT_EXECUTABLE "kdrive_client")
 set(KDRIVE_THEME_DIR "C:/Projects/desktop-kDrive/infomaniak")
 set(BUILD_UNIT_TESTS "ON")
 set(BUILD_GUI "ON")
-set(BUILD_GUI_LEGACY "OFF")
 set(CMAKE_BUILD_TYPE "Debug")
 set(CMAKE_INSTALL_PREFIX "C:/Projects/desktop-kDrive/build-dev-debug")
-set(ZLIB_INCLUDE_DIR "C:/Program Files (x86)/zlib-1.2.11/include")
-set(ZLIB_LIBRARY_RELEASE "C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib")
 set(VFS_STATIC_LIBRARY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug/Vfs.lib")
 set(VFS_DIRECTORY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug")
 ```
@@ -234,7 +230,7 @@ Then:
 
 ### zlib (manual for libzip)
 
-Even if zlib is used in Conan dependency chains, libzip setup here still expects a local manual install.
+This manual setup is only for building libzip below. kDrive builds against Conan's zlib and packages `zlib1.dll` from the same Conan package.
 
 Download: [zlib-1.2.11.tar.gz](https://zlib.net/fossils/zlib-1.2.11.tar.gz)
 
@@ -339,7 +335,6 @@ For release extension artifacts, repeat with `Release x64`.
 
 1. In **Solution Explorer**, switch to **CMake targets view**.
 2. Run `Install` on `kDrive`.
-3. Run `Install` on `kDrive_client`.
 
 Reference image:
 
@@ -348,7 +343,7 @@ Reference image:
 #### Step D — Debug targets
 
 1. In CMake targets view, run `Debug > kDrive.exe`.
-2. Once running, run `Debug > kDrive_client.exe`.
+2. Once running, launch the WinUI client at `bin/client/kDrive.exe`.
 
 If you only need server-side debugging, set:
 
@@ -386,8 +381,6 @@ Open `C:\Projects\desktop-kDrive\CMakeLists.txt` in Qt Creator and paste the fol
 -DCMAKE_INSTALL_PREFIX:PATH=%{ActiveProject:RunConfig:Executable:Path}/..
 -DKDRIVE_THEME_DIR:STRING=C:/projects/desktop-kDrive/infomaniak
 -DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins
--DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include
--DZLIB_LIBRARY_RELEASE:FILEPATH=C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib
 -DBUILD_TESTING=OFF
 -DCMAKE_TOOLCHAIN_FILE=C:\Projects\desktop-kDrive\build-windows\build\conan_toolchain.cmake
 ```
@@ -419,7 +412,7 @@ From repository root:
 
 ```powershell
 cd C:\Projects\desktop-kDrive
-powershell .\infomaniak-build-tools\windows\build-drive.ps1 -ext -thumbprint <cert_thumbprint> -newGui $true
+powershell .\infomaniak-build-tools\windows\build-drive.ps1 -ext -thumbprint <cert_thumbprint>
 ```
 
 Help:

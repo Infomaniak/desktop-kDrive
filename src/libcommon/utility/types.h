@@ -18,9 +18,8 @@
 #pragma once
 
 #ifdef __GNUC__
-// /!\ moc issue => filesystem must be included after QApplication
-// https://bugreports.qt.io/browse/QTBUG-73263
-#include <QApplication>
+// moc issue: <filesystem> must come after another header (QTBUG-73263)
+#include <QCoreApplication>
 #endif
 
 #include "cstypes.h"
@@ -493,6 +492,7 @@ inline QDebug &operator<<(QDebug &os, C e) {
 //
 // Functions
 //
+std::string toString(GuiJobType e);
 std::string toString(ActionTarget e);
 std::string toString(ActionType e);
 std::string toString(AppStateKey e);

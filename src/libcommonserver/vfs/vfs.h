@@ -29,6 +29,7 @@
 #include <source_location>
 
 #include <QObject>
+#include <QPixmap>
 
 #include <log4cplus/logger.h>
 #include <log4cplus/loggingmacros.h>
@@ -464,7 +465,8 @@ class VfsOff : public Vfs {
         void clearFileAttributes(const SyncPath &) override { /*VfsOff*/ }
         void dehydrate(const SyncPath &) override { /*VfsOff*/ }
         void hydrate(const SyncPath &) override { /*VfsOff*/ }
-        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/ }
+        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/
+        }
 
     protected:
         ExitInfo startImpl(bool &installationDone, bool &activationDone, bool &connectionDone) override;

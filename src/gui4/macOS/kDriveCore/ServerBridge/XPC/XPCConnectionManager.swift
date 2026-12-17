@@ -203,6 +203,7 @@ import InfomaniakDI
         }
 
         IKLogger.xpc.log("[KD] Resume connection with login item agent")
+        XPCPeerRequirement.protect(connection)
         connection.resume()
     }
 
@@ -312,6 +313,7 @@ import InfomaniakDI
             }
         }
 
+        XPCPeerRequirement.protect(newConnection)
         newConnection.resume()
 
         // A quit-only transport must not trigger cache initialization or publish client readiness.

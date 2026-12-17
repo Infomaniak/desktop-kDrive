@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Atualizar";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Melhorar a minha subscrição";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Fazer evoluir";
 
@@ -1446,6 +1450,9 @@
 
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Teste";
+
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Pesquisar em %@";
 
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */

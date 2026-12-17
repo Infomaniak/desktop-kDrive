@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-using CommunityToolkit.WinUI;
 using DynamicData;
 using DynamicData.Binding;
 using Infomaniak.kDrive.Analytics;
@@ -25,8 +24,6 @@ using Infomaniak.kDrive.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -198,7 +195,7 @@ namespace Infomaniak.kDrive.CustomControls
         #endregion
 
         #region Public methods
-        public async Task SaveChanges()
+        public async Task SaveChanges(XamlRoot? dialogXamlRoot = null)
         {
             if (IsLoading)
                 return;
@@ -206,34 +203,41 @@ namespace Infomaniak.kDrive.CustomControls
             if (Sync is null)
             {
                 Logger.LogError("Cannot save sync exclusion changes: Sync is null.");
+                Utility.ShowUnexpectedErrorTeachingTip();
                 return;
             }
-            _analyticsService.TrackClick(Analytics.Keys.Category.ExclusionSelector, Analytics.Keys.EventName.Confirm);
 
-            var newExclusionList = GetExcludedNodeIds();
-            newExclusionList.AddRange(_unprocessableExcludedNodeIds);
-
-            if (Sync is ViewModels.Sync dbSync)
+            if (RootTreeItem is null)
             {
-                IsLoading = true;
-                if (!await dbSync.SetExcludedNodeIds(newExclusionList))
-                {
-                    Logger.LogWarning("Failed to save BlacklistedNodeIdList");
-                    Utility.ShowUnexpectedErrorTeachingTip();
-                    return;
-                }
-                await ReloadAsync();
-                IsLoading = false;
+                Logger.LogError("Cannot save sync changes: RootTreeItem is null.");
+                Utility.ShowUnexpectedErrorTeachingTip();
+                return;
             }
-            else if (Sync is NewSync tmpSync)
+
+            var updatedExclusionListWithPaths = GetExcludedNodesWithPaths();
+            var updatedExclusionList = updatedExclusionListWithPaths.Select(pair => pair.Key).ToList();
+            updatedExclusionList.AddRange(_unprocessableExcludedNodeIds);
+
+            if (Sync is NewSync tmpSync)
             {
+                _analyticsService.TrackClick(Analytics.Keys.Category.ExclusionSelector, Analytics.Keys.EventName.Confirm);
                 tmpSync.ExcludedNodeIds.Clear();
-                tmpSync.ExcludedNodeIds.AddRange(newExclusionList);
+                tmpSync.ExcludedNodeIds.AddRange(updatedExclusionList);
+                return;
             }
-            else
+
+            if (Sync is not ViewModels.Sync dbSync)
             {
                 Logger.LogError("Cannot save sync exclusion changes: Unsupported Sync type.");
+                Utility.ShowUnexpectedErrorTeachingTip();
+                return;
             }
+
+            var newExclusionsCount = SyncExclusionChanges.CountNewExclusions(updatedExclusionListWithPaths, _excludedNodeIds, _excludedNodePathsMap);
+            if (!await ConfirmNewExclusionsAsync(newExclusionsCount, dialogXamlRoot ?? XamlRoot))
+                return;
+
+            await SaveExcludedNodeIdsAsync(dbSync, updatedExclusionList);
         }
 
         public async Task CancelChanges()
@@ -243,21 +247,69 @@ namespace Infomaniak.kDrive.CustomControls
             await ReloadAsync();
         }
 
-        // Compute the list of node IDs that are currently excluded (unchecked) in the UI tree
-        public List<NodeId> GetExcludedNodeIds()
+        #endregion
+
+        #region Saving helpers
+        private async Task<bool> ConfirmNewExclusionsAsync(int newExclusionsCount, XamlRoot dialogXamlRoot)
         {
-            List<NodeId> excluded = [];
+            if (newExclusionsCount == 0)
+                return true;
+
+            var localizer = kDrive.Localizer.Instance;
+            ContentDialog dialog = new ContentDialog
+            {
+                Title = localizer.GetStringWithPlural("dialogExcludedFoldersDeletionTitle", newExclusionsCount, newExclusionsCount),
+                Content = localizer.GetStringWithPlural("dialogExcludedFoldersDeletionDescription", newExclusionsCount),
+                PrimaryButtonText = localizer.GetString("buttonDeleteAndSave"),
+                SecondaryButtonText = localizer.GetString("buttonCancel"),
+                DefaultButton = ContentDialogButton.Secondary,
+                XamlRoot = dialogXamlRoot
+            };
+
+            dialog.Closing += (_, args) => args.Cancel = args.Result == ContentDialogResult.None;
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                return true;
+
+            Logger.LogInfo("User canceled saving sync exclusion changes.");
+            return false;
+        }
+
+        private async Task SaveExcludedNodeIdsAsync(ViewModels.Sync sync, List<NodeId> excludedNodeIds)
+        {
+            IsLoading = true;
+            try
+            {
+                _analyticsService.TrackClick(Analytics.Keys.Category.ExclusionSelector, Analytics.Keys.EventName.Confirm);
+                if (!await sync.SetExcludedNodeIds(excludedNodeIds))
+                {
+                    Logger.LogWarning("Failed to save BlacklistedNodeIdList");
+                    Utility.ShowUnexpectedErrorTeachingTip();
+                    return;
+                }
+
+                await ReloadAsync();
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
+        #endregion
+
+        #region Exclusion computation helpers
+        private List<KeyValuePair<NodeId, string>> GetExcludedNodesWithPaths()
+        {
+            List<KeyValuePair<NodeId, string>> excluded = [];
             foreach (var item in _rootLevelItems)
             {
                 excluded.AddRange(GetExcludedDescendantNodeIds(item));
             }
             return excluded;
         }
-        #endregion
 
-        #region Exclusion computation helpers
         // Recursively accumulate excluded node IDs.
-        private List<NodeId> GetExcludedDescendantNodeIds(TreeItem parent)
+        private List<KeyValuePair<NodeId, string>> GetExcludedDescendantNodeIds(TreeItem parent)
         {
             if (parent.Node is null || parent.Node.AccessDenied)
                 return [];
@@ -265,13 +317,13 @@ namespace Infomaniak.kDrive.CustomControls
             if (parent.IsSelected is not null) // If the parent is explicitly included or excluded (ie. not indeterminate)
             {
                 if (parent.IsSelected == false) // Explicitly excluded -> all descendants implicitly excluded
-                    return [parent.Node.NodeId];
+                    return [new KeyValuePair<NodeId, string>(parent.Node.NodeId, parent.Node.Path)];
                 else // Explicitly included -> descendants included
                     return [];
             }
             else if (parent.ChildrenLoaded) // Indeterminate and children loaded: evaluate children individually
             {
-                List<NodeId> excluded = [];
+                List<KeyValuePair<NodeId, string>> excluded = [];
                 foreach (var child in parent.Children)
                 {
                     excluded.AddRange(GetExcludedDescendantNodeIds(child));
@@ -284,7 +336,7 @@ namespace Infomaniak.kDrive.CustomControls
             else
             {
                 // Indeterminate but children not loaded: look up exclusion map for any descendant path starting with this path
-                List<NodeId> excluded = [.. _excludedNodePathsMap.Where(pair => pair.Value.StartsWith(parent.Node.Path)).Select(pair => pair.Key)];
+                List<KeyValuePair<NodeId, string>> excluded = [.. _excludedNodePathsMap.Where(pair => pair.Value.StartsWith(parent.Node.Path))];
                 if (excluded.Count == 0)
                     Logger.LogError($"Logic error: parent node {parent.Node.NodeId} - {parent.Node.Name} is indeterminate but all children are selected.",
                         "SyncExclusionSelector: Inconsistent parent node selection state");
@@ -545,7 +597,7 @@ namespace Infomaniak.kDrive.CustomControls
                 HasPendingChanges = false;
                 return;
             }
-            var currentExcluded = GetExcludedDescendantNodeIds(RootTreeItem);
+            var currentExcluded = GetExcludedDescendantNodeIds(RootTreeItem).Select(pair => pair.Key).ToList();
             currentExcluded.AddRange(_unprocessableExcludedNodeIds);
             var currentSet = new HashSet<string>(currentExcluded);
             var excludedSet = new HashSet<string>(_excludedNodeIds);
@@ -557,10 +609,16 @@ namespace Infomaniak.kDrive.CustomControls
             Control? control = sender as Control;
             if (control is not null)
                 control.IsEnabled = false;
-            await SaveChanges();
-            if (control is not null)
-                control.IsEnabled = true;
 
+            try
+            {
+                await SaveChanges();
+            }
+            finally
+            {
+                if (control is not null)
+                    control.IsEnabled = true;
+            }
         }
 
         private async void CancelSyncSelection_click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
@@ -568,7 +626,9 @@ namespace Infomaniak.kDrive.CustomControls
             Control? control = sender as Control;
             if (control is not null)
                 control.IsEnabled = false;
+
             await CancelChanges();
+
             if (control is not null)
                 control.IsEnabled = true;
         }

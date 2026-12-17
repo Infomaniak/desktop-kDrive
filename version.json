@@ -1,23 +1,23 @@
 {
   "Versions": {
     "Linux": {
-      "major": 3,
-      "minor": 9,
+      "major": 4,
+      "minor": 1,
       "patch": 1,
-      "build": 2,
+      "build": 1,
       "year": 2026
     },
     "macOS": {
       "major": 4,
       "minor": 1,
-      "patch": 1,
-      "build": 3,
+      "patch": 0,
+      "build": 5,
       "year": 2026
     },
     "Windows": {
       "major": 4,
       "minor": 1,
-      "patch": 1,
+      "patch": 0,
       "build": 3,
       "year": 2026
     }

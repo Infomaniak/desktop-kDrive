@@ -1,7 +1,7 @@
 # macOS GUI Refonte — Swift Front-End
 
 ## Package Identity
-New macOS GUI written in Swift 6, replacing the Qt-based `src/gui/`. Hybrid SwiftUI + AppKit app.
+macOS GUI written in Swift 6. Hybrid SwiftUI + AppKit app.
 Three Xcode targets: `kDriveCore` (server bridge + cache), `kDriveCoreUI` (design system + shared UI), `kDrive` (main app).
 Communicates with the C++ server daemon exclusively over **XPC** — no sync logic here.
 
@@ -209,6 +209,7 @@ rg -n "NSLocalizedString" src/gui4/macOS/kDrive/
 - Reproduce shutdown signals before changing signal handling; do not suppress Sentry reports as a shutdown fix.
 - Keep the possible server-crash notion in server connection-loss diagnostics; connection loss is a useful crash indicator.
 - Derive state from existing sources of truth rather than maintaining redundant flags. For example, infer whether refresh work is active from its task handle instead of a separate boolean.
+- Derive selection-dependent state declaratively with Combine (e.g. `$currentSynchroContext` → id → `removeDuplicates()` → per-selection publisher → `switchToLatest()` → `assign(to:)`) instead of filtering a shared stream with "ignore next update" flags or heuristic guards.
 - Do not display progress text or a progress indicator for unknown sync steps on Home or Activities.
 
 ## Common Gotchas

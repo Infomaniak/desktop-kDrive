@@ -49,10 +49,6 @@ Param(
     # Build only the Windows GUI, without the server or packaging
     [switch] $guiOnly,
 
-    # include new GUI: Flag to enable or disable the new GUI build. If included, any user in the internal release channel will be able to test it. 
-    # The legacy GUI will still be built and installed alongside and can be launched by clicking on kDrive logo on the top left corner of the new GUI.
-    [bool] $newGui,
-
     # Help: Displays the help message and exits
     [switch] $help
 )
@@ -337,8 +333,7 @@ function CMake-Build-And-Install {
         [string] $repositoryRootPath,
         [string] $installPath,
         [string] $vfsDir,
-        [bool] $ci,
-        [bool] $newGui
+        [bool] $ci
     )
     Write-Host "1) Installing Conan dependencies…"
     $conanFolder = Join-Path $buildPath "conan"
@@ -396,7 +391,6 @@ function CMake-Build-And-Install {
         "'-DVFS_DIRECTORY:PATH=$vfsDir'",
         "'-DKDRIVE_THEME_DIR:STRING=$repositoryRootPath/infomaniak'",
         "'-DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins'",
-        "'-DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include'",
         "'-DAPPLICATION_NAME:STRING=kDrive'"
     )
 
@@ -408,13 +402,7 @@ function CMake-Build-And-Install {
         $flags += ("'-DKD_COVERAGE:BOOL=TRUE'")
     }
 
-    if($newGui) {
-        $flags += ("'-DBUILD_GUI:BOOL=TRUE'")
-        $flags += ("'-DBUILD_GUI_LEGACY:BOOL=FALSE'")
-    } else {
-        $flags += ("'-DBUILD_GUI:BOOL=FALSE'")
-        $flags += ("'-DBUILD_GUI_LEGACY:BOOL=TRUE'")
-    } 
+    $flags += ("'-DBUILD_GUI:BOOL=TRUE'")
 
     $args += $flags
 
@@ -443,16 +431,11 @@ function CMake-Build-And-Install {
 
 function Get-Icon-Path {
     param (
-        [string] $buildPath,
-        [bool] $newGui
+        [string] $buildPath
     )
 
     # NSIS needs the path to use backslash
-    if(-not $newGui) {
-        $iconPath = "$buildPath\src\gui\kdrive-win.ico".Replace('/', '\')
-    } else {
-        $iconPath = "$buildPath\bin\client\Assets\kdrive.ico".Replace('/', '\')
-    }
+    $iconPath = "$buildPath\bin\client\Assets\kdrive.ico".Replace('/', '\')
 
     return $iconPath
 }
@@ -467,14 +450,13 @@ function Set-Up-NSIS {
         [string] $archivePath,
         [string] $archiveDataPath,
         [string] $thumbprint,
-        [bool] $ci,
-        [bool] $newGui
+        [bool] $ci
     )
 
     Write-Host "Setting up NSIS."
 
     # NSIS needs the path to use backslash
-    $iconPath = Get-Icon-Path -buildPath $buildPath -newGui $newGui
+    $iconPath = Get-Icon-Path -buildPath $buildPath
     $appName = Get-Package-Name -exe
    
     $installerPath = Get-Installer-Path -ContentPath $contentPath
@@ -541,8 +523,7 @@ function Prepare-Archive {
         [string] $buildType,
         [string] $buildPath,
         [string] $vfsDir,
-        [bool] $newGui,
-        [string] $newGuiDir,
+        [string] $clientDir,
         [string] $archivePath,
         [bool] $ci,
         [string] $thumbprint
@@ -551,7 +532,6 @@ function Prepare-Archive {
     Write-Host "Preparing the archive ..."
 
     $dependencies = @(
-        "${env:ProgramFiles(x86)}/zlib-1.2.11/bin/zlib1",
         "${env:ProgramFiles(x86)}/libzip/bin/zip",
         "$vfsDir/Vfs",
         "$buildPath/bin/kDrive_vfs_win"
@@ -574,6 +554,7 @@ function Prepare-Archive {
         @{ Name = "log4cplus"; Dlls = @("log4cplus") },
         @{ Name = "openssl";   Dlls = @("libcrypto-3-x64", "libssl-3-x64") },
         @{ Name = "sentry";    Dlls = @("sentry") },
+        @{ Name = "zlib";      Dlls = @("zlib1") },
         @{ Name = "poco";      DLLs = @("PocoCrypto", "PocoFoundation", "PocoJSON", "PocoNet", "PocoNetSSL", "PocoUtil", "PocoXML") }
     )
 
@@ -611,10 +592,6 @@ function Prepare-Archive {
         "kDrive.exe"
     )
 
-    if(-not $newGui) {
-        $binaries += "kDrive_client.exe"
-    }
-
     # Move each executable to the bin folder
     foreach ($file in $binaries) {
         if (Test-Path -Path $buildPath/bin/$file) {
@@ -627,13 +604,7 @@ function Prepare-Archive {
     }
 
     Remove-Item -Path "$archivePath/client" -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "newGui is set to : $newGui"
-
-    if ($newGui) {
-        # Copy client files
-        Write-Host "Copying new client files ($newGuiDir) to the archive ..."
-        Copy-Item -Path "$newGuiDir/." -Destination "$archivePath/client" -Recurse -ErrorAction Stop
-    }
+    Copy-Item -Path "$clientDir/." -Destination "$archivePath/client" -Recurse -ErrorAction Stop
 
     # Sign all the .exe and .dll files of the archive (already signed files, e.g. Qt DLLs, are skipped by Sign-File)
     $filesToSign = Get-ChildItem -Path "$archivePath" -Recurse -Include *.exe, *.dll
@@ -788,8 +759,7 @@ function Create-MSI-Package {
         [string] $buildPath,
         [string] $contentPath,
         [string] $archivePath,
-        [string] $thumbprint,
-        [bool] $newGui
+        [string] $thumbprint
     )
 
     Write-Host "Creating MSI package ..."
@@ -834,7 +804,7 @@ function Create-MSI-Package {
             "-d", "ExtensionPackageFamilyName=$extensionPackageFamilyName",
             "-d", "PayloadDir=$($archivePath.Replace('/', '\'))",
             "-d", "AppxDir=$("$contentPath/vfs_appx_directory".Replace('/', '\'))",
-            "-d", "IconPath=$(Get-Icon-Path -BuildPath $buildPath -NewGui $newGui)",
+            "-d", "IconPath=$(Get-Icon-Path -BuildPath $buildPath)",
             "-d", "OverlayGuidError=$($overlayGuids.Error)",
             "-d", "OverlayGuidOk=$($overlayGuids.Ok)",
             "-d", "OverlayGuidSync=$($overlayGuids.Sync)",
@@ -873,8 +843,7 @@ function Package-RecoveryUpdater {
     param (
         [string] $buildPath,
         [string] $contentPath,
-        [string] $thumbprint,
-        [bool] $newGui
+        [string] $thumbprint
     )
 
     $updaterExe = "$buildPath/bin/kDriveRecoveryUpdater.exe"
@@ -933,7 +902,7 @@ function Package-RecoveryUpdater {
     $sfxExe = "$contentPath/kDriveRecoveryUpdater-$version.exe"
     $nsiTemplate = "$repositoryRootPath/infomaniak-build-tools/windows/recovery-updater.nsi"
     $nsiFile = "$buildPath/recovery-updater.nsi"
-    $iconPath = Get-Icon-Path -buildPath $buildPath -newGui $newGui
+    $iconPath = Get-Icon-Path -buildPath $buildPath
 
     $nsiContent = Get-Content $nsiTemplate -Raw
     $nsiContent = $nsiContent -replace '@{output}', ($sfxExe -replace '/', '\')
@@ -1145,7 +1114,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    CMake-Build-And-Install -RepositoryRootPath $repositoryRootPath -InstallPath $installPath -VfsDir $vfsDir -Ci $ci -NewGui $newGui
+    CMake-Build-And-Install -RepositoryRootPath $repositoryRootPath -InstallPath $installPath -VfsDir $vfsDir -Ci $ci
 
     if ($LASTEXITCODE -ne 0) {
         Write-Host "CMake build failed. Aborting." -f Red
@@ -1158,7 +1127,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    Set-Up-NSIS -BuildPath $buildPath -ContentPath $contentPath -ExtPath $extPath -VfsDir $vfsDir -ArchiveName $archiveName -ArchivePath $archivePath -ArchiveDataPath $archiveDataPath -Thumbprint $thumbprint -Ci $ci -NewGui $newGui
+    Set-Up-NSIS -BuildPath $buildPath -ContentPath $contentPath -ExtPath $extPath -VfsDir $vfsDir -ArchiveName $archiveName -ArchivePath $archivePath -ArchiveDataPath $archiveDataPath -Thumbprint $thumbprint -Ci $ci
 
     if ($LASTEXITCODE -ne 0) {
         Write-Host "NSIS setup failed. Aborting." -f Red
@@ -1171,7 +1140,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    Prepare-Archive -BuildType $buildType -BuildPath $buildPath -VfsDir $vfsDir -ArchivePath $archivePath -Ci $ci -NewGuiDir "$buildPath/bin/client" -NewGui $newGui -Thumbprint $thumbprint
+    Prepare-Archive -BuildType $buildType -BuildPath $buildPath -VfsDir $vfsDir -ArchivePath $archivePath -Ci $ci -ClientDir "$buildPath/bin/client" -Thumbprint $thumbprint
     if ($LASTEXITCODE -ne 0)
     {
         Write-Host "Archive preparation failed. Aborting." -f Red
@@ -1198,7 +1167,7 @@ try {
     #################################################################################################
 
     if ($msi) {
-        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -BuildPath $buildPath -ContentPath $contentPath -ArchivePath $archivePath -Thumbprint $thumbprint -NewGui $newGui
+        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -BuildPath $buildPath -ContentPath $contentPath -ArchivePath $archivePath -Thumbprint $thumbprint
         if ($LASTEXITCODE -ne 0) {
             Write-Host "MSI package creation failed ($LASTEXITCODE) . Aborting." -f Red
             exit $LASTEXITCODE
@@ -1213,7 +1182,7 @@ try {
     #################################################################################################
 
     if ($ci) {
-        Package-RecoveryUpdater -BuildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint -NewGui $newGui
+        Package-RecoveryUpdater -BuildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint
         if ($LASTEXITCODE -ne 0) {
             Write-Host "Recovery updater packaging failed ($LASTEXITCODE) . Aborting." -f Red
             exit $LASTEXITCODE

@@ -10,6 +10,9 @@ The exact set of redistributed binaries can vary by platform:
 - Vendored sources are stored in `src/3rdparty/`.
 - Build-only tools and local developer prerequisites are intentionally excluded when they are not redistributed with
   release artifacts.
+- The Linux AppImage also bundles libraries of the build system (Ubuntu packages, libzip, ICU). The release build
+  lists every bundled component with its license and source in `usr/share/doc/kDrive/` of the AppImage
+  (`infomaniak-build-tools/linux/appimage_licenses.py`).
 
 ---
 
@@ -51,12 +54,13 @@ The exact set of redistributed binaries can vary by platform:
 ### Qt 6
 
 - **Version:** 6.8.3 (macOS) / 6.12.0 (Linux & Windows)
-- **License:** LGPL-3.0 / GPL-2.0 / GPL-3.0 / Commercial
+- **License:** LGPL-3.0 / GPL-2.0 / GPL-3.0 / Commercial. Qt Lottie Animation and Qt Quick Timeline, shipped on
+  Linux, are available under GPL-3.0 / Commercial only.
 - **Copyright:** Copyright (C) The Qt Company Ltd. and other contributors
 - **Repository:** https://www.qt.io/
 - **Note:** Declared in `conanfile.py`. The application is built against Qt 6.8.3 on macOS and Qt 6.12.0 on Linux and
   Windows. Qt is deployed with the application on supported platforms. Qt source packages are available from
-  https://download.qt.io/
+  https://download.qt.io/. The Qt installer also ships ICU 73.2 (Unicode-DFS-2016 and ICU licenses), bundled on Linux.
 
 ### Poco
 
@@ -92,6 +96,15 @@ The exact set of redistributed binaries can vary by platform:
 - **Copyright:** Copyright (c) 2002 Hewlett-Packard Co.
 - **Repository:** https://github.com/libunwind/libunwind
 - **Note:** Statically linked into the Sentry Native library on Linux only. Redistributed with the application.
+
+### libcurl
+
+- **Version:** 8.24.0
+- **License:** curl
+- **Copyright:** Copyright (c) 1996 - 2026, Daniel Stenberg, <daniel@haxx.se>, and many contributors
+- **Repository:** https://github.com/curl/curl
+- **Note:** Required by the local `sentry` recipe on Linux only. Statically linked into the Sentry Native library, which
+  uses it to send events. Redistributed with the application.
 
 ### keychain
 
@@ -176,19 +189,14 @@ The exact set of redistributed binaries can vary by platform:
 - **Note:** Built from vendored source on Unix platforms. Also a Conan-transitive dependency pulled in by Poco 1.15.x
   (Foundation's Unicode support was unbundled onto utf8proc starting in Poco 1.15.x).
 
-### qt-piwik-tracker
+### matomo-sdk-qt
 
-- **License:** MIT
-- **Copyright:** Copyright (c) 2014-2025 Patrizio Bekerle
-- **Repository:** https://github.com/pbek/qt-piwik-tracker
-- **Note:** Vendored in `src/3rdparty/` and built as part of `libcommongui`.
-
-### QProgressIndicator
-
-- **License:** MIT
-- **Copyright:** Copyright (c) 2011 Morgan Leborgne
-- **Note:** Vendored in `src/3rdparty/`. No public upstream repository URL is referenced here because the previously
-  used GitHub link is no longer available.
+- **Version:** 1.1.1
+- **License:** Apache-2.0
+- **Copyright:** Copyright (C) 2026 Infomaniak Network SA
+- **Repository:** https://github.com/Infomaniak/matomo-sdk-qt
+- **Note:** Git submodule in `src/3rdparty/matomo-sdk-qt`, pinned to tag `v1.1.1`. Linux only: its `MatomoQt::Core`
+  static library is built and linked into the Linux v4 client.
 
 ### SQLite
 

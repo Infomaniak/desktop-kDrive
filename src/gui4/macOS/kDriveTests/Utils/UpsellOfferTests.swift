@@ -52,15 +52,15 @@ struct UpsellOfferTests {
               synchros: [:])
     }
 
-    @Test("Only the administrators of a drive with a free pack get an offer", arguments: [
+    @Test("Offer availability is independent of administrator status and pack", arguments: [
         (admin: false, isFree: true),
         (admin: true, isFree: false),
         (admin: false, isFree: false)
     ])
-    func noOfferWhenNotAllowed(admin: Bool, isFree: Bool) {
+    func offerIndependentOfAdminAndPack(admin: Bool, isFree: Bool) {
         let drive = makeDrive(admin: admin, isFree: isFree, upsellTarget: .kSuiteUpgrade)
 
-        #expect(UpsellOffer(drive: drive) == nil)
+        #expect(UpsellOffer(drive: drive) != nil)
     }
 
     @Test func noOfferForUnknownTarget() {

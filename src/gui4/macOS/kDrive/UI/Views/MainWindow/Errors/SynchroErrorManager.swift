@@ -66,7 +66,10 @@ final class SynchroErrorManager: ObservableObject {
         do {
             try await SyncJobs().startSync(syncDbId: Int32(error.metadata.synchroDbId))
         } catch {
-            isShowingGenericError = true
+            guard error.isWellDefinedSyncError else {
+                isShowingGenericError = true
+                return
+            }
         }
     }
 
@@ -161,13 +164,9 @@ final class SynchroErrorManager: ObservableObject {
             return
         }
 
-        guard let offer = UpsellOffer(drive: drive) else {
-            @InjectService var nodeURLGenerator: NodeURLGenerator
-            NSWorkspace.shared.open(nodeURLGenerator.shopURL(forDriveId: Int(drive.driveId)))
-            return
-        }
-
-        NSWorkspace.shared.open(offer.url)
+        @InjectService var nodeURLGenerator: NodeURLGenerator
+        let url = nodeURLGenerator.upsellURL(forDriveId: Int(drive.driveId), offer: UpsellOffer(drive: drive))
+        NSWorkspace.shared.open(url)
     }
 
     func openSupportURL() {

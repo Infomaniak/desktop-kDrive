@@ -20,8 +20,7 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 
-// Output parameters keys
-static const auto outParamsAccountInfo = "accountInfo";
+// Signal: SignalNum::ACCOUNT_ADDED
 
 namespace KDC {
 
@@ -31,7 +30,7 @@ SignalAccountAddedJob::SignalAccountAddedJob(const Account &accountInfo) :
 }
 
 ExitInfo SignalAccountAddedJob::serializeOutputParms() {
-    writeParamValue(outParamsAccountInfo, _account, info2DynamicVar<Account>);
+    writeParamValue(msgParamAccountInfo, _account, info2DynamicVar<Account>);
     return ExitCode::Ok;
 }
 

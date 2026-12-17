@@ -82,7 +82,6 @@ struct COMMON_EXPORT CommonUtility {
         static std::string getIconPath(IconType iconType);
         static SyncPath _workingDirPath;
 
-        static bool hasDarkSystray();
         static bool setFolderCustomIcon(const SyncPath &folderPath, IconType iconType);
 
         static std::string generateRandomStringAlphaNum(int length = 10);
@@ -118,12 +117,11 @@ struct COMMON_EXPORT CommonUtility {
         static bool isSyncCompatible(const SyncPath &targetPath);
         static bool isLiteSyncCompatible(const SyncPath &targetPath);
 
-        static qint64 freeDiskSpace(const QString &path);
-        static void crash();
         static QString platformName();
         static std::string osVersion();
 #if defined(KD_LINUX)
         static std::string distributionName();
+        static std::string glibcVersion();
 #endif
         static Platform platform();
         static QString platformArch();
@@ -132,8 +130,6 @@ struct COMMON_EXPORT CommonUtility {
         static const std::string &versionTag();
         static uint64_t versionBuild();
 
-        static QByteArray toQByteArray(qint32 source);
-        static int toInt(QByteArray source);
         static QString escape(const QString &in);
         static bool stringToAppStateValue(const std::string &value, AppStateValue &appStateValue);
         static bool appStateValueToString(const AppStateValue &appStateValue, std::string &value);
@@ -170,6 +166,33 @@ struct COMMON_EXPORT CommonUtility {
         // Color threshold check
         static bool colorThresholdCheck(int red, int green, int blue);
 
+        /*!
+         * \brief Computes the path of `path` relative to `rootPath`, without following symbolic links.
+         *
+         * The comparison is purely lexical: nothing is read from the file system, and the paths are not normalized
+         * (`.` and `..` components are compared as ordinary names). Paths are compared component by component, so
+         * "/a/bc" is not considered to be under "/a/b". A trailing separator in `rootPath` is ignored. On Windows,
+         * `/` and `\` are equivalent separators, and the result uses the preferred separator.
+         *
+         * \param rootPath Root path, i.e. the candidate ancestor of `path`.
+         * \param path Path to express relatively to `rootPath`.
+         * \param isRelative Output: `true` if `rootPath` is a prefix of `path` (or equal to it), `false` otherwise.
+         * \return The path of `path` relative to `rootPath`. It is empty if both paths are equal, or if
+         * `isRelative` is `false`.
+         *
+         * \note The comparison is case-sensitive, including on Windows.
+         * \note An empty `rootPath` is a prefix of any path, so `path` is returned as is.
+         *
+         * Examples:
+         * - relativePath("/a/b", "/a/b/c/d") returns "c/d", isRelative == true
+         * - relativePath("/a/b/", "/a/b") returns "", isRelative == true
+         * - relativePath("a/..", "a/../b/file") returns "b/file", isRelative == true
+         * - relativePath("/a/b", "/a/bc") returns "", isRelative == false
+         */
+        static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path, bool &isRelative);
+
+        // Overload without `isRelative` output: returns an empty path if `rootPath` is not a prefix of `path`.
+        // Use only if you are certain that `rootPath` is a prefix of `path`.
         static SyncPath relativePath(const SyncPath &rootPath, const SyncPath &path);
 
         static SyncPath getAppDir();
@@ -179,10 +202,6 @@ struct COMMON_EXPORT CommonUtility {
 #if defined(KD_MACOS)
         static SyncPath getExtensionPath();
 #endif
-
-        static QString getFileIconPathFromFileName(const QString &fileName, NodeType type);
-
-        static QString getRelativePathFromHome(const QString &dirPath);
 
         static bool isFileSizeMismatchDetectionEnabled();
         static size_t maxPathLength();
@@ -224,8 +243,24 @@ struct COMMON_EXPORT CommonUtility {
         static bool logToConsoleEnabled();
 
 #if defined(KD_LINUX)
-        // Sets the working directory path and configures GIO_MODULE_DIR to prevent loading incompatible system GIO modules.
+        // Sets the working directory path, points GIO_MODULE_DIR to the AppImage's own modules and initializes OpenSSL without
+        // the host configuration, so that incompatible host GIO modules and OpenSSL configurations are not loaded.
         static void initAppImageEnvironment();
+
+        /**
+         * Path of the AppImage to launch: the one set by `setAppImagePath()` once an update replaced the running file,
+         * `$APPIMAGE` otherwise. Empty outside an AppImage.
+         */
+        static SyncPath appImagePath();
+        /** Records the AppImage that replaced the running one, which `$APPIMAGE` still names until the next start. */
+        static void setAppImagePath(const SyncPath &path);
+
+        /**
+         * Whether the running AppImage can be updated in place, the condition shared by the server updater and the
+         * client settings: the application runs from an AppImage whose folder is writable. Free disk space is checked by
+         * the updater only.
+         */
+        static bool isAppImageUpdatable();
 #endif
 
         static void handleSignals(void (*sigHandler)(int));
@@ -233,11 +268,6 @@ struct COMMON_EXPORT CommonUtility {
         static void writeSignalFile(AppType appType, SignalType signalType) noexcept;
         static void clearSignalFile(AppType appType, SignalCategory signalCategory, SignalType &signalType) noexcept;
 
-
-#if defined(KD_WINDOWS)
-        // Converts a std::wstring to std::string assuming that it contains only mono byte chars
-        static std::string toUnsafeStr(const SyncName &name);
-#endif
 
         static QString truncateLongLogMessage(const QString &message);
 
@@ -689,47 +719,6 @@ struct COMMON_EXPORT QtLoggingThread : public QThread {
             QThread::run();
             log4cplus::threadCleanup();
         }
-};
-
-struct ArgsReader {
-        template<class... Args>
-        explicit ArgsReader(Args... args) :
-            stream(&params, QIODevice::WriteOnly) {
-            read(args...);
-        }
-
-        template<class T>
-        void read(const T p) {
-            stream << p;
-        }
-
-        template<class T, class... Args>
-        void read(const T p, Args... args) {
-            stream << p;
-            read(args...);
-        }
-
-        explicit operator QByteArray() const { return params; }
-        QByteArray params;
-        QDataStream stream;
-};
-
-struct ArgsWriter {
-        explicit ArgsWriter(const QByteArray &results) :
-            stream{QDataStream(results)} {};
-
-        template<class T>
-        void write(T &r) {
-            stream >> r;
-        }
-
-        template<class T, class... Args>
-        void write(T &r, Args &...args) {
-            stream >> r;
-            write(args...);
-        }
-
-        QDataStream stream;
 };
 
 template<class C>

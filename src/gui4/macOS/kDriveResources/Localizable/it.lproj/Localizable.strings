@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Passa a un’offerta superiore";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Potenzia il mio abbonamento";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Far progredire";
 
@@ -1447,6 +1451,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Cerca in %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Cerca…";
@@ -1494,7 +1501,7 @@
 "statusBarOpenApp" = "Apri kDrive";
 
 /* loco:69ccce749ecf25eb9005e002 */
-"statusBarQuitApp" = "Lascia";
+"statusBarQuitApp" = "Esci";
 
 /* loco:69ccce9808d1b71a410eab92 */
 "statusBarSettings" = "Impostazioni";

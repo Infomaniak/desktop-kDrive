@@ -164,17 +164,7 @@ Conan version 2.x.x
     os=Linux
    ```
 
-3. **Linux only**: The Sentry Conan recipe validates that the required system packages are already installed in order to avoid building `c-ares` and `libcurl` from source.
-
-    On Debian/Ubuntu-based systems, the recipe checks for:
-    - `libc-ares-dev` (c-ares development library)
-    - `libcurl4-openssl-dev` (libcurl with OpenSSL support)
-
-    Install them manually before running `conan install`:
-    ```bash
-    sudo apt update && sudo apt install -y libc-ares-dev libcurl4-openssl-dev
-    ```
-    If these packages are missing, the Conan recipe fails with an explicit error and asks you to install them manually.
+3. **Linux only**: The Sentry Conan recipe builds `libcurl` from ConanCenter, without any CA bundle path built in: it uses the OpenSSL default paths at runtime. `build_dependencies.sh` adds the `infomaniak-build-tools/conan/profiles/linux-autotools` profile, which replaces `m4/1.4.19` with `m4/1.4.20` so that the autotools build of `libcurl` compiles with recent GCC versions. Pass this profile too if you run `conan install` yourself.
 
 4. **Linux only**: The keychain Conan recipe validates that the `glib` and `libsecret` development packages are already installed. With the custom recipe, they are no longer provided by Conan, and upstream finds them through `pkg-config` at configure time.
 
@@ -196,7 +186,6 @@ The project requires additional CMake variables for a correct build. To inject t
 
 1. Create or open `~/.conan2/profiles/debug_vars.cmake` and add the cache entries, for example:
    ```cmake
-   set(APPLICATION_CLIENT_EXECUTABLE "kdrive_client")
    set(KDRIVE_THEME_DIR "$ENV{HOME}/Projects/desktop-kDrive/infomaniak")
    set(BUILD_UNIT_TESTS "ON")      # Set to "OFF" to skip tests
    set(CMAKE_INSTALL_PREFIX "$ENV{HOME}/Projects/CLion-build-debug/bin")
@@ -265,7 +254,6 @@ CMake options:
 
 ```
 -DCMAKE_BUILD_TYPE:STRING=Debug
--DAPPLICATION_CLIENT_EXECUTABLE=kdrive_client
 -DKDRIVE_THEME_DIR=/home/<user>/Projects/desktop-kDrive/infomaniak
 -DCMAKE_INSTALL_PREFIX=/home/<user>/Projects/CLion-build-debug/bin
 -DBUILD_UNIT_TESTS:BOOL=ON
@@ -286,7 +274,6 @@ In the project build settings, paste the following lines in the Initial Configur
 -DCMAKE_PROJECT_INCLUDE_BEFORE:PATH=%{IDE:ResourcePath}/package-manager/auto-setup.cmake
 -DCMAKE_C_COMPILER:STRING=%{Compiler:Executable:C}
 -DCMAKE_CXX_COMPILER:STRING=%{Compiler:Executable:Cxx}
--DAPPLICATION_CLIENT_EXECUTABLE=kdrive
 -DKDRIVE_THEME_DIR=/home/<user>/Projects/desktop-kDrive/infomaniak
 -DCMAKE_INSTALL_PREFIX=/home/<user>/Projects/build-desktop-kDrive-Desktop_Qt_6_2_3_GCC_64bit-Debug/bin
 -DBUILD_TESTING=OFF
@@ -318,3 +305,41 @@ The architecture (`amd64` or `arm64`) used for building is the host architecture
 If you do not want to build through podman, use the `build-release-appimage.sh` script directly.
 
 The generated AppImage file will be located in the `build-linux-[arch]/install` directory.
+
+## Release packaging
+
+The AMD64 and ARM64 release entry points only build Linux 4.x: they stop with an error when
+`Versions.Linux.major` in `version.json` is not `4`.
+
+CMake is configured with `KDRIVE_DEPLOY_QT_RUNTIME=ON`. During installation, Qt's deployment API
+scans the application's actual QML imports and runtime dependencies, then installs the required
+libraries, plugins, QML modules, translations, and `qt.conf`. `linuxdeploy` subsequently deploys the
+system dependencies of the installed plugins, verifies the bundle, fixes RPATHs, and creates the
+AppImage. The main AppImage contains `kDrive` and `kdrive_qml`; `kDriveRecoveryUpdater` remains a
+separate AppImage.
+
+Staging and artifacts stay separate. The native AMD64 build stages files in `build-linux/AppDir`
+and writes final AppImages to `build-linux/install`. The container AMD64/ARM64 build uses `/app` as
+its AppDir and `/install` for final AppImages. The recovery updater AppImage is built first from a
+copy of its executable; the release fails if that executable is missing. After that succeeds,
+`kDriveRecoveryUpdater` is removed from the main AppDir and a blocking check ensures that neither
+its executable nor its AppImage can be included in the main kDrive bundle.
+
+The recovery updater AppDir reuses the generated `qt.conf` with `Prefix = ..` and contains only
+the required Qt platform runtime: `libqxcb.so`, `libqwayland.so`, `libxdg-shell.so`, and
+`libqt-plugin-wayland-egl.so`. The shared staging helper resolves the updater and every plugin's
+runtime dependencies, asks `linuxdeploy` to process each plugin directory, and rejects the bundle
+when `qt.conf`, a required plugin, or a dependency is missing.
+
+The packaging requires a `linuxdeploy` version that supports
+`--deploy-deps-only`, plus the `linuxdeploy-plugin-appimage` plugin. File and folder dialogs use the
+XDG desktop portal by default. An explicit `QT_QPA_PLATFORMTHEME` value remains authoritative; when
+the portal FileChooser is unavailable, Qt falls back to the desktop theme and then Qt Quick's own
+dialog.
+
+To validate the CMake deployment without producing an AppImage, configure a release build with
+`-DKDRIVE_DEPLOY_QT_RUNTIME=ON -DQT_ENABLE_VERBOSE_DEPLOYMENT=ON`, build it, and install it into an
+AppDir with `DESTDIR=<app-dir> cmake --install <build-dir> --prefix /usr`. Then source
+`infomaniak-build-tools/linux/appimage.sh` and run `appimage_prepare_appdir`, `appimage_check_appdir`, and
+`appimage_verify_bundle` on that AppDir. Never set `LD_LIBRARY_PATH` when launching the resulting
+AppImage; it must resolve its bundled runtime on its own.

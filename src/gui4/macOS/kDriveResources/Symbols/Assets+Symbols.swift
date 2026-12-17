@@ -40,6 +40,7 @@ public enum KDriveResources {
   }
   public static let alert = ImageAsset(name: "alert")
   public static let arrowRight = ImageAsset(name: "arrow-right")
+  public static let cartAdd = ImageAsset(name: "cart-add")
   public static let checkmarkCircle = ImageAsset(name: "checkmark-circle")
   public static let checkmark = ImageAsset(name: "checkmark")
   public static let circularArrowsClockwise = ImageAsset(name: "circular-arrows-clockwise")

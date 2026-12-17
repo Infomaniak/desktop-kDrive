@@ -29,8 +29,10 @@ struct WebFolder: Identifiable, Equatable {
     let path: String
     let matomo: String
 
-    func url(driveID: Int) -> URL {
-        return URLConstants.kDrive(for: driveID).appendingPathComponent(path)
+    func url(driveID: Int, remoteFolderId: String? = nil) -> URL {
+        let base = URLConstants.kDrive(for: driveID).appendingPathComponent(path)
+        guard let remoteFolderId, self == WebFolder.kDriveHome else { return base }
+        return base.appendingPathComponent(remoteFolderId)
     }
 
     static let favorites = WebFolder(
@@ -67,10 +69,14 @@ struct DriveWebShortcutsView: View {
     let avatar: Image?
     let drive: UIDrive?
     let userDbId: Int?
-    let isAdvancedSynchro: Bool
+    var remoteFolderId: String?
 
     private var topFolders: [WebFolder] {
         return [.favorites, .sharedWithMe, .kDriveHome]
+    }
+
+    private var isAdvancedSynchro: Bool {
+        return remoteFolderId != nil
     }
 
     var body: some View {
@@ -82,7 +88,8 @@ struct DriveWebShortcutsView: View {
                     onAvatarTap: { navigateToAccountSettings() },
                     onDriveTap: { navigateToDriveSettings() },
                     avatarAccessibilityLabel: KDriveLocalizable.sidebarItemAccounts,
-                    driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(drive?.name ?? "")
+                    driveAccessibilityLabel: KDriveLocalizable.helpKDriveName(drive?.name ?? ""),
+                    isAdvancedSynchro: isAdvancedSynchro
                 )
                 .help(KDriveLocalizable.helpKDriveName(drive?.name ?? ""))
                 .padding(.top, AppPadding.padding8)
@@ -121,7 +128,7 @@ struct DriveWebShortcutsView: View {
         @InjectService var matomo: MatomoUtils
         matomo.track(eventWithCategory: .homePage, name: folder.matomo)
 
-        let url = folder.url(driveID: drive.driveId)
+        let url = folder.url(driveID: drive.driveId, remoteFolderId: remoteFolderId)
         NSWorkspace.shared.open(url)
     }
 
@@ -152,5 +159,5 @@ struct DriveWebShortcutsView: View {
 }
 
 #Preview {
-    DriveWebShortcutsView(avatar: PreviewHelper.user.avatar, drive: PreviewHelper.drive1, userDbId: 1, isAdvancedSynchro: false)
+    DriveWebShortcutsView(avatar: PreviewHelper.user.avatar, drive: PreviewHelper.drive1, userDbId: 1)
 }

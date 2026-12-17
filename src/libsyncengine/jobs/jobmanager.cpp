@@ -35,6 +35,14 @@
 
 namespace KDC {
 
+namespace {
+// Upper bound between two passes of the main loop when nothing wakes it up.
+constexpr std::chrono::milliseconds mainLoopMaxPeriod{100};
+// Short delay used after a job ended while its pool thread is not idle yet.
+constexpr std::chrono::milliseconds threadReleaseRetryPeriod{2};
+constexpr uint8_t maxThreadReleaseRetries = 5;
+} // namespace
+
 void JobManager::startMainThreadIfNeeded() {
     if (!_mainThread) {
         const std::function<void()> runFunction = std::bind_front(&JobManager::run, this);
@@ -44,6 +52,7 @@ void JobManager::startMainThreadIfNeeded() {
 
 void JobManager::stop() {
     _stop = true;
+    wakeUp();
     if (_mainThread) {
         if (_mainThread->joinable()) _mainThread->join();
         _mainThread = nullptr;
@@ -66,6 +75,7 @@ void JobManager::queueAsyncJob(const std::shared_ptr<AbstractJob> job, const Poc
     const std::function<void(const UniqueId)> callback = std::bind_front(&JobManager::eraseJob, this);
     job->setMainCallback(callback);
     _data.queue(job, priority);
+    wakeUp();
 }
 
 void JobManager::queueAsyncJob(const std::shared_ptr<AbstractJob> job) noexcept {
@@ -109,17 +119,19 @@ JobManager::JobManager() :
 }
 
 void JobManager::run() noexcept {
+    uint8_t threadReleaseRetries = 0;
     while (true) {
         if (_stop) {
             break;
         }
 
+        bool jobStarted = false;
         auto availableThreads = availableThreadsInPool();
         // Always keep threads available for jobs with highest priority
         while (availableThreads > highPriorityCapacity() && !_stop && _data.hasQueuedJob()) {
             const auto [job, priority] = _data.pop();
             if (canRunJob(job)) {
-                startJob(job, priority);
+                jobStarted = startJob(job, priority) || jobStarted;
             } else {
                 addToPendingJobs(job, priority);
             }
@@ -130,16 +142,45 @@ void JobManager::run() noexcept {
         // Start job with the highest priority
         if (_data.hasHighestPriorityJob()) {
             const auto [job, priority] = _data.pop();
-            startJob(job, priority);
+            jobStarted = startJob(job, priority) || jobStarted;
         }
 
-        managePendingJobs();
+        const bool requeued = managePendingJobs();
 
-        Utility::msleep(100); // Sleep for 0.1 s
+        const bool hasQueuedJob = _data.hasQueuedJob();
+        // More queued work can start right away: run another pass without waiting. Progress is required so that a
+        // failing start does not spin.
+        if (hasQueuedJob && availableThreadsInPool() > highPriorityCapacity() && (jobStarted || requeued)) continue;
+
+        // A job wakes this loop from its own pool thread, just before that thread becomes idle again. While queued jobs
+        // wait for a thread, check again shortly instead of waiting for the full period.
+        const bool retrySoon = hasQueuedJob && threadReleaseRetries > 0;
+        if (retrySoon) --threadReleaseRetries;
+
+        if (waitForWakeUp(retrySoon ? threadReleaseRetryPeriod : mainLoopMaxPeriod)) {
+            threadReleaseRetries = maxThreadReleaseRetries;
+        }
     }
 }
 
-void JobManager::startJob(const std::shared_ptr<AbstractJob> job, const Poco::Thread::Priority priority) {
+void JobManager::wakeUp() noexcept {
+    {
+        const std::scoped_lock lock(_wakeUpMutex);
+        _wakeUpRequested = true;
+    }
+    _wakeUpCondition.notify_one();
+}
+
+// Returns true when woken up by `wakeUp()`, false when the timeout elapsed.
+bool JobManager::waitForWakeUp(const std::chrono::milliseconds timeout) {
+    std::unique_lock lock(_wakeUpMutex);
+    const bool wokenUp = _wakeUpCondition.wait_for(lock, timeout, [this] { return _wakeUpRequested; });
+    _wakeUpRequested = false;
+    return wokenUp;
+}
+
+// Returns true if the job was handed to a pool thread.
+bool JobManager::startJob(const std::shared_ptr<AbstractJob> job, const Poco::Thread::Priority priority) {
     try {
         if (job->isAborted()) {
             LOG_DEBUG(Log::instance()->getLogger(), "Job " << job->jobId() << " has been canceled");
@@ -150,6 +191,7 @@ void JobManager::startJob(const std::shared_ptr<AbstractJob> job, const Poco::Th
             if (!_data.addToRunningJobs(job->jobId())) {
                 LOG_WARN(Log::instance()->getLogger(), "Failed to insert job " << job->jobId() << " in _runningJobs map");
             }
+            return true;
         }
     } catch (Poco::NoThreadAvailableException &) {
         LOG_DEBUG(Log::instance()->getLogger(), "No more thread available, job " << job->jobId() << " queued");
@@ -157,10 +199,12 @@ void JobManager::startJob(const std::shared_ptr<AbstractJob> job, const Poco::Th
     } catch (Poco::Exception &e) {
         LOG_WARN(Log::instance()->getLogger(), "Failed to start job: " << e.what());
     }
+    return false;
 }
 
 void JobManager::eraseJob(const UniqueId jobId) {
     _data.erase(jobId);
+    wakeUp();
 }
 
 void JobManager::addToPendingJobs(const std::shared_ptr<AbstractJob> job, const Poco::Thread::Priority priority) {
@@ -175,7 +219,9 @@ bool JobManager::canRunJob(const std::shared_ptr<AbstractJob>) const {
     return true;
 }
 
-void JobManager::managePendingJobs() {
+// Returns true if a pending job was queued again for execution.
+bool JobManager::managePendingJobs() {
+    bool requeued = false;
     const auto pendingJobs = _data.pendingJobs();
     for (const auto &[jobId, jobInfo]: pendingJobs) {
         const auto &job = jobInfo.first;
@@ -188,10 +234,12 @@ void JobManager::managePendingJobs() {
             } else {
                 LOGW_DEBUG(Log::instance()->getLogger(), L"Queuing job " << job->jobId() << L" for execution");
                 _data.queue(job, priority);
+                requeued = true;
             }
             _data.removeFromPendingJobs(job->jobId());
         }
     }
+    return requeued;
 }
 
 } // namespace KDC
