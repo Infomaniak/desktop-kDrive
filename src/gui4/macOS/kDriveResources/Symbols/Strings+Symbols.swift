@@ -620,7 +620,7 @@ public enum KDriveLocalizable {
   public static let fileOpeningNotFoundMessage = KDriveLocalizable.tr("Localizable", "fileOpeningNotFoundMessage", fallback: "The requested item could not be found.")
   /// loco:6b16e538dc38eaaf2500aef4
   public static let fileOpeningWaitingSyncMessage = KDriveLocalizable.tr("Localizable", "fileOpeningWaitingSyncMessage", fallback: "This item is not synchronized yet. Synchronizing it may take some time.")
-  /// kDrive
+  /// loco:6b2411ca9cc68315c1088902
   public static let fileOpeningWindowTitle = KDriveLocalizable.tr("Localizable", "fileOpeningWindowTitle", fallback: "kDrive")
   /// loco:698b00c7f04008f614070e52
   public static let filesToExclude = KDriveLocalizable.tr("Localizable", "filesToExclude", fallback: "Files to exclude")
@@ -1152,9 +1152,6 @@ public enum KDriveLocalizable {
   public static let storageOnlineFree = KDriveLocalizable.tr("Localizable", "storageOnlineFree", fallback: "Available space on your subscription")
   /// loco:6ad372c478eb7e021a003dcc
   public static let storageOnlineUsed = KDriveLocalizable.tr("Localizable", "storageOnlineUsed", fallback: "kDrive files stored online")
-  /// loco:6b005b22689431b1cd0e5f37
-  ///  * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite).
-  public static let storageSubscriptionLabel = KDriveLocalizable.tr("Localizable", "storageSubscriptionLabel", fallback: "Subscription")
   /// loco:697a2640c1c052cea305d2d6
   public static let storageSyncBlockMacDescription = KDriveLocalizable.tr("Localizable", "storageSyncBlockMacDescription", fallback: "Manage synchronized folders to free up space on your Mac.")
   /// loco:697a26183f570e1362040242

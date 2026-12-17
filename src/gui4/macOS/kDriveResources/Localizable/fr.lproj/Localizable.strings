@@ -822,6 +822,9 @@
 /* loco:6b16e538dc38eaaf2500aef4 */
 "fileOpeningWaitingSyncMessage" = "Cet élément n’est pas encore synchronisé. La synchronisation peut prendre un certain temps.";
 
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
+
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Mode de synchronisation des fichiers";
 
@@ -1553,10 +1556,6 @@
 
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Fichiers kDrive stockés en ligne";
-
-/* loco:6b005b22689431b1cd0e5f37
- * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
-"storageSubscriptionLabel" = "Abonnement";
 
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Gérez les dossiers synchronisés pour libérer de l’espace sur votre Mac.";
