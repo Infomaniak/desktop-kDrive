@@ -1,0 +1,126 @@
+from unittest.mock import Mock
+
+import pytest
+import yaml
+
+import winget_maintenance as winget
+
+
+@pytest.mark.parametrize(("explicit", "target", "pending", "expected"), [
+    (False, "4.0.9.9", "4.0.11.0", False),  # published 4.0.10.0, compare numerically
+    (False, "4.0.11.0", "4.0.12.0", False),  # newer pending PR
+    (False, "4.0.11.0", "4.0.10.1", True),
+    (True, "4.0.11", "4.0.11.0", False),  # same version with trailing zero
+    (True, "4.0.9.9", "4.0.11.0", True),  # explicitly requested unlisted version
+])
+def test_candidate_checks_published_and_pending_versions(monkeypatch, explicit, target, pending, expected):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs")
+    monkeypatch.setattr(publisher, "catalog", lambda: ("base", ["4.0.10.0"]))
+    monkeypatch.setattr(publisher, "pending", lambda _: [({"html_url": "https://example.test/pr"}, [], {pending})])
+    assert bool(publisher.candidate(winget.Release(target, ""), [], explicit)) is expected
+
+
+def test_render_preserves_installer_options_and_updates_display_version():
+    installer = """
+PackageIdentifier: Vendor.Application
+PackageVersion: 4.0.3.8
+InstallerType: nullsoft
+InstallerSwitches:
+  Silent: /S /launch
+Installers:
+- Architecture: x64
+  InstallerUrl: https://example.test/4.0.3.8.exe
+  InstallerSha256: OLD
+  AppsAndFeaturesEntries:
+  - DisplayVersion: 4.0.3
+    ProductCode: kDrive
+ManifestType: installer
+"""
+    release = winget.Release("4.0.4.2", "https://example.test/4.0.4.2.exe")
+    rendered = winget.render_manifests({"app.installer.yaml": installer}, release, "NEW", 3, "")
+    manifest = yaml.safe_load(rendered["app.installer.yaml"])
+    assert manifest["PackageVersion"] == "4.0.4.2"
+    assert manifest["InstallerSwitches"]["Silent"] == "/S /launch"
+    assert manifest["Installers"] == [{
+        "Architecture": "x64", "InstallerUrl": release.url, "InstallerSha256": "NEW",
+        "AppsAndFeaturesEntries": [{"DisplayVersion": "4.0.4", "ProductCode": "kDrive"}],
+    }]
+
+
+@pytest.mark.parametrize(("review_endpoint", "editable"), [
+    (None, True), ("reviews", False), ("comments", False),
+])
+def test_existing_pull_requires_no_reviews_or_inline_comments(monkeypatch, review_endpoint, editable):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs")
+    pull = {"number": 123, "state": "open", "head": {
+        "ref": publisher.branch_prefix + "100-1", "sha": "tip", "repo": {"full_name": publisher.fork},
+    }}
+    files = [{"filename": f"{publisher.path}/4.0.4.2/Vendor.Application.yaml", "status": "added"}]
+    monkeypatch.setattr(winget, "items", lambda endpoint: [{"id": 42}]
+                        if endpoint.rsplit("/", 1)[-1] == review_endpoint else [])
+    monkeypatch.setattr(winget, "api", lambda _: pull)
+    assert publisher.review_free(pull, files, {"4.0.4.2"}) is editable
+
+
+def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeypatch):
+    env = {
+        "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
+        "WINGET_PACKAGE": "Vendor.Application", "WINGET_FORK": "publisher/winget-pkgs",
+        "WINGET_INSTALLER_URL": "https://example.test/{version}.exe",
+        "WINGET_KSTORE_URL": "https://example.test/feed", "WINGET_VERSION": "",
+        "GITHUB_EVENT_NAME": "schedule", "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_REPOSITORY": "publisher/source", "GITHUB_RUN_ID": "42",
+    }
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    publisher = winget.Maintainer(env["WINGET_PACKAGE"], env["WINGET_FORK"])
+    release = winget.Release("4.0.4.2", "https://example.test/4.0.4.2.exe")
+    refs = set()
+    monkeypatch.setattr(winget, "Maintainer", lambda *_: publisher)
+    monkeypatch.setattr(winget, "production_release", lambda *_: release)
+    monkeypatch.setattr(winget, "api", lambda _: {"object": {"sha": "tip"}})
+    monkeypatch.setattr(publisher, "verify_fork", lambda: "master")
+    monkeypatch.setattr(publisher, "tracked_pulls", list)
+    monkeypatch.setattr(publisher, "candidate", lambda *_, **__: ("tip", "4.0.4.1", []))
+    monkeypatch.setattr(publisher, "refs", lambda _: [{"ref": f"refs/{ref}"} for ref in refs])
+    monkeypatch.setattr(publisher, "create_ref", lambda ref, _: refs.add(ref))
+    monkeypatch.setattr(publisher, "delete_ref", refs.remove)
+    publish = Mock(return_value=("opened", "https://example.test/pr"))
+    monkeypatch.setattr(publisher, "publish", publish)
+    notify = Mock()
+    monkeypatch.setattr(winget, "notify", notify)
+
+    def cancel(wait):
+        assert wait == 600
+        assert "https://github.com/publisher/source/actions/runs/42" in notify.call_args.args[0]
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(winget.time, "sleep", cancel)
+    with pytest.raises(KeyboardInterrupt):
+        winget.main()
+    winget.main()
+    publish.assert_not_called()
+    assert notify.call_count == 1
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("WINGET_VERSION", release.version)
+    winget.main()
+    publish.assert_called_once_with(release, ("tip", "4.0.4.1", []))
+
+
+def test_merge_receipt_is_retained_until_notification_succeeds(monkeypatch):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs")
+    ref = f"{publisher.tags}/pulls/100-1"
+    pull = {"state": "closed", "merged_at": "2026-01-01", "title": "New version",
+            "html_url": "https://example.test/pr"}
+    monkeypatch.setattr(publisher, "refs", lambda _: [{"ref": f"refs/{ref}"}])
+    monkeypatch.setattr(winget, "items", lambda _: [pull])
+    delete_ref = Mock()
+    monkeypatch.setattr(publisher, "delete_ref", delete_ref)
+    notify = Mock(side_effect=[OSError("webhook unavailable"), None])
+    monkeypatch.setattr(winget, "notify", notify)
+    with pytest.raises(OSError):
+        publisher.tracked_pulls()
+    delete_ref.assert_not_called()
+    publisher.tracked_pulls()
+    delete_ref.assert_called_once_with(ref)
