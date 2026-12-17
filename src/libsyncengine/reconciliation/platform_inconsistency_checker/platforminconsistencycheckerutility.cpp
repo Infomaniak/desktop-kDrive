@@ -192,9 +192,17 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
         return true;
     }
 
+    // Win32 redirects a final path component whose name matches a reserved device name to the corresponding device,
+    // even when the name is followed by an extension: 'CON.xlsx' is resolved as the console device and can neither be
+    // created nor queried on Windows.
+    // See https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
+    // The reserved device names are therefore matched against the part of the name preceding the first dot.
+    const SyncName baseName = name.substr(0, name.find(Str('.')));
+
     for (const auto &reserved: reservedWinNames) {
-        if (CommonUtility::startsWithInsensitive(name, Str2SyncName(reserved)) && name.size() == reserved.size()) {
-            LOGW_INFO(Log::instance()->getLogger(), L"Name '" << Str2SyncName(reserved) << L"' is reserved on the filesystem");
+        if (CommonUtility::startsWithInsensitive(baseName, Str2SyncName(reserved)) && baseName.size() == reserved.size()) {
+            LOGW_INFO(Log::instance()->getLogger(), L"Name '" << SyncName2WStr(name) << L"' contains the reserved device name '"
+                                                              << Str2SyncName(reserved) << L"' on the filesystem");
             return true;
         }
     }

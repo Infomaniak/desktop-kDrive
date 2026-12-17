@@ -217,6 +217,24 @@ void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
         CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
     }
 
+    // A reserved device name also applies when followed by an extension, and the match is made on the part of the name
+    // preceding the first dot: 'CON.xlsx' is resolved as the console device by Win32 and cannot be created on Windows.
+    std::array<SyncName, 7> reservedWinNamesWithExtension{
+            {Str("CON.xlsx"), Str("con.XLSX"), Str("NUL.tar.gz"), Str("LPT1.log"), Str("Aux.pdf"), Str("COM1.dat"), Str("CoN")}};
+
+    for (const auto &name: reservedWinNamesWithExtension) {
+        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+    }
+
+    // Names whose part preceding the first dot is not a reserved device name are allowed, even if they start with a
+    // reserved device name or contain it.
+    std::array<SyncName, 6> allowedNames{
+            {Str("CONFIG.txt"), Str("CON2.txt"), Str("CON 1.xlsx"), Str(".con"), Str("Constructor.docx"), Str("NULa.x")}};
+
+    for (const auto &name: allowedNames) {
+        CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+    }
+
     CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
             Str("Item.{00000000-0000-0000-0000-000000000000}")));
     CPPUNIT_ASSERT(
