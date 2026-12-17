@@ -75,7 +75,13 @@ bool UpdateTree::deleteNode(std::shared_ptr<Node> node, bool deleteNodeLater, in
     } else {
         // Remove node from tree
         node->detach();
-        _validNodes.erase(*node->id());
+        if (const auto id = node->id()) {
+            _validNodes.erase(*id);
+        } else {
+            // A node without ID is not registered in the tree: there is nothing to erase.
+            LOGW_WARN(Log::instance()->getLogger(), L"Update tree: deleting a node without ID: " << Node::formatNode(node));
+            sentry::Handler::captureMessage(sentry::Level::Warning, "UpdateTree::deleteNode", "Node without ID");
+        }
     }
 
     return true;
