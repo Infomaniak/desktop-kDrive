@@ -600,33 +600,38 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
         CPPUNIT_ASSERT(node == _localUpdateTree->rootNode());
     }
 
-    // A rename of the parent directory is taken into account.
-    {
-        setUpUpdateTree(ReplicaSide::Local);
-        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id11", NodeType::Directory,
-                                                              testhelpers::defaultTime, testhelpers::defaultTime,
-                                                              testhelpers::defaultFileSize, "Dir 1/Dir 1.1", "Dir 1/Dir 1.1*"));
-        const auto node1 = _localUpdateTree->getNodeByPath("Dir 1");
-        const auto node11 = _localUpdateTree->getNodeByPath("Dir 1/Dir 1.1");
-        CPPUNIT_ASSERT(node1 && node11);
-
-        std::shared_ptr<Node> parentNode;
-        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok,
-                             _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 1/Dir 1.1/File 1.1.2", parentNode));
-        CPPUNIT_ASSERT(parentNode);
-        CPPUNIT_ASSERT(parentNode != node11);
-        CPPUNIT_ASSERT(parentNode->isTmp());
-        CPPUNIT_ASSERT(SyncName(Str("Dir 1.1*")) == parentNode->name());
-        CPPUNIT_ASSERT(parentNode->parentNode() == node1);
-        CPPUNIT_ASSERT(isChildOfItsParent(parentNode));
-    }
-
     // An item (or one of its ancestors) unknown to the DB cannot be resolved.
     {
         setUpUpdateTree(ReplicaSide::Local);
         std::shared_ptr<Node> parentNode;
         CPPUNIT_ASSERT_EQUAL(ExitCode::DataError,
                              _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 8/Dir 8.1/File 8.1.1", parentNode));
+    }
+
+    // Chained moves B -> C and A -> B
+    {
+        setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id2", NodeType::Directory,
+                                                              testhelpers::defaultTime, testhelpers::defaultTime,
+                                                              testhelpers::defaultFileSize, "Dir 2", "Dir 9"));
+        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id5", NodeType::Directory,
+                                                              testhelpers::defaultTime, testhelpers::defaultTime,
+                                                              testhelpers::defaultFileSize, "Dir 5", "Dir 2"));
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->step1MoveDirectory());
+
+        const auto nodeB = _localUpdateTree->getNodeByPath("Dir 9");
+        const auto nodeA = _localUpdateTree->getNodeByPath("Dir 2");
+        CPPUNIT_ASSERT(nodeB && nodeA);
+        CPPUNIT_ASSERT_EQUAL(NodeId("id2"), *nodeB->id());
+        CPPUNIT_ASSERT_EQUAL(NodeId("id5"), *nodeA->id());
+
+        // "Dir 5/File 5.1" is deleted and absent from the update tree: its parent is now at "Dir 2" (former A).
+        std::shared_ptr<Node> parentNode;
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok,
+                             _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 5/File 5.1", parentNode));
+        CPPUNIT_ASSERT(parentNode);
+        CPPUNIT_ASSERT(parentNode == nodeA);
+        CPPUNIT_ASSERT(parentNode != nodeB);
     }
 }
 
@@ -816,6 +821,21 @@ void TestUpdateTreeWorker::createSyncPalWithItemSnapshots(bool deletedItemIsLink
 
     _syncPal->copySnapshots();
     _localUpdateTreeWorker->setSyncPal(_syncPal);
+}
+
+DbNodeId TestUpdateTreeWorker::insertDirNode(const DbNodeId parentDbId, const SyncName &name, const NodeId &id) {
+    DbNodeId dbId = 0;
+    bool constraintError = false;
+    const DbNode dbNode(0, parentDbId, name, name, id, "drive " + id, testhelpers::defaultTime, testhelpers::defaultTime,
+                        testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultFileSize, std::nullopt);
+    CPPUNIT_ASSERT(_syncDb->insertNode(dbNode, dbId, constraintError));
+    return dbId;
+}
+
+void TestUpdateTreeWorker::insertOp(const OperationType type, const NodeId &id, const SyncPath &path, const SyncPath &destPath) {
+    _operationSet->insertOp(std::make_shared<FSOperation>(type, id, NodeType::Directory, testhelpers::defaultTime,
+                                                          testhelpers::defaultTime, testhelpers::defaultFileSize, path,
+                                                          destPath));
 }
 
 void TestUpdateTreeWorker::testStep4ItemTypeChanged() {
@@ -1371,9 +1391,9 @@ void TestUpdateTreeWorker::testDeleteRecreateBranch() {
 
 void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation() {
     /**
-     * DB (previous state):
+     * DB:
      *   Root
-     *   ├── A                (not in the update tree)
+     *   ├── A
      *   │   ├── B
      *   │   │   └── C
      *   │   └── E
@@ -1386,30 +1406,16 @@ void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation()
      *  - Move D -> A/B (D takes the place of the deleted B)
      * The parent Delete B is processed before Delete C: C must be attached to B, not to D which now carries the name B.
      */
-    const auto insertDirNode = [this](const DbNodeId parentDbId, const SyncName &name, const NodeId &id) {
-        DbNodeId dbId = 0;
-        bool constraintError = false;
-        const DbNode dbNode(0, parentDbId, name, name, id, "drive " + id, testhelpers::defaultTime, testhelpers::defaultTime,
-                            testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultFileSize, std::nullopt);
-        CPPUNIT_ASSERT(_syncDb->insertNode(dbNode, dbId, constraintError));
-        return dbId;
-    };
     const auto dbIdA = insertDirNode(_syncDb->rootNode().nodeId(), Str("A"), "idA");
     const auto dbIdB = insertDirNode(dbIdA, Str("B"), "idB");
     (void) insertDirNode(dbIdB, Str("C"), "idC");
     const auto dbIdE = insertDirNode(dbIdA, Str("E"), "idE");
     (void) insertDirNode(dbIdE, Str("F"), "idF");
     (void) insertDirNode(_syncDb->rootNode().nodeId(), Str("D"), "idD");
-    _syncDb->cache().reloadIfNeeded();
+    (void) _syncDb->cache().reloadIfNeeded();
 
     _localUpdateTree->clear();
 
-    const auto insertOp = [this](const OperationType type, const NodeId &id, const SyncPath &path,
-                                 const SyncPath &destPath = SyncPath()) {
-        _operationSet->insertOp(std::make_shared<FSOperation>(type, id, NodeType::Directory, testhelpers::defaultTime,
-                                                              testhelpers::defaultTime, testhelpers::defaultFileSize, path,
-                                                              destPath));
-    };
     insertOp(OperationType::Delete, "idB", "A/B");
     insertOp(OperationType::Delete, "idC", "A/B/C");
     insertOp(OperationType::Delete, "idE", "A/E");
@@ -1433,6 +1439,51 @@ void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation()
     for (const auto &[id, node]: _localUpdateTree->nodes()) {
         CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + id, !node->isTmp());
     }
+}
+
+void TestUpdateTreeWorker::testMoveParentAndDeleteChild() {
+    /*
+     * DB:
+     *   Root
+     *   └── A
+     *       └── B
+     *           ├── C
+     *           └── D
+     *
+     * Local operations:
+     *  - Delete A/B/C
+     *  - Move B -> B*
+     */
+    const auto dbIdA = insertDirNode(_syncDb->rootNode().nodeId(), Str("A"), "idA");
+    const auto dbIdB = insertDirNode(dbIdA, Str("B"), "idB");
+    (void) insertDirNode(dbIdB, Str("C"), "idC");
+    (void) insertDirNode(dbIdB, Str("D"), "idD");
+    (void) _syncDb->cache().reloadIfNeeded();
+
+    _localUpdateTree->clear();
+
+    insertOp(OperationType::Delete, "idC", "A/B/C");
+    insertOp(OperationType::Move, "idB", "A/B", "A/B*");
+
+    _localUpdateTreeWorker->execute();
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->exitCode());
+
+    const auto nodeB = _localUpdateTree->getNodeById("idB");
+    const auto nodeC = _localUpdateTree->getNodeById("idC");
+    const auto nodeD = _localUpdateTree->getNodeById("idD");
+    CPPUNIT_ASSERT(nodeB && nodeC && nodeD);
+    CPPUNIT_ASSERT(nodeB->hasChangeEvent(OperationType::Move));
+    CPPUNIT_ASSERT(nodeC->hasChangeEvent(OperationType::Delete));
+    CPPUNIT_ASSERT(nodeC->parentNode() == nodeB);
+    CPPUNIT_ASSERT(nodeD->parentNode() == nodeB);
+
+    // No orphan temporary node must remain.
+    for (const auto &[id, node]: _localUpdateTree->nodes()) {
+        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + id, !node->isTmp());
+    }
+
+    _localUpdateTree->drawUpdateTree(0);
 }
 
 void TestUpdateTreeWorker::testGetNodeFromDeletedPath() {
@@ -1482,7 +1533,6 @@ void TestUpdateTreeWorker::testGetNodeFromDeletedPath() {
         (void) updateTreeWorker->getOrCreateNodeFromPath(SyncPath("/A/AA/AAA"), node);
         CPPUNIT_ASSERT_EQUAL(nodeAAAcreate->id().value(), node->id().value());
     }
-
 
     {
         // More complex case where a branch is deleted and re-created, and a file is moved inside the newly created branch.

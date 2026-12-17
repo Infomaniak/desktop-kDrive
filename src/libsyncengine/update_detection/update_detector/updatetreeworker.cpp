@@ -1209,6 +1209,16 @@ ExitCode UpdateTreeWorker::createMissingNodesFromPath(const SyncPath &path, cons
 
 ExitCode UpdateTreeWorker::createMissingNodesForDeletedItem(const SyncPath &path, const SyncPath &createPath,
                                                             std::shared_ptr<Node> &parentNode) {
+    parentNode = nullptr;
+
+    // Search for the nearest ancestor in the update tree
+    std::shared_ptr<Node> ancestorNode;
+    if (const auto searchExitCode = searchForAncestorNode(createPath, ancestorNode); searchExitCode != ExitCode::Ok) {
+        LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTreeWorker::searchForAncestorNode: " << Utility::formatSyncPath(createPath)
+                                                                                         << L", code=" << searchExitCode);
+        return searchExitCode;
+    };
+
     // Determines the new path taking into account the Move operations
     SyncPath newPath;
     if (const auto newPathExitCode = getNewPathAfterMove(path, newPath); newPathExitCode != ExitCode::Ok) {
@@ -1216,19 +1226,6 @@ ExitCode UpdateTreeWorker::createMissingNodesForDeletedItem(const SyncPath &path
                                                                                        << L", code=" << newPathExitCode);
         return newPathExitCode;
     }
-
-    SyncPath newCreatePath;
-    if (createPath == path) {
-        newCreatePath = newPath;
-    }
-
-    // Search for the nearest ancestor in the update tree
-    std::shared_ptr<Node> ancestorNode;
-    if (const auto searchExitCode = searchForAncestorNode(newCreatePath, ancestorNode); searchExitCode != ExitCode::Ok) {
-        LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTreeWorker::searchForAncestorNode: " << Utility::formatSyncPath(newCreatePath)
-                                                                                         << L", code=" << searchExitCode);
-        return searchExitCode;
-    };
 
     // Get or create the ancestor nodes in the update tree according to the new path
     if (const auto createExitCode = createMissingNodesFromPath(newPath.parent_path(), ancestorNode, parentNode);
