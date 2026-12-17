@@ -74,7 +74,7 @@ extension HomeState {
         case .offline:
             return KDriveLocalizable.synchroStatusOfflineDescription
         case .noSync:
-            return ""   // No description
+            return "" // No description
         }
     }
 
@@ -188,6 +188,9 @@ struct SynchroStatusView: View {
         case .synchroIsPaused:
             matomo.track(eventWithCategory: .homePage, name: "startSync")
             resumeSynchro()
+        case .noSync:
+            matomo.track(eventWithCategory: .homePage, name: "configureSync")
+            (NSApp.delegate as? AppDelegate)?.openPreferences(tab: .accounts)
         default:
             break
         }

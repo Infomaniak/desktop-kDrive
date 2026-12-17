@@ -66,7 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let testing = AppDelegate.isRunningTests
         // DI eagerly creates services that log, so protect inherited pipes before resolving any services.
         let outputConfiguration = Result {
-            if !testing { try InheritedOutputStreams().configure() }
+            if !testing {
+                try InheritedOutputStreams().configure()
+            }
         }
         DriveTargetAssembly.setupDI(testing: testing)
 
@@ -193,6 +195,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dockIconManager?.showDockIconAndActivate()
         preferencesWindow?.window?.makeKeyAndOrderFront(nil)
         preferencesWindow?.window?.isReleasedWhenClosed = false
+    }
+
+    func openPreferences(tab: PreferencesViewTab, detail: PreferencesViewDetail? = nil) {
+        openPreferencesWindow()
+
+        @InjectService var router: PreferencesViewRouter
+        router.setCurrentTab(tab)
+        router.popToRoot()
+
+        if let detail {
+            router.append(detail)
+        }
     }
 
     func openOnboardingWindow() {
