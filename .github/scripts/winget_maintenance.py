@@ -71,10 +71,9 @@ def notify(message):
 class Release:
     version: str
     url: str
-    checksum: str = ""
 
 
-def production_release(feed_url, installer_template):
+def production_release(feed_url):
     if urlsplit(feed_url).scheme != "https":
         raise ValueError("The kStore feed must use HTTPS")
     with https(feed_url) as response:
@@ -84,26 +83,26 @@ def production_release(feed_url, installer_template):
         raise ValueError("kStore did not return a production release")
     version = f"{metadata['tag']}.{metadata['build_version']}"
     version_key(version)
-    url = installer_template.format(version=version)
-    if metadata["download_link"] != url:
-        raise ValueError("The production installer URL does not match the configured template")
-    checksum = metadata["checksum"].upper()
-    if not re.fullmatch(r"[A-F0-9]{64}", checksum):
-        raise ValueError("kStore did not return a valid SHA-256 checksum")
-    return Release(version, url, checksum)
+    return Release(version, metadata["download_link"])
 
 
 def installer_sha256(release):
     parsed = urlsplit(release.url)
     if parsed.scheme != "https" or not parsed.hostname:
         raise ValueError("The installer URL must use HTTPS")
+    sidecar = parsed._replace(path=parsed.path + ".sha256").geturl()
+    with https(sidecar, parsed.hostname) as response:
+        contents = response.read(1025)
+    expected = contents.strip()
+    if len(contents) > 1024 or not re.fullmatch(rb"[A-Fa-f0-9]{64}", expected):
+        raise ValueError("The installer .sha256 sidecar does not contain a valid SHA-256 checksum")
     sha = hashlib.sha256()
     with https(release.url, parsed.hostname) as response:
         for chunk in iter(lambda: response.read(1024 * 1024), b""):
             sha.update(chunk)
     checksum = sha.hexdigest().upper()
-    if release.checksum and checksum != release.checksum:
-        raise ValueError("The downloaded installer does not match the kStore checksum")
+    if checksum != expected.decode("ascii").upper():
+        raise ValueError("The downloaded installer does not match its .sha256 sidecar")
     return checksum
 
 
@@ -115,7 +114,7 @@ def manifest_version(package_path, filename):
     return None
 
 
-def render_manifests(sources, release, checksum, components, license_url):
+def render_manifests(sources, release, checksum, components):
     rendered = {}
     installer_count = 0
     display = ".".join(release.version.split(".")[:components]) if components else release.version
@@ -137,8 +136,6 @@ def render_manifests(sources, release, checksum, components, license_url):
                 for app in entry.get("AppsAndFeaturesEntries", []):
                     if "DisplayVersion" in app:
                         app["DisplayVersion"] = display
-        if license_url and manifest["ManifestType"] in {"defaultLocale", "locale"} and "LicenseUrl" in manifest:
-            manifest["LicenseUrl"] = license_url.format(version=release.version, display_version=display)
         schema = next((line for line in source.splitlines() if line.startswith("# yaml-language-server:")), "")
         rendered[name] = (schema + "\n\n" if schema else "") + yaml.safe_dump(
             manifest, sort_keys=False, allow_unicode=True, width=4096,
@@ -271,7 +268,6 @@ class Maintainer:
                 sources[entry["name"]] = base64.b64decode(blob["content"]).decode("utf-8-sig")
         rendered = render_manifests(
             sources, release, installer_sha256(release), int(os.environ["WINGET_DISPLAY_COMPONENTS"]),
-            os.environ["WINGET_LICENSE_URL"],
         )
         title = f"New version: {self.package} version {release.version}"
         for pull, files, versions in sorted(pending, key=lambda entry: entry[0]["number"], reverse=True):
@@ -290,7 +286,7 @@ class Maintainer:
         self.create_ref(f"{self.tags}/pulls/{suffix}", base_sha)
         pull = api(f"{self.upstream_api}/pulls", method="POST", data={
             "base": BASE, "head": f"{self.owner}:{branch}", "title": title,
-            "body": "Updates the package manifests from the previous published version and computes the installer SHA-256.",
+            "body": "Updates the previous published manifests and verifies the installer against its .sha256 sidecar.",
             "maintainer_can_modify": True,
         })
         return "opened", pull["html_url"]
@@ -322,14 +318,13 @@ def main():
     maintainer = Maintainer(os.environ["WINGET_PACKAGE"], os.environ["WINGET_FORK"])
     default_branch = maintainer.verify_fork()
     tracked = maintainer.tracked_pulls()
-    template = os.environ["WINGET_INSTALLER_URL"]
     feed_url = os.environ["WINGET_KSTORE_URL"]
     requested = os.environ["WINGET_VERSION"].strip()
     if requested:
         version_key(requested)
-        release = Release(requested, template.format(version=requested))
+        release = Release(requested, os.environ["WINGET_MANUAL_INSTALLER_URL"].format(version=requested))
     else:
-        release = production_release(feed_url, template)
+        release = production_release(feed_url)
     candidate = maintainer.candidate(release, tracked, explicit=bool(requested))
     if not candidate:
         return
@@ -350,7 +345,7 @@ def main():
             raise
         time.sleep(600)
         maintainer.delete_ref(gate)
-        if production_release(feed_url, template) != release:
+        if production_release(feed_url) != release:
             print("Production changed during the cancellation window; leaving it for the next check.")
             return
         candidate = maintainer.candidate(release, maintainer.tracked_pulls(), explicit=False)

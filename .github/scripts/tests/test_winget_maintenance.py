@@ -1,3 +1,6 @@
+import hashlib
+import io
+import json
 from unittest.mock import Mock
 
 import pytest
@@ -37,14 +40,48 @@ Installers:
 ManifestType: installer
 """
     release = winget.Release("4.0.4.2", "https://example.test/4.0.4.2.exe")
-    rendered = winget.render_manifests({"app.installer.yaml": installer}, release, "NEW", 3, "")
+    locale = "ManifestType: defaultLocale\nLicenseUrl: https://example.test/license\n"
+    rendered = winget.render_manifests({"app.installer.yaml": installer, "app.locale.en-US.yaml": locale}, release, "NEW", 3)
     manifest = yaml.safe_load(rendered["app.installer.yaml"])
     assert manifest["PackageVersion"] == "4.0.4.2"
+    assert yaml.safe_load(rendered["app.locale.en-US.yaml"])["LicenseUrl"] == "https://example.test/license"
     assert manifest["InstallerSwitches"]["Silent"] == "/S /launch"
     assert manifest["Installers"] == [{
         "Architecture": "x64", "InstallerUrl": release.url, "InstallerSha256": "NEW",
         "AppsAndFeaturesEntries": [{"DisplayVersion": "4.0.4", "ProductCode": "kDrive"}],
     }]
+
+
+def test_production_uses_kstore_download_link_without_a_checksum(monkeypatch):
+    payload = {"result": "success", "data": {
+        "tag": "4.0.4", "build_version": "2", "channel": "production",
+        "download_link": "https://cdn.example.test/releases/kDrive-setup.exe",
+    }}
+    monkeypatch.setattr(winget, "https", lambda _: io.BytesIO(json.dumps(payload).encode()))
+    assert winget.production_release("https://example.test/kstore") == winget.Release(
+        "4.0.4.2", payload["data"]["download_link"],
+    )
+
+
+@pytest.mark.parametrize(("sidecar", "error"), [
+    (hashlib.sha256(b"installer").hexdigest().encode() + b"\r\n", None),
+    (b"0" * 64, "does not match"),
+    (b"not a checksum", "does not contain a valid"),
+])
+def test_installer_is_verified_against_storage_sidecar(monkeypatch, sidecar, error):
+    release = winget.Release("4.0.4.2", "https://example.test/app.exe")
+    fetch = Mock(side_effect=[io.BytesIO(sidecar), io.BytesIO(b"installer")])
+    monkeypatch.setattr(winget, "https", fetch)
+    if error:
+        with pytest.raises(ValueError, match=error):
+            winget.installer_sha256(release)
+    else:
+        assert winget.installer_sha256(release) == hashlib.sha256(b"installer").hexdigest().upper()
+    assert fetch.call_args_list[0].args == (release.url + ".sha256", "example.test")
+    if error == "does not contain a valid":
+        assert fetch.call_count == 1
+    else:
+        assert fetch.call_args_list[1].args == (release.url, "example.test")
 
 
 @pytest.mark.parametrize(("review_endpoint", "editable"), [
@@ -66,7 +103,7 @@ def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeyp
     env = {
         "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
         "WINGET_PACKAGE": "Vendor.Application", "WINGET_FORK": "publisher/winget-pkgs",
-        "WINGET_INSTALLER_URL": "https://example.test/{version}.exe",
+        "WINGET_MANUAL_INSTALLER_URL": "https://example.test/{version}.exe",
         "WINGET_KSTORE_URL": "https://example.test/feed", "WINGET_VERSION": "",
         "GITHUB_EVENT_NAME": "schedule", "GITHUB_SERVER_URL": "https://github.com",
         "GITHUB_REPOSITORY": "publisher/source", "GITHUB_RUN_ID": "42",

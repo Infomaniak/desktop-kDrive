@@ -23,10 +23,12 @@ replacing a newer submission.
 - For a scheduled upgrade, kChat links to the Actions run. Use **Cancel workflow** within ten minutes to suppress that
   exact version on future scheduled runs. A newer release still triggers a check; a manual run can override suppression.
   At the end of the window, the workflow confirms that kStore still reports the same release and rechecks WinGet.
-- The publisher computes the installer SHA-256 and compares it with kStore's checksum when using the production feed.
-  It regenerates manifests from the latest published version. It can replace an older submission it owns if there have
-  been no reviews or inline review comments; otherwise it opens a separate PR. It does not change submissions from other
-  publishers. It checks the current PR head before updating and GitHub rejects the commit if that head has changed.
+- The publisher takes the production installer URL from kStore and uses the URL template only for explicitly selected
+  versions. It verifies the downloaded installer against the `.sha256` sidecar next to it in storage.
+  It regenerates manifests from the latest published version without rewriting the license URL.
+  It can replace an older submission it owns if there have been no reviews or inline review comments; otherwise it
+  opens a separate PR. It does not change submissions from other publishers. It checks the current PR head before
+  updating and GitHub rejects the commit if that head has changed.
 - kChat reports PR creation and updates, then reports merges on a subsequent check. The fork's
   `winget-ci/<package>/pulls/*` tags are merge-notification receipts, removed after reporting the merge or detecting a
   closure without merge. Keep them even if the corresponding PR branch is deleted. Merge delivery is at least once
@@ -41,8 +43,9 @@ message is sent.
 Call [`winget-maintenance.yml`](workflows/winget-maintenance.yml) from the project's own `schedule` and
 `workflow_dispatch` workflow. Use one caller per package. For cross-repository calls, pin the workflow to a commit
 SHA and pass that same SHA in `scripts-ref`. Supply the package ID, publisher fork, public kStore production URL,
-and installer URL template containing `{version}`. Also pass the publisher token and kChat webhook as secrets.
-Optional inputs can shorten the installed app's display version and update versioned license links.
+and manual installer URL template containing `{version}`. Each installer must have a sibling `.sha256` file
+containing its hexadecimal SHA-256 digest. Also pass the publisher token and kChat webhook as secrets.
+The optional `display-version-components` input can shorten the installed app's display version.
 
 The workflow supports existing packages with dotted numeric versions and a single installer without a separate
 signature hash. It copies the current manifest metadata, so unrelated packaging changes, new architectures, and

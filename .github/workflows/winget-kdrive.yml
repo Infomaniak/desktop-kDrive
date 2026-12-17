@@ -21,9 +21,8 @@ jobs:
       fork: ${{ vars.WINGET_PUBLISHER_FORK }}
       version: ${{ inputs.version || '' }}
       kstore-url: https://api.infomaniak.com/1/app-information/applications/version/no-auth?channel=production&platform=windows&deviceOsVersion=10.0.26100&store=kStore&name=com.infomaniak.drive&app_version=0.0.0.0
-      installer-url: https://download.storage.infomaniak.com/drive/desktopclient/kDrive-{version}.exe
+      manual-installer-url: https://download.storage.infomaniak.com/drive/desktopclient/kDrive-{version}.exe
       display-version-components: 3
-      license-url: https://github.com/Infomaniak/desktop-kDrive/blob/{display_version}/LICENSE
     secrets:
       publisher-token: ${{ secrets.WINGET_PUBLISHER_TOKEN }}
       kchat-webhook: ${{ secrets.KCHAT_WEBHOOK_URL }}

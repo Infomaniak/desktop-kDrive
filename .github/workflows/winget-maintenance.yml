@@ -19,18 +19,14 @@ on:
         description: Public kStore production version endpoint
         required: true
         type: string
-      installer-url:
-        description: HTTPS installer URL template containing {version}
+      manual-installer-url:
+        description: HTTPS installer URL template containing {version}, used only for explicitly selected versions
         required: true
         type: string
       display-version-components:
         description: Number of version components displayed by the installed app (0 uses the full version)
         type: number
         default: 0
-      license-url:
-        description: Optional license URL template using {version} or {display_version}
-        type: string
-        default: ""
       scripts-repository:
         description: Repository hosting the reusable workflow and script
         type: string
@@ -74,7 +70,6 @@ jobs:
           WINGET_PACKAGE: ${{ inputs.package }}
           WINGET_VERSION: ${{ inputs.version }}
           WINGET_KSTORE_URL: ${{ inputs.kstore-url }}
-          WINGET_INSTALLER_URL: ${{ inputs.installer-url }}
+          WINGET_MANUAL_INSTALLER_URL: ${{ inputs.manual-installer-url }}
           WINGET_DISPLAY_COMPONENTS: ${{ inputs.display-version-components }}
-          WINGET_LICENSE_URL: ${{ inputs.license-url }}
         run: python .github/scripts/winget_maintenance.py
