@@ -1386,7 +1386,7 @@ void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation()
      *  - Move D -> A/B (D takes the place of the deleted B)
      * The parent Delete B is processed before Delete C: C must be attached to B, not to D which now carries the name B.
      */
-    const auto insertDir = [this](const DbNodeId parentDbId, const SyncName &name, const NodeId &id) {
+    const auto insertDirNode = [this](const DbNodeId parentDbId, const SyncName &name, const NodeId &id) {
         DbNodeId dbId = 0;
         bool constraintError = false;
         const DbNode dbNode(0, parentDbId, name, name, id, "drive " + id, testhelpers::defaultTime, testhelpers::defaultTime,
@@ -1394,12 +1394,12 @@ void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation()
         CPPUNIT_ASSERT(_syncDb->insertNode(dbNode, dbId, constraintError));
         return dbId;
     };
-    const auto dbIdA = insertDir(_syncDb->rootNode().nodeId(), Str("A"), "idA");
-    const auto dbIdB = insertDir(dbIdA, Str("B"), "idB");
-    (void) insertDir(dbIdB, Str("C"), "idC");
-    const auto dbIdE = insertDir(dbIdA, Str("E"), "idE");
-    (void) insertDir(dbIdE, Str("F"), "idF");
-    (void) insertDir(_syncDb->rootNode().nodeId(), Str("D"), "idD");
+    const auto dbIdA = insertDirNode(_syncDb->rootNode().nodeId(), Str("A"), "idA");
+    const auto dbIdB = insertDirNode(dbIdA, Str("B"), "idB");
+    (void) insertDirNode(dbIdB, Str("C"), "idC");
+    const auto dbIdE = insertDirNode(dbIdA, Str("E"), "idE");
+    (void) insertDirNode(dbIdE, Str("F"), "idF");
+    (void) insertDirNode(_syncDb->rootNode().nodeId(), Str("D"), "idD");
     _syncDb->cache().reloadIfNeeded();
 
     _localUpdateTree->clear();
