@@ -95,13 +95,12 @@ Item {
         }
     }
 
-    Image {
+    IKTintedIcon {
         anchors.centerIn: parent
         width: IKMainWindow.homeStatusSetupImageWidth
         height: IKMainWindow.homeStatusSetupImageHeight
         visible: root.status === HomeController.SetupRequired
         source: "qrc:/assets/main/home/status-setup-drawer.svg"
-        sourceSize.width: width
-        sourceSize.height: height
+        color: IKColors.outlineIllustration
     }
 }

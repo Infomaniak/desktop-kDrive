@@ -58,7 +58,7 @@ QtObject {
     readonly property real footerHeight: 44
 
     readonly property real emptyIllustrationMaxWidth: 200
-    readonly property real emptyIllustrationAspectRatio: 184 / 122
+    readonly property real emptyIllustrationAspectRatio: 185.588 / 123.368
     readonly property real emptyContentSpacing: IKSpacing.s32
     readonly property real emptyTextSpacing: IKSpacing.s8
     readonly property real emptyContentMargin: IKSpacing.s24

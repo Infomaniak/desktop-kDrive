@@ -53,15 +53,12 @@ Item {
             height: IKStorage.illustrationSize
             width: IKStorage.illustrationSize
 
-            Image {
+            IKTintedIcon {
                 anchors.centerIn: parent
-                fillMode: Image.PreserveAspectFit
                 height: IKStorage.illustrationGraphicHeight
-                smooth: true
-                source: "qrc:/assets/main/storage/unavailable.svg"
-                sourceSize.height: height
-                sourceSize.width: width
                 width: IKStorage.illustrationGraphicWidth
+                source: "qrc:/assets/main/storage/unavailable.svg"
+                color: IKColors.outlineIllustration
             }
         }
         Column {

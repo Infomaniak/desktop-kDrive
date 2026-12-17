@@ -26,14 +26,12 @@ Item {
         anchors.centerIn: parent
         spacing: IKActivities.emptyContentSpacing
 
-        Image {
+        IKTintedIcon {
             anchors.horizontalCenter: parent.horizontalCenter
             width: IKActivities.noActivityIllustrationWidth
             height: IKActivities.noActivityIllustrationHeight
-            source: ThemeMode.isDark ? "qrc:/assets/main/activities/empty-dark.svg" : "qrc:/assets/main/activities/empty.svg"
-            fillMode: Image.PreserveAspectFit
-            sourceSize.width: width
-            sourceSize.height: height
+            source: "qrc:/assets/main/activities/no-activity.svg"
+            color: IKColors.outlineIllustration
         }
 
         Column {

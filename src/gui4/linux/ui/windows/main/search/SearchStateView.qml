@@ -36,14 +36,12 @@ Item {
         width: Math.max(0, parent.width - 2 * IKSearch.emptyContentMargin)
         spacing: IKSearch.emptyContentSpacing
 
-        Image {
+        IKTintedIcon {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(IKSearch.emptyIllustrationMaxWidth, parent.width)
             height: width / IKSearch.emptyIllustrationAspectRatio
-            source: ThemeMode.isDark ? "qrc:/assets/main/search/empty-dark.svg" : "qrc:/assets/main/search/empty.svg"
-            fillMode: Image.PreserveAspectFit
-            sourceSize.width: width
-            sourceSize.height: height
+            source: "qrc:/assets/main/activities/no-activity.svg"
+            color: IKColors.outlineIllustration
         }
 
         Column {
