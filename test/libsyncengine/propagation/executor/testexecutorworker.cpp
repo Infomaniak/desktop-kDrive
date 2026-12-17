@@ -234,15 +234,31 @@ class ExecutorWorkerMock : public ExecutorWorker {
 
         using ArgsMap = std::map<std::shared_ptr<Node>, std::shared_ptr<Node>>;
         void setCorrespondingNodeInOtherTree(ArgsMap nodeMap) { _correspondingNodeInOtherTree = nodeMap; };
+        // Stub the listing of the remote parent directory with a predefined result, so that the tests do not need to
+        // upload any item to the remote side.
+        void setCheckAlreadyExcludedResult(const ExitInfo &exitInfo, const NodeId &existingRemoteNodeId) {
+            _checkAlreadyExcludedResult = {exitInfo, existingRemoteNodeId};
+        };
 
     protected:
         ArgsMap _correspondingNodeInOtherTree;
+        std::optional<std::pair<ExitInfo, NodeId>> _checkAlreadyExcludedResult;
         virtual std::shared_ptr<Node> correspondingNodeInOtherTree(const std::shared_ptr<Node> node) {
             if (auto it = _correspondingNodeInOtherTree.find(node); it != _correspondingNodeInOtherTree.cend()) {
                 return it->second;
             }
 
             return nullptr;
+        };
+
+        ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId,
+                                      NodeId &existingRemoteNodeId) override {
+            if (_checkAlreadyExcludedResult.has_value()) {
+                existingRemoteNodeId = _checkAlreadyExcludedResult->second;
+                return _checkAlreadyExcludedResult->first;
+            }
+
+            return ExecutorWorker::checkAlreadyExcluded(absolutePath, parentId, existingRemoteNodeId);
         };
 };
 
@@ -1094,6 +1110,68 @@ void TestExecutorWorker::testCheckAlreadyExcluded() {
 
     exitInfo = _executorWorker->checkAlreadyExcluded(localFilePath2, remoteTmpDir.id());
     CPPUNIT_ASSERT(exitInfo == ExitInfo(ExitCode::DataError, ExitCause::FileExists));
+}
+
+void TestExecutorWorker::testResolveCreateDestinationAlreadyExists() {
+    _syncPal->_syncOps->clear();
+    _syncPal->setRestart(false);
+    std::vector<Error> errors;
+    _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
+    const auto executorWorkerMock = std::make_shared<ExecutorWorkerMock>(_syncPal, "Executor", "EXEC");
+
+    // The remote parent directory of the new item
+    const auto remoteParentNode = std::make_shared<Node>(1, ReplicaSide::Remote, Str("parent"), NodeType::Directory,
+                                                         OperationType::None, "remote_parent_id", testhelpers::defaultTime,
+                                                         testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteParentNode->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
+
+    // Create operation of a local item unknown to the sync, propagated to the remote side
+    const auto syncOp = generateSyncOperationWithNestedNodes(1, Str("parent"), OperationType::Create, NodeType::File);
+    syncOp->setTargetSide(ReplicaSide::Remote);
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp->affectedNode());
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(syncOp->correspondingNode());
+    executorWorkerMock->setCorrespondingNodeInOtherTree({{syncOp->affectedNode()->parentNode(), remoteParentNode}});
+
+    // The local item exists on the disk and the remote parent directory already contains an item with the same name
+    const SyncPath absoluteLocalFilePath = _syncPal->localPath() / syncOp->affectedNode()->getPath();
+    std::filesystem::create_directories(absoluteLocalFilePath.parent_path());
+    std::ofstream(absoluteLocalFilePath).close();
+    executorWorkerMock->setCheckAlreadyExcludedResult(ExitInfo(ExitCode::DataError, ExitCause::FileExists), "existing_remote_id");
+
+    // The conflict is resolved: the local item is renamed with a conflict suffix, no item is blacklisted and the sync is
+    // not restarted
+    const ExitInfo exitInfo =
+            executorWorkerMock->handleOpsAlreadyExistError(syncOp, {ExitCode::BackError, ExitCause::FileExists});
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+    CPPUNIT_ASSERT(!std::filesystem::exists(absoluteLocalFilePath));
+    bool renamedFileExists = false;
+    for (const auto &entry: std::filesystem::directory_iterator(absoluteLocalFilePath.parent_path())) {
+        if (const SyncName fileName = entry.path().filename().native();
+            fileName.find(absoluteLocalFilePath.stem().native() + Str("_conflict_")) == 0) {
+            renamedFileExists = true;
+        }
+    }
+    CPPUNIT_ASSERT(renamedFileExists);
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(syncOp->affectedNode()->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(!_syncPal->restart());
+    CPPUNIT_ASSERT_EQUAL(size_t(1), errors.size());
+    CPPUNIT_ASSERT_EQUAL(ConflictType::CreateCreate, errors.front().conflictType());
+    CPPUNIT_ASSERT_EQUAL(std::string("existing_remote_id"), errors.front().remoteNodeId());
+
+    // If the local item does not exist on the disk, the regular blacklisting handling applies
+    const auto syncOp2 = generateSyncOperationWithNestedNodes(1, Str("parent"), OperationType::Create, NodeType::File);
+    syncOp2->setTargetSide(ReplicaSide::Remote);
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp2->affectedNode());
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(syncOp2->correspondingNode());
+    executorWorkerMock->setCorrespondingNodeInOtherTree({{syncOp2->affectedNode()->parentNode(), remoteParentNode}});
+    // Save the path before the call: the op nodes are deleted from the update trees by the regular handling
+    const SyncPath relativeAffectedPath2 = syncOp2->affectedNode()->getPath();
+
+    const ExitInfo exitInfo2 =
+            executorWorkerMock->handleOpsAlreadyExistError(syncOp2, {ExitCode::BackError, ExitCause::FileExists});
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo2.code());
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(relativeAffectedPath2, ReplicaSide::Local));
+    CPPUNIT_ASSERT(_syncPal->restart());
 }
 
 void TestExecutorWorker::testAffectedUpdateTree() {

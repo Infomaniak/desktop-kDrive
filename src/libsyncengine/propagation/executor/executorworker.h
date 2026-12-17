@@ -74,6 +74,9 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         /// @note _executorExitCode and _executorExitCause must be set when the function returns
         void execute() override;
 
+        ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId);
+        virtual ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId, NodeId &existingRemoteNodeId);
+
     private:
         void setJobCallbacks(const std::shared_ptr<SyncJob> &job);
         void updateJobProgress(const std::shared_ptr<SyncJob> &job, const int16_t progress);
@@ -81,7 +84,6 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         void initSyncFileItem(SyncOpPtr syncOp, SyncFileItem &syncItem);
 
         ExitInfo handleCreateOp(SyncOpPtr syncOp, std::shared_ptr<SyncJob> &job, bool &ignored, bool &hydrating);
-        ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId);
         ExitInfo generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<SyncJob> &job, bool &hydrating) noexcept;
         ExitInfo checkLiteSyncInfoForCreate(SyncOpPtr syncOp, const SyncPath &path, bool &isDehydratedPlaceholder);
         ExitInfo createPlaceholder(const SyncPath &relativeLocalPath);
@@ -151,6 +153,10 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         ExitInfo handleOpsFileNotFound(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
         ExitInfo handleOpsBlacklistRemoteFile(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
         ExitInfo handleOpsAlreadyExistError(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
+        //! Rename the local item with a conflict suffix when its remote creation is refused because an item with the same
+        //! name already exists in the destination directory. Returns Ok if the conflict has been resolved, or
+        //! ExitInfo{DataError, FileExists} if the situation must fall back to the regular blacklisting handling.
+        ExitInfo resolveCreateDestinationAlreadyExists(SyncOpPtr syncOp);
 
         ExitInfo removeDependentOps(SyncOpPtr syncOp);
         ExitInfo removeDependentOps(const SyncOpPtr syncOp, std::shared_ptr<Node> localNode, std::shared_ptr<Node> remoteNode);
