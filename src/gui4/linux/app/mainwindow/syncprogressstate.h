@@ -37,6 +37,7 @@ class SyncProgressState final : public QObject {
         Q_PROPERTY(Phase phase READ phase NOTIFY progressChanged)
         Q_PROPERTY(qint32 completedItems READ completedItems NOTIFY progressChanged)
         Q_PROPERTY(qint32 totalItems READ totalItems NOTIFY progressChanged)
+        Q_PROPERTY(qint32 listedItems READ listedItems NOTIFY progressChanged)
 
     public:
         enum class Phase : uint8_t {
@@ -52,6 +53,8 @@ class SyncProgressState final : public QObject {
         [[nodiscard]] Phase phase() const { return _phase; }
         [[nodiscard]] qint32 completedItems() const { return _completedItems; }
         [[nodiscard]] qint32 totalItems() const { return _totalItems; }
+        /** Items listed so far while exploring, 0 in the other phases. */
+        [[nodiscard]] qint32 listedItems() const { return _listedItems; }
 
     signals:
         void progressChanged();
@@ -63,6 +66,7 @@ class SyncProgressState final : public QObject {
         Phase _phase{Phase::None};
         qint32 _completedItems{0};
         qint32 _totalItems{0};
+        qint32 _listedItems{0};
 };
 
 } // namespace KDC
