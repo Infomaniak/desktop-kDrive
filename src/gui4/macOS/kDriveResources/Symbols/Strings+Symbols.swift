@@ -1088,6 +1088,10 @@ public enum KDriveLocalizable {
   public static let releaseChannelInternal = KDriveLocalizable.tr("Localizable", "releaseChannelInternal", fallback: "Internal")
   /// loco:69e9e6c1a3c665593e087513
   public static let releaseChannelTest = KDriveLocalizable.tr("Localizable", "releaseChannelTest", fallback: "Test")
+  /// loco:6989f770846cf1434e073c83
+  public static func searchBoxPlaceholder(_ p1: Any) -> String {
+    return KDriveLocalizable.tr("Localizable", "searchBoxPlaceholder", String(describing: p1), fallback: "Search in %@")
+  }
   /// loco:69eb8137c1ea8e116a0ba282
   ///  * Search field placeholder in SearchSheetView.
   public static let searchPlaceholder = KDriveLocalizable.tr("Localizable", "searchPlaceholder", fallback: "Search…")

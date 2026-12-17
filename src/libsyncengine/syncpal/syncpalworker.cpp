@@ -137,6 +137,12 @@ bool SyncPalWorker::shouldBePaused(const SyncPalWorker::ReplicaWorkers &workers)
         }
     }
 
+    if (syncDirNotAccessible) {
+        // The sync folder is inaccessible: the related errors will be resolved when the sync is unpaused, if the
+        // folder is accessible again by then.
+        _resolveSyncDirErrorsOnUnpause = true;
+    }
+
     if (httpBlockingError || (rfsoError && !networkIssue)) {
         handleBackError();
         return true;
@@ -522,6 +528,12 @@ void SyncPalWorker::execute() {
                 _isPaused = false;
                 _unpauseAsked = false;
                 LOG_SYNCPAL_INFO(_logger, "***** Resume");
+                if (_resolveSyncDirErrorsOnUnpause) {
+                    // The sync was paused because the sync folder was inaccessible. It may be accessible again (e.g.
+                    // the volume was reconnected): resolve the obsolete errors before restarting the sync.
+                    _resolveSyncDirErrorsOnUnpause = false;
+                    resolveSyncDirErrorsIfAccessible();
+                }
             }
         }
 
@@ -886,6 +898,44 @@ bool SyncPalWorker::tryToFixDbNodeIdsAfterSyncDirChange() {
     sentry::Handler::instance()->captureMessage(KDC::sentry::Level::Info, "SyncDb successfully fixed after sync dir change",
                                                 "Sync Dir migration success");
     return true;
+}
+
+/**
+ * @brief Resolves the errors related to an inaccessible sync folder, if the sync folder is accessible again.
+ *
+ * Called when the sync is unpaused after a pause caused by the sync folder being inaccessible (e.g. the sync folder
+ * was located on a disconnected volume). Since the unpause itself does not prove that the folder can be read again,
+ * both the folder lookup and its readability are verified before resolving the errors.
+ *
+ * This runs on the sync worker thread on purpose: on an unresponsive network volume, the file system operations below
+ * can block for a long time and must never run on the main thread, nor while holding a lock on the sync map.
+ */
+void SyncPalWorker::resolveSyncDirErrorsIfAccessible() {
+    bool exists = false;
+    IoError ioError = IoError::Unknown;
+    if (!IoHelper::checkIfPathExists(_syncPal->localPath(), exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Error in IoHelper::checkIfPathExists " << Utility::formatIoError(_syncPal->localPath(), ioError));
+        return;
+    }
+    if (!exists || ioError != IoError::Success) {
+        // The sync folder is still inaccessible, keep the errors.
+        return;
+    }
+
+    // checkIfPathExists only proves that the folder can be looked up, not read: make sure a directory listing is
+    // possible before declaring the folder accessible again.
+    IoHelper::DirectoryIterator dirIterator(_syncPal->localPath(), /*recursive=*/false, ioError,
+                                            /*skipPermissionDenied=*/false);
+    if (ioError != IoError::Success) {
+        LOGW_SYNCPAL_WARN(_logger, L"Cannot read the sync folder " << Utility::formatIoError(_syncPal->localPath(), ioError));
+        return;
+    }
+
+    // The sync folder is accessible again: the related errors are obsolete and must not linger in the GUI.
+    for (const ExitCause exitCause: {ExitCause::SyncDirAccessError, ExitCause::SyncDirDiskMissing}) {
+        _syncPal->resolveSyncErrorsByExitCause(exitCause);
+    }
 }
 
 void SyncPalWorker::resetVfsFilesStatus() {

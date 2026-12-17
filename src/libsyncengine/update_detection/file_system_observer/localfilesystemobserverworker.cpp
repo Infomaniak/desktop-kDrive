@@ -124,9 +124,10 @@ ExitInfo LocalFileSystemObserverWorker::processDetectedChanges(const std::list<s
         }
 
         const SyncPath absolutePath = path.native();
-        const SyncPath relativePath = CommonUtility::relativePath(_syncPal->localPath(), absolutePath);
+        auto isRelative = false;
+        const SyncPath relativePath = CommonUtility::relativePath(_syncPal->localPath(), absolutePath, isRelative);
 
-        if (relativePath.empty()) {
+        if (!isRelative) {
             // Ignore events on the sync folder itself, or paths that are not under the sync folder
             continue;
         }

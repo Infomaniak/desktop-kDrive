@@ -16,12 +16,11 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import CppInterop
 import Foundation
 
 struct SyncNotifyManyDeletesSignal: Codable, Sendable {
     let syncDbId: Int32
-    let notificationType: KDC.TooManyDeletesNotificationType
+    let notificationType: ManyDeletesNotificationType
     let nbFiles: UInt64
     @Base64CodedStrings var filesPaths: [String]
 }

@@ -104,8 +104,8 @@ void SyncFileItem::fromDynamicStruct(const Poco::DynamicStruct &dstruct) {
 
     CommString localNodeId;
     CommonUtility::readValueFromStruct(dstruct, outParamsLocalNodeId, localNodeId);
-    _localNodeId = localNodeId.empty() ? std::nullopt
-                                       : std::optional<NodeId>(CommonUtility::commString2QStr(localNodeId).toStdString());
+    _localNodeId =
+            localNodeId.empty() ? std::nullopt : std::optional<NodeId>(CommonUtility::commString2QStr(localNodeId).toStdString());
 
     CommString remoteNodeId;
     CommonUtility::readValueFromStruct(dstruct, outParamsRemoteNodeId, remoteNodeId);
