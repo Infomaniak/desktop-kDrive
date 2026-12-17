@@ -40,7 +40,8 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
          * @brief getItem
          * @param item : item extracted from line of the CSV file
          * @param error : blocking error, stop the process
-         * @param ignore : parsing issue, non-blocking, just ignore the item
+         * @param ignore : parsing issue, non-blocking, just ignore the item. Also set when the reply ends inside an
+         * unterminated quoted name: the missing end-of-file delimiter is then diagnosed at the reply level
          * @param eof : whether the end of file has been reached or not
          * @return if return == true, continue parsing
          */
@@ -67,6 +68,8 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         RemoteSnapshotItemHandler _snapshotItemHandler;
         bool _fileSharedWatcherIsSet{false};
         bool _isSyncRootListing = true;
+
+        friend class TestRemoteFileSystemObserverWorker;
 };
 
 } // namespace KDC

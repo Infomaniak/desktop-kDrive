@@ -28,13 +28,21 @@
 
 namespace KDC {
 
+/** `color-scheme` value of the `org.freedesktop.appearance` portal namespace. */
+enum class PortalColorScheme : uint8_t {
+    NoPreference,
+    PreferDark,
+    PreferLight,
+};
+
 /**
  * Desktop color scheme, read from the `org.freedesktop.appearance` `color-scheme` setting of the desktop portal.
  *
  * Qt cannot be relied on here: it maps the portal "no preference" value, which GNOME sends for its light mode, to an
  * unknown scheme, then guesses it from the GTK theme name. That name changes after the color scheme, so the app stays
- * dark once the desktop has been dark. The portal value is therefore mapped directly: dark when the desktop prefers
- * dark, light otherwise. Until the portal answers, and on desktops without it, the Qt color scheme is followed.
+ * dark once the desktop has been dark. "No preference" therefore means light on GNOME only: other desktops, such as
+ * Cinnamon with individually chosen themes, also send it with a dark theme, so the Qt color scheme is followed there.
+ * Until the portal answers, and on desktops without it, the Qt color scheme is followed too.
  */
 class SystemColorScheme final : public QObject {
         Q_OBJECT
@@ -50,8 +58,12 @@ class SystemColorScheme final : public QObject {
         [[nodiscard]] Qt::ColorScheme colorScheme() const { return _colorScheme; }
         [[nodiscard]] bool isDark() const { return _colorScheme == Qt::ColorScheme::Dark; }
 
+        /** The raw portal preference, empty until the portal answers or when it has no color scheme setting. */
+        [[nodiscard]] std::optional<PortalColorScheme> portalColorScheme() const { return _portalColorScheme; }
+
     signals:
         void colorSchemeChanged();
+        void portalColorSchemeChanged();
 
     private slots:
         // D-Bus signal `SettingChanged(s namespace, s key, v value)` of `org.freedesktop.portal.Settings`.
@@ -60,9 +72,10 @@ class SystemColorScheme final : public QObject {
     private:
         void readPortalColorScheme();
         void setPortalPreference(uint32_t preference);
+        [[nodiscard]] std::optional<Qt::ColorScheme> portalDerivedColorScheme() const;
         void updateColorScheme();
 
-        std::optional<Qt::ColorScheme> _portalColorScheme;
+        std::optional<PortalColorScheme> _portalColorScheme;
         Qt::ColorScheme _colorScheme{Qt::ColorScheme::Unknown};
 };
 
