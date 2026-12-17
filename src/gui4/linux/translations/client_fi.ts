@@ -5,26 +5,16 @@
  Project: kDrive Desktop
  Locale: fi, Finnish
  Exported by: Romain Galland
- Exported at: Tue, 25 Aug 2026 14:05:49 +0200 
+ Exported at: Thu, 17 Dec 2026 15:09:23 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="fi"> 
     <context>
         <name></name> 
-        <message id="aboutAppVersionCopyright"> 
-            <source>Version %1.%2
-© 2019-%3 Infomaniak Network SA -</source> 
-            <translation>Versio %1.%2
-© 2019-%3 Infomaniak Network SA -</translation> 
-        </message> 
         <message id="aboutAppVersionCopyrightMac"> 
             <source>Version %1 (build %2)
 © 2019-%3 Infomaniak Network SA</source> 
             <translation>Versio %1 (rakennus %2)
 © 2019-%3 Infomaniak Network SA</translation> 
-        </message> 
-        <message id="aboutButton"> 
-            <source>About</source> 
-            <translation>Tietoja</translation> 
         </message> 
         <message id="aboutKDrive"> 
             <source>About kDrive</source> 
@@ -37,10 +27,6 @@
         <message id="aboutQtNotice"> 
             <source>kDrive uses Qt %1 under the LGPL v3 and GPL v3 licenses.</source> 
             <translation>kDrive käyttää Qt %1 -kirjastoa LGPL v3- ja GPL v3 -lisenssien alaisena.</translation> 
-        </message> 
-        <message id="accessibilityActivityTypePicker"> 
-            <source>Visible activities</source> 
-            <translation>Näkyvät toiminnot</translation> 
         </message> 
         <message id="accessibilityBack"> 
             <source>Back</source> 
@@ -57,19 +43,15 @@
         </message> 
         <message id="accessibilitySearchClear"> 
             <source>Clear search</source> 
-            <translation>Clear search</translation> 
+            <translation>Tyhjennä haku</translation> 
         </message> 
         <message id="accessibilitySearchSheetLabel"> 
             <source>Search your files</source> 
-            <translation>Search your files</translation> 
+            <translation>Hae tiedostoistasi</translation> 
         </message> 
         <message id="accessibilitySearching"> 
             <source>Searching…</source> 
-            <translation>Searching…</translation> 
-        </message> 
-        <message id="accessibilitySelectSynchroMode"> 
-            <source>Select a synchronization mode</source> 
-            <translation>Valitse synkronointitila</translation> 
+            <translation>Haetaan…</translation> 
         </message> 
         <message id="activitiesTitleIdle"> 
             <source>Synchronization complete</source> 
@@ -95,61 +77,25 @@
             <source>All activities</source> 
             <translation>Kaikki toiminnot</translation> 
         </message> 
-        <message id="activitiesTypeMyActivity"> 
-            <source>My activity only</source> 
-            <translation>Vain oma toimintani</translation> 
-        </message> 
         <message id="activitiesTypeThisComputer"> 
             <source>Activities from this computer</source> 
             <translation>Tämän tietokoneen toiminnot</translation> 
-        </message> 
-        <message id="activityInstructionGetLabel"> 
-            <source>Imported</source> 
-            <translation>Tuotu</translation> 
-        </message> 
-        <message id="activityInstructionGetWithTimeLabel"> 
-            <source>Imported %1</source> 
-            <translation>Tuotu %1</translation> 
-        </message> 
-        <message id="activityInstructionIgnoreLabel"> 
-            <source>Ignored</source> 
-            <translation>Ohitettu</translation> 
-        </message> 
-        <message id="activityInstructionMoveLabel"> 
-            <source>Moved</source> 
-            <translation>Siirretty</translation> 
         </message> 
         <message id="activityInstructionMoveWithTimeLabel"> 
             <source>Moved %1</source> 
             <translation>Siirretty %1</translation> 
         </message> 
-        <message id="activityInstructionPutLabel"> 
-            <source>Added</source> 
-            <translation>Lisätty</translation> 
-        </message> 
         <message id="activityInstructionPutWithTimeLabel"> 
             <source>Added %1</source> 
             <translation>Lisätty %1</translation> 
-        </message> 
-        <message id="activityInstructionRemoveLabel"> 
-            <source>Moved to trash</source> 
-            <translation>Siirretty roskakoriin</translation> 
         </message> 
         <message id="activityInstructionRemoveWithTimeLabel"> 
             <source>Moved to the trash %1</source> 
             <translation>Siirretty roskakoriin %1</translation> 
         </message> 
-        <message id="activityInstructionRenameLabel"> 
-            <source>Renamed</source> 
-            <translation>Nimetty uudelleen</translation> 
-        </message> 
         <message id="activityInstructionRenameWithTimeLabel"> 
             <source>Renamed %1</source> 
             <translation>Nimetty uudelleen %1</translation> 
-        </message> 
-        <message id="activityInstructionUpdateLabel"> 
-            <source>Modified</source> 
-            <translation>Muokattu</translation> 
         </message> 
         <message id="activityInstructionUpdateWithTimeLabel"> 
             <source>Modified %1</source> 
@@ -193,17 +139,13 @@ Voit käyttää kehittyneitä synkronointejasi kotisivun asemavalikosta.</transl
             <source>Advanced sync</source> 
             <translation>Kehittynyt synkronointi</translation> 
         </message> 
-        <message id="appToExclude"> 
-            <source>App to exclude</source> 
-            <translation>Sovellus, joka jätetään pois</translation> 
-        </message> 
         <message id="appUpToDate"> 
             <source>The application is up to date</source> 
             <translation>Sovellus on ajan tasalla</translation> 
         </message> 
         <message id="autoCleanupLogsDescription"> 
-            <source>Deletes logs older than 7 days to save disk space.</source> 
-            <translation>Poistaa yli 7 päivää vanhat lokit levytilan säästämiseksi.</translation> 
+            <source>Deletes logs older than 31 days to save disk space.</source> 
+            <translation>Poistaa yli 31 päivää vanhat lokit levytilan säästämiseksi.</translation> 
         </message> 
         <message id="autoCleanupLogsSetting"> 
             <source>Automatic cleanup</source> 
@@ -217,16 +159,6 @@ Voit käyttää kehittyneitä synkronointejasi kotisivun asemavalikosta.</transl
             <source>Only available when kDrive runs from an AppImage stored in a writable folder.</source> 
             <translation>Käytettävissä vain, kun kDrive suoritetaan AppImagesta, joka on kansiossa, johon on kirjoitusoikeus.</translation> 
         </message> 
-        <message id="availableOffline"> 
-            <source>Available offline</source> 
-            <translation>Saatavilla offline-tilassa</translation> 
-        </message> 
-        <message id="availableOfflineDescription"> 
-            <source>Your files are copied to your computer.
-You can open them at any time, even without an internet connection.</source> 
-            <translation>Tiedostosi kopioidaan tietokoneellesi.
-Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation> 
-        </message> 
         <message id="backErrorDriveAsleepDescription"> 
             <source>You can wake it up from the web interface.</source> 
             <translation>Voit herättää sen verkkokäyttöliittymästä.</translation> 
@@ -238,15 +170,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
         <message id="betaProgramTitle"> 
             <source>Join the beta program</source> 
             <translation>Liity beta-ohjelmaan</translation> 
-        </message> 
-        <message id="browserSignInInstruction"> 
-            <source>Your browser should open automatically to complete the sign-in. Once signed in, you will be automatically returned to kDrive.</source> 
-            <extracomment>Instruction shown during sign-in when waiting for browser-based authentication to complete.</extracomment> 
-            <translation>Selaimesi pitäisi avautua automaattisesti kirjautumisen viimeistelemiseksi. Kun olet kirjautunut sisään, sinut palautetaan automaattisesti kDriveen.</translation> 
-        </message> 
-        <message id="buttonActivateOfflineSync"> 
-            <source>Enable offline sync</source> 
-            <translation>Ota offline-synkronointi käyttöön</translation> 
         </message> 
         <message id="buttonAddAdvancedSync"> 
             <source>Sync a folder</source> 
@@ -268,10 +191,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Apply to %1 files</source> 
             <translation>Käytä %1 tiedostoon</translation> 
         </message> 
-        <message id="buttonAskForAccess"> 
-            <source>Request access</source> 
-            <translation>Pyydä käyttöoikeutta</translation> 
-        </message> 
         <message id="buttonCancel"> 
             <source>Cancel</source> 
             <translation>Peruuta</translation> 
@@ -280,38 +199,13 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Change folder</source> 
             <translation>Vaihda kansio</translation> 
         </message> 
-        <message id="buttonChangeToOffline"> 
-            <source>Store offline</source> 
-            <translation>Tallenna offline-tilaan</translation> 
-        </message> 
-        <message id="buttonChangeToOnline"> 
-            <source>Store online</source> 
-            <translation>Tallenna verkossa</translation> 
-        </message> 
-        <message id="buttonChangeUser"> 
-            <source>Switch user</source> 
-            <translation>Vaihda käyttäjä</translation> 
-        </message> 
         <message id="buttonClose"> 
             <source>Close</source> 
             <translation>Sulje</translation> 
         </message> 
-        <message id="buttonCloseDoNotAskAgain"> 
-            <source>Close and don’t ask again</source> 
-            <translation>Sulje ja älä kysy uudelleen</translation> 
-        </message> 
-        <message id="buttonCloseKDrive"> 
-            <source>Close kDrive</source> 
-            <extracomment>Button to quit the kDrive application entirely.</extracomment> 
-            <translation>Sulje kDrive</translation> 
-        </message> 
         <message id="buttonConfigure"> 
             <source>Configure</source> 
             <translation>Määritä</translation> 
-        </message> 
-        <message id="buttonConfirm"> 
-            <source>Confirm</source> 
-            <translation>Vahvista</translation> 
         </message> 
         <message id="buttonConnect"> 
             <source>Sign in</source> 
@@ -351,10 +245,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Create a new sync</source> 
             <translation>Luo uusi synkronointi</translation> 
         </message> 
-        <message id="buttonCustomLocation"> 
-            <source>Custom location</source> 
-            <translation>Mukautettu sijainti</translation> 
-        </message> 
         <message id="buttonDeleteAndSave"> 
             <source>Delete and save</source> 
             <translation>Poista ja tallenna</translation> 
@@ -375,10 +265,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Enable</source> 
             <translation>Ota käyttöön</translation> 
         </message> 
-        <message id="buttonEnableInSettings"> 
-            <source>Enable in Windows settings</source> 
-            <translation>Ota käyttöön Windows-asetuksissa</translation> 
-        </message> 
         <message id="buttonErrorResolutionTip"> 
             <source>Understand the issue</source> 
             <translation>Ymmärrä ongelma</translation> 
@@ -387,10 +273,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Share an idea</source> 
             <translation>Jaa idea</translation> 
         </message> 
-        <message id="buttonFinishInstallation"> 
-            <source>Finish installation</source> 
-            <translation>Viimeistele asennus</translation> 
-        </message> 
         <message id="buttonFixErrors"> 
             <source>Fix errors</source> 
             <translation>Korjaa virheet</translation> 
@@ -398,10 +280,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
         <message id="buttonHelpdesk"> 
             <source>Support</source> 
             <translation>Tuki</translation> 
-        </message> 
-        <message id="buttonKDriveIsActivated"> 
-            <source>I’ve activated kDrive</source> 
-            <translation>Olen aktivoinut kDriven</translation> 
         </message> 
         <message id="buttonKDriveOnline"> 
             <source>kDrive online</source> 
@@ -445,10 +323,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Open debug folder</source> 
             <translation>Avaa virheenkorjauskansio</translation> 
         </message> 
-        <message id="buttonOpenExplorer"> 
-            <source>Open Explorer</source> 
-            <translation>Avaa Resurssienhallinta</translation> 
-        </message> 
         <message id="buttonOpenFile"> 
             <source>Open the file</source> 
             <extracomment>Button or tooltip that opens a file in its default application. In the conflict version selection dialog, it opens the local copy of the conflicted file to compare it with the online version.</extracomment> 
@@ -458,18 +332,10 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Open folder</source> 
             <translation>Avaa kansio</translation> 
         </message> 
-        <message id="buttonOpenInBrowser"> 
-            <source>Open in browser</source> 
-            <translation>Avaa selaimessa</translation> 
-        </message> 
         <message id="buttonOpenInExplorer"> 
             <source>Open in Explorer</source> 
             <extracomment>Button to reveal the selected item in Windows Explorer.</extracomment> 
             <translation>Avaa Resurssienhallinnassa</translation> 
-        </message> 
-        <message id="buttonOpenInFinder"> 
-            <source>Open in Finder</source> 
-            <translation>Avaa Finderissa</translation> 
         </message> 
         <message id="buttonOpenInKDrive"> 
             <source>Open in kDrive Web</source> 
@@ -499,10 +365,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Refresh</source> 
             <translation>Päivitä</translation> 
         </message> 
-        <message id="buttonReleaseNotes"> 
-            <source>Release notes</source> 
-            <translation>Julkaisutiedot</translation> 
-        </message> 
         <message id="buttonRemove"> 
             <source>Remove</source> 
             <translation>Poista</translation> 
@@ -526,17 +388,9 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Restart</source> 
             <translation>Käynnistä uudelleen</translation> 
         </message> 
-        <message id="buttonRestartSignIn"> 
-            <source>Restart sign-in</source> 
-            <translation>Käynnistä kirjautuminen uudelleen</translation> 
-        </message> 
         <message id="buttonRestartSync"> 
             <source>Resume sync</source> 
             <translation>Jatka synkronointia</translation> 
-        </message> 
-        <message id="buttonRestartSynchro"> 
-            <source>Restart sync</source> 
-            <translation>Käynnistä synkronointi uudelleen</translation> 
         </message> 
         <message id="buttonRestore"> 
             <source>Restore</source> 
@@ -554,10 +408,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
         <message id="buttonSave"> 
             <source>Save</source> 
             <translation>Tallenna</translation> 
-        </message> 
-        <message id="buttonSaveMyChoices"> 
-            <source>Save my choices</source> 
-            <translation>Tallenna valinnat</translation> 
         </message> 
         <message id="buttonSearch"> 
             <source>Search</source> 
@@ -607,14 +457,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Show options</source> 
             <translation>Näytä vaihtoehdot</translation> 
         </message> 
-        <message id="buttonSignOut"> 
-            <source>Sign out</source> 
-            <translation>Kirjaudu ulos</translation> 
-        </message> 
-        <message id="buttonStart"> 
-            <source>Start</source> 
-            <translation>Käynnistä</translation> 
-        </message> 
         <message id="buttonStartConflictsResolution"> 
             <source>Start version selection</source> 
             <translation>Aloita versioiden valinta</translation> 
@@ -623,21 +465,9 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Get started for free</source> 
             <translation>Aloita ilmaiseksi</translation> 
         </message> 
-        <message id="buttonSynchronizeOffline"> 
-            <source>Sync offline</source> 
-            <translation>Synkronoi offline-tilassa</translation> 
-        </message> 
-        <message id="buttonUpdateNow"> 
-            <source>Update now</source> 
-            <translation>Päivitä nyt</translation> 
-        </message> 
         <message id="buttonUpdateSubscription"> 
             <source>Update subscription</source> 
             <translation>Päivitä tilaus</translation> 
-        </message> 
-        <message id="buttonUpgradeOffer"> 
-            <source>Upgrade</source> 
-            <translation>Päivitä</translation> 
         </message> 
         <message id="buttonUpgradeSubscription"> 
             <source>Upgrade my subscription</source> 
@@ -676,10 +506,6 @@ Voit avata ne milloin tahansa, jopa ilman internet-yhteyttä.</translation>
             <source>Search for a file</source> 
             <translation>Hae tiedostoa</translation> 
         </message> 
-        <message id="copyingLink"> 
-            <source>Copying Link…</source> 
-            <translation>Kopioidaan linkkiä…</translation> 
-        </message> 
         <message id="creatingShareLink"> 
             <source>Creating share link…</source> 
             <translation>Luodaan jakolinkkiä…</translation> 
@@ -712,10 +538,6 @@ Tämän sovelluksen lähdekoodi on tarkistettavissa, kerätyt tiedot ovat anonyy
             <source>Debug logs</source> 
             <translation>Virheenkorjauslokit</translation> 
         </message> 
-        <message id="defaultExclusionAppListDescription"> 
-            <source>These apps are ignored by default and cannot be modified.</source> 
-            <translation>Nämä sovellukset ohitetaan oletusarvoisesti, eikä niitä voi muokata.</translation> 
-        </message> 
         <message id="defaultExclusionFileListDescription"> 
             <source>These files are excluded by default and cannot be modified.</source> 
             <translation>Nämä tiedostot on oletuksena poissuljettu, eikä niitä voi muokata.</translation> 
@@ -727,18 +549,6 @@ Tämän sovelluksen lähdekoodi on tarkistettavissa, kerätyt tiedot ovat anonyy
         <message id="dialogDataErrorSyncDirChangeDescription"> 
             <source>In these situations, a new sync is required to continue using kDrive correctly.</source> 
             <translation>Näissä tilanteissa tarvitaan uusi synkronointi kDriven oikean käytön jatkamiseksi.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderDescription"> 
-            <source>Please select an empty folder that is not at the root of a drive.
-
-This folder must not be included in another sync folder and must not contain a sync subfolder.</source> 
-            <translation>Valitse tyhjä kansio, joka ei sijaitse aseman juuressa.
-
-Tämä kansio ei saa sisältyä toiseen synkronointikansioon eikä sisältää synkronoinnin alikansioita.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderTitle"> 
-            <source>This folder cannot be selected</source> 
-            <translation>Tätä kansiota ei voi valita</translation> 
         </message> 
         <message numerus="yes" id="dialogExcludedFoldersDeletionDescription"> 
             <source>You can still access it online on kDrive, or sync it again later.</source> 
@@ -753,10 +563,6 @@ Tämä kansio ei saa sisältyä toiseen synkronointikansioon eikä sisältää s
                 <numerusform>%n kansio poistetaan tältä tietokoneelta</numerusform> 
                 <numerusform>%n kansiota poistetaan tältä tietokoneelta</numerusform> 
             </translation>
-        </message> 
-        <message id="dialogNewExclusionRulePrimaryButton"> 
-            <source>Add a rule</source> 
-            <translation>Lisää sääntö</translation> 
         </message> 
         <message id="dialogNewExclusionRuleTitle"> 
             <source>Add an exclusion rule</source> 
@@ -792,34 +598,6 @@ Varmista ennen jatkamista, että kaikki tiedostosi ovat ajan tasalla ja täysin 
             <source>Remove sync?</source> 
             <translation>Poistetaanko synkronointi?</translation> 
         </message> 
-        <message id="dialogSyncModeChangeErrorContent"> 
-            <source>The sync mode change was canceled.
-
-The current sync remains unchanged. However, if abnormal behavior occurs, you may need to delete and recreate the sync to restore proper operation.</source> 
-            <translation>Synkronointitilan muutos peruutettiin.
-
-Nykyinen synkronointi pysyy muuttumattomana. Jos kuitenkin ilmenee poikkeavaa toimintaa, synkronointi on ehkä poistettava ja luotava uudelleen oikean toiminnan palauttamiseksi.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeErrorTitle"> 
-            <source>An error occurred</source> 
-            <translation>Virhe tapahtui</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningContent"> 
-            <source>This operation may take some time depending on the size of your data. If it fails, a full re-sync of the drive may be required.
-
-Before continuing, make sure all your files are up to date and synced.
-
-Do not close the application during the process.</source> 
-            <translation>Tämä toiminto voi kestää jonkin aikaa tietojesi koon mukaan. Jos se epäonnistuu, aseman täydellinen uudelleensynkronointi saattaa olla tarpeen.
-
-Varmista ennen jatkamista, että kaikki tiedostosi ovat ajan tasalla ja synkronoituina.
-
-Älä sulje sovellusta prosessin aikana.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningTitle"> 
-            <source>Change sync mode?</source> 
-            <translation>Vaihdetaanko synkronointitila?</translation> 
-        </message> 
         <message id="dialogSystemErrorSyncDirAccessErrorDescription"> 
             <source>Here is how to restore sync:</source> 
             <translation>Näin synkronointi palautetaan:</translation> 
@@ -832,17 +610,9 @@ Varmista ennen jatkamista, että kaikki tiedostosi ovat ajan tasalla ja synkrono
             <source>Reconnect it to resume sync.</source> 
             <translation>Yhdistä se uudelleen synkronoinnin jatkamiseksi.</translation> 
         </message> 
-        <message id="disableNotificationsSetting"> 
-            <source>Disable notifications</source> 
-            <translation>Poista ilmoitukset käytöstä</translation> 
-        </message> 
         <message id="doNotJoin"> 
             <source>Don’t join</source> 
             <translation>Älä liity</translation> 
-        </message> 
-        <message id="downloadAppUrl"> 
-            <source>https://www.infomaniak.com/en/apps/download-kdrive</source> 
-            <translation>https://www.infomaniak.com/en/apps/download-kdrive</translation> 
         </message> 
         <message id="driveAccessDeniedErrorDescription"> 
             <source>You do not have permission to access this kDrive.
@@ -882,16 +652,6 @@ Ota yhteyttä järjestelmänvalvojaasi aktivoidaksesi palvelun uudelleen.</trans
             <source>You have been signed out</source> 
             <translation>Sinut on kirjattu ulos</translation> 
         </message> 
-        <message id="driveLoggingErrorUserMismatchDescription"> 
-            <source>The account used for this connection does not match the one for this kDrive.
-Please sign in again with the correct email address %1</source> 
-            <translation>Tähän yhteyteen käytetty tili ei vastaa tämän kDriven tiliä.
-Kirjaudu uudelleen sisään oikealla sähköpostiosoitteella %1</translation> 
-        </message> 
-        <message id="driveLoggingErrorUserMismatchTitle"> 
-            <source>This account does not match</source> 
-            <translation>Tämä tili ei vastaa</translation> 
-        </message> 
         <message id="driveWakingUpErrorDescription"> 
             <source>kDrive is waking up… this may take a few moments.</source> 
             <translation>kDrive herää… tämä voi kestää hetken.</translation> 
@@ -899,14 +659,6 @@ Kirjaudu uudelleen sisään oikealla sähköpostiosoitteella %1</translation>
         <message id="driveWakingUpErrorTitle"> 
             <source>kDrive is waking up</source> 
             <translation>kDrive herää</translation> 
-        </message> 
-        <message id="enableBackgroundActivityDescription"> 
-            <source>kDrive must remain active in your Mac’s settings to update your files.</source> 
-            <translation>kDrive:n on oltava käytössä Macin asetuksissa, jotta tiedostosi päivittyvät.</translation> 
-        </message> 
-        <message id="enableBackgroundActivityTitle"> 
-            <source>Reactivate kDrive to continue</source> 
-            <translation>Käynnistä kDrive uudelleen jatkaaksesi</translation> 
         </message> 
         <message id="enableDebugLogDescription"> 
             <source>Record diagnostic information on my computer.</source> 
@@ -916,25 +668,9 @@ Kirjaudu uudelleen sisään oikealla sähköpostiosoitteella %1</translation>
             <source>Enable debug logging</source> 
             <translation>Ota virheenkorjauksen kirjaus käyttöön</translation> 
         </message> 
-        <message id="enterPasswordPlaceholder"> 
-            <source>Enter your password</source> 
-            <translation>Syötä salasanasi</translation> 
-        </message> 
-        <message id="errCaseDescription"> 
-            <source>Another %1 with a name differing only in upper/lower case already exists in this folder. This type of name is not supported by the kDrive application. Rename one of the %2 in kDrive online to synchronize it on your device.</source> 
-            <translation>Tässä kansiossa on jo toinen %1, jonka nimi eroaa vain isojen ja pienten kirjainten osalta. Tämäntyyppistä nimeä ei tueta kDrive Windows -sovelluksessa. Nimeä yksi %2-kansioista uudelleen kDrive online -ohjelmassa, jotta voit synkronoida sen tietokoneellasi.</translation> 
-        </message> 
-        <message id="errCaseTitle"> 
-            <source>Case-sensitive name conflict</source> 
-            <translation>Ristiriitaiset nimet, isojen ja pienten kirjainten huomioiminen</translation> 
-        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Konfiguraatiossasi havaittiin muutos</translation> 
-        </message> 
-        <message id="errDialogInvalidSyncSyncDirAccessDescription"> 
-            <source>In these situations, a new sync may be required to continue using kDrive correctly.</source> 
-            <translation>Näissä tilanteissa uusi synkronointi saattaa olla tarpeen kDriven oikean toiminnan jatkamiseksi.</translation> 
         </message> 
         <message id="errDialogLocalFileAccessFaqLink"> 
             <source>Check the %1 to restore access</source> 
@@ -947,22 +683,6 @@ Kirjaudu uudelleen sisään oikealla sähköpostiosoitteella %1</translation>
         <message id="errDialogSystemSyncDirDiskMissingTitle"> 
             <source>External disk disconnected</source> 
             <translation>Ulkoinen levy irrotettu</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsDescription"> 
-            <source>This operation may take some time depending on the amount of data to process.
-
-Do not close the application during the process.
-
-If it fails, you can easily start a full re-sync of the drive or contact our support.</source> 
-            <translation>Tämä toiminto voi kestää jonkin aikaa käsiteltävän tietomäärän mukaan.
-
-Älä sulje sovellusta prosessin aikana.
-
-Jos se epäonnistuu, voit helposti käynnistää aseman täydellisen uudelleensynkronoinnin tai ottaa yhteyttä tukeemme.</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsTitle"> 
-            <source>Enable offline sync</source> 
-            <translation>Ota offline-synkronointi käyttöön</translation> 
         </message> 
         <message id="errDriveMaintenanceDescription"> 
             <source>This kDrive is temporarily unavailable due to maintenance.
@@ -1078,14 +798,6 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</translation>
             <source>Insufficient disk space</source> 
             <translation>Levytila riittämätön</translation> 
         </message> 
-        <message id="errNotYetSupportedCharDescription"> 
-            <source>The name of this file contains one or more characters not yet supported by the kDrive application. Rename the file from kDrive online.</source> 
-            <translation>Tämän tiedoston nimi sisältää yhden tai useamman merkin, joita kDrive-sovellus ei vielä tue. Nimeä tiedosto uudelleen kDrive-verkkopalvelusta.</translation> 
-        </message> 
-        <message id="errNotYetSupportedCharTitle"> 
-            <source>Unsupported character</source> 
-            <translation>Ei-tuettu merkki</translation> 
-        </message> 
         <message id="errPathLengthDescription"> 
             <source>The path to this %1 is too long to be synced. Rename one or more folders it is in to shorten the path.</source> 
             <translation>Polku tähän %1 on liian pitkä synkronoitavaksi. Nimeä yksi tai useampi kansio, jossa se sijaitsee, lyhentääksesi polkua.</translation> 
@@ -1102,14 +814,6 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</translation>
             <source>Storage limit reached</source> 
             <translation>Tallennusraja saavutettu</translation> 
         </message> 
-        <message id="errReservedNameDescription"> 
-            <source>This name is reserved by your computer’s system. Rename the %1 from kDrive online.</source> 
-            <translation>Tämä nimi on tietokoneesi järjestelmän varausnimi. Nimeä %1 uudelleen kDrive-verkkopalvelusta.</translation> 
-        </message> 
-        <message id="errReservedNameTitle"> 
-            <source>%1 name reserved</source> 
-            <translation>%1 nimi varattu</translation> 
-        </message> 
         <message id="errSystemErrorSyncDirAccessErrorDescription"> 
             <source>Check the location or access rights of the folder.</source> 
             <translation>Tarkista kansion sijainti tai käyttöoikeudet.</translation> 
@@ -1117,16 +821,6 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</translation>
         <message id="errSystemErrorSyncDirAccessTitle"> 
             <source>Sync folder inaccessible</source> 
             <translation>Synkronointikansio ei ole käytettävissä</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedDescription"> 
-            <source>LiteSync does not have the necessary permissions to function.
-open macOS Preferences to enable them.</source> 
-            <translation>LiteSyncillä ei ole tarvittavia käyttöoikeuksia.
-avaa macOS-asetukset ottaaksesi ne käyttöön.</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedTitle"> 
-            <source>Authorization required</source> 
-            <translation>Tarvittava lupa</translation> 
         </message> 
         <message id="errSystemNotEnoughDiskSpaceDescription"> 
             <source>Your device’s disk space is full. Sync has been paused. Free up space to resume sync.</source> 
@@ -1148,14 +842,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
             <source>Sync folder not found</source> 
             <translation>Synkronointikansiota ei löydy</translation> 
         </message> 
-        <message id="errSystemUnableToStartVfsDescription"> 
-            <source>Lite Sync cannot start. You can continue syncing your files by enabling offline sync in the settings. Contact support if the problem persists.</source> 
-            <translation>Lite Sync ei voi käynnistyä. Voit jatkaa tiedostojen synkronointia ottamalla offline-synkronoinnin käyttöön asetuksissa. Ota yhteyttä tukeen, jos ongelma jatkuu.</translation> 
-        </message> 
-        <message id="errSystemUnableToStartVfsTitle"> 
-            <source>Unable to start Lite Sync</source> 
-            <translation>Lite Sync ei käynnisty</translation> 
-        </message> 
         <message id="errTmpBlacklistedDescription"> 
             <source>Syncing of this item failed. It will be retried automatically later.</source> 
             <translation>Tämän kohteen synkronointi epäonnistui. Se yritetään uudelleen automaattisesti myöhemmin.</translation> 
@@ -1164,14 +850,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
             <source>Sync temporarily failed</source> 
             <translation>Synkronointi epäonnistui tilapäisesti</translation> 
         </message> 
-        <message id="errUploadNotTerminatedDescription"> 
-            <source>The upload could not be completed. Please try again later.</source> 
-            <translation>Latausta ei voitu viimeistellä. Yritä myöhemmin uudelleen.</translation> 
-        </message> 
-        <message id="errorConnectingToXPCServer"> 
-            <source>Looks like we cannot load the app…</source> 
-            <translation>Sovellusta ei näytä voivan ladata…</translation> 
-        </message> 
         <message id="errorDeletingAccount"> 
             <source>An error occurred while deleting your account.</source> 
             <translation>Tilin poistamisen aikana tapahtui virhe.</translation> 
@@ -1179,10 +857,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
         <message id="errorListFilesToVerifyHeader"> 
             <source>Files to verify</source> 
             <translation>Tarkistettavat tiedostot</translation> 
-        </message> 
-        <message id="errorListOthersHeader"> 
-            <source>Other</source> 
-            <translation>Muut</translation> 
         </message> 
         <message id="errorListSystemHeader"> 
             <source>System and permissions</source> 
@@ -1200,18 +874,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
             <source>This folder cannot be synced. Please select a different folder.</source> 
             <translation>Tätä kansiota ei voi synkronoida. Valitse toinen kansio.</translation> 
         </message> 
-        <message id="errorStartingInstaller"> 
-            <source>Error while trying to start the installer</source> 
-            <translation>Virhe asennusohjelman käynnistämisessä</translation> 
-        </message> 
-        <message id="errorWhileChangingSynchroMode"> 
-            <source>Error while changing the mode of synchronization</source> 
-            <translation>Virhe synkronointitilan vaihtamisen aikana</translation> 
-        </message> 
-        <message id="excludeRuleAppDescription"> 
-            <source>Block apps that might download or modify your files.</source> 
-            <translation>Estä sovellukset, jotka voivat ladata tai muokata tiedostojasi.</translation> 
-        </message> 
         <message id="excludeRuleDescription"> 
             <source>Files matching this rule will not be synced.</source> 
             <translation>Tätä sääntöä vastaavia tiedostoja ei synkronoida.</translation> 
@@ -1222,7 +884,7 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
         </message> 
         <message id="excludedFoldersLimitReached"> 
             <source>You cannot exclude more than %1 folders. Please uncheck higher-level folders.</source> 
-            <extracomment>%1 is the maximum number of excluded folders (3000).</extracomment> 
+            <extracomment>%1 is the maximum number of excluded folders.</extracomment> 
             <translation>Et voi sulkea pois enemmän kuin %1 kansiota. Poista ylätason kansioiden valinta.</translation> 
         </message> 
         <message id="extendedLogDescription"> 
@@ -1249,26 +911,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
             <source>Help us improve kDrive</source> 
             <translation>Auta meitä parantamaan kDrivea</translation> 
         </message> 
-        <message id="feedbackURL"> 
-            <source>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</source> 
-            <translation>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</translation> 
-        </message> 
-        <message id="fileExclusionNotificationWarning"> 
-            <source>A notification informs you when a file is excluded by this rule.</source> 
-            <translation>Ilmoitus kertoo sinulle, kun tämä sääntö sulkee pois tiedoston.</translation> 
-        </message> 
-        <message id="fileExistsErrorTitle"> 
-            <source>File already exists</source> 
-            <translation>Tiedosto on jo olemassa</translation> 
-        </message> 
-        <message id="fileSyncMode"> 
-            <source>File sync mode</source> 
-            <translation>Tiedostojen synkronointitila</translation> 
-        </message> 
-        <message id="fileSyncModeDescription"> 
-            <source>Define how your files are stored and accessed.</source> 
-            <translation>Määritä, miten tiedostosi tallennetaan ja miten niihin pääsee.</translation> 
-        </message> 
         <message id="filesToExclude"> 
             <source>Files to exclude</source> 
             <translation>Poissuljetavat tiedostot</translation> 
@@ -1285,29 +927,9 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
             <source>Trash</source> 
             <translation>Roskakori</translation> 
         </message> 
-        <message id="forOneHour"> 
-            <source>For 1 hour</source> 
-            <translation>1 tunniksi</translation> 
-        </message> 
-        <message id="forOneWeek"> 
-            <source>For one week</source> 
-            <translation>Viikoksi</translation> 
-        </message> 
-        <message id="forThreeDays"> 
-            <source>For three days</source> 
-            <translation>Kolmeksi päiväksi</translation> 
-        </message> 
         <message id="greetingLabel"> 
             <source>Hello %1, %2</source> 
             <translation>Hei %1, %2</translation> 
-        </message> 
-        <message id="helpKDriveName"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-        <message id="helpUrl"> 
-            <source>https://www.infomaniak.com/en/support</source> 
-            <translation>https://www.infomaniak.com/en/support</translation> 
         </message> 
         <message id="infomaniakSupport"> 
             <source>Infomaniak Support</source> 
@@ -1340,104 +962,6 @@ avaa macOS-asetukset ottaaksesi ne käyttöön.</translation>
                 <numerusform>Sinulla on &lt;b&gt;%n synkronointivirhettä&lt;/b&gt;</numerusform> 
             </translation>
         </message> 
-        <message id="informationBlockTmpDirAccessErrorSubtitle"> 
-            <source>We cannot access your files. Restart the application to resume sync. If the problem continues, contact support.</source> 
-            <translation>Emme pääse tiedostoihisi. Käynnistä sovellus uudelleen synkronoinnin jatkamiseksi. Jos ongelma jatkuu, ota yhteyttä tukeen.</translation> 
-        </message> 
-        <message id="informationBlockTmpDirAccessErrorTitle"> 
-            <source>Connection to kDrive interrupted</source> 
-            <translation>Yhteys kDriveen keskeytyi</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivity"> 
-            <source>In "Background App Refresh", enable kDrive</source> 
-            <translation>Ota kDrive käyttöön kohdassa ”Taustasovellusten päivitys”</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivityArgument"> 
-            <source>Background App Refresh</source> 
-            <translation>Sovellusten taustapäivitys</translation> 
-        </message> 
-        <message id="instructionEnableKDrive"> 
-            <source>Activate kDrive.app</source> 
-            <translation>Aktivoi kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveArgument"> 
-            <source>kDrive.app</source> 
-            <translation>kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveHint"> 
-            <source>You must activate kDrive.app before continuing</source> 
-            <translation>kDrive.app on aktivoitava ennen jatkamista</translation> 
-        </message> 
-        <message id="instructionFullDisk"> 
-            <source>Activate kDrive and kDrive LiteSync Extension</source> 
-            <translation>Aktivoi kDrive ja kDrive LiteSync Extension</translation> 
-        </message> 
-        <message id="instructionFullDiskHint"> 
-            <source>You must activate authorizations before continuing</source> 
-            <translation>Luvat on aktivoitava ennen jatkamista</translation> 
-        </message> 
-        <message id="instructionOpenLoginItems"> 
-            <source>Select Login Items &amp; Extensions</source> 
-            <translation>Valitse kirjautumiskohteet ja laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenLoginItemsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Kirjautumiskohteet ja laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurity"> 
-            <source>Go to Privacy &amp; Security &gt; Full disk access</source> 
-            <translation>Siirry kohtaan Yksityisyys ja turvallisuus &gt; Täysi levykäyttö</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityArgument"> 
-            <source>Full disk access</source> 
-            <translation>Täysi levykäyttö</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityLink"> 
-            <source>Privacy &amp; Security</source> 
-            <translation>Yksityisyys ja turvallisuus</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensions"> 
-            <source>Select Login Items &amp; Extensions &gt; Endpoint Security Extensions</source> 
-            <translation>Valitse Kirjautumiskohteet ja laajennukset &gt; Endpoint Security -laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgument"> 
-            <source>Endpoint Security Extensions</source> 
-            <translation>Päätelaitteiden tietoturvan laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgumentLegacy"> 
-            <source>Security extensions</source> 
-            <translation>Suojauslaajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLegacy"> 
-            <source>Select Open &amp; Extensions &gt; Security extensions</source> 
-            <translation>Valitse Avaaminen ja laajennukset &gt; Suojauslaajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Kirjautumiskohteet ja laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLinkLegacy"> 
-            <source>Open &amp; Extensions</source> 
-            <translation>Avaaminen ja laajennukset</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettings"> 
-            <source>Open System Settings &gt; General</source> 
-            <translation>Avaa Järjestelmäasetukset &gt; Yleiset</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettingsLink"> 
-            <source>System Settings</source> 
-            <translation>Järjestelmäasetukset</translation> 
-        </message> 
-        <message id="itemUnavailableBrowserFallback"> 
-            <source>This item is not available on this device.
-It will open in your browser.</source> 
-            <translation>Tämä kohde ei ole käytettävissä tällä laitteella.
-Se avautuu selaimessasi.</translation> 
-        </message> 
-        <message id="kSuiteOfferUrl"> 
-            <source>https://www.infomaniak.com/en/ksuite</source> 
-            <translation>https://www.infomaniak.com/en/ksuite</translation> 
-        </message> 
         <message id="ksuiteProBannerDescription"> 
             <source>Create and collaborate without limits</source> 
             <translation>Luo ja tee yhteistyötä ilman rajoituksia</translation> 
@@ -1445,10 +969,6 @@ Se avautuu selaimessasi.</translation>
         <message id="labelAccessRightsModified"> 
             <source>Access rights modified</source> 
             <translation>Käyttöoikeuksia muutettu</translation> 
-        </message> 
-        <message id="labelActivated"> 
-            <source>Enabled</source> 
-            <translation>Käytössä</translation> 
         </message> 
         <message id="labelAgo"> 
             <source>%1 ago</source> 
@@ -1467,14 +987,6 @@ Se avautuu selaimessasi.</translation>
             <source>Allow tracking</source> 
             <translation>Salli seuranta</translation> 
         </message> 
-        <message id="labelAppID"> 
-            <source>Application Identifier</source> 
-            <translation>Sovelluksen tunnus</translation> 
-        </message> 
-        <message id="labelApplicationName"> 
-            <source>Application Name</source> 
-            <translation>Sovelluksen nimi</translation> 
-        </message> 
         <message id="labelAuthor"> 
             <source>Author</source> 
             <translation>Tekijä</translation> 
@@ -1482,10 +994,6 @@ Se avautuu selaimessasi.</translation>
         <message id="labelByDefault"> 
             <source>By default</source> 
             <translation>Oletuksena</translation> 
-        </message> 
-        <message id="labelBytes"> 
-            <source>B</source> 
-            <translation>B</translation> 
         </message> 
         <message id="labelChooseConflictVersion"> 
             <source>Choose which version of your files you want to keep.</source> 
@@ -1552,10 +1060,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>Date</source> 
             <translation>Päivämäärä</translation> 
         </message> 
-        <message id="labelDeactivated"> 
-            <source>Disabled</source> 
-            <translation>Pois käytöstä</translation> 
-        </message> 
         <message id="labelFAQ"> 
             <source>FAQ</source> 
             <translation>UKK</translation> 
@@ -1596,19 +1100,9 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>The folder was deleted and recreated, or replaced by another folder with the same name.</source> 
             <translation>Kansio poistettiin ja luotiin uudelleen tai se korvattiin toisella samannimisellä kansiolla.</translation> 
         </message> 
-        <message id="labelGigaBytes"> 
-            <source>GB</source> 
-            <extracomment>Unit abbreviation for gigabytes, used in file size and storage displays.</extracomment> 
-            <translation>Gt</translation> 
-        </message> 
         <message id="labelJustNow"> 
-            <source>Just now</source> 
-            <translation>Juuri nyt</translation> 
-        </message> 
-        <message id="labelKiloBytes"> 
-            <source>KB</source> 
-            <extracomment>Unit abbreviation for kilobytes, used in file size displays.</extracomment> 
-            <translation>kt</translation> 
+            <source>just now</source> 
+            <translation>juuri nyt</translation> 
         </message> 
         <message id="labelLocal"> 
             <source>Local</source> 
@@ -1617,11 +1111,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
         <message id="labelManyConflictTitle"> 
             <source>%1 files have been modified both on your computer and on kDrive.</source> 
             <translation>%1 tiedostoa on muokattu sekä tietokoneellasi että kDrivessa.</translation> 
-        </message> 
-        <message id="labelMegaBytes"> 
-            <source>MB</source> 
-            <extracomment>Unit abbreviation for megabytes, used in file size displays.</extracomment> 
-            <translation>Mt</translation> 
         </message> 
         <message id="labelMostRecent"> 
             <source>Most recent</source> 
@@ -1651,10 +1140,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>new sync</source> 
             <translation>uusi synkronointi</translation> 
         </message> 
-        <message id="labelNoConflictsFound"> 
-            <source>No conflicts match your search</source> 
-            <translation>Ei hakuasi vastaavia ristiriitoja</translation> 
-        </message> 
         <message id="labelNoErrorsToFix"> 
             <source>No errors to fix</source> 
             <translation>Ei korjattavia virheitä</translation> 
@@ -1666,10 +1151,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
         <message id="labelNotifyIfFileExcluded"> 
             <source>Notify if file excluded</source> 
             <translation>Ilmoita, jos tiedosto on suljettu pois</translation> 
-        </message> 
-        <message id="labelOff"> 
-            <source>Off</source> 
-            <translation>Pois</translation> 
         </message> 
         <message id="labelOnline"> 
             <source>Online</source> 
@@ -1690,10 +1171,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
         <message id="labelRecommended"> 
             <source>Recommended</source> 
             <translation>Suositeltu</translation> 
-        </message> 
-        <message id="labelRemoteAccessRightsModifiedTip"> 
-            <source>The folder may have been moved to another disk and then returned to its original location.</source> 
-            <translation>Kansio on ehkä siirretty toiselle levylle ja palautettu sitten takaisin alkuperäiseen sijaintiinsa.</translation> 
         </message> 
         <message id="labelRemoteLocation"> 
             <source>Location on kDrive</source> 
@@ -1731,11 +1208,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <extracomment>Abbreviated unit for second used in relative timestamps.</extracomment> 
             <translation>s</translation> 
         </message> 
-        <message id="labelSince"> 
-            <source>Since: %1</source> 
-            <extracomment>Label showing the start time of a synchronization pause or event; %@ is the formatted date/time.</extracomment> 
-            <translation>Alkaen: %1</translation> 
-        </message> 
         <message id="labelSize"> 
             <source>Size</source> 
             <translation>Koko</translation> 
@@ -1744,36 +1216,9 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>Status</source> 
             <translation>Tila</translation> 
         </message> 
-        <message id="labelStorageFree"> 
-            <source>%1 free</source> 
-            <extracomment>Label showing available free storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 vapaana</translation> 
-        </message> 
-        <message id="labelStorageFree-plural"> 
-            <source>%1 free</source> 
-            <translation>%1 vapaana</translation> 
-        </message> 
-        <message id="labelStorageLoading"> 
-            <source>Calculating…</source> 
-            <extracomment>Loading indicator text shown while storage usage is being calculated.</extracomment> 
-            <translation>Lasketaan…</translation> 
-        </message> 
-        <message id="labelStorageUsed"> 
-            <source>%1 used</source> 
-            <extracomment>Label showing used storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 käytössä</translation> 
-        </message> 
         <message id="labelStorageUsed-plural"> 
             <source>%1 used</source> 
             <translation>%1 käytössä</translation> 
-        </message> 
-        <message id="labelSyncDirectionIncoming"> 
-            <source>Synced from kDrive web</source> 
-            <translation>Synkronoitu kDrive-verkkopalvelusta</translation> 
-        </message> 
-        <message id="labelSyncDirectionOutgoing"> 
-            <source>Synced from your computer</source> 
-            <translation>Synkronoitu tietokoneeltasi</translation> 
         </message> 
         <message id="labelSyncExclusionEmptyDescription"> 
             <source>This kDrive contains only files. All files will be synced on this device.</source> 
@@ -1803,19 +1248,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>Synchronization</source> 
             <translation>Synkronointi</translation> 
         </message> 
-        <message id="labelTeraBytes"> 
-            <source>TB</source> 
-            <extracomment>Unit abbreviation for terabytes, used in storage displays.</extracomment> 
-            <translation>Tt</translation> 
-        </message> 
-        <message id="labelTime"> 
-            <source>Time</source> 
-            <translation>Aika</translation> 
-        </message> 
-        <message id="labelWelcomeToKDrive"> 
-            <source>Welcome to kDrive</source> 
-            <translation>Tervetuloa kDriveen</translation> 
-        </message> 
         <message id="labelXoverY"> 
             <source>%1 of %2</source> 
             <translation>%1 / %2</translation> 
@@ -1828,17 +1260,9 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>Language</source> 
             <translation>Kieli</translation> 
         </message> 
-        <message id="languageSettingWarning"> 
-            <source>Restart the application to finish applying the new language.</source> 
-            <translation>Käynnistä sovellus uudelleen uuden kielen käyttöönoton viimeistelemiseksi.</translation> 
-        </message> 
         <message id="learnMore"> 
             <source>Learn more</source> 
             <translation>Lue lisää</translation> 
-        </message> 
-        <message id="licensesHyperLink"> 
-            <source>LGPL v3 License - Git Sources</source> 
-            <translation>LGPL v3 -lisenssi - Git-lähteet</translation> 
         </message> 
         <message id="linkCopiedToClipboardTitle"> 
             <source>Link copied to clipboard</source> 
@@ -1884,6 +1308,18 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <extracomment>Linux desktop app, explanation dialog "A change has been detected in your configuration" (the synchronized folder is no longer accessible on kDrive online): advice under the reason "Access rights modified". "This folder" is the synchronized folder on kDrive.</extracomment> 
             <translation>Sinulla ei ehkä enää ole käyttöoikeuksia tähän kansioon kDrivessa.</translation> 
         </message> 
+        <message id="linuxSettingsCheckingUpdates"> 
+            <source>Checking for updates…</source> 
+            <translation>Tarkistetaan päivityksiä…</translation> 
+        </message> 
+        <message id="linuxSettingsSaveError"> 
+            <source>Unable to save this setting. Please try again.</source> 
+            <translation>Asetusta ei voitu tallentaa. Yritä uudelleen.</translation> 
+        </message> 
+        <message id="linuxSettingsUpdateUnavailable"> 
+            <source>Unable to check for updates</source> 
+            <translation>Päivityksiä ei voi tarkistaa</translation> 
+        </message> 
         <message id="linuxStorageLocalTitle"> 
             <source>Local storage</source> 
             <translation>Paikallinen tallennustila</translation> 
@@ -1896,19 +1332,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>The storage disk is not accessible</source> 
             <translation>Tallennuslevy ei ole käytettävissä</translation> 
         </message> 
-        <message id="liteSyncUnavailableDescriptionMac"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like /My drive instead of /)</source> 
-            <translation>Yhteensopimaton asema tai kansio suoraan aseman juuressa (esim.: valitse kansio kuten /Oma asema /n sijaan)</translation> 
-        </message> 
-        <message id="liteSyncUnavailableDescriptionWin"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like D:/My drive instead of D:/)</source> 
-            <translation>Yhteensopimaton asema tai kansio suoraan aseman juuressa (esim.: valitse kansio kuten D:/Oma asema D:/:n sijaan)</translation> 
-        </message> 
-        <message id="localLocation"> 
-            <source>Location on computer</source> 
-            <extracomment>Label for the local PC folder location field in sync settings.</extracomment> 
-            <translation>Sijainti tietokoneella</translation> 
-        </message> 
         <message id="logLevelDebug"> 
             <source>Debug</source> 
             <translation>Virheenkorjaus</translation> 
@@ -1916,10 +1339,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
         <message id="logLevelError"> 
             <source>Error</source> 
             <translation>Virhe</translation> 
-        </message> 
-        <message id="logLevelExtended"> 
-            <source>Extended</source> 
-            <translation>Laajennettu</translation> 
         </message> 
         <message id="logLevelFatal"> 
             <source>Fatal</source> 
@@ -1937,18 +1356,6 @@ Hyödyllinen, jos tiedät tärkeän työn olevan verkossa kDrivessa.</translatio
             <source>Send debug folder to Infomaniak support</source> 
             <translation>Lähetä virheenkorjauskansio Infomaniakin tukeen</translation> 
         </message> 
-        <message id="logicErrorFullListParsingErrorDescription"> 
-            <source>Some file names may contain special characters that are not supported (such as double quotes, backslashes, or line breaks).
-
-Please check and rename files containing unusual characters, then try again.</source> 
-            <translation>Joidenkin tiedostonimien saattaa sisältää erikoismerkkejä, joita ei tueta (kuten kaksoislainausmerkit, kenoviivat tai rivinvaihdot).
-
-Tarkista ja nimeä tiedostot, joissa on epätavallisia merkkejä, uudelleen ja yritä sitten uudelleen.</translation> 
-        </message> 
-        <message id="logicErrorFullListParsingErrorTitle"> 
-            <source>Invalid file name</source> 
-            <translation>Virheellinen tiedostonimi</translation> 
-        </message> 
         <message id="logsStatusCompression"> 
             <source>Compressing logs…</source> 
             <translation>Tiivistetään lokeja…</translation> 
@@ -1960,6 +1367,10 @@ Tarkista ja nimeä tiedostot, joissa on epätavallisia merkkejä, uudelleen ja y
         <message id="logsUploadErrorTooltip"> 
             <source>The last upload failed. Please check your internet connection and make sure at least one kDrive user is signed in. Uploads are limited to 10 per day.</source> 
             <translation>Viimeisin lähetys epäonnistui. Tarkista internet-yhteys ja varmista, että vähintään yksi kDrive-käyttäjä on kirjautunut sisään. Lähetyksiä on rajoitettu 10:een päivässä.</translation> 
+        </message> 
+        <message id="logsUploadSuccess"> 
+            <source>The debug folder was successfully sent to Infomaniak Support.</source> 
+            <translation>Virheenkorjauskansio lähetettiin onnistuneesti Infomaniakin tukeen.</translation> 
         </message> 
         <message id="manageSyncSelectedSize"> 
             <source>%1 selected</source> 
@@ -1995,7 +1406,7 @@ Mitä haluat tehdä?</translation>
             <source>and another element</source> 
             <translation>
                 <numerusform>ja toinen osa</numerusform> 
-                <numerusform>ja %1 muut tekijät</numerusform> 
+                <numerusform>ja %n muut tekijät</numerusform> 
             </translation>
         </message> 
         <message id="manyDeleteDialogSoftLimitContent"> 
@@ -2034,10 +1445,6 @@ Näiden tietojen analysointi antaa tiimillemme mahdollisuuden jatkuvasti paranta
             <source>Resume all</source> 
             <translation>Jatka kaikkia</translation> 
         </message> 
-        <message id="moveCancelErrorTitle"> 
-            <source>Move canceled</source> 
-            <translation>Siirto peruutettu</translation> 
-        </message> 
         <message id="moveDeletedFilesToRecycleBinSetting"> 
             <source>Move deleted files to the computer’s recycle bin</source> 
             <translation>Siirrä poistetut tiedostot tietokoneen roskakoriin</translation> 
@@ -2070,14 +1477,6 @@ Näiden tietojen analysointi antaa tiimillemme mahdollisuuden jatkuvasti paranta
             <source>Not synced</source> 
             <translation>Ei synkronoitu</translation> 
         </message> 
-        <message id="notificationsDisabledAlways"> 
-            <source>Always</source> 
-            <translation>Aina</translation> 
-        </message> 
-        <message id="notificationsDisabledNever"> 
-            <source>Never</source> 
-            <translation>Ei koskaan</translation> 
-        </message> 
         <message id="notifyOnFileExcluded"> 
             <source>Receive a notification when a file is excluded</source> 
             <translation>Vastaanota ilmoitus, kun tiedosto suljetaan pois</translation> 
@@ -2106,17 +1505,9 @@ Näiden tietojen analysointi antaa tiimillemme mahdollisuuden jatkuvasti paranta
             <source>For each kDrive, you can choose where it is synced on your computer and which folders to sync.</source> 
             <translation>Jokaiselle kDrivelle voit valita, mihin se synkronoidaan tietokoneellesi ja mitkä kansiot synkronoidaan.</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionExclusion"> 
-            <source>Synced content:</source> 
-            <translation>Synkronoitu sisältö:</translation> 
-        </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionExclusionMac"> 
             <source>Synced content: %1</source> 
             <translation>Synkronoitu sisältö: %1</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionLocation"> 
-            <source>Location:</source> 
-            <translation>Sijainti:</translation> 
         </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionLocationMac"> 
             <source>Location: %1</source> 
@@ -2130,35 +1521,11 @@ Näiden tietojen analysointi antaa tiimillemme mahdollisuuden jatkuvasti paranta
             <source>Choose the folders to sync on this computer</source> 
             <translation>Valitse tällä tietokoneella synkronoitavat kansiot</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncDescription"> 
-            <source>Files are only downloaded when opened, to save disk space.</source> 
-            <translation>Tiedostot ladataan vain avaamisen yhteydessä levytilan säästämiseksi.</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncTitle"> 
-            <source>Enable Lite Sync</source> 
-            <translation>Ota Lite Sync käyttöön</translation> 
-        </message> 
         <message id="onboardingAlreadySyncedDriveTooltip"> 
             <source>This kDrive is already configured.
 Go to your settings to modify it.</source> 
             <translation>Tämä kDrive on jo määritetty.
 Siirry asetuksiin muokataksesi sitä.</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionDescription"> 
-            <source>Authorize kDrive in macOS settings:</source> 
-            <translation>Valtuuta kDrive macOS-asetuksissa:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionTitle"> 
-            <source>Activate kDrive on your Mac</source> 
-            <translation>Aktivoi kDrive Macissasi</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskDescription"> 
-            <source>To complete the installation, you must authorize kDrive to access your:</source> 
-            <translation>Asennuksen viimeistelemiseksi sinun on valtuutettava kDrive käyttämään seuraavia kansioita:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskTitle"> 
-            <source>Authorize access to files</source> 
-            <translation>Valtuuta tiedostojen käyttö</translation> 
         </message> 
         <message id="onboardingDriveSelectionNoDriveDescription"> 
             <source>Get started for free with my kSuite,
@@ -2173,10 +1540,6 @@ tai valitse tarpeisiisi sopiva paketti.</translation>
         <message id="onboardingDriveSelectionSelectTitle"> 
             <source>Choose the kDrives to sync on this computer:</source> 
             <translation>Valitse tällä tietokoneella synkronoitavat kDrivert:</translation> 
-        </message> 
-        <message id="onboardingDriveSelectionSyncInProgress"> 
-            <source>Sync in progress</source> 
-            <translation>Synkronointi käynnissä</translation> 
         </message> 
         <message id="onboardingDriveSelectionTitle"> 
             <source>Good to see you!</source> 
@@ -2213,14 +1576,6 @@ Kirjaudu sisään ja pidä asiakirjasi synkronoituina kaikilla laitteillasi.</tr
         <message id="onboardingLoginHintWebAuth"> 
             <source>Login from your browser…</source> 
             <translation>Kirjautuminen selaimessa…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingDescription"> 
-            <source>Retrieving your information…</source> 
-            <translation>Haetaan tietojasi…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingTitle"> 
-            <source>One moment…</source> 
-            <translation>Hetki…</translation> 
         </message> 
         <message id="onboardingLoginTitle"> 
             <source>Welcome to kDrive</source> 
@@ -2272,10 +1627,6 @@ Odota hetki.</translation>
         <message id="openKDriveAtStartupSetting"> 
             <source>Open kDrive when the computer starts</source> 
             <translation>Avaa kDrive tietokoneen käynnistyessä</translation> 
-        </message> 
-        <message id="openLoginPage"> 
-            <source>Open the sign-in page</source> 
-            <translation>Avaa kirjautumissivu</translation> 
         </message> 
         <message id="pathCopiedToClipboard"> 
             <source>Path copied to clipboard</source> 
@@ -2334,28 +1685,19 @@ Odota hetki.</translation>
             <source>Test</source> 
             <translation>Testi</translation> 
         </message> 
-        <message id="remoteLocation"> 
-            <source>Location on kDrive</source> 
-            <translation>Sijainti kDrivessa</translation> 
-        </message> 
         <message id="searchBoxPlaceholder"> 
             <source>Search in %1</source> 
             <translation>Hae kohteesta %1</translation> 
         </message> 
-        <message id="searchPlaceholder"> 
-            <source>Search…</source> 
-            <extracomment>Search field placeholder in SearchSheetView.</extracomment> 
-            <translation>Search…</translation> 
-        </message> 
         <message id="searchResultOpenInBrowserTooltip"> 
-            <source>This file is not available locally and will be opened in your browser</source> 
+            <source>This item is not available on this device. It will open in kDrive online.</source> 
             <extracomment>Tooltip shown on search results when file is not available locally and will open in browser.</extracomment> 
-            <translation>This file is not available locally and will be opened in your browser</translation> 
+            <translation>Tätä kohdetta ei ole saatavilla tällä laitteella. Se avautuu kDrive-verkkopalvelussa.</translation> 
         </message> 
         <message id="searchYourFiles"> 
             <source>Search your files</source> 
             <extracomment>Empty search state title in SearchSheetView before any query is entered.</extracomment> 
-            <translation>Search your files</translation> 
+            <translation>Hae tiedostoistasi</translation> 
         </message> 
         <message id="selectFoldersToSync"> 
             <source>Select the folders to sync on this computer.</source> 
@@ -2393,14 +1735,6 @@ Näiden tietojen avulla tiimimme voi nopeasti korjata ja optimoida sovellusta, m
             <source>General</source> 
             <translation>Yleiset</translation> 
         </message> 
-        <message id="sidebarItemKDriveTitle"> 
-            <source>kDrive folder</source> 
-            <translation>kDrive-kansio</translation> 
-        </message> 
-        <message id="signInBrowser"> 
-            <source>Sign in using your browser</source> 
-            <translation>Kirjaudu sisään selaimessasi</translation> 
-        </message> 
         <message id="statusBarOpenApp"> 
             <source>Open kDrive</source> 
             <translation>Avaa kDrive</translation> 
@@ -2417,10 +1751,6 @@ Näiden tietojen avulla tiimimme voi nopeasti korjata ja optimoida sovellusta, m
             <source>kDrive files from other syncs</source> 
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>kDrive-tiedostot muista synkronoinneista</translation> 
-        </message> 
-        <message id="storageDeviceNameMac"> 
-            <source>Macintosh</source> 
-            <translation>Macintosh</translation> 
         </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
@@ -2440,30 +1770,6 @@ Näiden tietojen avulla tiimimme voi nopeasti korjata ja optimoida sovellusta, m
         <message id="storageLoadingHint"> 
             <source>Loading space usage…</source> 
             <translation>Ladataan tilankäyttöä…</translation> 
-        </message> 
-        <message id="storageMacFreeSpace"> 
-            <source>Free space</source> 
-            <translation>Vapaa tila</translation> 
-        </message> 
-        <message id="storageMacUsedByComputer"> 
-            <source>Other files</source> 
-            <translation>Muut tiedostot</translation> 
-        </message> 
-        <message id="storageMacUsedByKDrive"> 
-            <source>kDrive files stored on your device</source> 
-            <translation>Laitteellesi tallennetut kDrive-tiedostot</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSDescription"> 
-            <source>kDrive can’t access the volume
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <translation>kDrive ei pääse asemalle
-Varmista, että se on kytketty,
-lukitsematon ja tietokoneeltasi käytettävissä.</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSTitle"> 
-            <source>The volume is not accessible</source> 
-            <translation>Asema ei ole käytettävissä</translation> 
         </message> 
         <message id="storageOnlineFree"> 
             <source>Available space on your subscription</source> 
@@ -2488,10 +1794,6 @@ lukitsematon ja tietokoneeltasi käytettävissä.</translation>
             <extracomment>Storage page: description of the Sync card (storageSyncBlockTitle), next to the titleManageSynchronization link. Computer variant of storageSyncBlockMacDescription.</extracomment> 
             <translation>Hallitse synkronoituja kansioita vapauttaaksesi tilaa tietokoneeltasi.</translation> 
         </message> 
-        <message id="storageSyncBlockMacDescription"> 
-            <source>Manage synchronized folders to free up space on your Mac.</source> 
-            <translation>Hallitse synkronoituja kansioita vapauttaaksesi tilaa Maciltasi.</translation> 
-        </message> 
         <message id="storageSyncBlockTitle"> 
             <source>Sync</source> 
             <translation>Synkronointi</translation> 
@@ -2501,24 +1803,9 @@ lukitsematon ja tietokoneeltasi käytettävissä.</translation>
             <extracomment>Title shown for the main system volume when it has no filesystem label.</extracomment> 
             <translation>Tämä tietokone</translation> 
         </message> 
-        <message id="storageThisComputerTitle"> 
-            <source>This PC - %1 - %2</source> 
-            <extracomment>Label for the local computer entry in the storage view; first %@ is computer name, second %@ is disk identifier.</extracomment> 
-            <translation>Tämä tietokone - %1 - %2</translation> 
-        </message> 
         <message id="storageUsageLabel"> 
             <source>%1 of %2 used</source> 
             <translation>%1 / %2 käytössä</translation> 
-        </message> 
-        <message id="storedOnline"> 
-            <source>Stored online</source> 
-            <translation>Tallennettu verkossa</translation> 
-        </message> 
-        <message id="storedOnlineDescription"> 
-            <source>Your files remain in the cloud and do not use space on your computer.
-An internet connection is required to access them.</source> 
-            <translation>Tiedostosi pysyvät pilvipalvelussa eivätkä käytä tilaa tietokoneellasi.
-Internet-yhteys vaaditaan niiden käyttämiseen.</translation> 
         </message> 
         <message id="syncErrorTooltip"> 
             <source>Sync error</source> 
@@ -2536,45 +1823,20 @@ Internet-yhteys vaaditaan niiden käyttämiseen.</translation>
             <source>Sync</source> 
             <translation>Synkronointi</translation> 
         </message> 
-        <message id="syncModeApplying"> 
-            <source>Your new sync mode is being applied…</source> 
-            <translation>Uutta synkronointitilaa sovelletaan…</translation> 
-        </message> 
-        <message id="syncRules"> 
-            <source>Sync rules</source> 
-            <translation>Synkronointisäännöt</translation> 
-        </message> 
-        <message id="syncShortStatusError"> 
-            <source>An error occurred</source> 
-            <translation>Virhe tapahtui</translation> 
-        </message> 
-        <message id="syncShortStatusIdle"> 
-            <source>Last sync was successful</source> 
-            <translation>Viimeisin synkronointi onnistui</translation> 
-        </message> 
-        <message id="syncShortStatusPaused"> 
-            <source>Sync is paused</source> 
-            <translation>Synkronointi on keskeytetty</translation> 
-        </message> 
-        <message id="syncShortStatusRunning"> 
-            <source>Sync is running</source> 
-            <translation>Synkronointi on käynnissä</translation> 
-        </message> 
         <message id="syncStatusAnalysing"> 
-            <source>Searching for changes…</source> 
-            <translation>Muutosten haku…</translation> 
+            <source>Search for Changes</source> 
+            <translation>Muutosten haku</translation> 
         </message> 
         <message id="syncStatusExploring"> 
-            <source>Scanning files to synchronize…</source> 
-            <translation>Käydään läpi synkronoitavia tiedostoja…</translation> 
+            <source>Listing files to sync (%1 files listed)</source> 
+            <translation>Synkronoitavien tiedostojen luettelo (%1 tiedostoa listattu)</translation> 
         </message> 
-        <message id="syncStatusPropagating"> 
-            <source>%1 item synchronized out of %2…</source> 
-            <translation>%1/%2 kohdetta synkronoitu…</translation> 
-        </message> 
-        <message id="syncStatusPropagating-plural"> 
-            <source>%1 items synchronized out of %2…</source> 
-            <translation>%1/%2 kohdetta synkronoitu…</translation> 
+        <message numerus="yes" id="syncStatusPropagating"> 
+            <source>%1 item synchronized out of %2</source> 
+            <translation>
+                <numerusform>%1 kohdetta synkronoitu %2:sta</numerusform> 
+                <numerusform>%1 kohdetta synkronoitu %2:sta</numerusform> 
+            </translation>
         </message> 
         <message id="syncSuccessTooltip"> 
             <source>Synced</source> 
@@ -2638,16 +1900,6 @@ Synkronointi jatkuu automaattisesti, kun olet jälleen yhteydessä verkkoon.</tr
             <source>Sync</source> 
             <translation>Synkronointi</translation> 
         </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedDescription"> 
-            <source>A file or folder in your sync folder appears to be corrupted.
-Sync has been paused. Please check your files and try again.</source> 
-            <translation>Synkronointikansiossasi oleva tiedosto tai kansio näyttää olevan vioittunut.
-Synkronointi on keskeytetty. Tarkista tiedostosi ja yritä uudelleen.</translation> 
-        </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedTitle"> 
-            <source>Corrupted file detected</source> 
-            <translation>Vioittunut tiedosto havaittu</translation> 
-        </message> 
         <message id="tabTitleActivities"> 
             <source>Activity</source> 
             <translation>Toiminta</translation> 
@@ -2668,45 +1920,19 @@ Synkronointi on keskeytetty. Tarkista tiedostosi ja yritä uudelleen.</translati
             <source>The folder must be empty, must not be the root of a drive, and must not contain or be inside an already synced folder.</source> 
             <translation>Kansion on oltava tyhjä, se ei saa olla aseman juuri, eikä se saa sisältää tai olla jo synkronoidun kansion sisällä.</translation> 
         </message> 
-        <message id="teachingTipInvalidFolderTitle"> 
-            <source>This folder cannot be used</source> 
-            <translation>Tätä kansiota ei voi käyttää</translation> 
-        </message> 
-        <message id="titleConflictIndividualResolution"> 
-            <source>Individual handling</source> 
-            <translation>Yksittäinen käsittely</translation> 
-        </message> 
         <message id="titleManageSynchronization"> 
             <source>Manage synchronization</source> 
             <translation>Synkronoinnin hallinta</translation> 
         </message> 
-        <message id="tooltipExclusionRuleNotifications"> 
-            <source>A notification informs you when a file is excluded by this rule</source> 
-            <translation>Ilmoitus kertoo sinulle, kun tiedosto suljetaan pois tällä säännöllä</translation> 
-        </message> 
-        <message id="trayIconButtonCloseKDrive.Label"> 
-            <source>Close kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Sulje kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenKDrive.Label"> 
-            <source>Open kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Avaa kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenSettings.Label"> 
-            <source>Settings</source> 
-            <translation>Asetukset</translation> 
-        </message> 
         <message id="tryDifferentSearchTerm"> 
             <source>Try a different search term</source> 
             <extracomment>Empty search state subtitle when no result matches the user query in SearchSheetView.</extracomment> 
-            <translation>Try a different search term</translation> 
+            <translation>Kokeile toista hakusanaa</translation> 
         </message> 
         <message id="typeToStartSearching"> 
             <source>Type to start searching</source> 
             <extracomment>Empty search state subtitle in SearchSheetView before the user enters a query.</extracomment> 
-            <translation>Type to start searching</translation> 
+            <translation>Kirjoita aloittaaksesi haun</translation> 
         </message> 
         <message id="unableToCreateRemoteFolderTeachingTipContent"> 
             <source>Check that your internet connection is active, that this name is not already in use, and that it does not contain invalid characters.</source> 
@@ -2715,10 +1941,6 @@ Synkronointi on keskeytetty. Tarkista tiedostosi ja yritä uudelleen.</translati
         <message id="unableToCreateRemoteFolderTeachingTipTitle"> 
             <source>Unable to create this folder</source> 
             <translation>Tätä kansiota ei voi luoda</translation> 
-        </message> 
-        <message id="unauthorizedAccess"> 
-            <source>Unauthorized access</source> 
-            <translation>Luvaton käyttö</translation> 
         </message> 
         <message id="unavailableContentNoActivityDescription"> 
             <source>Your files are accessible and synced.</source> 
@@ -2738,39 +1960,9 @@ Jos ongelma jatkuu, ota yhteyttä tukeen.</translation>
             <source>An unexpected error occurred</source> 
             <translation>Odottamaton virhe tapahtui</translation> 
         </message> 
-        <message id="untilTomorrow"> 
-            <source>Until tomorrow</source> 
-            <translation>Huomiseen saakka</translation> 
-        </message> 
         <message id="updateAvailable"> 
             <source>kDrive %1 available</source> 
             <translation>kDrive %1 saatavilla</translation> 
-        </message> 
-        <message id="updateDialogDescription"> 
-            <source>Installation takes less than a minute.
-Your synchronization will resume automatically at the end.</source> 
-            <translation>Asennus kestää alle minuutin.
-Synkronointi jatkuu automaattisesti lopuksi.</translation> 
-        </message> 
-        <message id="updateDialogIgnoreVersion"> 
-            <source>Ignore this version</source> 
-            <translation>Ohita tämä versio</translation> 
-        </message> 
-        <message id="updateDialogInstallNow"> 
-            <source>Install now</source> 
-            <translation>Asenna nyt</translation> 
-        </message> 
-        <message id="updateDialogRemindLater"> 
-            <source>Remind me later</source> 
-            <translation>Muistuta myöhemmin</translation> 
-        </message> 
-        <message id="updateDialogSeeWhatsNew"> 
-            <source>See what’s new</source> 
-            <translation>Katso uutuudet</translation> 
-        </message> 
-        <message id="updateDialogSubtitle"> 
-            <source>Version %1 · You are using %2</source> 
-            <translation>Versio %1 · Käytät versiota %2</translation> 
         </message> 
         <message id="updateDialogTitle"> 
             <source>Update available</source> 
@@ -2790,18 +1982,6 @@ Päivitä sovellus päästäksesi tiedostoihisi ja jatkaaksesi synkronointia.</t
             <source>Update</source> 
             <translation>Päivitys</translation> 
         </message> 
-        <message id="uploadNotTerminatedErrorTitle"> 
-            <source>Incomplete upload</source> 
-            <translation>Keskeytynyt lataus</translation> 
-        </message> 
-        <message id="userExclusionAppListHeaderDescription"> 
-            <source>Exclude certain apps from synchronization.</source> 
-            <translation>Sulje tietyt sovellukset synkronoinnin ulkopuolelle.</translation> 
-        </message> 
-        <message id="userExclusionFileListDescription"> 
-            <source>Add files to exclude from sync.</source> 
-            <translation>Lisää synkronoinnista poissuljetavat tiedostot.</translation> 
-        </message> 
         <message id="userExclusionFileListHeader"> 
             <source>Custom exclusion rules</source> 
             <translation>Mukautetut poissulkemissäännöt</translation> 
@@ -2818,60 +1998,9 @@ Päivitä sovellus päästäksesi tiedostoihisi ja jatkaaksesi synkronointia.</t
             <source>Third-party licenses</source> 
             <translation>Kolmannen osapuolen lisenssit</translation> 
         </message> 
-        <message id="winInformationBlockSynchroErrorTitle"> 
-            <source>You have a sync error</source> 
-            <extracomment>Title in the Windows information banner when there is exactly one synchronization error.</extracomment> 
-            <translation>Sinulla on synkronointivirhe</translation> 
-        </message> 
-        <message id="winInformationBlockSynchroErrorTitle-plural"> 
-            <source>You have {0} sync errors</source> 
-            <extracomment>Title in the Windows information banner when there are multiple sync errors; {0} is the error count.</extracomment> 
-            <translation>Sinulla on {0} synkronointivirhettä</translation> 
-        </message> 
-        <message id="winStorageMissingDiskDescription"> 
-            <source>kDrive cannot access disk %1
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <extracomment>Description shown when a storage disk is missing or inaccessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>kDrive ei pääse levylle %1
-Varmista, että se on kytketty,
-lukitsematon ja tietokoneeltasi käytettävissä.</translation> 
-        </message> 
-        <message id="winStorageMissingDiskTitle"> 
-            <source>Storage disk %1 is not accessible</source> 
-            <extracomment>Title shown when a storage disk is not accessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>Tallennuslevy %1 ei ole käytettävissä</translation> 
-        </message> 
-        <message numerus="yes" id="winbuttonRemoveFileExclusionRule"> 
-            <source>Remove</source> 
-            <extracomment>Button to remove a single selected file exclusion rule from the exclusion list.</extracomment> 
-            <translation>
-                <numerusform>Poista</numerusform> 
-                <numerusform>Poista (%1 sääntöä)</numerusform> 
-            </translation>
-        </message> 
-        <message id="linuxSettingsCheckingUpdates">
-            <source>Checking for updates…</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Tarkistetaan päivityksiä…</translation>
-        </message>
-        <message id="linuxSettingsSaveError">
-            <source>Unable to save this setting. Please try again.</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Asetusta ei voitu tallentaa. Yritä uudelleen.</translation>
-        </message>
-        <message id="linuxSettingsUpdateUnavailable">
-            <source>Unable to check for updates</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Päivityksiä ei voi tarkistaa</translation>
-        </message>
     </context> 
     <context>
         <name></name> 
-        <message id="applyingChange"> 
-            <source>Applying change…</source> 
-            <translation>Muutosta sovelletaan…</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2885,6 +2014,29 @@ lukitsematon ja tietokoneeltasi käytettävissä.</translation>
         <message id="buttonOpenParentFolder"> 
             <source>Open parent folder</source> 
             <translation>Avaa yläkansio</translation> 
+        </message> 
+    </context> 
+    <context>
+        <name></name> 
+        <message id="buttonSaveAnyway"> 
+            <source>Save anyway</source> 
+            <extracomment>Primary action that bypasses the reachability check.</extracomment> 
+            <translation>Tallenna silti</translation> 
+        </message> 
+        <message id="proxyConnectionFailedDescription"> 
+            <source>The connection to the proxy server could not be established.</source> 
+            <extracomment>Dialog description.</extracomment> 
+            <translation>Yhteyttä välityspalvelimeen ei voitu muodostaa.</translation> 
+        </message> 
+        <message id="proxyConnectionFailedTitle"> 
+            <source>Unable to connect to the proxy</source> 
+            <extracomment>Dialog title.</extracomment> 
+            <translation>Välityspalvelimeen ei saada yhteyttä</translation> 
+        </message> 
+        <message id="proxySaveAnywayQuestion"> 
+            <source>Do you still want to save these settings?</source> 
+            <extracomment>Emphasized confirmation question.</extracomment> 
+            <translation>Haluatko silti tallentaa nämä asetukset?</translation> 
         </message> 
     </context> 
     <context>
@@ -2926,17 +2078,9 @@ Jos ongelma jatkuu, ota yhteyttä tukeen ja liitä alla olevat tekniset tiedot.<
     </context> 
     <context>
         <name></name> 
-        <message id="deleteCancelErrorTitle"> 
-            <source>Deletion canceled</source> 
-            <translation>Poisto peruutettu</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
-        <message id="duplicateNamesErrorTitle"> 
-            <source>Duplicate names</source> 
-            <translation>Nimien kaksoiskappale</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2963,10 +2107,6 @@ Pyydä käyttöoikeutta omistajalta tai järjestelmänvalvojalta.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="errDuplicateNamesDescription"> 
-            <source>A file or folder with this name already exists.</source> 
-            <translation>Tällä nimellä on jo olemassa tiedosto tai kansio.</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2993,10 +2133,6 @@ Alkuperäinen versio on säilytetty ja muokkauksesi on tallennettu erilliseen ti
     </context> 
     <context>
         <name></name> 
-        <message id="errFileExistsDescription"> 
-            <source>A file with this name already exists.</source> 
-            <translation>Tällä nimellä on jo olemassa tiedosto.</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -3058,10 +2194,24 @@ Muutoksesi synkronoidaan myöhemmin.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="labelKDriveVersion"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
+    </context> 
+    <context>
+        <name></name> 
+    </context> 
+    <context>
+        <name></name> 
+    </context> 
+    <context>
+        <name></name> 
+    </context> 
+    <context>
+        <name></name> 
+    </context> 
+    <context>
+        <name></name> 
+    </context> 
+    <context>
+        <name></name> 
     </context> 
     <context>
         <name></name> 
@@ -3077,51 +2227,30 @@ Lähetyksen nopeuttamiseksi suosittelemme lähettämään vain viimeisen kDrive-
         </message> 
     </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogDescription">
-            <source>Your files will stop syncing until the next time you open the application.</source>
-            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment>
-            <translation>Tiedostojesi synkronointi keskeytyy, kunnes avaat sovelluksen uudelleen.</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="logsUploadCanceled"> 
+            <source>The debug folder upload was canceled.</source> 
+            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
+            <translation>Virheenkorjauskansion lähetys peruutettiin.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogTitle">
-            <source>Do you really want to quit kDrive?</source>
-            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment>
-            <translation>Haluatko varmasti lopettaa kDriven?</translation>
-        </message>
-    </context>
+        <name></name> 
+    </context> 
     <context>
-        <name></name>
-        <message id="logsUploadCanceled">
-            <source>The debug folder upload was canceled.</source>
-            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment>
-            <translation>Virheenkorjauskansion lähetys peruutettiin.</translation>
-        </message>
-        <message id="logsUploadSuccess">
-            <source>The debug folder was successfully sent to Infomaniak Support.</source>
-            <translation>Virheenkorjauskansio lähetettiin onnistuneesti Infomaniakin tukeen.</translation>
-        </message>
-        <message id="buttonSaveAnyway">
-            <source>Save anyway</source>
-            <extracomment>Primary action that bypasses the reachability check.</extracomment>
-            <translation>Tallenna silti</translation>
-        </message>
-        <message id="proxyConnectionFailedDescription">
-            <source>The connection to the proxy server could not be established.</source>
-            <extracomment>Dialog description.</extracomment>
-            <translation>Yhteyttä välityspalvelimeen ei voitu muodostaa.</translation>
-        </message>
-        <message id="proxyConnectionFailedTitle">
-            <source>Unable to connect to the proxy</source>
-            <extracomment>Dialog title.</extracomment>
-            <translation>Välityspalvelimeen ei saada yhteyttä</translation>
-        </message>
-        <message id="proxySaveAnywayQuestion">
-            <source>Do you still want to save these settings?</source>
-            <extracomment>Emphasized confirmation question.</extracomment>
-            <translation>Haluatko silti tallentaa nämä asetukset?</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogDescription"> 
+            <source>Your files will stop syncing until the next time you open the application.</source> 
+            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment> 
+            <translation>Tiedostojesi synkronointi keskeytyy, kunnes avaat sovelluksen uudelleen.</translation> 
+        </message> 
+    </context> 
+    <context>
+        <name></name> 
+        <message id="quitConfirmationDialogTitle"> 
+            <source>Do you really want to quit kDrive?</source> 
+            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment> 
+            <translation>Haluatko varmasti lopettaa kDriven?</translation> 
+        </message> 
+    </context> 
 </TS>
