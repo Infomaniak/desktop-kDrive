@@ -63,7 +63,7 @@ Popup {
             result.push({
                 action: ActivityOptionsMenu.OpenOnline,
                 label: qsTrId("buttonOpenInKDrive"),
-                icon: "qrc:/assets/main/home/kdrive-folders-stacked.svg",
+                icon: "qrc:/assets/main/home/kdrive-outline.svg",
                 iconWidth: 14,
                 iconHeight: 14,
                 enabled: true,
