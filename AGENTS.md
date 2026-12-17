@@ -78,6 +78,7 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 > immediately so you don't make the same mistake again.
 
 ### Local Norms
+- Avoid introducing Qt APIs in new server code when standard C++ suffices; remove Qt dependencies incrementally.
 - When making an updated AppImage executable, add only the owner's execute permission (`u+x`) and preserve existing permissions.
 - Shared macOS CI pool owners allow global DerivedData cleanup because SSD space is constrained; prefer project-scoped `xcodebuild clean` when sufficient, rather than assuming global cleanup is prohibited.
 - When Xcode discovery fails, inspect candidate paths and unsuppressed command errors before concluding Xcode is not installed on a runner.

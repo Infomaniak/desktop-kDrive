@@ -388,6 +388,15 @@ enum class TooManyDeletesUserChoice {
     EnumEnd
 };
 
+enum class Subscription {
+    Unknown = 0,
+    kDriveStandAlone,
+    mykSuite,
+    mykSuitePlus,
+    kSuitePro,
+    EnumEnd
+};
+
 enum class UpsellTarget {
     Unknown = 0,
     StandAloneToMykSuitePlus,

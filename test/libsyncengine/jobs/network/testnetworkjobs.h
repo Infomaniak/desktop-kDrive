@@ -67,6 +67,9 @@ class TestNetworkJobs : public CppUnit::TestFixture, public TestBaseWithParmsDb 
         CPPUNIT_TEST(testDefuncted);
         CPPUNIT_TEST(testDriveUploadSessionSynchronousAborted);
         CPPUNIT_TEST(testDriveUploadSessionAsynchronousAborted);
+        CPPUNIT_TEST(testUploadSessionCancelDetachesQueuedChunks);
+        CPPUNIT_TEST(testUploadSessionDestructionDetachesLateCallback);
+        CPPUNIT_TEST(testUploadSessionCancelWaitsForCallback);
         CPPUNIT_TEST(testGetAppVersionInfo);
         CPPUNIT_TEST(testGetAppVersionInfoParsingEdgeCases);
         CPPUNIT_TEST(testDirectDownload);
@@ -119,6 +122,9 @@ class TestNetworkJobs : public CppUnit::TestFixture, public TestBaseWithParmsDb 
         void testDefuncted();
         void testDriveUploadSessionSynchronousAborted();
         void testDriveUploadSessionAsynchronousAborted();
+        void testUploadSessionCancelDetachesQueuedChunks();
+        void testUploadSessionDestructionDetachesLateCallback();
+        void testUploadSessionCancelWaitsForCallback();
         void testGetAppVersionInfo();
         void testGetAppVersionInfoParsingEdgeCases();
         void testDirectDownload();
