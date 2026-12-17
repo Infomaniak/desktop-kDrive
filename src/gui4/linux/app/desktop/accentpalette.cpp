@@ -155,12 +155,14 @@ QColor deriveTone(const QColor &systemAccent, const QColor &brandAccent, const Q
     // Move away from the reference: darker when the reference is lighter than the brand tone, lighter otherwise.
     const double targetContrast = contrastRatio(brandTone, contrastReference);
     const double direction = relativeLuminance(contrastReference) > relativeLuminance(brandTone) ? -1.0 : 1.0;
-    for (int32_t step = 0; step < maxContrastSteps && contrastRatio(color, contrastReference) < targetContrast; ++step) {
+    int32_t step = 0;
+    while (step < maxContrastSteps && contrastRatio(color, contrastReference) < targetContrast) {
         tone.lightness += direction * lightnessStep;
         if (tone.lightness <= 0.0 || tone.lightness >= 1.0) {
             break;
         }
         color = toColor(tone, alpha);
+        ++step;
     }
 
     return color;
