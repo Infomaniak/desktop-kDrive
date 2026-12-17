@@ -52,6 +52,8 @@ QtObject {
     readonly property real upsellButtonRadius: IKRadius.r6
     // Blur of the kSuite Pro spheres, close to the 15.72 px Gaussian blur of the source design.
     readonly property real upsellGradientBlurMax: 32
+    // Twice the size of upsell-gradient.svg, for high-density screens: the blur hides the stretch to the card size.
+    readonly property size upsellGradientSourceSize: Qt.size(392, 276)
     // Information blocks: one action is 64 px high, an action with its dismiss button below is 80 px.
     readonly property real informationBlockMinHeight: 64
     readonly property real informationBlockActionButtonHeight: 24
