@@ -4,8 +4,9 @@
  Loco xml export: Qt framework TS file (LEGACY)
  Project: kDrive Desktop
  Locale: nb, Norwegian Bokmål
+ Tagged: linux
  Exported by: Romain Galland
- Exported at: Thu, 17 Dec 2026 15:09:23 +0100 
+ Exported at: Thu, 17 Dec 2026 15:24:54 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="nb"> 
     <context>
@@ -1324,6 +1325,14 @@ Nyttig hvis du vet at det viktige arbeidet er på nett på kDrive.</translation>
             <source>Local storage</source> 
             <translation>Lokal lagring</translation> 
         </message> 
+        <message id="linuxStorageLocationUnavailableDescription"> 
+            <source>kDrive can’t access the storage location for this synchronization. Make sure the device is connected and unlocked, then check that kDrive has permission to access it.</source> 
+            <translation>kDrive får ikke tilgang til lagringsplasseringen for denne synkroniseringen. Sørg for at enheten er tilkoblet og låst opp, og sjekk deretter at kDrive har tillatelse til å få tilgang til den.</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableTitle"> 
+            <source>Storage location unavailable</source> 
+            <translation>Lagringsplasseringen er ikke tilgjengelig</translation> 
+        </message> 
         <message id="linuxStorageMissingDiskDescription"> 
             <source>Make sure it is connected, unlocked and accessible from your computer.</source> 
             <translation>Sørg for at den er tilkoblet, låst opp og tilgjengelig fra datamaskinen din.</translation> 
@@ -1752,6 +1761,11 @@ Disse dataene lar teamet vårt raskt rette og optimalisere programmet, noe som g
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>kDrive-filer fra andre synkroniseringer</translation> 
         </message> 
+        <message id="storageDiskAlmostFullDescription"> 
+            <source>Your disk is almost full. Delete or move personal files from this disk to keep syncing your data.</source> 
+            <extracomment>Storage page: description of the card shown when the disk holding the synchronized folder is almost full. The disk may be internal or external. Title is errNotEnoughDiskSpaceTitle, button is buttonManageDiskSpace.</extracomment> 
+            <translation>Disken din er nesten full. Slett eller flytt personlige filer fra denne disken for å fortsette å synkronisere dataene dine.</translation> 
+        </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
             <extracomment>Storage page, local disk card: label for the free space segment of the disk holding the synchronization folder.</extracomment> 
@@ -2001,9 +2015,6 @@ Oppdater programmet for å få tilgang til filene dine og gjenoppta synkroniseri
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="buttonManageDiskSpace"> 
             <source>Manage disk space</source> 
             <translation>Administrer diskplass</translation> 
@@ -2078,12 +2089,6 @@ Hvis problemet vedvarer, ta kontakt med vår support og legg ved de tekniske det
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errCreateCancelDescription"> 
             <source>You do not have the required permissions to add a %1 to this location.
 Request access from the owner or administrator.</source> 
@@ -2107,9 +2112,6 @@ Be om tilgang fra eieren eller administratoren.</translation>
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errEditCancelDescription"> 
             <source>You do not have the rights to edit this file.
 The original version has been kept and your edit has been saved in a separate file with “conflict” in its name. Request access from the owner or administrator.</source> 
@@ -2130,9 +2132,6 @@ Originalversjonen er beholdt og endringen din er lagret i en separat fil med "ko
             <source>An exclusion rule is preventing this %1 from being synced.</source> 
             <translation>En ekskluderingsregel forhindrer synkronisering av dette %1.</translation> 
         </message> 
-    </context> 
-    <context>
-        <name></name> 
     </context> 
     <context>
         <name></name> 
@@ -2194,27 +2193,6 @@ Endringene dine vil bli synkronisert senere.</translation>
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="largeFolderRecommendation"> 
             <source>The full folder is large.
 To speed up the upload, we recommend sending only the last kDrive session.</source> 
@@ -2233,9 +2211,6 @@ For å fremskynde opplastingen anbefaler vi å sende bare den siste kDrive-sesjo
             <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
             <translation>Opplastingen av feilsøkingsmappen ble avbrutt.</translation> 
         </message> 
-    </context> 
-    <context>
-        <name></name> 
     </context> 
     <context>
         <name></name> 

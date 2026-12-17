@@ -4,8 +4,9 @@
  Loco xml export: Qt framework TS file (LEGACY)
  Project: kDrive Desktop
  Locale: da, Danish
+ Tagged: linux
  Exported by: Romain Galland
- Exported at: Thu, 17 Dec 2026 15:09:23 +0100 
+ Exported at: Thu, 17 Dec 2026 15:24:54 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="da"> 
     <context>
@@ -1324,6 +1325,14 @@ Nyttigt, hvis du ved, at det vigtige arbejde er online på kDrive.</translation>
             <source>Local storage</source> 
             <translation>Lokal lagerplads</translation> 
         </message> 
+        <message id="linuxStorageLocationUnavailableDescription"> 
+            <source>kDrive can’t access the storage location for this synchronization. Make sure the device is connected and unlocked, then check that kDrive has permission to access it.</source> 
+            <translation>kDrive kan ikke få adgang til lagerplaceringen for denne synkronisering. Sørg for, at enheden er tilsluttet og låst op, og kontrollér derefter, at kDrive har tilladelse til at få adgang til den.</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableTitle"> 
+            <source>Storage location unavailable</source> 
+            <translation>Lagerplacering ikke tilgængelig</translation> 
+        </message> 
         <message id="linuxStorageMissingDiskDescription"> 
             <source>Make sure it is connected, unlocked and accessible from your computer.</source> 
             <translation>Sørg for, at den er tilsluttet, låst op og tilgængelig fra din computer.</translation> 
@@ -1752,6 +1761,11 @@ Disse data giver vores team mulighed for hurtigt at rette og optimere programmet
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>kDrive-filer fra andre synkroniseringer</translation> 
         </message> 
+        <message id="storageDiskAlmostFullDescription"> 
+            <source>Your disk is almost full. Delete or move personal files from this disk to keep syncing your data.</source> 
+            <extracomment>Storage page: description of the card shown when the disk holding the synchronized folder is almost full. The disk may be internal or external. Title is errNotEnoughDiskSpaceTitle, button is buttonManageDiskSpace.</extracomment> 
+            <translation>Din disk er næsten fuld. Slet eller flyt personlige filer fra denne disk for at fortsætte med at synkronisere dine data.</translation> 
+        </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
             <extracomment>Storage page, local disk card: label for the free space segment of the disk holding the synchronization folder.</extracomment> 
@@ -2001,9 +2015,6 @@ Opdater programmet for at få adgang til dine filer og genoptage synkronisering.
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="buttonManageDiskSpace"> 
             <source>Manage disk space</source> 
             <translation>Administrer diskplads</translation> 
@@ -2078,12 +2089,6 @@ Hvis problemet fortsætter, kontakt vores support og vedhæft de tekniske detalj
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errCreateCancelDescription"> 
             <source>You do not have the required permissions to add a %1 to this location.
 Request access from the owner or administrator.</source> 
@@ -2107,9 +2112,6 @@ Anmod om adgang fra ejeren eller administratoren.</translation>
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errEditCancelDescription"> 
             <source>You do not have the rights to edit this file.
 The original version has been kept and your edit has been saved in a separate file with “conflict” in its name. Request access from the owner or administrator.</source> 
@@ -2130,9 +2132,6 @@ Originalversionen er bevaret, og din redigering er gemt i en separat fil med "ko
             <source>An exclusion rule is preventing this %1 from being synced.</source> 
             <translation>En udelukkelsesregel forhindrer denne %1 i at blive synkroniseret.</translation> 
         </message> 
-    </context> 
-    <context>
-        <name></name> 
     </context> 
     <context>
         <name></name> 
@@ -2194,27 +2193,6 @@ Dine ændringer synkroniseres senere.</translation>
     </context> 
     <context>
         <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="largeFolderRecommendation"> 
             <source>The full folder is large.
 To speed up the upload, we recommend sending only the last kDrive session.</source> 
@@ -2233,9 +2211,6 @@ For at fremskynde overførslen anbefaler vi at sende kun den seneste kDrive-sess
             <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
             <translation>Uploaden af fejlfindingsmappen blev annulleret.</translation> 
         </message> 
-    </context> 
-    <context>
-        <name></name> 
     </context> 
     <context>
         <name></name> 

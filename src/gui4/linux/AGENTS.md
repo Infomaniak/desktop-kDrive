@@ -33,8 +33,9 @@ code. When the user corrects a working rule, add it to the matching section in o
 - Reuse an existing Loco id with an equivalent label before creating Linux-specific wording or a new key.
 - Change an existing Loco translation only when the user asks for that exact wording. Creating a key or auditing a
   catalog does not extend to harmonizing other locales.
-- Run complete Loco imports only, never `import_loco -k`, then remove from the catalog diff the keys that do not belong
-  to the current change.
+- The catalog holds the Loco assets tagged `linux` (`include_filters` in `.import_loco.yml`, which needs an
+  `import_loco` with Infomaniak/importloco#19): tag a key `linux` when the code starts using it, and untag it when the
+  code stops. Run complete imports only, never `import_loco -k`.
 - German translations use Swiss orthography: `ss` instead of `ß`.
 - Translate in QML with `qsTrId`: C++ exposes states, enums or translation ids, so the QML engine retranslates on a
   language change. C++ translates only text QML cannot own (system tray menu); it then recomputes its cached strings
