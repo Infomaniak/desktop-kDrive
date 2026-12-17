@@ -41,6 +41,7 @@ class PackInfo {
         void setIsFree(const bool isFree) { _isFree = isFree; }
         [[nodiscard]] int64_t kSuiteId() const { return _kSuiteId; }
         void setKSuiteId(const int64_t kSuiteId) { _kSuiteId = kSuiteId; }
+        [[nodiscard]] Subscription subscription() const;
         [[nodiscard]] UpsellTarget upsellTarget() const;
 
         void toDynamicStruct(Poco::DynamicStruct &dstruct) const;

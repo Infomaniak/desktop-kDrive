@@ -32,6 +32,7 @@ struct StorageSectionView: View {
     let storageData: StorageData
     let items: [StorageItem]
     let isLocalStorage: Bool
+
     var drive: UIDrive?
     var showStorageButtonLabel = false
     var showVolumeNotFound = false
@@ -49,26 +50,53 @@ struct StorageSectionView: View {
         return IKContentUnavailableView.Action(title: KDriveLocalizable.buttonRetry) { onRetry() }
     }
 
+    private var logo: Image? {
+        switch drive?.currentPlan {
+        case .kDriveStandAlone:
+            return KDriveResources.kdriveStandAloneLogo.swiftUIImage
+        case .myKSuite:
+            return KDriveResources.myKsuiteLogo.swiftUIImage
+        case .myKSuitePlus:
+            return KDriveResources.myKsuitePlusLogo.swiftUIImage
+        case .kSuitePro:
+            return KDriveResources.ksuiteProLogo.swiftUIImage
+        case .none:
+            return nil
+        }
+    }
+
     var body: some View {
         IKSection {
-            HStack {
-                Text(title)
-                    .bold()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            VStack {
+                HStack {
+                    Text(title)
+                        .bold()
+                        .frame(alignment: .leading)
 
-                if !showVolumeNotFound {
-                    switch storageData {
-                    case .loading:
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .controlSize(.small)
-                    case .data(let usedBytes, let availableBytes):
-                        if !showVolumeNotFound && (!showStorageButtonLabel || isLocalStorage) {
-                            Text(KDriveLocalizable.storageUsageLabel(
-                                usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
-                                availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
-                            ))
-                            .foregroundStyle(.secondary)
+                    if !isLocalStorage, let logo {
+                        logo
+                            .resizable()
+                            .scaledToFit()
+                            .accessibilityLabel(Text(drive?.packDisplayName ?? ""))
+                            .frame(height: AppIconSize.iconSize20.height, alignment: .leading)
+                    }
+
+                    Spacer()
+
+                    if !showVolumeNotFound {
+                        switch storageData {
+                        case .loading:
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .controlSize(.small)
+                        case .data(let usedBytes, let availableBytes):
+                            if !showVolumeNotFound && (!showStorageButtonLabel || isLocalStorage) {
+                                Text(KDriveLocalizable.storageUsageLabel(
+                                    usedBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat())),
+                                    availableBytes.formatted(ByteCountFormatStyle.byteCount(style: byteCountFormat()))
+                                ))
+                                .foregroundStyle(.secondary)
+                            }
                         }
                     }
 
@@ -93,22 +121,22 @@ struct StorageSectionView: View {
                         .accessibilityLabel(Text(KDriveLocalizable.buttonUpgradeSubscription))
                     }
                 }
-            }
 
-            if showVolumeNotFound {
-                IKContentUnavailableView(
-                    image: KDriveResources.volumeStrokeDots.swiftUIImage,
-                    imageMaxWidth: 100,
-                    title: KDriveLocalizable.storageMissingDiskMacOSTitle,
-                    subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: retryAction
-                )
-                .frame(maxWidth: .infinity)
-            } else {
-                StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
+                if showVolumeNotFound {
+                    IKContentUnavailableView(
+                        image: KDriveResources.volumeStrokeDots.swiftUIImage,
+                        imageMaxWidth: 100,
+                        title: KDriveLocalizable.storageMissingDiskMacOSTitle,
+                        subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
+                        action: retryAction
+                    )
+                    .frame(maxWidth: .infinity)
+                } else {
+                    StorageBarView(items: items, byteCountFormatStyle: byteCountFormat())
 
-                ForEach(items) { item in
-                    StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+                    ForEach(items) { item in
+                        StorageItemCell(item: item, byteCountFormatStyle: byteCountFormat())
+                    }
                 }
             }
         }
@@ -160,7 +188,8 @@ struct StorageSectionView: View {
                 name: "My kDrive",
                 isAdmin: true,
                 hexColor: nil,
-                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade),
+                currentPlan: .myKSuitePlus
             )
         )
     }
@@ -182,7 +211,8 @@ struct StorageSectionView: View {
                 name: "My kDrive",
                 isAdmin: true,
                 hexColor: nil,
-                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+                upsellOffer: UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade),
+                currentPlan: .myKSuite
             ),
             showStorageButtonLabel: true
         )
