@@ -531,8 +531,6 @@ set(GUI_ASSETS # Assets for the app (e.g. svg, png, lottie.json, etc.)
         ui/assets/main/home/star.svg
         ui/assets/main/home/status-setup-drawer.svg
         ui/assets/main/home/trash.svg
-        ui/assets/main/search/empty.svg
-        ui/assets/main/search/empty-dark.svg
         ui/assets/main/storage.svg
         ui/assets/main/storage/cart-add.svg
         ui/assets/main/storage/subscription-kdrive.svg

@@ -225,7 +225,8 @@ QtObject {
     readonly property color homeSettingsShortcutGlyph: actionOnPrimary
     readonly property color homeSyncBadgeSurface: surfacePrimary
     readonly property color activitiesFilterSurface: surfaceSecondary
-    readonly property color activitiesEmptyIllustration: darkMode ? _p.accentKDriveLight : _p.accentBlue600
+    // Outline illustrations of the empty, unavailable and setup states, drawn white and tinted (IKTintedIcon).
+    readonly property color outlineIllustration: darkMode ? _p.accentKDriveLight : _p.accentBlue600
     readonly property color activitiesRowAlternateSurface: surfaceSecondary
     readonly property color activitiesRowCurrent: surfaceTertiary
     readonly property color activitiesDivider: surfaceTertiary

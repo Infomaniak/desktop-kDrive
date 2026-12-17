@@ -166,7 +166,7 @@ FocusScope {
             width: IKActivities.noActivityIllustrationWidth
             height: IKActivities.noActivityIllustrationHeight
             source: "qrc:/assets/main/activities/no-activity.svg"
-            color: IKColors.activitiesEmptyIllustration
+            color: IKColors.outlineIllustration
         }
 
         Text {
