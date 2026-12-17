@@ -27,7 +27,33 @@ static const auto packName = "name";
 static const auto packDisplayName = "displayName";
 static const auto packIsFree = "isFree";
 static const auto packSuiteId = "kSuiteId";
+static const auto packSubscription = "subscription";
 static const auto packUpsellTarget = "upsellTarget";
+
+namespace {
+Subscription getSubscription(const uint64_t packId_) {
+    switch (packId_) {
+        case 1: // Solo
+        case 2: // Team
+        case 3: // Pro
+        case 6: // Free
+        case 22: // Solo special offer
+            return Subscription::kDriveStandAlone;
+        case 16: // my kSuite
+            return Subscription::mykSuite;
+        case 19: // my kSuite+
+            return Subscription::mykSuitePlus;
+        case 8: // kSuite standard
+        case 11: // kSuite pro
+        case 14: // kSuite enterprise
+        case 23: // kSuite special offer 1
+        case 26: // kSuite special offer 2
+        case 29: // kSuite essential
+            return Subscription::kSuitePro;
+        default:
+            return Subscription::Unknown;
+    }
+}
 
 constexpr UpsellTarget getUpsellTarget(const uint64_t packId_) {
     switch (packId_) {
@@ -52,6 +78,7 @@ constexpr UpsellTarget getUpsellTarget(const uint64_t packId_) {
             return UpsellTarget::Unknown;
     }
 }
+} // namespace
 
 PackInfo::PackInfo(const uint64_t id, const std::string &name, const std::string &displayName, const bool isFree) :
     _id(id),
@@ -109,6 +136,10 @@ void PackInfo::setDisplayName(const std::string_view displayName) {
     }
 }
 
+Subscription PackInfo::subscription() const {
+    return getSubscription(_id);
+}
+
 UpsellTarget PackInfo::upsellTarget() const {
     return getUpsellTarget(_id);
 }
@@ -118,6 +149,7 @@ void PackInfo::toDynamicStruct(Poco::DynamicStruct &dstruct) const {
     CommonUtility::writeValueToStruct(dstruct, packName, CommonUtility::str2CommString(_name));
     CommonUtility::writeValueToStruct(dstruct, packDisplayName, CommonUtility::str2CommString(_displayName));
     CommonUtility::writeValueToStruct(dstruct, packIsFree, _isFree);
+    CommonUtility::writeValueToStruct(dstruct, packSubscription, subscription());
     CommonUtility::writeValueToStruct(dstruct, packUpsellTarget, upsellTarget());
     CommonUtility::writeValueToStruct(dstruct, packSuiteId, _kSuiteId);
 }

@@ -52,7 +52,7 @@ struct StorageDriveTag: View {
             icon
                 .resizable()
                 .scaledToFit()
-                .frame(width: 14, height: 14)
+                .frame(size: AppIconSize.iconSize14)
                 .foregroundStyle(iconColor)
         }
         .labelStyle(.titleAndIcon)

@@ -47,6 +47,7 @@ struct UpsellOfferTests {
                   displayName: "",
                   isFree: isFree,
                   kSuiteId: Self.kSuiteId,
+                  subscription: KDC.Subscription.Unknown,
                   upsellTarget: upsellTarget
               ),
               synchros: [:])

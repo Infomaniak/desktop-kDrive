@@ -25,5 +25,6 @@ public struct PackInfo: Codable, Hashable, Sendable {
     @Base64CodedString public var displayName: String
     public let isFree: Bool
     public let kSuiteId: UInt64
+    public let subscription: KDC.Subscription
     public let upsellTarget: KDC.UpsellTarget
 }
