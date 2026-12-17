@@ -1914,13 +1914,13 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
 
     // Tmp blacklist the item
     if (!localNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
-                                            itemSnapshotRevision(localNodeId, ReplicaSide::Local));
+        (void) _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                                   itemSnapshotRevision(localNodeId, ReplicaSide::Local));
     }
 
     if (!remoteNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
-                                            itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
+        (void) _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                                   itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
     }
 
     BlacklistedSubtreeIds *const detachedIdsPtr = detachedIds ? &detachedIds->get() : nullptr;
@@ -2032,13 +2032,13 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
         }
 
         if (!localNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
-                                                itemSnapshotRevision(localNodeId, ReplicaSide::Local));
+            (void) _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                                       itemSnapshotRevision(localNodeId, ReplicaSide::Local));
         }
 
         if (!remoteNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
-                                                itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
+            (void) _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                                       itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
         }
 
         LOGW_SYNCPAL_DEBUG(_logger, L"Item " << Utility::formatSyncPath(relativeLocalPath) << L" (NodeId: "

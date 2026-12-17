@@ -323,7 +323,7 @@ void TestSyncPal::testRefreshTmpBlacklist() {
     _syncPal->blacklistTemporarily("lChanged", "changed", ReplicaSide::Local);
     _syncPal->blacklistTemporarily("lRemoved", "removed", ReplicaSide::Local);
     _syncPal->blacklistTemporarily("lExpired", "expired", ReplicaSide::Local);
-    manager->blacklistItem("lNoRevision", "noRevision", ReplicaSide::Local, std::nullopt);
+    (void) manager->blacklistItem("lNoRevision", "noRevision", ReplicaSide::Local, std::nullopt);
 
     // Revisions must have been stored
     CPPUNIT_ASSERT(manager->_localErrors.at("lUnchanged").revision.has_value());
@@ -369,7 +369,7 @@ void TestSyncPal::testRetryMissingLocalItem() {
     CPPUNIT_ASSERT(!found);
 
     const auto manager = _syncPal->_tmpBlacklistManager;
-    manager->blacklistItem(nodeId, relativePath, ReplicaSide::Local, std::nullopt);
+    (void) manager->blacklistItem(nodeId, relativePath, ReplicaSide::Local, std::nullopt);
     manager->_localErrors.at(nodeId).lastErrorTime -= std::chrono::hours(2);
     manager->refreshBlacklist();
 
@@ -441,7 +441,7 @@ void TestSyncPal::testConcurrentTmpBlacklist() {
             const auto &nodeId = nodeIds.emplace_back(nodeIdStream.str());
             const SyncPath path(nodeId);
             manager->increaseErrorCount(nodeId, NodeType::File, path, side, std::nullopt);
-            manager->blacklistItem(nodeId, path, side, std::nullopt);
+            (void) manager->blacklistItem(nodeId, path, side, std::nullopt);
             allBlacklisted &= manager->isTmpBlacklisted(path, side);
         }
         for (const auto &nodeId: nodeIds) {
