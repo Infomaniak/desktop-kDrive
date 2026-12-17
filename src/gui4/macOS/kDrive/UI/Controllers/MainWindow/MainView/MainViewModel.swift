@@ -64,8 +64,11 @@ final class MainViewModel: ObservableObject {
         return $currentSynchroContext.eraseToAnyPublisher()
     }
 
+    /// Connected user when no synchro is selected, so the home page can still greet them.
+    @Published private var fallbackUser: UIUser?
+
     var currentUser: UIUser? {
-        return currentSynchroContext?.user
+        return currentSynchroContext?.user ?? fallbackUser
     }
 
     var currentDrive: UIDrive? {
@@ -86,6 +89,13 @@ final class MainViewModel: ObservableObject {
         vfsConversionCache.convertingSynchroIdsPublisher
             .receiveOnMain(store: &bindStore) { [weak self] in
                 self?.convertingSynchroIds = $0
+            }
+
+        cacheObservable.usersPublisher
+            .map { $0.values.first.map(UIUser.init(user:)) }
+            .removeDuplicates()
+            .receiveOnMain(store: &bindStore) { [weak self] in
+                self?.fallbackUser = $0
             }
 
         Task {
@@ -227,6 +237,7 @@ final class MainViewModel: ObservableObject {
 
     private func selectFirstAvailableSynchro(_ context: UIIndexedSynchroContext) {
         guard let firstAvailableSynchroContext = context.values.first else {
+            currentSynchroContext = nil
             return
         }
 
