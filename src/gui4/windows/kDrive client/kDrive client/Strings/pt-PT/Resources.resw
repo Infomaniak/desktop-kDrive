@@ -6,7 +6,7 @@
   Locale: pt, Portuguese
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -947,12 +947,6 @@ A sincronização será retomada automaticamente quando a ligação for restabel
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>O ficheiro já existe</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Descarregar do kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>O download do item falhou. Por favor, tente novamente.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ de %@</value> 
   </data> 
@@ -1389,7 +1383,7 @@ O que pretende fazer?</value>
     <value>e outro elemento</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>e %@ outros elementos</value> 
+    <value>e %lld outros elementos</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Estes ficheiros continuam a poder ser recuperados na lixeira do kDrive.</value> 

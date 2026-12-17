@@ -804,12 +804,6 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "Filen finns redan";
 
-/* loco:6afec1ed259fa742710c2c6c */
-"fileOpeningDownloadButton" = "Ladda ner från kDrive";
-
-/* loco:6b0069129480734da304b7f3 */
-"fileOpeningDownloadFailureMessage" = "Nedladdningen av objektet misslyckades. Försök igen.";
-
 /* loco:6afdd20a9ee4cf55660ee934 */
 "fileOpeningDownloadProgress" = "%@ av %@";
 
@@ -821,6 +815,12 @@
 
 /* loco:6afebbdb99829c3b5d0dfa94 */
 "fileOpeningFailureTitle" = "Det går inte att öppna filen";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Det begärda objektet kunde inte hittas.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Den här artikeln har inte synkroniserats än. Det kan ta en stund att synkronisera den.";
 
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Filsynkroniseringsläge";
@@ -1187,6 +1187,9 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Ta bort även online";
+
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "och ytterligare en del";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Dessa filer går fortfarande att återställa från kDrives papperskorg.";
@@ -1741,6 +1744,3 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "Visa källkod";
-
-/* loco:6afec9ed750a9c1b47035899 */
-"fileOpeningNotFoundMessage" = "Det begärda objektet kunde inte hittas.";

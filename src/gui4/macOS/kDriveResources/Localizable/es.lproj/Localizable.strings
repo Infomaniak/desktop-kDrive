@@ -804,12 +804,6 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "El archivo ya existe";
 
-/* loco:6afec1ed259fa742710c2c6c */
-"fileOpeningDownloadButton" = "Descargar desde kDrive";
-
-/* loco:6b0069129480734da304b7f3 */
-"fileOpeningDownloadFailureMessage" = "La descarga del elemento ha fallado. Inténtalo de nuevo.";
-
 /* loco:6afdd20a9ee4cf55660ee934 */
 "fileOpeningDownloadProgress" = "%@ de %@";
 
@@ -821,6 +815,12 @@
 
 /* loco:6afebbdb99829c3b5d0dfa94 */
 "fileOpeningFailureTitle" = "No se puede abrir el archivo";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "No se ha encontrado el elemento solicitado.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Este elemento aún no se ha sincronizado. La sincronización puede tardar un rato.";
 
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Modo de sincronización de archivos";
@@ -1187,6 +1187,9 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Eliminar también en línea";
+
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "y otro elemento";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Estos archivos se pueden recuperar de la papelera de kDrive.";
@@ -1741,6 +1744,3 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "Ver código fuente";
-
-/* loco:6afec9ed750a9c1b47035899 */
-"fileOpeningNotFoundMessage" = "No se ha encontrado el elemento solicitado.";

@@ -6,7 +6,7 @@
   Locale: da, Danish
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -947,12 +947,6 @@ Synkronisering genoptages automatisk, når forbindelsen er genoprettet.</value>
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Filen eksisterer allerede</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Download fra kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Det lykkedes ikke at downloade emnet. Prøv igen.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ ud af %@</value> 
   </data> 
@@ -1389,7 +1383,7 @@ Hvad vil du gøre?</value>
     <value>og et andet element</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>og %@ andre elementer</value> 
+    <value>og %lld andre elementer</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Disse filer kan stadig gendannes fra kDrive-papirkurven.</value> 

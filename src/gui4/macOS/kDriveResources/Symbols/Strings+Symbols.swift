@@ -606,14 +606,6 @@ public enum KDriveLocalizable {
   public static let fileExclusionNotificationWarning = KDriveLocalizable.tr("Localizable", "fileExclusionNotificationWarning", fallback: "A notification informs you when a file is excluded by this rule.")
   /// loco:699c56142c8d937001054c82
   public static let fileExistsErrorTitle = KDriveLocalizable.tr("Localizable", "fileExistsErrorTitle", fallback: "File already exists")
-  /// loco:6afec1ed259fa742710c2c6c
-  public static let fileOpeningDownloadButton = KDriveLocalizable.tr("Localizable", "fileOpeningDownloadButton", fallback: "Download from kDrive")
-  /// loco:6b0069129480734da304b7f3
-  public static let fileOpeningDownloadFailureMessage = KDriveLocalizable.tr("Localizable", "fileOpeningDownloadFailureMessage", fallback: "The download of the item failed. Please try again.")
-  /// Downloading %@…
-  public static func fileOpeningDownloadingMessage(_ p1: Any) -> String {
-    return KDriveLocalizable.tr("Localizable", "fileOpeningDownloadingMessage", String(describing: p1), fallback: "Downloading %@…")
-  }
   /// loco:6afdd20a9ee4cf55660ee934
   public static func fileOpeningDownloadProgress(_ p1: Any, _ p2: Any) -> String {
     return KDriveLocalizable.tr("Localizable", "fileOpeningDownloadProgress", String(describing: p1), String(describing: p2), fallback: "%@ over %@")
@@ -624,11 +616,9 @@ public enum KDriveLocalizable {
   public static let fileOpeningFailureExplanation = KDriveLocalizable.tr("Localizable", "fileOpeningFailureExplanation", fallback: "You can download it yourself from kDrive in your browser.")
   /// loco:6afebbdb99829c3b5d0dfa94
   public static let fileOpeningFailureTitle = KDriveLocalizable.tr("Localizable", "fileOpeningFailureTitle", fallback: "Cannot open the file")
-  /// Downloading the item…
-  public static let fileOpeningHydratingMessage = KDriveLocalizable.tr("Localizable", "fileOpeningHydratingMessage", fallback: "Downloading the item…")
   /// loco:6afec9ed750a9c1b47035899
   public static let fileOpeningNotFoundMessage = KDriveLocalizable.tr("Localizable", "fileOpeningNotFoundMessage", fallback: "The requested item could not be found.")
-  /// This item is not synchronized yet. Synchronizing it may take some time.
+  /// loco:6b16e538dc38eaaf2500aef4
   public static let fileOpeningWaitingSyncMessage = KDriveLocalizable.tr("Localizable", "fileOpeningWaitingSyncMessage", fallback: "This item is not synchronized yet. Synchronizing it may take some time.")
   /// kDrive
   public static let fileOpeningWindowTitle = KDriveLocalizable.tr("Localizable", "fileOpeningWindowTitle", fallback: "kDrive")

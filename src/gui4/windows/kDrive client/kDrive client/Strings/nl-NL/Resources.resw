@@ -6,7 +6,7 @@
   Locale: nl, Dutch; Flemish
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Mon, 07 Dec 2026 18:03:26 +0100 
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -947,12 +947,6 @@ De synchronisatie wordt automatisch hervat zodra de verbinding is hersteld.</val
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Bestand bestaat al</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Downloaden via kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Het downloaden van het item is mislukt. Probeer het nog eens.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ van %@</value> 
   </data> 
@@ -1389,7 +1383,7 @@ Wat wilt u doen?</value>
     <value>en nog iets</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>en %@ andere elementen</value> 
+    <value>en %lld andere elementen</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Deze bestanden blijven beschikbaar in de prullenbak van kDrive.</value> 

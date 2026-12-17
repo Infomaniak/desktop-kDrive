@@ -4,7 +4,7 @@
 <context>
     <name>KDC::AppServer</name>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2517"/>
+        <location filename="../src/server/appserver.cpp" line="2561"/>
         <source>%1 and %n other file(s) have been removed.</source>
         <translation>
             <numerusform>%1 is verwijderd.</numerusform>
@@ -12,13 +12,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2519"/>
+        <location filename="../src/server/appserver.cpp" line="2563"/>
         <source>%1 has been removed.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 is verwijderd.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2524"/>
+        <location filename="../src/server/appserver.cpp" line="2568"/>
         <source>%1 and %n other file(s) have been added.</source>
         <translation>
             <numerusform>%1 en %n ander(e) bestand(en) zijn toegevoegd.</numerusform>
@@ -26,13 +26,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2526"/>
+        <location filename="../src/server/appserver.cpp" line="2570"/>
         <source>%1 has been added.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 is toegevoegd.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2531"/>
+        <location filename="../src/server/appserver.cpp" line="2575"/>
         <source>%1 and %n other file(s) have been updated.</source>
         <translation>
             <numerusform>%1 is bijgewerkt.</numerusform>
@@ -40,13 +40,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2533"/>
+        <location filename="../src/server/appserver.cpp" line="2577"/>
         <source>%1 has been updated.</source>
         <comment>%1 names a file.</comment>
         <translation>%1 is bijgewerkt.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2538"/>
+        <location filename="../src/server/appserver.cpp" line="2582"/>
         <source>%1 has been moved to %2 and %n other file(s) have been moved.</source>
         <translation>
             <numerusform>%1 is verplaatst naar %2.</numerusform>
@@ -54,12 +54,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2541"/>
+        <location filename="../src/server/appserver.cpp" line="2585"/>
         <source>%1 has been moved to %2.</source>
         <translation>%1 is verplaatst naar %2.</translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2549"/>
+        <location filename="../src/server/appserver.cpp" line="2593"/>
         <source>Sync Activity</source>
         <translation>Synchronisatieactiviteit</translation>
     </message>
@@ -198,82 +198,82 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1831"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1837"/>
         <source>No valid folder selected!</source>
         <translation>Geen geldige map geselecteerd!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1842"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1848"/>
         <source>The selected path does not exist!</source>
         <translation>Het geselecteerde pad bestaat niet!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1847"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1853"/>
         <source>The selected path is not a folder!</source>
         <translation>Het geselecteerde pad is geen map!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1852"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1858"/>
         <source>You have no permission to write to the selected folder!</source>
         <translation>U heeft geen schrijfrechten voor de geselecteerde map!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1890"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1896"/>
         <source>The local folder %1 contains a folder already synced. Please pick another one!</source>
         <translation>De lokale map %1 bevat een map die al gesynchroniseerd is. Kies een andere!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1898"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1904"/>
         <source>The local folder %1 is contained in a folder already synced. Please pick another one!</source>
         <translation>De lokale map %1 zit in een map die al gesynchroniseerd is. Kies een andere!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1906"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1912"/>
         <source>The local folder %1 is already synced. Please pick another one!</source>
         <translation>De lokale map %1 is al gesynchroniseerd. Kies een andere!</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1277"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1276"/>
         <source>Make available locally</source>
         <translation>Lokaal beschikbaar maken</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1281"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1280"/>
         <source>Free up local space</source>
         <translation>Lokale ruimte vrijmaken</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1285"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1284"/>
         <source>Cancel free up local space</source>
         <translation>Annuleer lokale ruimte vrijmaken</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1289"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1288"/>
         <source>Cancel make available locally</source>
         <translation>Annuleer lokaal beschikbaar maken</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1293"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1292"/>
         <source>Resharing this file is not allowed</source>
         <translation>Opnieuw delen van dit bestand is niet toegestaan</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1294"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1293"/>
         <source>Resharing this folder is not allowed</source>
         <translation>Opnieuw delen van deze map is niet toegestaan</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1298"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1297"/>
         <source>Copy public share link</source>
         <translation>Openbare deellink kopiëren</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1302"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1301"/>
         <source>Copy private share link</source>
         <translation>Privé deellink kopiëren</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1306"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1305"/>
         <source>Open in browser</source>
         <translation>Openen in browser</translation>
     </message>
@@ -446,58 +446,11 @@
         <source>Installer verification failed. The file may be corrupted.</source>
         <translation>De controle van het installatieprogramma is mislukt. Het bestand is mogelijk beschadigd.</translation>
     </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
-        <source>This kDrive link is invalid.</source>
-        <translation>Deze kDrive-link is ongeldig.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
-        <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
-        <translation>Er worden momenteel te veel elementen geopend via kDrive-links. Probeer het later opnieuw.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
-        <source>The element requested from this kDrive link could not be found.</source>
-        <translation>Het element dat via deze kDrive-link is opgevraagd, is niet gevonden.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
-        <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
-        <translation>Het element dat via deze kDrive-link is opgevraagd, kon niet worden gesynchroniseerd. Probeer het later opnieuw.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
-        <source>The download of the element requested from this kDrive link took too long.</source>
-        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, duurde te lang.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
-        <source>The element requested from this kDrive deeplink could not be opened.</source>
-        <translation>Het element dat via deze kDrive-deeplink is opgevraagd, kon niet worden geopend.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
-        <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
-        <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
-        <source>The element requested from this kDrive link could not be opened.</source>
-        <translation>Het element dat via deze kDrive-link is opgevraagd, kon niet worden geopend.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
-        <source>The download of the element requested from this kDrive link failed.</source>
-        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, is mislukt.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
-        <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
-        <translation>Het downloaden van het element dat via deze kDrive-link is opgevraagd, is mislukt omdat de synchronisatie niet actief is.</translation>
-    </message>
 </context>
 <context>
     <name>SharedTools::QtSingleApplication</name>
     <message>
-        <location filename="../src/server/appserver.cpp" line="158"/>
+        <location filename="../src/server/appserver.cpp" line="163"/>
         <source>kDrive application will close due to a fatal error.</source>
         <translation>kDrive-applicatie wordt afgesloten vanwege een fatale fout.</translation>
     </message>
