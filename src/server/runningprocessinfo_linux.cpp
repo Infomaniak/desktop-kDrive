@@ -31,7 +31,7 @@ namespace KDC {
 namespace {
 
 std::optional<uint32_t> processOwnerId(const std::filesystem::path &processPath) {
-    struct stat processStatus{};
+    struct stat processStatus {};
     if (stat(processPath.c_str(), &processStatus) != 0) {
         return std::nullopt;
     }

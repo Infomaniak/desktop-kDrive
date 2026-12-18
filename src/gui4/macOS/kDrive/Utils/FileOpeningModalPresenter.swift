@@ -24,21 +24,37 @@ import kDriveResources
 import Sentry
 import SwiftUI
 
-/// Presents the pop-up window informing the user of the progress of a file opening requested through a
-/// "kdrive://open/..." deeplink, and forwards the cancellation requests to the server.
+/// Presents the pop-up windows informing the user of the progress of a file opening requested through a
+/// "kdrive://open/..." deeplink, and of its failure, and forwards the cancellation requests to the server.
 @MainActor
-final class FileOpeningModalPresenter {
+final class FileOpeningModalPresenter: NSObject, NSWindowDelegate {
     @LazyInjectService private var fileOpeningStatusCacheObservable: FileOpeningStatusCacheObservable
 
-    private struct FileOpeningWindowEntry {
+    private struct WindowEntry {
         let window: NSWindow
         let hostingController: NSHostingController<FileOpeningStatusView>
     }
 
-    private var bindStore = Set<AnyCancellable>()
-    private var windowEntriesByJobId = [Int64: FileOpeningWindowEntry]()
+    private struct FailureWindowEntry {
+        let window: NSWindow
+        let hostingController: NSHostingController<FileOpeningFailureView>
+        let jobId: Int64
+        let phase: FileOpeningStatusPhase
+        let itemName: String
+        let itemPath: String
+    }
 
-    init() {
+    private var bindStore = Set<AnyCancellable>()
+    private var windowEntriesByJobId = [Int64: WindowEntry]()
+    private var failureWindowEntriesByJobId = [Int64: FailureWindowEntry]()
+    private var lastStatusByJobId = [Int64: FileOpeningStatus]()
+    private var dismissedJobIds = Set<Int64>()
+    /// The requests whose failure window has been dismissed by the user: their failure window must never be
+    /// presented again.
+    private var failureWindowDismissedJobIds = Set<Int64>()
+
+    override init() {
+        super.init()
         fileOpeningStatusCacheObservable.fileOpeningStatusPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
@@ -50,40 +66,158 @@ final class FileOpeningModalPresenter {
     // MARK: - Status handling
 
     private func handleStatus(_ status: FileOpeningStatus) {
-        if status.phase == .finished {
-            // The file opening request has been processed: close the pop-up window, if one is open.
-            closeWindow(for: status.jobId)
+        // The server delivers the signals through a concurrent pool: a status can be reordered after the terminal
+        // phases of the same request. Ignore such late statuses: the request is already dismissed, and resurrecting
+        // it would present a pop-up window that would never close. The failure phases are delivered after the
+        // Finished one and must not be dropped: they open the failure window.
+        if status.phase != .finished && status.phase != .failed && status.phase != .notFound &&
+            dismissedJobIds.contains(status.jobId) {
             return
         }
 
+        switch status.phase {
+        case .finished:
+            // The file opening request has been processed: close the progress pop-up window, if one is open. The
+            // last reported state is kept: the failure phases are delivered after the Finished one and need the
+            // identity of the item to feed the failure window.
+            dismissedJobIds.insert(status.jobId)
+            closeWindow(for: status.jobId)
+        case .failed, .notFound:
+            // The file opening request failed: close the progress pop-up window, if one is open, and present the
+            // failure window. The identity of the item is the last one reported before the failure.
+            dismissedJobIds.insert(status.jobId)
+            let lastKnownStatus = lastStatusByJobId[status.jobId]
+            lastStatusByJobId.removeValue(forKey: status.jobId)
+            closeWindow(for: status.jobId)
+            presentFailureWindow(status: status, lastKnownStatus: lastKnownStatus)
+        default:
+            lastStatusByJobId[status.jobId] = status
+            presentProgressWindow(for: status)
+        }
+    }
+
+    // MARK: - Progress window
+
+    private func presentProgressWindow(for status: FileOpeningStatus) {
         let entry = windowEntry(for: status.jobId)
-        entry.hostingController.rootView = FileOpeningStatusView(itemName: status.itemName, phase: status.phase,
-                                                                 percent: status.percent) { [weak self] in
+        entry.hostingController.rootView = FileOpeningStatusView(itemName: status.itemName, itemPath: status.itemPath,
+                                                                 phase: status.phase, receivedBytes: status.receivedBytes,
+                                                                 totalBytes: status.totalBytes) { [weak self] in
             self?.cancel(jobId: status.jobId)
         }
+        entry.window.setContentSize(NSSize(width: 392, height: contentHeight(for: status)))
         entry.window.makeKeyAndOrderFront(nil)
     }
 
-    private func windowEntry(for jobId: Int64) -> FileOpeningWindowEntry {
+    private func windowEntry(for jobId: Int64) -> WindowEntry {
         if let entry = windowEntriesByJobId[jobId] {
             return entry
         }
 
         IKLogger.general.info("[KD] Presenting the file opening progress window jobId=\(jobId)")
         let hostingController = NSHostingController(
-            rootView: FileOpeningStatusView(itemName: "", phase: .waitingSync, percent: -1) {}
+            rootView: FileOpeningStatusView(itemName: "", itemPath: "", phase: .waitingSync, receivedBytes: -1,
+                                            totalBytes: -1) {}
         )
-        let window = NSWindow(contentViewController: hostingController)
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.title = KDriveLocalizable.fileOpeningWindowTitle
-        window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 360, height: 120))
-        window.center()
+        let window = makeWindow(contentViewController: hostingController)
+        configure(window, width: 392, height: 116)
 
-        let entry = FileOpeningWindowEntry(window: window, hostingController: hostingController)
+        let entry = WindowEntry(window: window, hostingController: hostingController)
         windowEntriesByJobId[jobId] = entry
 
         return entry
+    }
+
+    // MARK: - Failure window
+
+    /// Presents the final failure window of a failed request. The identity of the item (its name and its parent
+    /// folder path) is the last one reported before the failure. The window has no action button: it suggests to
+    /// open the item from the web interface, and the user closes it with the window chrome.
+    private func presentFailureWindow(status: FileOpeningStatus, lastKnownStatus: FileOpeningStatus?) {
+        let jobId = status.jobId
+        // The failure pop-up windows are visually identical for the same failure: a window dismissed by the user is
+        // never presented again, and a new window is presented with a cascade offset relative to the failure windows
+        // already open, so that the user can tell them apart.
+        guard failureWindowEntriesByJobId[jobId] == nil, !failureWindowDismissedJobIds.contains(jobId) else { return }
+
+        let itemName = lastKnownStatus?.itemName ?? ""
+        let itemPath = lastKnownStatus?.itemPath ?? ""
+
+        IKLogger.general.info("[KD] Presenting the file opening failure window jobId=\(jobId)")
+        let hostingController = NSHostingController(
+            rootView: FileOpeningFailureView(itemName: itemName, itemPath: itemPath, isNotFound: status.phase == .notFound)
+        )
+        let window = makeWindow(contentViewController: hostingController, standardTitleBar: status.phase == .notFound)
+        configure(window, width: 392, height: failureWindowHeight(phase: status.phase, itemName: itemName))
+        cascadeFailureWindow(window)
+        window.delegate = self
+
+        failureWindowEntriesByJobId[jobId] = FailureWindowEntry(window: window, hostingController: hostingController,
+                                                                jobId: jobId, phase: status.phase, itemName: itemName,
+                                                                itemPath: itemPath)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Returns the failure window content height for the given failure: the not-found variant drops the explanation
+    /// and carries the "kDrive" title in its standard title bar instead of a drawn title row, and the card appears
+    /// only when the identity of the item is known.
+    private func failureWindowHeight(phase: FileOpeningStatusPhase, itemName: String) -> CGFloat {
+        if phase == .notFound {
+            return itemName.isEmpty ? 150 : 210
+        }
+        return 256
+    }
+
+    // MARK: - NSWindowDelegate
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              let jobId = failureWindowEntriesByJobId.first(where: { $0.value.window === window })?.key else { return }
+        IKLogger.general.info("[KD] File opening failure window closed by the user jobId=\(jobId)")
+        failureWindowEntriesByJobId.removeValue(forKey: jobId)
+        failureWindowDismissedJobIds.insert(jobId)
+    }
+
+    /// Offsets the failure window from the screen center by one cascade step per failure window already open, so
+    /// that simultaneous failure windows remain distinguishable: stacked at the exact same position, the identical
+    /// window underneath would take the place of the one the user closes, making the Close button appear
+    /// ineffective. The offset wraps around to keep the windows on screen.
+    private func cascadeFailureWindow(_ window: NSWindow) {
+        let cascadeStep: CGFloat = 24
+        let offset = CGFloat(failureWindowEntriesByJobId.count % 6) * cascadeStep
+        guard offset > 0 else { return }
+        window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX + offset, y: window.frame.maxY - offset))
+    }
+
+    // MARK: - Window management
+
+    /// Creates a pop-up window. By default it carries the title bar of the file opening flow: the native title is
+    /// hidden and the title bar made transparent, so that the view draws the "kDrive" title centered in the title
+    /// bar strip. With a standard title bar, the native "kDrive" title is shown in the title bar instead.
+    private func makeWindow(contentViewController: NSViewController, standardTitleBar: Bool = false) -> NSWindow {
+        let window = NSWindow(contentViewController: contentViewController)
+        window.styleMask = standardTitleBar ? [.titled, .closable] : [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        window.title = KDriveLocalizable.fileOpeningWindowTitle
+        window.titleVisibility = standardTitleBar ? .visible : .hidden
+        window.titlebarAppearsTransparent = !standardTitleBar
+        window.isMovableByWindowBackground = !standardTitleBar
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    private func configure(_ window: NSWindow, width: CGFloat, height: CGFloat) {
+        window.setContentSize(NSSize(width: width, height: height))
+        window.center()
+    }
+
+    /// Returns the progress window content height for the given status: it includes the 28 pt title row drawn by the
+    /// view. The waiting-sync window grows when the item card appears (once the identity of the item has been fetched
+    /// from the server).
+    private func contentHeight(for status: FileOpeningStatus) -> CGFloat {
+        if status.phase == .hydrating {
+            return 244
+        }
+        return status.itemName.isEmpty ? 116 : 220
     }
 
     private func closeWindow(for jobId: Int64) {

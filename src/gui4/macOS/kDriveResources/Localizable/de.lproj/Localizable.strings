@@ -804,6 +804,27 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "Datei existiert bereits";
 
+/* loco:6afdd20a9ee4cf55660ee934 */
+"fileOpeningDownloadProgress" = "%@ von %@";
+
+/* loco:6afdd1cddf6d796ad70d8a52 */
+"fileOpeningDownloadTitle" = "Herunterladen";
+
+/* loco:6afec1b2af0fa7297e057c14 */
+"fileOpeningFailureExplanation" = "Sie können es selbst über kDrive in Ihrem Browser herunterladen.";
+
+/* loco:6afebbdb99829c3b5d0dfa94 */
+"fileOpeningFailureTitle" = "Die Datei kann nicht geöffnet werden";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Der angeforderte Eintrag konnte nicht gefunden werden.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Dieser Eintrag wurde noch nicht synchronisiert. Die Synchronisierung kann einige Zeit in Anspruch nehmen.";
+
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
+
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Dateisynchronisierungsmodus";
 
@@ -1170,6 +1191,9 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Auch online löschen";
 
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "und ein weiteres Element";
+
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Diese Dateien können weiterhin aus dem Papierkorb von kDrive wiederhergestellt werden.";
 
@@ -1532,10 +1556,6 @@
 
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Online gespeicherte kDrive-Dateien";
-
-/* loco:6b005b22689431b1cd0e5f37
- * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
-"storageSubscriptionLabel" = "Abonnement";
 
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Verwalten Sie synchronisierte Ordner, um Speicherplatz auf Ihrem Mac freizugeben.";

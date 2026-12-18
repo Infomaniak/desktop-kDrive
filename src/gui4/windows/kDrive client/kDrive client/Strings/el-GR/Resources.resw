@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: el, Greek
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@
     <value>Αρχείο ανακτήθηκε</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με την υποστήριξη για να αρθεί το όριο.</value> 
+    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).
-Επικοινωνήστε με τον διαχειριστή σας για να αυξήσετε το όριο μεγέθους αρχείου.</value> 
+    <value>Αυτό το αρχείο υπερβαίνει το μέγιστο επιτρεπτό μέγεθος (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Το αρχείο είναι πολύ μεγάλο</value> 
@@ -949,12 +947,6 @@
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Το αρχείο υπάρχει ήδη</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Λήψη από το kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Η λήψη του στοιχείου απέτυχε. Παρακαλώ δοκιμάστε ξανά.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ πάνω από %@</value> 
   </data> 
@@ -967,8 +959,14 @@
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Δεν είναι δυνατό να ανοίξει το αρχείο</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Λήψη του στοιχείου…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Δεν ήταν δυνατή η εύρεση του στοιχείου που ζητήσατε.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Αυτό το στοιχείο δεν έχει συγχρονιστεί ακόμα. Ο συγχρονισμός του ενδέχεται να διαρκέσει λίγο.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Λειτουργία συγχρονισμού αρχείων</value> 
@@ -1385,7 +1383,7 @@
     <value>και ένα ακόμα στοιχείο</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>και %@ άλλα στοιχεία</value> 
+    <value>και %lld άλλα στοιχεία</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Αυτά τα αρχεία παραμένουν διαθέσιμα για ανάκτηση στον κάδο απορριμμάτων του kDrive.</value> 
@@ -1400,6 +1398,18 @@
     <value>Το Matomo είναι ένα εργαλείο ανάλυσης που φιλοξενείται και διαχειρίζεται αποκλειστικά από την Infomaniak για να κατανοεί πώς χρησιμοποιείται η εφαρμογή.
 
 Η ανάλυση αυτών των δεδομένων επιτρέπει στην ομάδα μας να βελτιώνει συνεχώς τη διεπαφή της εφαρμογής.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Παύση</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Παύση όλων</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Συνέχιση</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Συνέχιση όλων</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Η μεταφορά ακυρώθηκε</value> 

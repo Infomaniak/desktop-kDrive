@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: de, German
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Ihre Änderungen werden später synchronisiert.</value>
     <value>Datei gerettet</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).
-Wenden Sie sich an den Support, um das Limit aufzuheben.</value> 
+    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).
-Wenden Sie sich an Ihren Administrator, um das Dateigrössenlimit zu erhöhen.</value> 
+    <value>Diese Datei überschreitet die maximal zulässige Grösse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Datei zu gross</value> 
@@ -949,12 +947,6 @@ Die Synchronisierung wird automatisch fortgesetzt, sobald die Verbindung wiederh
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Datei existiert bereits</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Von kDrive herunterladen</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Der Download des Artikels ist fehlgeschlagen. Bitte versuchen Sie es erneut.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ von %@</value> 
   </data> 
@@ -967,8 +959,14 @@ Die Synchronisierung wird automatisch fortgesetzt, sobald die Verbindung wiederh
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Die Datei kann nicht geöffnet werden</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Der Artikel wird heruntergeladen…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Der angeforderte Eintrag konnte nicht gefunden werden.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Dieser Eintrag wurde noch nicht synchronisiert. Die Synchronisierung kann einige Zeit in Anspruch nehmen.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Dateisynchronisierungsmodus</value> 
@@ -1385,7 +1383,7 @@ Was möchten Sie tun?</value>
     <value>und ein weiteres Element</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>und %@ weitere Elemente</value> 
+    <value>und %lld weitere Elemente</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Diese Dateien können weiterhin aus dem Papierkorb von kDrive wiederhergestellt werden.</value> 
@@ -1400,6 +1398,18 @@ Was möchten Sie tun?</value>
     <value>Matomo ist ein Analysetool, das ausschliesslich von Infomaniak gehostet und verwaltet wird, um zu verstehen, wie die Anwendung verwendet wird.
 
 Die Analyse dieser Daten ermöglicht es unserem Team, die Benutzeroberfläche der Anwendung kontinuierlich zu verbessern.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pausieren</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Alle pausieren</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Fortsetzen</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Alle fortsetzen</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Verschiebung abgebrochen</value> 

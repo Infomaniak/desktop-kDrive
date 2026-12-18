@@ -1544,7 +1544,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
             CommData data = await _commClient.SendRequestAsync(RequestNum.FILE_OPENING_CANCEL, parms, cancellationToken).ConfigureAwait(false);
             return CheckJobResultAndLogIfError(data, cancellationToken);
         }
-
         // Signals
         public async void OnSignalReceived(object? sender, SignalEventArgs args)
         {
@@ -1583,6 +1582,7 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                     break;
                 case SignalNum.FILE_OPENING_STATUS:
                     await HandleFileOpeningStatusAsync(sender, args);
+                    break;
                     break;
                 case SignalNum.UPDATER_SHOW_DIALOG:
                     await HandleUpdaterShowDialog(sender, args);
@@ -2267,11 +2267,41 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                 return;
             }
 
+            // The item path and the download progress in bytes were added later: they are absent from the signals of
+            // an older server, in which case the pop-up window simply shows no card path and no downloaded amount.
+            string itemPath = "";
+            if (signalData.ContainsKey(JsonKeys.FileOpeningItemPath))
+            {
+                itemPath = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemPath]?.AsValue().GetValue<string>()) ?? "";
+            }
+
+            Int64 receivedBytes = -1;
+            if (signalData.ContainsKey(JsonKeys.FileOpeningReceivedBytes))
+            {
+                receivedBytes = signalData[JsonKeys.FileOpeningReceivedBytes]?.AsValue().GetValue<Int64>() ?? -1;
+            }
+
+            Int64 totalBytes = -1;
+            if (signalData.ContainsKey(JsonKeys.FileOpeningTotalBytes))
+            {
+                totalBytes = signalData[JsonKeys.FileOpeningTotalBytes]?.AsValue().GetValue<Int64>() ?? -1;
+            }
+
             await Utility.RunOnUIThread(() =>
             {
-                _viewModel.FileOpeningController.OnFileOpeningStatus(jobId.Value, phase.Value, percent.Value, itemName);
+                _viewModel.FileOpeningController.OnFileOpeningStatus(new FileOpeningStatusUpdate
+                {
+                    JobId = jobId.Value,
+                    Phase = phase.Value,
+                    Percent = percent.Value,
+                    ItemName = itemName,
+                    ItemPath = itemPath,
+                    ReceivedBytes = receivedBytes,
+                    TotalBytes = totalBytes,
+                });
             });
         }
+
 
         public async Task HandleUpdaterShowDialog(object? sender, SignalEventArgs args)
         {

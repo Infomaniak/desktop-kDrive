@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: pl, Polish
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Twoje zmiany zostaną zsynchronizowane później.</value>
     <value>Plik odzyskany</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).
-Skontaktuj się ze wsparciem, aby odblokować limit.</value> 
+    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).
-Skontaktuj się z administratorem, aby zwiększyć limit rozmiaru pliku.</value> 
+    <value>Ten plik przekracza maksymalny dozwolony rozmiar (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Plik zbyt duży</value> 
@@ -949,12 +947,6 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Plik już istnieje</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Pobierz z serwisu kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Pobieranie pliku nie powiodło się. Spróbuj ponownie.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ z %@</value> 
   </data> 
@@ -967,8 +959,14 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Nie można otworzyć pliku</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Pobieranie elementu…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Nie znaleziono żądanego elementu.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Ten element nie został jeszcze zsynchronizowany. Jego synchronizacja może chwilę potrwać.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Tryb synchronizacji plików</value> 
@@ -1385,7 +1383,7 @@ Co chcesz zrobić?</value>
     <value>oraz kolejny element</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>oraz %@ inne elementy</value> 
+    <value>oraz %lld inne elementy</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Pliki te można odzyskać z kosza w kDrive.</value> 
@@ -1400,6 +1398,18 @@ Co chcesz zrobić?</value>
     <value>Matomo to narzędzie analityczne hostowane i zarządzane wyłącznie przez Infomaniak, służące do zrozumienia, jak aplikacja jest używana.
 
 Analiza tych danych pozwala naszemu zespołowi na ciągłe ulepszanie interfejsu aplikacji.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Wstrzymaj</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Wstrzymaj wszystkie</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Wznów</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Wznów wszystkie</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Przenoszenie anulowane</value> 
@@ -1715,7 +1725,7 @@ Do ich dostępu wymagane jest połączenie z Internetem.</value>
     <value>Lista plików do synchronizacji (%@ odnalezionych plików)</value> 
   </data> 
   <data name="syncStatusPropagating" xml:space="preserve"> 
-    <value>%@ pozycji zsynchronizowano z %@</value> 
+    <value>%@ pozycję zsynchronizowano z %@</value> 
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ elementów zsynchronizowano z %@</value> 

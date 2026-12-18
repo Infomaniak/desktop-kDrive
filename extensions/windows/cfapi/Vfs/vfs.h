@@ -75,6 +75,9 @@ DLL_EXP int32_t __cdecl vfsUpdatePlaceHolder(const wchar_t *filePath, const WIN3
 DLL_EXP int32_t __cdecl vfsUpdateFetchStatus(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath,
                                              const wchar_t *fromFilePath, LONGLONG completed, bool *canceled, bool *finished);
 
+DLL_EXP int32_t __cdecl vfsIsFetchRegistered(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath,
+                                             bool *registered);
+
 DLL_EXP int32_t __cdecl vfsCancelFetch(const wchar_t *driveId, const wchar_t *folderId, const wchar_t *filePath, NTSTATUS status);
 
 DLL_EXP int32_t __cdecl vfsGetPinState(const wchar_t *path, VfsPinState *state);

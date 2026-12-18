@@ -225,6 +225,21 @@ bool CloudProvider::hydrate(const wchar_t *path) {
     return res;
 }
 
+bool CloudProvider::isFetchRegistered(const wchar_t *const filePath) {
+    if (!_providerInfo) {
+        TRACE_ERROR(L"Not initialized!");
+        return false;
+    }
+
+    if (!filePath) {
+        TRACE_DEBUG(L"Invalid parameters");
+        return false;
+    }
+
+    const std::unique_lock lck(_providerInfo->_fetchMapMutex);
+    return _providerInfo->_fetchMap.contains(filePath);
+}
+
 bool CloudProvider::updateTransfer(const wchar_t *filePath, const wchar_t *fromFilePath, LONGLONG completed, bool *canceled,
                                    bool *finished) {
     if (!_providerInfo) {

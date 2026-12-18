@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: fi, Finnish
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Muutoksesi synkronoidaan myöhemmin.</value>
     <value>Tiedosto pelastettu</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä tukeen rajan poistamiseksi.</value> 
+    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).
-Ota yhteyttä järjestelmänvalvojaasi tiedostokokorajan kasvattamiseksi.</value> 
+    <value>Tämä tiedosto ylittää sallitun enimmäiskoon (1 Tt).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Tiedosto liian suuri</value> 
@@ -949,12 +947,6 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</value>
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Tiedosto on jo olemassa</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Lataa kDrive-palvelusta</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Kohteen lataaminen epäonnistui. Yritä uudelleen.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ / %@</value> 
   </data> 
@@ -967,8 +959,14 @@ Synkronointi jatkuu automaattisesti, kun yhteys on palautettu.</value>
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Tiedostoa ei voi avata</value> 
   </data> 
+  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
+    <value>Kohdetta ladataan…</value> 
+  </data> 
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Pyydettyä kohdetta ei löytynyt.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Tätä kohdetta ei ole vielä synkronoitu. Sen synkronointi voi kestää jonkin aikaa.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Tiedostojen synkronointitila</value> 
@@ -1385,7 +1383,7 @@ Mitä haluat tehdä?</value>
     <value>ja toinen osa</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>ja %@ muut tekijät</value> 
+    <value>ja %lld muut tekijät</value> 
   </data> 
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Nämä tiedostot ovat edelleen palautettavissa kDrive-roskakorista.</value> 
@@ -1400,6 +1398,18 @@ Mitä haluat tehdä?</value>
     <value>Matomo on Infomaniakin yksinomaan isännöimä ja hallinnoima analytiikkatyökalu sovelluksen käytön ymmärtämiseksi.
 
 Näiden tietojen analysointi antaa tiimillemme mahdollisuuden jatkuvasti parantaa sovelluksen käyttöliittymää.</value> 
+  </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Keskeytä</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Keskeytä kaikki</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Jatka</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Jatka kaikkia</value> 
   </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Siirto peruutettu</value> 

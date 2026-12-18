@@ -804,6 +804,27 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "Το αρχείο υπάρχει ήδη";
 
+/* loco:6afdd20a9ee4cf55660ee934 */
+"fileOpeningDownloadProgress" = "%@ πάνω από %@";
+
+/* loco:6afdd1cddf6d796ad70d8a52 */
+"fileOpeningDownloadTitle" = "Λήψη";
+
+/* loco:6afec1b2af0fa7297e057c14 */
+"fileOpeningFailureExplanation" = "Μπορείτε να το κατεβάσετε μόνοι σας από το kDrive μέσω του προγράμματος περιήγησής σας.";
+
+/* loco:6afebbdb99829c3b5d0dfa94 */
+"fileOpeningFailureTitle" = "Δεν είναι δυνατό να ανοίξει το αρχείο";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Δεν ήταν δυνατή η εύρεση του στοιχείου που ζητήσατε.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Αυτό το στοιχείο δεν έχει συγχρονιστεί ακόμα. Ο συγχρονισμός του ενδέχεται να διαρκέσει λίγο.";
+
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
+
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Λειτουργία συγχρονισμού αρχείων";
 
@@ -1170,6 +1191,9 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Διαγραφή και από το διαδίκτυο";
 
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "και ένα ακόμα στοιχείο";
+
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Αυτά τα αρχεία παραμένουν διαθέσιμα για ανάκτηση στον κάδο απορριμμάτων του kDrive.";
 
@@ -1532,10 +1556,6 @@
 
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Αρχεία kDrive που είναι αποθηκευμένα στο διαδίκτυο";
-
-/* loco:6b005b22689431b1cd0e5f37
- * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
-"storageSubscriptionLabel" = "Συνδρομή";
 
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Διαχειριστείτε τους συγχρονισμένους φακέλους για να ελευθερώσετε χώρο στο Mac σας.";

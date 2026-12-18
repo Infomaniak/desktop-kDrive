@@ -387,9 +387,20 @@ class AppServer : public SharedTools::QtSingleApplication {
         ExitCode sendShowFileNotification(SyncDbId syncDbId, const QString &filename, const QString &renameTarget,
                                           SyncFileInstruction status, int count) const;
         void sendShowNotification(const QString &title, const QString &message) const;
-        //! Reports the state of a file opening request, and the name of the item being opened, to the client interface.
-        virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent,
-                                           const CommString &itemName) const;
+        //! Reports the state of a file opening request, along with the name of the item being opened, the path of its
+        //! parent folder, and the download progress in bytes, to the client interface.
+        virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent, const CommString &itemName,
+                                           const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes) const;
+        //! Reports the failure of a file opening request to the client interface. The failure phase (Failed or
+        //! NotFound) drives the content of the failure window, which is final and suggests to open the item from the
+        //! web interface.
+        virtual void sendFileOpeningFailure(UniqueId jobId, FileOpeningPhase failurePhase) const;
+        //! Sends a file opening signal to the client interface, retrying for a bounded time while no client is
+        //! connected (see sendFileOpeningStatus): a flow started by a cold launch is processed while the client is
+        //! still connecting, and the signals emitted in that window must be buffered instead of dropped. The signal
+        //! is created by `signalFactory` at each attempt, since a queued signal job is owned by the job manager.
+        void sendFileOpeningSignalWithRetry(const std::function<std::shared_ptr<AbstractGuiJob>()> &signalFactory,
+                                            int32_t remainingAttempts) const;
         void registerFileOpeningJob(UniqueId jobId, std::shared_ptr<FileOpeningHandler> handler);
         void unregisterFileOpeningJob(UniqueId jobId);
         //! Returns the number of file-opening flows currently active: their job is queued or running and their
@@ -399,7 +410,8 @@ class AppServer : public SharedTools::QtSingleApplication {
         //! to the client interface. Invoked on a job manager worker thread; the call is discarded if the flow has
         //! already been processed and its handler destroyed.
         void dispatchFileOpeningStatus(const std::shared_ptr<FileOpeningHandler> &handler, FileOpeningPhase phase, int8_t percent,
-                                       const CommString &itemName);
+                                       const CommString &itemName, const CommString &itemPath, int64_t receivedBytes,
+                                       int64_t totalBytes);
         //! Hands the outcome of a file opening job over to the application thread, where the handler opens the item or
         //! notifies the user of the failure. Invoked on a job manager worker thread; the handler stays alive while it
         //! processes the outcome — during which it unregisters itself from the registry — and is destroyed right
