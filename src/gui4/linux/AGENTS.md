@@ -125,6 +125,9 @@ code. When the user corrects a working rule, add it to the matching section in o
 - An `Image` between two pixels is blurred: keep it on whole pixels (`Math.ceil` the preceding `Text` width). Never
   force an SVG `sourceSize` to sharpen it: Qt already rasterizes at the device pixel ratio.
 - `Rectangle.clip` is rectangular: mask a rounded composite with one shape.
+- A low-contrast gradient over a large surface bands in 8 bits, and Qt Quick never dithers. Draw it with a dithered
+  `ShaderEffect` that paints the opaque background too (blending would quantize it again), as `HomeStatusPanel` does:
+  sources in `ui/shaders/`, compiled by `qt_add_shaders` and loaded from `qrc:/shaders/<name>.qsb`.
 - In-app modals take their window's `effectiveShadowMargin` and `surfaceRadius` as `scrimInset` and `scrimRadius`;
   otherwise the scrim dims the transparent shadow margin.
 - A list inside an `IKModal` body shrinks to `availableBodyHeight` instead of scrolling within the scrolled body.

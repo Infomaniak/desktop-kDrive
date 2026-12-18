@@ -28,6 +28,8 @@ Item {
     id: root
 
     required property int offer
+    // A non-administrator cannot upgrade the drive: the button only leads to the sales page.
+    required property bool forMember
     readonly property bool kSuitePro: offer === MainSidebarController.KSuitePro
     readonly property color foregroundColor: kSuitePro ? IKColors.upsellKSuiteProText : IKColors.upsellMyKSuiteText
     readonly property string actionIdPrefix: "main.sidebar.upsell"
@@ -179,7 +181,7 @@ Item {
             padding: 0
             leftPadding: IKMainWindow.upsellButtonHorizontalPadding
             rightPadding: IKMainWindow.upsellButtonHorizontalPadding
-            text: qsTrId("buttonUpgradeSubscriptionShort")
+            text: root.forMember ? qsTrId("learnMore") : qsTrId("buttonUpgradeSubscriptionShort")
             focusPolicy: Qt.StrongFocus
             hoverEnabled: true
             Accessible.role: Accessible.Button
@@ -188,7 +190,8 @@ Item {
             Accessible.description: description.text
 
             onClicked: {
-                UserActionLog.action(root.kSuitePro ? root.actionIdPrefix + ".kSuitePro" : root.actionIdPrefix + ".myKsuitePlus");
+                const offerId = root.kSuitePro ? ".kSuitePro" : ".myKsuitePlus";
+                UserActionLog.action(root.actionIdPrefix + offerId + (root.forMember ? ".learnMore" : ""));
                 root.upgradeRequested();
             }
 
