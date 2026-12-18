@@ -12,7 +12,7 @@ X-GNOME-Autostart-Delay=3
 X-AppImage-Integrate=false
 # Hides the "New Window" item that GNOME adds to the application menu.
 SingleMainWindow=true
-Actions=open;web;settings;
+Actions=open;settings;web;
 
 
 # Translations
@@ -58,23 +58,6 @@ Name[pt]=Abrir o kDrive
 Name[sv]=Öppna kDrive
 Exec=@APPLICATION_EXECUTABLE@ --synthesis
 
-# Same names as the client's `buttonOpenInKDrive` translations.
-[Desktop Action web]
-Name=Open in kDrive Web
-Name[da]=Åbn i kDrive Web
-Name[de]=In kDrive Web öffnen
-Name[el]=Άνοιγμα στο kDrive Web
-Name[es]=Abrir en kDrive Web
-Name[fi]=Avaa kDrive Web:ssä
-Name[fr]=Ouvrir dans kDrive Web
-Name[it]=Apri in kDrive Web
-Name[nb]=Åpne i kDrive Web
-Name[nl]=Openen in kDrive Web
-Name[pl]=Otwórz w kDrive Web
-Name[pt]=Abrir no kDrive Web
-Name[sv]=Öppna i kDrive Web
-Exec=xdg-open https://kdrive.infomaniak.com/
-
 # Same names as the client's `statusBarSettings` translations.
 [Desktop Action settings]
 Name=Settings
@@ -91,3 +74,20 @@ Name[pl]=Ustawienia
 Name[pt]=Definições
 Name[sv]=Inställningar
 Exec=@APPLICATION_EXECUTABLE@ --settings
+
+# Same names as the client's `buttonKDriveOnline` translations.
+[Desktop Action web]
+Name=kDrive online
+Name[da]=kDrive online
+Name[de]=kDrive online
+Name[el]=kDrive online
+Name[es]=kDrive en línea
+Name[fi]=kDrive verkossa
+Name[fr]=kDrive en ligne
+Name[it]=kDrive online
+Name[nb]=kDrive online
+Name[nl]=kDrive online
+Name[pl]=kDrive online
+Name[pt]=kDrive online
+Name[sv]=kDrive online
+Exec=xdg-open https://kdrive.infomaniak.com/

@@ -70,7 +70,7 @@ constexpr std::array applicationIcons{
 
 // Names of the applications menu entry actions, in every language of the application. A desktop entry holds all its
 // translations at once, so they cannot come from the translation catalog of the running language. Keep them in sync with
-// the client's `statusBarOpenApp`, `buttonOpenInKDrive` and `statusBarSettings` translations and with kdrive.desktop.in.
+// the client's `statusBarOpenApp`, `buttonKDriveOnline` and `statusBarSettings` translations and with kdrive.desktop.in.
 struct LocalizedName {
         const char *locale;
         const char *name;
@@ -86,12 +86,10 @@ constexpr std::array openActionNames{
 constexpr std::string_view kDriveWebUrl = "https://kdrive.infomaniak.com/";
 
 constexpr std::array webActionNames{
-        LocalizedName{"da", "Åbn i kDrive Web"},       LocalizedName{"de", "In kDrive Web öffnen"},
-        LocalizedName{"el", "Άνοιγμα στο kDrive Web"}, LocalizedName{"es", "Abrir en kDrive Web"},
-        LocalizedName{"fi", "Avaa kDrive Web:ssä"},    LocalizedName{"fr", "Ouvrir dans kDrive Web"},
-        LocalizedName{"it", "Apri in kDrive Web"},     LocalizedName{"nb", "Åpne i kDrive Web"},
-        LocalizedName{"nl", "Openen in kDrive Web"},   LocalizedName{"pl", "Otwórz w kDrive Web"},
-        LocalizedName{"pt", "Abrir no kDrive Web"},    LocalizedName{"sv", "Öppna i kDrive Web"},
+        LocalizedName{"da", "kDrive online"},   LocalizedName{"de", "kDrive online"},   LocalizedName{"el", "kDrive online"},
+        LocalizedName{"es", "kDrive en línea"}, LocalizedName{"fi", "kDrive verkossa"}, LocalizedName{"fr", "kDrive en ligne"},
+        LocalizedName{"it", "kDrive online"},   LocalizedName{"nb", "kDrive online"},   LocalizedName{"nl", "kDrive online"},
+        LocalizedName{"pl", "kDrive online"},   LocalizedName{"pt", "kDrive online"},   LocalizedName{"sv", "kDrive online"},
 };
 
 constexpr std::array settingsActionNames{
@@ -448,10 +446,10 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     // Hides the "New Window" item that GNOME adds to the application menu.
     desktopEntry << "SingleMainWindow=true" << '\n';
     // When only Settings is open, clicking the icon raises it: Open is then the way back to the main window.
-    desktopEntry << "Actions=open;web;settings;" << '\n';
+    desktopEntry << "Actions=open;settings;web;" << '\n';
     writeDesktopAction(desktopEntry, "open", "Open kDrive", openActionNames, desktopExecPath(execPath) + " --synthesis");
-    writeDesktopAction(desktopEntry, "web", "Open in kDrive Web", webActionNames, "xdg-open " + std::string(kDriveWebUrl));
     writeDesktopAction(desktopEntry, "settings", "Settings", settingsActionNames, desktopExecPath(execPath) + " --settings");
+    writeDesktopAction(desktopEntry, "web", "kDrive online", webActionNames, "xdg-open " + std::string(kDriveWebUrl));
 
     bool desktopEntryChanged = false;
     if (!writeFileIfChanged(urlSchemeFilePath, desktopEntry.str(), desktopEntryChanged)) {
