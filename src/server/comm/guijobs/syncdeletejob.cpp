@@ -65,7 +65,9 @@ ExitInfo SyncDeleteJob::process() {
         return ExitCode::OperationCanceled;
     }
 
-    if (const ExitInfo exitInfo = _commManager->appServer().stopSyncTask(_syncDbId, SyncPal::DbBehaviorAfterStop::Remove);
+    // `syncPal` must outlive the user action lock, which holds its mutex.
+    if (const ExitInfo exitInfo =
+                _commManager->appServer().stopSyncTask(_syncDbId, SyncPal::DbBehaviorAfterStop::Remove, syncPal ? 1 : 0);
         !exitInfo) {
         LOG_WARN(_logger, "Error in AppServer::stopSyncTask for syncDbId=" << _syncDbId << " : " << exitInfo);
         return exitInfo;
