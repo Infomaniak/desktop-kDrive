@@ -10,6 +10,9 @@ Keywords=@APPLICATION_NAME@;syncing;file;sharing;
 X-GNOME-Autostart-Delay=3
 # The application writes its own menu, autostart and URL scheme entries: AppImage integration tools would duplicate them.
 X-AppImage-Integrate=false
+# Hides the "New Window" item that GNOME adds to the application menu.
+SingleMainWindow=true
+Actions=settings;
 
 
 # Translations
@@ -37,3 +40,20 @@ Comment[pt]=Cliente de sincronização @APPLICATION_NAME@ para computador
 GenericName[pt]=Sincronização de pastas
 Comment[sv]=@APPLICATION_NAME@-synkroniseringsklient för skrivbordet
 GenericName[sv]=Mappsynkronisering
+
+# Same names as the client's `statusBarSettings` translations.
+[Desktop Action settings]
+Name=Settings
+Name[da]=Indstillinger
+Name[de]=Einstellungen
+Name[el]=Ρυθμίσεις
+Name[es]=Ajustes
+Name[fi]=Asetukset
+Name[fr]=Paramètres
+Name[it]=Impostazioni
+Name[nb]=Innstillinger
+Name[nl]=Instellingen
+Name[pl]=Ustawienia
+Name[pt]=Definições
+Name[sv]=Inställningar
+Exec=@APPLICATION_EXECUTABLE@ --settings

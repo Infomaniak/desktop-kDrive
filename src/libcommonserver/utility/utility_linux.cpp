@@ -67,6 +67,21 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
+// Name of the Settings action of the applications menu entry, in every language of the application. A desktop entry holds
+// all its translations at once, so they cannot come from the translation catalog of the running language. Keep them in sync
+// with the client's `statusBarSettings` translations and with kdrive.desktop.in.
+struct LocalizedName {
+        const char *locale;
+        const char *name;
+};
+
+constexpr std::array settingsActionNames{
+        LocalizedName{"da", "Indstillinger"}, LocalizedName{"de", "Einstellungen"}, LocalizedName{"el", "Ρυθμίσεις"},
+        LocalizedName{"es", "Ajustes"},       LocalizedName{"fi", "Asetukset"},     LocalizedName{"fr", "Paramètres"},
+        LocalizedName{"it", "Impostazioni"},  LocalizedName{"nb", "Innstillinger"}, LocalizedName{"nl", "Instellingen"},
+        LocalizedName{"pl", "Ustawienia"},    LocalizedName{"pt", "Definições"},    LocalizedName{"sv", "Inställningar"},
+};
+
 // Quotes an argument of an Exec key, only when it must be written differently.
 // https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
 std::string quoteExecArgument(const std::string &argument) {
@@ -399,6 +414,16 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     desktopEntry << "Terminal=false" << '\n';
     desktopEntry << "StartupWMClass=" << APPLICATION_CLIENTV4_EXECUTABLE << '\n';
     desktopEntry << "MimeType=" << mimeType << ";" << '\n';
+    // Hides the "New Window" item that GNOME adds to the application menu.
+    desktopEntry << "SingleMainWindow=true" << '\n';
+    desktopEntry << "Actions=settings;" << '\n';
+    desktopEntry << '\n';
+    desktopEntry << "[Desktop Action settings]" << '\n';
+    desktopEntry << "Name=Settings" << '\n';
+    for (const auto &[locale, name]: settingsActionNames) {
+        desktopEntry << "Name[" << locale << "]=" << name << '\n';
+    }
+    desktopEntry << "Exec=" << desktopExecPath(execPath) << " --settings" << '\n';
 
     bool desktopEntryChanged = false;
     if (!writeFileIfChanged(urlSchemeFilePath, desktopEntry.str(), desktopEntryChanged)) {
