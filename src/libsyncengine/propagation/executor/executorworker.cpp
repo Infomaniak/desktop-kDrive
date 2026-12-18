@@ -380,26 +380,18 @@ ExitInfo ExecutorWorker::handleCreateOp(SyncOpPtr syncOp, std::shared_ptr<SyncJo
         bool exists = false;
         if (auto ioError = IoError::Success;
             !IoHelper::checkIfPathExists(absoluteLocalFilePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
-            LOGW_WARN(_logger, L"Error in Utility::checkIfPathExists: " << Utility::formatSyncPath(absoluteLocalFilePath));
+            LOGW_SYNCPAL_WARN(_logger,
+                              L"Error in Utility::checkIfPathExists: " << Utility::formatSyncPath(absoluteLocalFilePath));
             return ExitCode::SystemError;
         }
-        if (!exists) return {ExitCode::DataError, ExitCause::NotFound};
+        if (!exists) return {ExitCode::SystemError, ExitCause::NotFound};
 
         // Ignore operation
-        if (SyncFileItem syncItem; _syncPal->getSyncFileItem(relativeLocalFilePath, syncItem)) {
-            const Error err(_syncPal->syncDbId(), syncItem.localNodeId().value_or(""), syncItem.remoteNodeId().value_or(""),
-                            syncItem.type(), syncItem.path(), syncItem.conflict(), syncItem.inconsistency(), CancelType::Create);
-            _syncPal->addError(err);
+        if (const ExitInfo exitInfo = handleForbiddenAction(syncOp, relativeLocalFilePath, ignored); !exitInfo) {
+            LOGW_SYNCPAL_WARN(_logger, L"Error in handleForbiddenAction: " << Utility::formatSyncPath(absoluteLocalFilePath)
+                                                                           << L" " << exitInfo);
+            return exitInfo;
         }
-
-        if (const std::shared_ptr<UpdateTree> sourceUpdateTree = affectedUpdateTree(syncOp);
-            !sourceUpdateTree->deleteNode(syncOp->affectedNode())) {
-            LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                               << Utility::formatSyncName(syncOp->affectedNode()->name()));
-            return ExitCode::DataError;
-        }
-
-        ignored = true;
         LOGW_SYNCPAL_INFO(_logger,
                           L"Forbidden destination, operation ignored: " << Utility::formatSyncPath(absoluteLocalFilePath));
         return {ExitCode::Ok, ExitCause::OperationCanceled};
@@ -1564,6 +1556,14 @@ ExitInfo ExecutorWorker::handleFinishedJob(std::shared_ptr<SyncJob> job, SyncOpP
 ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath &relativeLocalPath, bool &ignored) {
     ignored = false;
     const SyncPath absoluteLocalFilePath = _syncPal->localPath() / relativeLocalPath;
+
+    // Cancel dependent operations before detaching their nodes from the update trees.
+    if (const auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger, L"Error in ExecutorWorker::removeDependentOps for item: "
+                                           << Utility::formatSyncPath(relativeLocalPath) << L" " << exitInfo);
+        return exitInfo;
+    }
+
     bool removeFromDb = true;
     CancelType cancelType = CancelType::None;
     switch (syncOp->type()) {
@@ -1572,10 +1572,14 @@ ExitInfo ExecutorWorker::handleForbiddenAction(SyncOpPtr syncOp, const SyncPath 
             cancelType = CancelType::Create;
             ignored = true;
             removeFromDb = false;
-            if (const std::shared_ptr<UpdateTree> sourceUpdateTree = affectedUpdateTree(syncOp);
-                !sourceUpdateTree->deleteNode(syncOp->affectedNode())) {
-                LOGW_SYNCPAL_WARN(_logger, L"Error in UpdateTree::deleteNode: node "
-                                                   << Utility::formatSyncName(syncOp->affectedNode()->name()));
+
+            LOGW_SYNCPAL_DEBUG(_logger, L"blacklisting item " << Utility::formatSyncPath(relativeLocalPath));
+            _syncPal->blacklistTemporarily(syncOp->affectedNode()->id().value_or(""), relativeLocalPath,
+                                           syncOp->affectedNode()->side());
+
+            // Clear update tree
+            if (!deleteOpNodes(syncOp)) {
+                LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
                 return ExitCode::DataError;
             }
             break;
@@ -2331,12 +2335,23 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
 }
 
 ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, const ExitInfo &opsExitInfo) {
-    std::shared_ptr<Node> localBlacklistedNode = nullptr;
-    std::shared_ptr<Node> remoteBlacklistedNode = nullptr;
+    // Remove the operations that depend on the failed item before the item is blacklisted: the pruning relies on the
+    // ancestry of the update tree nodes, which SyncPal::handleAccessDeniedItem breaks when it detaches the blacklisted
+    // subtrees.
+    if (auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
+        return exitInfo;
+    }
+
+    // The IDs of the nodes detached from the update trees by handleAccessDeniedItem. The blacklist root can differ
+    // from the failed item, e.g. when a parent directory denies the access and handleAccessDeniedItem escalates to
+    // it: the operations queued on the whole detached subtrees must then be removed, not only those depending on the
+    // failed item.
+    BlacklistedSubtreeIds detachedIds;
     if (syncOp->targetSide() == ReplicaSide::Local && syncOp->type() == OperationType::Create) {
         // The item does not exist yet locally, we will only tmpBlacklist the remote item
-        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(syncOp->localCreationTargetPath(), false, localBlacklistedNode,
-                                                                 remoteBlacklistedNode, opsExitInfo.cause());
+        if (ExitInfo exitInfo =
+                    _syncPal->handleAccessDeniedItem(syncOp->localCreationTargetPath(), false, opsExitInfo.cause(), detachedIds);
             !exitInfo) {
             return exitInfo;
         }
@@ -2345,15 +2360,21 @@ ExitInfo ExecutorWorker::handleOpsLocalFileAccessError(const SyncOpPtr syncOp, c
         const auto localNode = syncOp->targetSide() == ReplicaSide::Remote ? syncOp->affectedNode() : syncOp->correspondingNode();
         if (!localNode) return ExitCode::LogicError;
 
-        const SyncPath relativeLocalFilePath = localNode->getPath();
-        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(relativeLocalFilePath, false, localBlacklistedNode,
-                                                                 remoteBlacklistedNode, opsExitInfo.cause());
+        if (ExitInfo exitInfo = _syncPal->handleAccessDeniedItem(localNode->getPath(), false, opsExitInfo.cause(), detachedIds);
             !exitInfo) {
             return exitInfo;
         }
     }
     _syncPal->setRestart(true);
-    return removeDependentOps(syncOp, localBlacklistedNode, remoteBlacklistedNode);
+
+    if (!detachedIds.localIds.empty() || !detachedIds.remoteIds.empty()) {
+        if (auto exitInfo = removeDependentOps(syncOp, detachedIds); !exitInfo) {
+            LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
+            return exitInfo;
+        }
+    }
+
+    return ExitCode::Ok;
 }
 
 ExitInfo ExecutorWorker::handleOpsFileNotFound(const SyncOpPtr syncOp, [[maybe_unused]] const ExitInfo &opsExitInfo) {
@@ -2465,41 +2486,84 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp) {
 
 ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::shared_ptr<Node> localNode,
                                             const std::shared_ptr<Node> remoteNode) {
+    const auto logDependentOperation = [this, syncOp](const SyncOpPtr &otherSyncOp, const std::shared_ptr<Node> &node,
+                                                      const SyncName &nodeName) {
+        LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << otherSyncOp->type() << L" operation on " << Utility::formatSyncName(nodeName)
+                                                 << L" because it depends on " << syncOp->type() << L" operation on "
+                                                 << Utility::formatSyncName(node->name()) << L" which failed.");
+    };
+
+    const auto match = [&localNode, &remoteNode, &logDependentOperation](const SyncOpPtr &otherSyncOp) {
+        const auto otherLocalNode = otherSyncOp->affectedNode()->side() == ReplicaSide::Local ? otherSyncOp->affectedNode()
+                                                                                              : otherSyncOp->correspondingNode();
+        const auto otherRemoteNode = otherSyncOp->affectedNode()->side() == ReplicaSide::Remote
+                                             ? otherSyncOp->affectedNode()
+                                             : otherSyncOp->correspondingNode();
+        SyncName nodeName = otherLocalNode ? otherLocalNode->name() : SyncName();
+        if (nodeName.empty()) nodeName = otherRemoteNode ? otherRemoteNode->name() : SyncName();
+
+        if (localNode && otherLocalNode && (localNode->isParentOf(otherLocalNode) || localNode == otherLocalNode)) {
+            logDependentOperation(otherSyncOp, localNode, nodeName);
+            return true;
+        }
+
+        if (remoteNode && otherRemoteNode && (remoteNode->isParentOf(otherRemoteNode) || remoteNode == otherRemoteNode)) {
+            logDependentOperation(otherSyncOp, remoteNode, nodeName);
+            return true;
+        }
+
+        return false;
+    };
+
+    return removeDependentOpsIf(syncOp, match, true);
+}
+
+ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const BlacklistedSubtreeIds &blacklistedSubtreeIds) {
+    const auto match = [this, &blacklistedSubtreeIds](const SyncOpPtr &otherSyncOp) {
+        const auto otherLocalNode = otherSyncOp->affectedNode()->side() == ReplicaSide::Local ? otherSyncOp->affectedNode()
+                                                                                              : otherSyncOp->correspondingNode();
+        const auto otherRemoteNode = otherSyncOp->affectedNode()->side() == ReplicaSide::Remote
+                                             ? otherSyncOp->affectedNode()
+                                             : otherSyncOp->correspondingNode();
+
+        // Local and remote node IDs are not part of a shared namespace: compare each node against its own replica's set.
+        const bool dependsOnBlacklistedSubtree =
+                (otherLocalNode && otherLocalNode->id() && blacklistedSubtreeIds.localIds.contains(*otherLocalNode->id())) ||
+                (otherRemoteNode && otherRemoteNode->id() && blacklistedSubtreeIds.remoteIds.contains(*otherRemoteNode->id()));
+        if (!dependsOnBlacklistedSubtree) {
+            return false;
+        }
+
+        SyncName nodeName = otherLocalNode ? otherLocalNode->name() : SyncName();
+        if (nodeName.empty()) nodeName = otherRemoteNode ? otherRemoteNode->name() : SyncName();
+        LOGW_SYNCPAL_DEBUG(_logger, L"Removing "
+                                            << otherSyncOp->type() << L" operation on " << Utility::formatSyncName(nodeName)
+                                            << L" because it depends on an item that has been detached from the update trees.");
+        return true;
+    };
+
+    // The recursion also removes the operations that depend on the removed operations through a still-attached
+    // counterpart, e.g. an upload under the destination of a removed move.
+    return removeDependentOpsIf(syncOp, match, true);
+}
+
+ExitInfo ExecutorWorker::removeDependentOpsIf(SyncOpPtr syncOp, const std::function<bool(const SyncOpPtr &)> &match,
+                                              bool recurseIntoRemovedOps) {
     const std::scoped_lock lock(_opListMutex);
 
     std::list<UniqueId> dependentOps;
     for (const auto &opId: _opList) {
-        const SyncOpPtr syncOp2 = _syncPal->_syncOps->getOp(opId);
-        if (!syncOp2) {
+        const SyncOpPtr otherSyncOp = _syncPal->_syncOps->getOp(opId);
+        if (!otherSyncOp) {
             LOGW_SYNCPAL_WARN(_logger, L"Operation doesn't exist anymore: id=" << opId);
             continue;
         }
 
-        if (syncOp2 == syncOp) {
+        if (otherSyncOp == syncOp) {
             continue; // Skip the operation that failed
         }
 
-        const auto localNode2 =
-                syncOp2->affectedNode()->side() == ReplicaSide::Local ? syncOp2->affectedNode() : syncOp2->correspondingNode();
-        const auto remoteNode2 =
-                syncOp2->affectedNode()->side() == ReplicaSide::Remote ? syncOp2->affectedNode() : syncOp2->correspondingNode();
-        SyncName nodeName = localNode2 ? localNode2->name() : SyncName();
-        if (nodeName.empty()) nodeName = remoteNode2 ? remoteNode2->name() : SyncName();
-
-        if (localNode && localNode2 && (localNode->isParentOf(localNode2) || localNode == localNode2)) {
-            LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
-                                                     << L" because it depends on " << syncOp->type() << L" operation on "
-                                                     << Utility::formatSyncName(localNode->name()) << L" which failed.");
-
-            dependentOps.push_back(opId);
-            continue;
-        }
-
-        if (remoteNode && remoteNode2 && (remoteNode->isParentOf(remoteNode2) || remoteNode == remoteNode2)) {
-            LOGW_SYNCPAL_DEBUG(_logger, L"Removing " << syncOp2->type() << L" operation on " << Utility::formatSyncName(nodeName)
-                                                     << L" because it depends on " << syncOp->type() << L" operation on "
-                                                     << Utility::formatSyncName(remoteNode->name()) << L" which failed.");
-
+        if (match(otherSyncOp)) {
             dependentOps.push_back(opId);
         }
     }
@@ -2507,9 +2571,13 @@ ExitInfo ExecutorWorker::removeDependentOps(const SyncOpPtr syncOp, const std::s
     for (const auto &opId: dependentOps) {
         _opList.remove(opId);
     }
-    for (const auto &opId: dependentOps) {
-        removeDependentOps(_syncPal->_syncOps->getOp(opId));
+
+    if (recurseIntoRemovedOps) {
+        for (const auto &opId: dependentOps) {
+            removeDependentOps(_syncPal->_syncOps->getOp(opId));
+        }
     }
+
     if (!dependentOps.empty()) {
         LOGW_SYNCPAL_DEBUG(_logger, L"Removed " << dependentOps.size() << L" dependent operations.");
     }

@@ -31,7 +31,6 @@
 #include "libcommonserver/utility/checksumverifier.h"
 #include "utility/digitalsignaturechecker_win.h"
 
-#include <fstream>
 #include <sstream>
 
 namespace KDC {
@@ -212,25 +211,13 @@ bool WindowsUpdater::verifyInstallerChecksum(const SyncPath &filepath) {
     if (_expectedChecksum.empty()) {
         // First call: download the .sha256 sidecar and cache the result.
         fetcher = [this](const std::string &sha256Url) -> std::string {
-            SyncPath tmpDirPath;
-            if (const auto exitInfo = CommonUtility::tempDirectoryPath(tmpDirPath); !exitInfo) return "";
-            const SyncPath sha256FilePath = tmpDirPath / "kDrive_updater_checksum.sha256";
-
-            auto ioError = IoError::Success;
-            (void) IoHelper::deleteItem(sha256FilePath, ioError);
-
-            DirectDownloadJob job(sha256FilePath, sha256Url);
+            DirectDownloadJob job(sha256Url, ChecksumVerifier::maxSha256FileSize);
             (void) job.runSynchronously();
 
             if (job.hasErrorApi() || job.exitInfo().code() != ExitCode::Ok) return "";
 
-            std::ifstream file(sha256FilePath);
-            if (!file) return "";
-
-            std::string checksum;
-            file >> checksum;
-            _expectedChecksum = checksum;
-            return checksum;
+            _expectedChecksum = ChecksumVerifier::extractChecksum(job.content());
+            return _expectedChecksum;
         };
     } else {
         // Subsequent calls (e.g. startInstaller): reuse the cached checksum, no network I/O.

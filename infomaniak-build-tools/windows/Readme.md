@@ -18,6 +18,7 @@
   - [libzip](#libzip)
   - [NSIS (installer only)](#nsis-installer-only)
   - [7za (installer only)](#7za-installer-only)
+  - [WiX Toolset (MSI installer only)](#wix-toolset-msi-installer-only)
   - [Icoutils](#icoutils)
 - [6) Debug Build](#6-debug-build)
   - [Add runtime dependencies to PATH](#add-runtime-dependencies-to-path)
@@ -51,7 +52,7 @@ If you want the shortest path to a working Debug build:
 3. Configure [Conan](#conan-required).
 4. Build/deploy the extension (`extensions/windows/cfapi/kDriveExt.sln`).
 5. Open the repository folder in Visual Studio and select the `conan-debug` CMake configuration.
-6. Run `Install` on `kDrive` and `kDrive_client` targets.
+6. Run `Install` on `kDrive`. With `BUILD_GUI=ON`, this also builds and installs the WinUI client.
 
 ---
 
@@ -178,15 +179,11 @@ os=Windows
 Create `%USERPROFILE%/.conan2/profiles/debug_vars.cmake`:
 
 ```cmake
-set(APPLICATION_CLIENT_EXECUTABLE "kdrive_client")
 set(KDRIVE_THEME_DIR "C:/Projects/desktop-kDrive/infomaniak")
 set(BUILD_UNIT_TESTS "ON")
 set(BUILD_GUI "ON")
-set(BUILD_GUI_LEGACY "OFF")
 set(CMAKE_BUILD_TYPE "Debug")
 set(CMAKE_INSTALL_PREFIX "C:/Projects/desktop-kDrive/build-dev-debug")
-set(ZLIB_INCLUDE_DIR "C:/Program Files (x86)/zlib-1.2.11/include")
-set(ZLIB_LIBRARY_RELEASE "C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib")
 set(VFS_STATIC_LIBRARY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug/Vfs.lib")
 set(VFS_DIRECTORY "C:/Projects/desktop-kDrive/extensions/windows/cfapi/x64/Debug")
 ```
@@ -233,7 +230,7 @@ Then:
 
 ### zlib (manual for libzip)
 
-Even if zlib is used in Conan dependency chains, libzip setup here still expects a local manual install.
+This manual setup is only for building libzip below. kDrive builds against Conan's zlib and packages `zlib1.dll` from the same Conan package.
 
 Download: [zlib-1.2.11.tar.gz](https://zlib.net/fossils/zlib-1.2.11.tar.gz)
 
@@ -288,6 +285,14 @@ Add NSIS path to `PATH`. Required plugins:
 
 Download [7za extra package](https://sourceforge.net/projects/sevenzip/files/7-Zip/23.01/7z2301-extra.7z/download) and extract to `C:\Program Files\7-Zip`.
 
+### WiX Toolset (MSI installer only)
+
+The `-msi` option of `build-drive.ps1` builds the MSI with the WiX Toolset CLI v5.0.2, pinned in `installer\windows\msi\dotnet-tools.json`.
+No manual installation is needed: the script restores it with `dotnet tool restore`, which requires the .NET SDK.
+Do not upgrade to WiX v6 or newer, which require the Open Source Maintenance Fee for commercial organizations.
+
+Before validation and signing, the build normalizes Windows App SDK file-language metadata that Windows Installer cannot represent in the MSI. The packaged binaries and localized resources are not modified.
+
 ### Icoutils
 
 Download [Icoutils 0.32.3 x86_64](https://sourceforge.net/projects/unix-utils/files/icoutils/icoutils-0.32.3-x86_64.zip/download), extract it, and add its `bin` path to `PATH`, for example:
@@ -330,7 +335,6 @@ For release extension artifacts, repeat with `Release x64`.
 
 1. In **Solution Explorer**, switch to **CMake targets view**.
 2. Run `Install` on `kDrive`.
-3. Run `Install` on `kDrive_client`.
 
 Reference image:
 
@@ -339,7 +343,7 @@ Reference image:
 #### Step D — Debug targets
 
 1. In CMake targets view, run `Debug > kDrive.exe`.
-2. Once running, run `Debug > kDrive_client.exe`.
+2. Once running, launch the WinUI client at `bin/client/kDrive.exe`.
 
 If you only need server-side debugging, set:
 
@@ -377,8 +381,6 @@ Open `C:\Projects\desktop-kDrive\CMakeLists.txt` in Qt Creator and paste the fol
 -DCMAKE_INSTALL_PREFIX:PATH=%{ActiveProject:RunConfig:Executable:Path}/..
 -DKDRIVE_THEME_DIR:STRING=C:/projects/desktop-kDrive/infomaniak
 -DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins
--DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include
--DZLIB_LIBRARY_RELEASE:FILEPATH=C:/Program Files (x86)/zlib-1.2.11/lib/zlib.lib
 -DBUILD_TESTING=OFF
 -DCMAKE_TOOLCHAIN_FILE=C:\Projects\desktop-kDrive\build-windows\build\conan_toolchain.cmake
 ```
@@ -410,7 +412,7 @@ From repository root:
 
 ```powershell
 cd C:\Projects\desktop-kDrive
-powershell .\infomaniak-build-tools\windows\build-drive.ps1 -ext -thumbprint <cert_thumbprint> -newGui $true
+powershell .\infomaniak-build-tools\windows\build-drive.ps1 -ext -thumbprint <cert_thumbprint>
 ```
 
 Help:
@@ -418,6 +420,8 @@ Help:
 ```powershell
 powershell .\infomaniak-build-tools\windows\build-drive.ps1 -h
 ```
+
+Add `-msi` to also build `build-windows\kDrive-<version>.msi` from the same payload as the NSIS installer. The artifact name retains the full `Major.Minor.Patch.Build` version, but the MSI uses only `Major.Minor.Patch`. MSI packages with the same major, minor and patch can replace each other in either direction; downgrades to lower MSI versions are blocked.
 
 > Note: For this script, CMake may require an initialized x64 MSVC environment (`vcvarsall.bat` or `vcvars64.bat`). See script help output.
 

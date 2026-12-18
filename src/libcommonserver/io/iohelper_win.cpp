@@ -26,6 +26,7 @@
 #include <log4cplus/loggingmacros.h>
 
 #include <filesystem>
+#include <regex>
 #include <string>
 
 #include <ntstatus.h>
@@ -176,6 +177,16 @@ IoError IoHelper::stdError2ioError(int error) noexcept {
     return dWordError2ioError(static_cast<DWORD>(error), logger());
 }
 
+bool IoHelper::_copyExistingFile(const SyncPath &sourcePath, const SyncPath &destinationPath, IoError &ioError) noexcept {
+    if (!CopyFileW(sourcePath.c_str(), destinationPath.c_str(), FALSE)) {
+        ioError = dWordError2ioError(GetLastError(), logger());
+        return false;
+    }
+
+    ioError = IoError::Success;
+    return true;
+}
+
 bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
     if (path == path.root_path()) {
         return getRootNodeId(path, nodeId);
@@ -218,8 +229,18 @@ bool IoHelper::_getNodeIdFn(const SyncPath &path, NodeId &nodeId) noexcept {
     NTSTATUS status = pzwQueryDirectoryFile(hParent, nullptr, nullptr, nullptr, &iosb, fileInfo, sizeof(fileInfo),
                                             FileIdFullDirectoryInformation, true, &fn, TRUE);
 
-    if (!NT_SUCCESS(status)) {
+    DWORD dwError = GetLastError();
+    // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
+
+        if (!NT_SUCCESS(status)) {
+            ioError = ntStatus2ioError(status);
+        } else if (dwError != 0) {
+            ioError = dWordError2ioError(dwError, logger());
+        }
+        LOGW_DEBUG(logger(), L"Error in zwQueryDirectoryFile: " << Utility::formatIoError(path, ioError));
+
         return false;
     }
 
@@ -321,7 +342,7 @@ bool IoHelper::_getFileStatFn(const SyncPath &path, FileStat *filestat, IoError 
 
     DWORD dwError = GetLastError();
     // On FAT32 file system, NT_SUCCESS will return false even if it is a success, therefore we also check GetLastError
-    if ((CommonUtility::isNTFS(path) && !NT_SUCCESS(status)) || (CommonUtility::isFAT(path) && dwError != 0)) {
+    if (!NT_SUCCESS(status) || (CommonUtility::isFAT(path) && dwError != ERROR_SUCCESS)) {
         (void) CloseHandle(hParent);
 
         if (!NT_SUCCESS(status)) {
@@ -541,7 +562,7 @@ void IoHelper::initRightsWindowsApi() {
 
 // Always return false if ioError != IoError::Success, caller should call _isExpectedError
 bool IoHelper::setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCESS_MODE accessMode, IoError &ioError,
-                                log4cplus::Logger logger, bool inherit) noexcept {
+                                   log4cplus::Logger logger, bool inherit) noexcept {
     const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     PACL pACLold = nullptr; // Current ACL
     PACL pACLnew = nullptr; // New ACL
@@ -625,7 +646,7 @@ bool IoHelper::setRightsWindowsApi(const SyncPath &path, DWORD permission, ACCES
 }
 
 bool IoHelper::getRightsWindowsApi(const SyncPath &path, bool &read, bool &write, bool &exec, IoError &ioError,
-                                log4cplus::Logger logger) noexcept {
+                                   log4cplus::Logger logger) noexcept {
     const auto lock = std::scoped_lock(_windowsRightsApiMutex);
     ioError = IoError::Success;
     read = false;
@@ -1127,7 +1148,23 @@ bool IoHelper::getShortPathName(const SyncPath &path, SyncPath &shortPathName, I
     return true;
 }
 
+bool IoHelper::hasShellFolderSuffix(const SyncName &name) {
+    static const std::wregex shellFolderPattern(
+            LR"(\.\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}$)",
+            std::regex_constants::icase);
+    static constexpr size_t shellFolderMinSize = 39;
+    return name.size() >= shellFolderMinSize && std::regex_search(name, shellFolderPattern);
+}
+
 bool IoHelper::moveItemToTrash(const SyncPath &itemPath, const SyncPath &syncRootPath /*= {}*/) {
+    for (const auto &component: itemPath) {
+        if (hasShellFolderSuffix(component.native())) {
+            LOGW_WARN(logger(),
+                      L"Cannot move item with a shell folder suffix in its path to trash: " << Utility::formatSyncPath(itemPath));
+            return false;
+        }
+    }
+
     if (IoHelper::checkIfPathTraversesLink(itemPath, syncRootPath) != IoError::Success) return false;
 
     if (CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED) != S_OK) {

@@ -25,6 +25,8 @@
 #include <winrt/Windows.Storage.Provider.h>
 #include <winrt/Windows.Security.Cryptography.h>
 #include <filesystem>
+#include <future>
+#include <thread>
 
 namespace winrt {
 using namespace Windows::Foundation;
@@ -34,6 +36,30 @@ using namespace Windows::Storage::Provider;
 using namespace Windows::Foundation::Collections;
 using namespace Windows::Security::Cryptography;
 } // namespace winrt
+
+namespace {
+class MtApartment {
+    public:
+        MtApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
+        ~MtApartment() { winrt::uninit_apartment(); }
+
+        MtApartment(const MtApartment &) = delete;
+        MtApartment &operator=(const MtApartment &) = delete;
+        MtApartment(MtApartment &&) = delete;
+        MtApartment &operator=(MtApartment &&) = delete;
+};
+
+winrt::StorageFolder getStorageFolder(const wchar_t *const folderPath) {
+    std::packaged_task<winrt::StorageFolder()> folderTask([path = std::wstring(folderPath)] {
+        const MtApartment apartment;
+        return winrt::StorageFolder::GetFolderFromPathAsync(path).get();
+    });
+    auto folderFuture = folderTask.get_future();
+    std::thread folderThread(std::move(folderTask));
+    folderThread.join();
+    return folderFuture.get();
+}
+} // namespace
 
 #define REGPATH_SYNCROOTMANAGER L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SyncRootManager\\"
 
@@ -300,6 +326,24 @@ void CloudProviderRegistrar::updateRegistration(const ProviderInfo *providerInfo
     if (FAILED(hr)) {
         TRACE_ERROR(L"Could not update the sync root registration, hr %08x", hr);
     }
+
+    using namespace winrt::Windows::Storage::Provider;
+
+    const std::wstring syncRootID = getSyncRootId(providerInfo);
+    try {
+        const auto infoOld = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
+        const auto info = StorageProviderSyncRootManager::GetSyncRootInformationForId(syncRootID);
+
+        info.Path(getStorageFolder(providerInfo->folderPath()));
+        info.DisplayNameResource(providerInfo->folderName());
+
+        if (info.Path().Path() != infoOld.Path().Path() || info.DisplayNameResource() != infoOld.DisplayNameResource()) {
+            TRACE_DEBUG(L"Updating sync root registration with StorageProviderSyncRootManager::Register");
+            StorageProviderSyncRootManager::Register(info);
+        }
+    } catch (const winrt::hresult_error &e) {
+        TRACE_ERROR(L"Could not update sync root registration, hr %08x", static_cast<HRESULT>(e.code()));
+    }
 }
 
 bool CloudProviderRegistrar::createRegistration(const ProviderInfo *providerInfo, const std::wstring &syncRootID) {
@@ -322,16 +366,8 @@ bool CloudProviderRegistrar::createRegistration(const ProviderInfo *providerInfo
     winrt::StorageProviderSyncRootInfo info;
     info.Id(syncRootID);
 
-#ifndef NDEBUG
-    // Silent WINRT_ASSERT(!is_sta())
-    const int reportMode = _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_DEBUG);
-#endif
     TRACE_DEBUG(L"Getting StorageFolder from path");
-    const auto folder = winrt::StorageFolder::GetFolderFromPathAsync(providerInfo->folderPath()).get();
-#ifndef NDEBUG
-    // Restore old report mode
-    _CrtSetReportMode(_CRT_ASSERT, reportMode);
-#endif
+    const auto folder = getStorageFolder(providerInfo->folderPath());
 
     info.Path(folder);
 

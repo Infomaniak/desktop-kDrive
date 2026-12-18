@@ -31,7 +31,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(extractIntFromStrVersion);
         CPPUNIT_TEST(testIsVersionLower);
         CPPUNIT_TEST(testStringToAppStateValue);
-        CPPUNIT_TEST(testArgsWriter);
         CPPUNIT_TEST(testCompressFile);
         CPPUNIT_TEST(testCurrentVersion);
         CPPUNIT_TEST(testGenerateRandomStringAlphaNum);
@@ -63,6 +62,8 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFixUnsafeNameFromPath);
         CPPUNIT_TEST(testFileSystemInfo);
         CPPUNIT_TEST(testFileSystemType);
+        CPPUNIT_TEST(testModificationTimesAreEqual);
+        CPPUNIT_TEST(testModificationTimesAreEqualForFileSystem);
         CPPUNIT_TEST(testS2ws);
         CPPUNIT_TEST(testWs2s);
         CPPUNIT_TEST(testLtrim);
@@ -97,7 +98,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void extractIntFromStrVersion();
         void testIsVersionLower();
         void testStringToAppStateValue();
-        void testArgsWriter();
         void testCompressFile();
         void testCurrentVersion();
         void testGenerateRandomStringAlphaNum();
@@ -130,6 +130,8 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFixUnsafeNameFromPath();
         void testFileSystemInfo();
         void testFileSystemType();
+        void testModificationTimesAreEqual();
+        void testModificationTimesAreEqualForFileSystem();
         void testS2ws();
         void testWs2s();
         void testLtrim();

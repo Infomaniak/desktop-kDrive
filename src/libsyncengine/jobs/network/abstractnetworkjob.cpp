@@ -26,7 +26,6 @@
 #include "libcommonserver/utility/certificateblocklist.h"
 #include "libcommonserver/utility/truststorehelper.h"
 #include "libparms/db/parmsdb.h"
-#include "utility/timerutility.h"
 
 #include <log4cplus/loggingmacros.h>
 
@@ -37,8 +36,8 @@
 #include <Poco/SharedPtr.h>
 #include <Poco/Error.h>
 
-#include <atomic>
 #include <functional>
+#include <future>
 #include <mutex>
 #include <thread>
 #include <Poco/JSON/Parser.h>
@@ -646,37 +645,31 @@ ExitInfo AbstractNetworkJob::handleError(std::istream &inputStream, const Poco::
 }
 
 void readStream(const Poco::Net::HTTPResponse &httpResponse, std::istream &inputStream, std::string &res,
-                std::atomic_bool &finished, std::exception_ptr &threadException) {
+                std::promise<void> &finished, ExitInfo &unzipExitInfo) {
     res = {};
     try {
         if (const std::string encoding = httpResponse.get("content-encoding", ""); encoding == "gzip") {
-            std::stringstream ss;
-            Utility::unzipStream(inputStream, ss);
-            res = ss.str();
+            std::stringstream unzippedStream;
+            unzipExitInfo = Utility::unzipStream(inputStream, unzippedStream);
+            if (unzipExitInfo) res = unzippedStream.str();
         } else {
             std::string tmp(std::istreambuf_iterator<char>(inputStream), (std::istreambuf_iterator<char>()));
             res = std::move(tmp);
         }
+        finished.set_value();
     } catch (...) {
-        threadException = std::current_exception();
+        finished.set_exception(std::current_exception());
     }
-
-    finished.store(true);
 }
 
 void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::string &res) {
-    std::atomic_bool finished = false;
-    std::exception_ptr threadException = nullptr;
-    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished),
-                  std::ref(threadException));
+    std::promise<void> finished;
+    std::future<void> readDone = finished.get_future();
+    ExitInfo unzipExitInfo = ExitCode::Ok;
+    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(unzipExitInfo));
 
-    // Wait
-    TimerUtility timer;
-    while (timer.elapsed<std::chrono::milliseconds>() < std::chrono::milliseconds(sleepDurationThreshold) && !finished.load()) {
-        Utility::msleep(100);
-    }
-
-    if (!finished.load()) {
+    // Returns as soon as the stream is read, so a response does not wait for a polling period.
+    if (readDone.wait_for(std::chrono::milliseconds(sleepDurationThreshold)) != std::future_status::ready) {
         LOG_WARN(_logger, "Timed out while reading response stream for job " << jobId() << ", aborting session");
         abortSession();
     }
@@ -685,14 +678,16 @@ void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::str
         t.join();
     }
 
-    if (threadException) {
-        try {
-            std::rethrow_exception(threadException);
-        } catch (const std::exception &e) {
-            LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": " << e.what());
-        } catch (...) {
-            LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": unknown exception.");
-        }
+    if (!unzipExitInfo) {
+        LOG_WARN(_logger, "Failed to unzip the response stream of job " << jobId() << ": " << unzipExitInfo);
+    }
+
+    try {
+        readDone.get(); // Rethrows the exception raised while reading, if any
+    } catch (const std::exception &e) {
+        LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": " << e.what());
+    } catch (...) {
+        LOG_WARN(_logger, "Failed to read response stream for job " << jobId() << ": unknown exception.");
     }
 }
 

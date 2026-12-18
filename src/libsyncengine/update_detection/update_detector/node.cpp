@@ -78,7 +78,9 @@ void Node::setName(const SyncName &name) {
     _normalizedName.clear();
 }
 
-bool Node::moveTo(std::shared_ptr<Node> parentNode) {
+bool Node::moveTo(std::shared_ptr<Node> parentNode, std::shared_ptr<Node> &prevNode) {
+    prevNode = nullptr;
+
     if (_parentNode == parentNode) return true;
 
     if (!parentNode) {
@@ -94,12 +96,20 @@ bool Node::moveTo(std::shared_ptr<Node> parentNode) {
         return false;
     } else if (const auto it = parentNode->children().find(*_id);
                it != parentNode->children().end() && it->second.get() != this) {
-        LOGW_WARN(Log::instance()->getLogger(), L"The parent already has a child with the same node ID: "
-                                                        << Node::formatNodeWithParent(shared_from_this(), parentNode));
+        if (it->second->type() == NodeType::File &&
+            ((it->second->changeEvents() == OperationType::Move && changeEvents() == OperationType::Edit) ||
+             (it->second->changeEvents() == OperationType::Edit && changeEvents() == OperationType::Move))) {
+            // Merging nodes is only possible if one of them is associated with a "Move" event and the other with an "Edit" event.
+            prevNode = it->second;
+        } else {
+            LOGW_WARN(Log::instance()->getLogger(),
+                      L"The parent already has a child with the same node ID and incompatibles events: "
+                              << Node::formatNodeWithParent(shared_from_this(), parentNode));
 
-        assert(false);
-        sentry::Handler::captureMessage(sentry::Level::Warning, "Node::moveTo", "Node is a child");
-        return false;
+            assert(false);
+            sentry::Handler::captureMessage(sentry::Level::Warning, "Node::moveTo", "Node is a already a child");
+            return false;
+        }
     }
 
     if (parentNode.get() == this || !isParentValid(parentNode)) {
@@ -108,6 +118,15 @@ bool Node::moveTo(std::shared_ptr<Node> parentNode) {
         assert(false);
         sentry::Handler::captureMessage(sentry::Level::Warning, "Node::moveTo", "Parent is a descendant");
         return false;
+    }
+
+    if (prevNode) {
+        if (prevNode->hasChangeEvent(OperationType::Move)) {
+            setName(prevNode->name());
+            setMoveOriginInfos(prevNode->moveOriginInfos());
+        }
+        insertChangeEvent(prevNode->changeEvents());
+        prevNode->detach();
     }
 
     detach();
@@ -119,6 +138,13 @@ bool Node::moveTo(std::shared_ptr<Node> parentNode) {
     _parentNode->_childrenById[*_id] = shared_from_this();
 
     return true;
+}
+
+bool Node::moveTo(std::shared_ptr<Node> parentNode) {
+    std::shared_ptr<Node> prevNode = nullptr;
+    const auto res = moveTo(parentNode, prevNode);
+    assert(!prevNode);
+    return res;
 }
 
 void Node::detach() {

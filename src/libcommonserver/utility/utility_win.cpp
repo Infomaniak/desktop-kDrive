@@ -118,26 +118,6 @@ bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikel
     return true;
 }
 
-bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::ramCurrentlyUsed(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::ramCurrentlyUsedByProcess(uint64_t &ram, int &errorCode) {
-    return true;
-}
-
-bool Utility::cpuUsage(uint64_t &previousTotalTicks, uint64_t &previousIdleTicks, double &percent) {
-    return true;
-}
-
-bool Utility::cpuUsageByProcess(double &percent) {
-    return true;
-}
-
 std::string Utility::userName() {
     DWORD len = userNameBufLen;
     wchar_t userName[userNameBufLen];
@@ -284,7 +264,7 @@ bool Utility::hasLaunchOnStartup(const std::string &appName) {
     return map.contains(CommonUtility::s2ws(appName));
 }
 
-bool Utility::setLaunchOnStartup(const std::string &appName, const std::string &guiName, bool enable) {
+bool Utility::setLaunchOnStartup(const std::string &appName, bool enable) {
     if (enable) {
         SyncPath serverFilePath = KDC::CommonUtility::getAppWorkingDir() / (appName + ".exe");
         if (const auto result = setRegistryStringValue(HKEY_CURRENT_USER, runPath, CommonUtility::s2ws(appName),
@@ -424,22 +404,7 @@ void Utility::removeLegacySyncRootKeys(const std::wstring &clsid) {
 }
 
 bool Utility::registerLoginRedirection() {
-    std::wstring clsidPath = QStr2WStr(QString("Software\\Classes\\%1").arg(APPLICATION_EXECUTABLE));
-    std::wstring error;
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, L"URL:kDrive protocol", error)) return false;
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, L"URL Protocol", REG_SZ, L"", error)) return false;
-
-    clsidPath = QStr2WStr(QString("Software\\Classes\\%1\\DefaultIcon").arg(APPLICATION_EXECUTABLE));
-    QString pathToExecutable = QCoreApplication::applicationDirPath() + QString("/%1.exe").arg(APPLICATION_EXECUTABLE);
-    pathToExecutable = QDir::toNativeSeparators(pathToExecutable);
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, pathToExecutable.toStdWString() + L",1", error))
-        return false;
-
-    clsidPath = QStr2WStr(QString("Software\\Classes\\%1\\shell\\open\\command").arg(APPLICATION_EXECUTABLE));
-    QString value = QString("\"%1\"").arg(pathToExecutable);
-    value += " \"%1\"";
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, value.toStdWString(), error)) return false;
-
+    // No op on windows, the login redirection is handled by the client executable.
     return true;
 }
 

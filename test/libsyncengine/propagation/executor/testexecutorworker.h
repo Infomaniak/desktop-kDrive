@@ -31,6 +31,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testAffectedUpdateTree);
         CPPUNIT_TEST(testTargetUpdateTree);
         CPPUNIT_TEST(testRemoveDependentOps);
+        CPPUNIT_TEST(testForbiddenCreateCancelsDependentOps);
         CPPUNIT_TEST(testIsValidDestination);
         CPPUNIT_TEST(testTerminatedJobsQueue);
         CPPUNIT_TEST(testPropagateConflictToDbAndTree);
@@ -38,6 +39,9 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandleOpsFileNotFound);
         CPPUNIT_TEST(testInitSyncFileItem);
         CPPUNIT_TEST(testHandlePathContainsSymlinkError);
+        CPPUNIT_TEST(testHandleLocalDeleteAccessError);
+        CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithEscalation);
+        CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithMovedDestination);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
         CPPUNIT_TEST_SUITE_END();
@@ -51,6 +55,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testAffectedUpdateTree();
         void testTargetUpdateTree();
         void testRemoveDependentOps();
+        void testForbiddenCreateCancelsDependentOps();
         void testIsValidDestination();
         void testTerminatedJobsQueue();
         void testPropagateConflictToDbAndTree();
@@ -58,6 +63,9 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testDeleteOpNodes();
         void testHandleOpsFileNotFound();
         void testHandlePathContainsSymlinkError();
+        void testHandleLocalDeleteAccessError();
+        void testHandleLocalCreateAccessErrorWithEscalation();
+        void testHandleLocalCreateAccessErrorWithMovedDestination();
         void testCheckAlreadyExcluded();
         void testLateJobCallbacksAfterStop();
 

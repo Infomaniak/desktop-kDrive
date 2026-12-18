@@ -190,33 +190,6 @@ void Utility::logGenericServerError(const log4cplus::Logger &logger, const std::
     LOG_WARN(logger, errorTitle << ": " << errorMsg);
 }
 
-bool Utility::checkIfEqualUpToCaseAndEncoding(const SyncPath &a, const SyncPath &b, bool &isEqual) {
-    isEqual = false;
-
-    SyncPath normalizedA;
-    if (!Utility::normalizedSyncPath(a, normalizedA)) {
-        LOGW_WARN(logger(), L"Error in Utility::normalizedSyncPath: " << Utility::formatSyncPath(a));
-        return false;
-    }
-
-    SyncPath normalizedB;
-    if (!Utility::normalizedSyncPath(b, normalizedB)) {
-        LOGW_WARN(logger(), L"Error in Utility::normalizedSyncPath: " << Utility::formatSyncPath(b));
-        return false;
-    }
-
-    const SyncName normalizedAStr{normalizedA.native()};
-    const SyncName normalizedBStr{normalizedB.native()};
-
-    isEqual = normalizedAStr.size() == normalizedBStr.size() &&
-              std::equal(normalizedAStr.begin(), normalizedAStr.end(), normalizedBStr.begin(), normalizedBStr.end(),
-                         [](const SyncChar c1, const SyncChar c2) {
-                             return std::toupper(c1, std::locale()) == std::toupper(c2, std::locale());
-                         });
-
-    return true;
-}
-
 bool Utility::checkIfSameNormalization(const SyncName &a, const SyncName &b, bool &areSame) {
     SyncName aNormalized;
     if (!normalizedSyncName(a, aNormalized)) {
@@ -375,11 +348,27 @@ std::string Utility::xxHashToStr(XXH64_hash_t hash) {
     return output;
 }
 
-void Utility::unzipStream(std::istream &inputStream, std::stringstream &ss,
-                          const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) {
-    Poco::InflatingInputStream inflater(inputStream, type);
-    while (inputStream) {
-        (void) Poco::StreamCopier::copyStream(inflater, ss);
+ExitInfo Utility::unzipStream(
+        std::istream &inputStream, std::stringstream &outputStream,
+        const Poco::InflatingStreamBuf::StreamType type /*= Poco::InflatingStreamBuf::STREAM_GZIP*/) noexcept {
+    try {
+        Poco::InflatingInputStream inflater(inputStream, type);
+        (void) Poco::StreamCopier::copyStream(inflater, outputStream);
+
+        // A truncated stream may look like a normal end: read again, as only a complete gzip content then stays in EOF.
+        if (!inflater.bad()) {
+            inflater.clear();
+            (void) inflater.peek();
+        }
+
+        // Do not loop on `inputStream`: the inflater stops for good at the end of the first gzip member or on invalid data, even
+        // if `inputStream` still has unread data.
+        if (inputStream.bad()) return ExitCode::NetworkError;
+        if (!inflater.bad() && inflater.eof() && outputStream.good()) return ExitCode::Ok;
+
+        return {ExitCode::BackError, ExitCause::ApiErr};
+    } catch (...) {
+        return {ExitCode::BackError, ExitCause::ApiErr};
     }
 }
 

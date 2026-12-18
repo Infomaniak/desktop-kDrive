@@ -272,6 +272,9 @@ Puedes abrirlos en cualquier momento, incluso sin conexión a Internet.</value>
   <data name="buttonCustomLocation" xml:space="preserve"> 
     <value>Ubicación personalizada</value> 
   </data> 
+  <data name="buttonDeleteAndSave" xml:space="preserve"> 
+    <value>Eliminar y guardar</value> 
+  </data> 
   <data name="buttonDisconnectAccount" xml:space="preserve"> 
     <value>Desconectar esta cuenta</value> 
   </data> 
@@ -539,6 +542,30 @@ Esta carpeta no debe estar incluida en otra carpeta de sincronización y no debe
   </data> 
   <data name="dialogDriveSetupInvalidFolderTitle" xml:space="preserve"> 
     <value>Esta carpeta no se puede seleccionar</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription" xml:space="preserve"> 
+    <value>Podrás seguir accediendo a ella en línea en kDrive o volver a sincronizarla más tarde.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural" xml:space="preserve"> 
+    <value>Podrás seguir accediendo a ellas en línea en kDrive o volver a sincronizarlas más tarde.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural3" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle" xml:space="preserve"> 
+    <value>Se eliminará %lld carpeta de este ordenador</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural" xml:space="preserve"> 
+    <value>Se eliminarán %lld carpetas de este ordenador</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural3" xml:space="preserve"> 
+    <value /> 
   </data> 
   <data name="dialogNewExclusionRulePrimaryButton" xml:space="preserve"> 
     <value>Agregar una regla</value> 

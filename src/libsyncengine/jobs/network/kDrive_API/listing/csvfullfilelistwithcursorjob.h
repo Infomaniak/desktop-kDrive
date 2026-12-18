@@ -29,14 +29,19 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
             On,
             Off
         };
-        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, const RemoteNodeIdSet &blacklist = {},
-                                     Zip zip = Zip::On);
+        enum class FolderType {
+            Regular, // The provided remoteDirId is not the root of the sync folder.
+            SyncRoot // The provided remoteDirId is the root of the sync folder.
+        };
+        CsvFullFileListWithCursorJob(DriveDbId driveDbId, RemoteNodeId remoteDirId, FolderType folderType,
+                                     const RemoteNodeIdSet &blacklist = {}, Zip zip = Zip::On);
 
         /**
          * @brief getItem
          * @param item : item extracted from line of the CSV file
          * @param error : blocking error, stop the process
-         * @param ignore : parsing issue, non-blocking, just ignore the item
+         * @param ignore : parsing issue, non-blocking, just ignore the item. Also set when the reply ends inside an
+         * unterminated quoted name: the missing end-of-file delimiter is then diagnosed at the reply level
          * @param eof : whether the end of file has been reached or not
          * @return if return == true, continue parsing
          */
@@ -51,15 +56,20 @@ class CsvFullFileListWithCursorJob final : public AbstractListingJob {
         std::string contentType() override;
         std::string acceptHeader() override;
         void setQueryParameters(Poco::URI &uri) override;
+        void setIsSyncRootListing(const bool isSyncRootListing) { _isSyncRootListing = isSyncRootListing; }
 
-        ExitInfo handleResponse(std::istream &is) override;
+        ExitInfo handleResponse(std::istream &inputStream) override;
+        ExitInfo handleError(const std::string &replyBody, const Poco::URI &uri) override;
 
         RemoteNodeId _remoteDirId;
         Zip _zip = Zip::On;
 
-        std::stringstream _ss;
+        std::stringstream _csvStream;
         RemoteSnapshotItemHandler _snapshotItemHandler;
         bool _fileSharedWatcherIsSet{false};
+        bool _isSyncRootListing = true;
+
+        friend class TestRemoteFileSystemObserverWorker;
 };
 
 } // namespace KDC

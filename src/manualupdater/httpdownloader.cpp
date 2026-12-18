@@ -174,7 +174,12 @@ bool HttpDownloader::fetchAppVersion(DistributionChannel channel, const std::str
         uri.addQueryParameter("appId", appId);
         uri.addQueryParameter("channel", toString(channel));
         uri.addQueryParameter("platform", toString(CommonUtility::platform()));
-        uri.addQueryParameter("os_version", CommonUtility::osVersion());
+#if defined(KD_LINUX)
+        // Linux builds are published with the minimum glibc version they require, whatever the distribution.
+        uri.addQueryParameter("deviceOsVersion", CommonUtility::glibcVersion());
+#else
+        uri.addQueryParameter("deviceOsVersion", CommonUtility::osVersion());
+#endif
         uri.addQueryParameter("store", "kStore");
         uri.addQueryParameter("name", "com.infomaniak.drive");
 

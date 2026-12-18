@@ -38,7 +38,7 @@ struct StorageDriveTag: View {
 
     /// The drive's own color only applies when its name is shown, the sync name uses the default color.
     private var iconColor: Color {
-        guard synchro == nil, let driveColor = drive?.color else {
+        guard let driveColor = drive?.color else {
             return ColorToken.Drive.defaultColor.asColor
         }
         return driveColor
@@ -52,7 +52,7 @@ struct StorageDriveTag: View {
             icon
                 .resizable()
                 .scaledToFit()
-                .frame(width: 14, height: 14)
+                .frame(size: AppIconSize.iconSize14)
                 .foregroundStyle(iconColor)
         }
         .labelStyle(.titleAndIcon)

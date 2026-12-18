@@ -23,7 +23,8 @@ namespace KDC {
 enum class GuiJobType {
     Unknown,
     Query,
-    Signal
+    Signal,
+    EnumEnd
 };
 
 enum class UpdateState {
@@ -384,6 +385,15 @@ enum class TooManyDeletesUserChoice {
     None = 0,
     Continue,
     Revert,
+    EnumEnd
+};
+
+enum class Subscription {
+    Unknown = 0,
+    kDriveStandAlone,
+    mykSuite,
+    mykSuitePlus,
+    kSuitePro,
     EnumEnd
 };
 

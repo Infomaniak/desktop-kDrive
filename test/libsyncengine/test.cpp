@@ -42,6 +42,7 @@
 #include "propagation/executor/testexecutorworker.h"
 #include "jobs/network/testnetworkjobs.h"
 #include "jobs/network/testabstractnetworkjob.h"
+#include "jobs/network/testdirectdownloadjob.h"
 #include "jobs/network/kDrive_API/testapitranslator.h"
 #include "jobs/network/kDrive_API/testdownloadjob.h"
 #include "jobs/network/kDrive_API/testloguploadjob.h"
@@ -54,6 +55,8 @@
 #include "propagation/executor/testfilerescuer.h"
 #include "requests/testexclusiontemplatecache.h"
 #include "requests/testsyncnodecache.h"
+
+#include <span>
 
 #include "update_detection/update_detector/benchupdatetreeworker.h"
 
@@ -70,6 +73,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestOperationProcessor);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestExclusionTemplateCache);
 
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractNetworkJob);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestDirectDownloadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestApiTranslator);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestNetworkJobs);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestLogUploadJob);
@@ -116,6 +120,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestIntegration);
 // CPPUNIT_TEST_SUITE_REGISTRATION(BenchmarkParallelJobs);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestSyncEngine.log");
+int main(int argc, char *argv[]) {
+    const std::span args(argv, argv + argc);
+    return runTestSuite("_kDriveTestSyncEngine.log", args);
 }

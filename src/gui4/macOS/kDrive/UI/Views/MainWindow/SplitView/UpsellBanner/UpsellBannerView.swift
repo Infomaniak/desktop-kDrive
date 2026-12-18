@@ -73,13 +73,16 @@ struct UpsellBannerView: View {
     }
 }
 
-private extension UpsellOffer.Plan {
-    var logo: Image {
+private extension UpsellOffer.TargetPlan {
+    /// The kSuite Pro logo is always the dark variant, whereas the my kSuite+ one follows the system appearance.
+    @ViewBuilder
+    var logo: some View {
         switch self {
         case .myKSuitePlus:
-            return KDriveResources.ksuitePlusLogo.swiftUIImage
+            KDriveResources.myKsuitePlusLogo.swiftUIImage
         case .kSuitePro:
-            return KDriveResources.ksuiteProLogo.swiftUIImage
+            KDriveResources.ksuiteProLogo.swiftUIImage
+                .environment(\.colorScheme, .dark)
         }
     }
 

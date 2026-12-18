@@ -19,6 +19,7 @@
 #include "csvfullfilelistwithcursorjob.h"
 
 #include "jobs/network/jobexceptions.h"
+#include "libcommon/log/sentry/handler.h"
 
 #if defined(KD_WINDOWS)
 #include "reconciliation/platform_inconsistency_checker/platforminconsistencycheckerutility.h"
@@ -30,7 +31,7 @@ static const uint32_t apiTimout = 900;
 
 
 CsvFullFileListWithCursorJob::CsvFullFileListWithCursorJob(const DriveDbId driveDbId, RemoteNodeId remoteDirId,
-                                                           const RemoteNodeIdSet &blacklist /*= {}*/,
+                                                           const FolderType folderType, const RemoteNodeIdSet &blacklist /*= {}*/,
                                                            const Zip zip /*= Zip:On*/) :
     AbstractListingJob(driveDbId, blacklist),
     _remoteDirId(std::move(remoteDirId)),
@@ -39,13 +40,14 @@ CsvFullFileListWithCursorJob::CsvFullFileListWithCursorJob(const DriveDbId drive
     _customTimeout = apiTimout + 15;
 
     if (_zip == Zip::On) addRawHeader("Accept-Encoding", "gzip");
+    setIsSyncRootListing(folderType == FolderType::SyncRoot);
 }
 
 bool CsvFullFileListWithCursorJob::getItem(RemoteSnapshotItem &item, bool &error, bool &ignore, bool &eof) {
     error = false;
     ignore = false;
 
-    return _snapshotItemHandler.getItem(item, _ss, error, ignore, eof);
+    return _snapshotItemHandler.getItem(item, _csvStream, error, ignore, eof);
 }
 
 std::string CsvFullFileListWithCursorJob::getCursor() {
@@ -78,28 +80,64 @@ void CsvFullFileListWithCursorJob::setQueryParameters(Poco::URI &uri) {
     if (_fileSharedWatcherIsSet) uri.addQueryParameter("watchers[]", "file_shared");
 }
 
-ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &is) {
+ExitInfo CsvFullFileListWithCursorJob::handleResponse(std::istream &inputStream) {
+    // Drop the content of a previous failed attempt.
+    _csvStream.str("");
+    _csvStream.clear();
+
     if (_zip == Zip::On) {
-        Utility::unzipStream(is, _ss);
+        if (const auto exitInfo = Utility::unzipStream(inputStream, _csvStream); !exitInfo) {
+            LOG_WARN(_logger, "Failed to unzip the reply of job " << jobId() << ": " << exitInfo);
+            return exitInfo;
+        }
     } else {
-        _ss << is.rdbuf();
+        _csvStream << inputStream.rdbuf();
     }
 
     // Check that the stringstream is not empty (network issues)
-    _ss.seekg(0, std::ios_base::end);
-    const auto length = _ss.tellg();
+    _csvStream.seekg(0, std::ios_base::end);
+    const auto length = _csvStream.tellg();
     if (length == 0) {
         LOG_ERROR(_logger, "Reply " << jobId() << " received with empty content.");
         return {ExitCode::BackError, ExitCause::FullListParsingError};
     }
 
-    _ss.seekg(0, std::ios_base::beg);
+    // A truncated reply does not end with the end-of-file delimiter. Parsing it would report the item of the last,
+    // incomplete record as having unsupported characters, although its name is most likely valid. Reject the reply and
+    // let the sync be restarted with a new listing.
+    if (!_snapshotItemHandler.replyIsComplete(_csvStream)) {
+        constexpr auto msg = "Failed to parse CSV reply: missing EOF delimiter";
+        LOG_WARN(_logger, "Reply " << jobId() << " received with length=" << length << " is truncated: " << msg);
+        sentry::Handler::captureMessage(sentry::Level::Warning, "CsvFullFileListWithCursorJob::handleResponse", msg);
+
+        return {ExitCode::NetworkError, ExitCause::FullListParsingError};
+    }
+
+    _csvStream.seekg(0, std::ios_base::beg);
     if (isExtendedLog()) {
-        LOGW_DEBUG(_logger,
-                   L"Reply " << jobId() << L" received - length=" << length << L" value=" << CommonUtility::s2ws(_ss.str()));
+        LOGW_DEBUG(_logger, L"Reply " << jobId() << L" received - length=" << length << L" value="
+                                      << CommonUtility::s2ws(_csvStream.str()));
     }
 
     return ExitCode::Ok;
+}
+
+ExitInfo CsvFullFileListWithCursorJob::handleError(const std::string &replyBody, const Poco::URI &uri) {
+    if (_isSyncRootListing && (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) ||
+        (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_NOT_FOUND)) {
+        LOG_WARN(_logger,
+                 "Sync root listing failed with status code: " << httpResponse().getStatus() << ", reply body: " << replyBody);
+        return ExitInfo{ExitCode::InvalidSync, ExitCause::SyncDirAccessError};
+    }
+
+    // The backend returns 403 when the directory does not exist or the user does not have access to it,
+    // without distinguishing between the two cases. We return NotFound in both cases, as the directory
+    // should not be synchronized either way.
+    if (httpResponse().getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN) {
+        return ExitInfo{ExitCode::BackError, ExitCause::NotFound};
+    }
+
+    return AbstractTokenNetworkJob::handleError(replyBody, uri);
 }
 
 } // namespace KDC

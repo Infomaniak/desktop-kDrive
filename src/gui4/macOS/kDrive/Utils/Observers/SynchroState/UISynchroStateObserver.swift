@@ -20,6 +20,7 @@ import Combine
 import InfomaniakDI
 import kDriveCore
 import kDriveCoreUI
+import kDriveResources
 import OrderedCollections
 import SwiftUI
 
@@ -28,12 +29,15 @@ public struct UISynchroState: Sendable, Equatable {
     public let isStatusKnown: Bool
     public let errorCount: Int
     public let status: UISynchroStatus
+    public let progress: UISynchroProgress?
 
-    public init(errorCount: Int, status: UISynchroStatus, syncDbId: Int32? = nil, isStatusKnown: Bool = false) {
+    public init(errorCount: Int, status: UISynchroStatus, syncDbId: Int32? = nil, isStatusKnown: Bool = false,
+                progress: UISynchroProgress? = nil) {
         self.syncDbId = syncDbId
         self.isStatusKnown = isStatusKnown
         self.errorCount = errorCount
         self.status = status
+        self.progress = progress
     }
 
     public init(fromSynchro synchro: Synchro?, syncDbId: Int32? = nil) {
@@ -44,8 +48,48 @@ public struct UISynchroState: Sendable, Equatable {
             errorCount: synchro?.errors.count ?? 0,
             status: status ?? .idle,
             syncDbId: synchro?.dbId ?? syncDbId,
-            isStatusKnown: status != nil
+            isStatusKnown: status != nil,
+            progress: progress.map(UISynchroProgress.init)
         )
+    }
+
+    public var progressDescription: String? {
+        guard status == .starting || status == .running else {
+            return nil
+        }
+
+        guard let progress else {
+            return KDriveLocalizable.syncStatusAnalysing
+        }
+
+        switch progress.step {
+        case .exploring:
+            return KDriveLocalizable.syncStatusExploring(progress.nbItems.formatted())
+        case .analysing:
+            return KDriveLocalizable.syncStatusAnalysing
+        case .propagating:
+            return KDriveLocalizable.syncStatusPropagating(
+                Int(progress.currentFile),
+                progress.totalFiles.formatted(),
+                progress.currentFile.formatted()
+            )
+        case .unknown:
+            return nil
+        }
+    }
+}
+
+public struct UISynchroProgress: Sendable, Equatable {
+    public let step: SyncProgressDisplayStep
+    public let nbItems: UInt64
+    public let currentFile: Int64
+    public let totalFiles: Int64
+
+    public init(_ progress: SynchroProgressInfo) {
+        step = progress.displayStep
+        nbItems = progress.nbItems
+        currentFile = progress.syncProgress.currentFile
+        totalFiles = progress.syncProgress.totalFiles
     }
 }
 

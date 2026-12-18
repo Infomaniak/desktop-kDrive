@@ -17,6 +17,7 @@
  */
 
 #import "AppDelegate.h"
+#import "xpcPeerValidation.h"
 
 @implementation AppDelegate
 
@@ -35,6 +36,11 @@
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection
 {
+    if (!KDXPCShouldAcceptConnection(newConnection)) {
+        NSLog(@"[KD] Connection rejected");
+        return NO;
+    }
+
     // Set exported interface
     NSLog(@"[KD] Set exported interface");
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(XPCLoginItemProtocol)];

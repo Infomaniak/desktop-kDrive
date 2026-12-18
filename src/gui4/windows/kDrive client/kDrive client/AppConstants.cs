@@ -52,6 +52,8 @@ namespace Infomaniak.kDrive
     {
         public NodeId RootNodeId { get; }
         public string RescueFolderName { get; }
+        public string CommonDocumentsFolderName { get; }
+        public string SharedFolderName { get; }
     }
 
     internal interface IkSuiteConstants
@@ -96,6 +98,8 @@ namespace Infomaniak.kDrive
         public NodeId RootNodeId { get; } = "1";
 
         public string RescueFolderName { get; } = "kDrive Rescue Folder";
+        public string CommonDocumentsFolderName { get; } = "Common documents";
+        public string SharedFolderName { get; } = "Shared";
     }
 
     internal sealed class ProductionLogin : ILoginConstants

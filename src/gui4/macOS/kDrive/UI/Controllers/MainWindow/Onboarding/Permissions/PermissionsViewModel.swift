@@ -124,13 +124,11 @@ final class PermissionsViewModel: ObservableObject {
         }
     }
 
-    func navigateIfPossible() {
-        Task {
-            guard currentState == .done else {
-                return
-            }
-            await flowCoordinator.navigateToNextStepOrFinish()
+    func navigateIfPossible(allowUncheckedPermission: Bool = false) async {
+        guard currentState == .done || allowUncheckedPermission else {
+            return
         }
+        await flowCoordinator.navigateToNextStepOrFinish()
     }
 
     private func updateCurrentPermission(from step: OnboardingStep) {

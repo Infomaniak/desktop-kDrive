@@ -124,6 +124,14 @@ class Node : public std::enable_shared_from_this<Node> {
         /**
          * @brief Link a node to a parent.
          * @param parentNode is the new parent.
+         * @param prevNode is the detached child resulting of an eventual merge.
+         * @return True if the parent has been set; otherwise, false.
+         */
+        bool moveTo(std::shared_ptr<Node> parentNode, std::shared_ptr<Node> &prevNode);
+
+        /**
+         * @brief Link a node to a parent.
+         * @param parentNode is the new parent.
          * @return True if the parent has been set; otherwise, false.
          */
         bool moveTo(std::shared_ptr<Node> parentNode);

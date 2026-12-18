@@ -39,6 +39,7 @@ class TestOperationGeneratorWorker : public CppUnit::TestFixture, public TestBas
         CPPUNIT_TEST(testDeleteOpWithPseudoConflict);
         CPPUNIT_TEST(testMoveEditOps);
         CPPUNIT_TEST(testEditChangeShouldBePropagated);
+        CPPUNIT_TEST(testStaleQueueAfterRestart);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -58,6 +59,7 @@ class TestOperationGeneratorWorker : public CppUnit::TestFixture, public TestBas
         void testDeleteOpWithPseudoConflict();
         void testMoveEditOps();
         void testEditChangeShouldBePropagated();
+        void testStaleQueueAfterRestart();
 
     private:
         std::shared_ptr<SyncPal> _syncPal = nullptr;

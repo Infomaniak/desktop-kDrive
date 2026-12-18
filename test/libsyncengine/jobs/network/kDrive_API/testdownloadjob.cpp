@@ -34,6 +34,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 
 using namespace CppUnit;
 
@@ -100,6 +101,17 @@ void TestDownloadJob::testRunJobDestinationThroughLink() {
     CPPUNIT_ASSERT(std::filesystem::exists(victimFilePath));
 
     CPPUNIT_ASSERT(std::filesystem::remove_all(outsideDirPath, ec) > 0 && !ec);
+}
+
+void TestDownloadJob::testHandleResponseMissingParent() {
+    const SyncPath syncDirPath = _localTempDir.path();
+    const SyncPath destinationPath = syncDirPath / "missing" / "file.txt";
+    const auto cacheDirectory = std::make_shared<CacheDirectory>(syncDirPath);
+    const DownloadJob::FileDownloadInfo fileDownloadInfo{1, "deadbeef", destinationPath, 0, 0, 0, false};
+    DownloadJob job(nullptr, cacheDirectory, fileDownloadInfo, DownloadJob::DateTimePolicy::IgnoreDateTime);
+    std::istringstream input("downloaded content");
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::NotFound), job.handleResponse(input));
 }
 
 } // namespace KDC

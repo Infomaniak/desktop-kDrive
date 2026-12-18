@@ -216,6 +216,15 @@ void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
     for (const auto &name: reservedWinNames) {
         CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
     }
+
+    CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-000000000000}")));
+    CPPUNIT_ASSERT(
+            PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(Str(".{aBcDeF01-2345-6789-abCD-0123456789ab}")));
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-00000000000}")));
+    CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(
+            Str("Item.{00000000-0000-0000-0000-000000000000}.txt")));
 #endif
 }
 
@@ -365,6 +374,40 @@ void TestPlatformInconsistencyCheckerWorker::testNameSizeLocalTree() {
     CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists("bNode"));
     CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists("BNode"));
 }
+
+#if defined(KD_WINDOWS)
+void TestPlatformInconsistencyCheckerWorker::testShellFolderSuffixLocalTree() {
+    const auto tree = _syncPal->updateTree(ReplicaSide::Local);
+    const auto root = tree->rootNode();
+    const auto created = std::make_shared<Node>(ReplicaSide::Local, Str("folder.{00000000-0000-0000-0000-000000000000}"),
+                                                NodeType::Directory, OperationType::Create, "created", 0, 0, 12345);
+    const auto moved = std::make_shared<Node>(
+            std::nullopt, ReplicaSide::Local, Str("file.{ABCDEF01-2345-6789-abcd-0123456789ab}"), NodeType::File,
+            OperationType::Move, "moved", 0, 0, 12345, Node::MoveOriginInfos(SyncPath("original"), root->id().value()));
+    const auto safe = std::make_shared<Node>(ReplicaSide::Local, Str("file.{00000000-0000-0000-0000-000000000000}.txt"),
+                                             NodeType::File, OperationType::Create, "safe", 0, 0, 12345);
+    for (const auto &node: {created, moved, safe}) {
+        CPPUNIT_ASSERT(node->moveTo(root));
+        tree->insertNode(node);
+    }
+
+    std::vector<Error> errors;
+    _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
+    _syncPal->_platformInconsistencyCheckerWorker->execute();
+    _syncPal->setAddErrorCallback({});
+
+    std::set<NodeId> rejectedIds;
+    for (const auto &error: errors) {
+        CPPUNIT_ASSERT(error.remoteNodeId().empty());
+        CPPUNIT_ASSERT(error.inconsistencyType() == InconsistencyType::ReservedName);
+        CPPUNIT_ASSERT(rejectedIds.insert(error.localNodeId()).second);
+    }
+    CPPUNIT_ASSERT(rejectedIds == std::set<NodeId>({"created", "moved"}));
+    CPPUNIT_ASSERT(!tree->exists("created"));
+    CPPUNIT_ASSERT(!tree->exists("moved"));
+    CPPUNIT_ASSERT(tree->exists("safe"));
+}
+#endif
 
 void TestPlatformInconsistencyCheckerWorker::testOnlySpaces() {
     CPPUNIT_ASSERT_EQUAL(true, PlatformInconsistencyCheckerUtility::isNameOnlySpaces(Str(" ")));

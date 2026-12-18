@@ -22,6 +22,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Threading.Tasks;
+using Windows.Globalization;
 
 namespace Infomaniak.kDrive.CustomControls
 {
@@ -91,25 +92,59 @@ namespace Infomaniak.kDrive.CustomControls
                 return null;
             }
 
-            ManyDeletesUserAction manyDeletesUserAction = (DoNotShowAgainCheckBox.IsChecked ?? false) ? ManyDeletesUserAction.IgnoreNext : ManyDeletesUserAction.Dismissed;
+            return ContentDialogResultToUserAction(result, notification);
+        }
 
-            switch (result)
+        private ManyDeletesUserAction ContentDialogResultToUserAction(ContentDialogResult result, ManyDeletesNotification notification)
+        {
+            ManyDeletesUserAction manyDeletesUserAction = ManyDeletesUserAction.Unknown;
+
+            if (result == ContentDialogResult.None)
             {
-                case ContentDialogResult.Primary:
-                    return manyDeletesUserAction | (notification.IsHardLimit ? ManyDeletesUserAction.Revert : ManyDeletesUserAction.Close);
-                case ContentDialogResult.Secondary:
-                    return manyDeletesUserAction | (notification.IsHardLimit ? ManyDeletesUserAction.Continue : ManyDeletesUserAction.OpenTrash);
-                default:
-                    return manyDeletesUserAction | ManyDeletesUserAction.Dismissed; // Closed programmatically to give priority to another notification.
+                manyDeletesUserAction |= ManyDeletesUserAction.Dismissed; // Closed programmatically to give priority to another notification.
+                return manyDeletesUserAction;
             }
+
+            // Hard limit
+            if (notification.IsHardLimit)
+            {
+                manyDeletesUserAction |= ManyDeletesUserAction.Close; // Hard limit dialog is always closed after user action.
+                manyDeletesUserAction |= (result == ContentDialogResult.Primary ? ManyDeletesUserAction.Revert : ManyDeletesUserAction.Continue);
+                return manyDeletesUserAction;
+            }
+
+            // Soft limit
+            if (DoNotShowAgainCheckBox.IsChecked == true)
+                manyDeletesUserAction |= ManyDeletesUserAction.IgnoreNext;
+
+            manyDeletesUserAction |= (result == ContentDialogResult.Primary ? ManyDeletesUserAction.Close : ManyDeletesUserAction.OpenTrash);
+            return manyDeletesUserAction;
         }
 
         // Prevents the dialog from being light-dismissed (e.g. clicking outside or pressing Escape).
         // Programmatic Hide() calls are not affected as they do not raise a Closing event with a button result.
         private void Dialog_Closing(ContentDialog sender, ContentDialogClosingEventArgs e)
         {
-            if (e.Result == ContentDialogResult.None && !_controller.IsDismissing)
+            if (Notification is null)
+                return;
+
+            ManyDeletesUserAction userAction = ContentDialogResultToUserAction(e.Result, Notification);
+
+            if (_controller.IsDismissing)
+                return; // A notification with higher priority arrived, the dialog is being closed programmatically.
+
+            if (Notification.IsHardLimit && !userAction.HasFlag(ManyDeletesUserAction.Close))
                 e.Cancel = true;
+
+            if (!userAction.HasFlag(ManyDeletesUserAction.Close) && !userAction.HasFlag(ManyDeletesUserAction.Dismissed))
+                e.Cancel = true;
+        }
+
+        private async void ManyDeletesDialog_SecondaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+        {
+            if (Notification is not null && Notification.AssociatedSync is not null && !Notification.IsHardLimit)
+                await _controller.OpenTrash(Notification.AssociatedSync.DbId);
+
         }
     }
 }

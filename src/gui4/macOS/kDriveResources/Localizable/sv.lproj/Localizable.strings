@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Uppgradera";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Uppgradera mitt abonnemang";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Utveckla";
 
@@ -437,7 +441,7 @@
 "dialogRemoveAccountTitle" = "Logga ut från det här kontot?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "Den lokala mappen finns kvar på din dator, men den synkroniseras inte längre med kDrive.\nDen här åtgärden är permanent.\nFör att synkronisera enheten igen måste du ansluta den på nytt senare.\n\nSe till att alla dina filer är uppdaterade och helt synkroniserade innan du fortsätter.";
+"dialogSyncDeletionWarningContent" = "Den lokala mappen finns kvar på din dator, men den synkroniseras inte längre med kDrive.\nDen här åtgärden är permanent.\nFör att synkronisera ditt kDrive igen måste du ansluta det på nytt senare.\n\nSe till att alla dina filer är uppdaterade och helt synkroniserade innan du fortsätter.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Ta bort synkronisering?";
@@ -590,10 +594,10 @@
 "errFileRescuedTitle" = "Fil räddad";
 
 /* loco:699c74f5a495a84f970d7b72 */
-"errFileTooBigAdminDescription" = "Den här filen överskrider den maximalt tillåtna storleken (1 TB).\nKontakta support för att låsa upp gränsen.";
+"errFileTooBigAdminDescription" = "Den här filen överskrider den maximalt tillåtna storleken (1 TB).";
 
 /* loco:699c5df989c9f608fc070e34 */
-"errFileTooBigDescription" = "Den här filen överskrider den maximalt tillåtna storleken (1 TB).\nKontakta din administratör för att öka filstorleksgränsen.";
+"errFileTooBigDescription" = "Den här filen överskrider den maximalt tillåtna storleken (1 TB).";
 
 /* loco:699dbc6b6214e7b523066c22 */
 "errFileTooBigTitle" = "Filen är för stor";
@@ -917,6 +921,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Skapa och samarbeta utan gränser";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1165,8 +1170,6 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Ta bort även online";
 
-"manyDeleteDialogOtherPlaceholder" = "och %@ andra saker";
-
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Dessa filer går fortfarande att återställa från kDrives papperskorg.";
 
@@ -1267,7 +1270,7 @@
 "moveDeletedFilesToRecycleBinWarning" = "Vissa objekt kanske inte kan flyttas.";
 
 /* loco:6989d5a219b60c091f06e662 */
-"myksuitePlusBannerDescription" = "Mer lagringsutrymme, fler funktioner med my kSuite+";
+"myksuitePlusBannerDescription" = "Mer lagringsutrymme och fler funktioner med my kSuite+";
 
 /* loco:6992e9f20953b626df05ffc2 */
 "needHelpSetting" = "Behöver du hjälp?";
@@ -1337,6 +1340,10 @@
 
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Tillåt åtkomst till filer";
+
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
+"onboardingAuthorizationUnverifiedTooltip" = "Vi kunde inte kontrollera att de nödvändiga behörigheterna har beviljats. Kontrollera dem i macOS-inställningarna innan du fortsätter.";
 
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Kom igång gratis med my kSuite,\neller välj ett abonnemang som passar dina behov.";
@@ -1444,6 +1451,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Sök i %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Sök…";
@@ -1523,6 +1533,10 @@
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "kDrive-filer som lagras online";
 
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Abonnemang";
+
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Hantera synkroniserade mappar för att frgöra utrymme på din Mac.";
 
@@ -1567,6 +1581,12 @@
 
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Synkronisering pågår";
+
+/* loco:6ad232f65d64577ad6084542 */
+"syncStatusAnalysing" = "Sök efter ändringar";
+
+/* loco:6ad232ecab975477a3093ee2 */
+"syncStatusExploring" = "Lista över filer som ska synkroniseras (%@ filer påträffade)";
 
 /* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Synkroniserad";

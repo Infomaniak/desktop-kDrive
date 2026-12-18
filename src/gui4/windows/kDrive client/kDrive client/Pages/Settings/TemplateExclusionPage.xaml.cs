@@ -173,16 +173,11 @@ namespace Infomaniak.kDrive.Pages.Settings
 
         private async void WarningToggleSwitch_Toggled(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
         {
+            if (!IsLoaded) return;
+
             if (_templateListModel is null)
             {
                 Logger.LogError("Template list model is null. Cannot save template changes.");
-                return;
-            }
-
-            ExclusionTemplate? exclusionTemplate = (sender as FrameworkElement)?.DataContext as ExclusionTemplate;
-            if (exclusionTemplate is null)
-            {
-                Logger.LogError("DataContext is not an ExclusionTemplate. Cannot save template changes.");
                 return;
             }
 
@@ -190,6 +185,15 @@ namespace Infomaniak.kDrive.Pages.Settings
             if (toggleSwitch is null)
             {
                 Logger.LogError("Sender is not a ToggleSwitch. Cannot save template changes.");
+                return;
+            }
+
+            if (toggleSwitch.DataContext is null) return; // Expected during page initialization.
+
+            ExclusionTemplate? exclusionTemplate = toggleSwitch.DataContext as ExclusionTemplate;
+            if (exclusionTemplate is null)
+            {
+                Logger.LogError("DataContext is not an ExclusionTemplate. Cannot save template changes.");
                 return;
             }
 

@@ -27,15 +27,47 @@ inputs:
 runs:
     using: "composite"
     steps:
-      - name: Prepare Python environment
-        shell: bash
+      - name: Prepare isolated Mise directories
+        if: inputs.release_build == 'false'
         run: |
-          python3 -m venv .venv
-          source .venv/bin/activate
-          python -m pip install 'conan==2.25.2'
+          tools_root="$(mktemp -d "$RUNNER_TEMP/kdrive-mise.XXXXXX")"
+          mkdir -p "$tools_root/tmp"
+          {
+            echo "MISE_DATA_DIR=$tools_root/data"
+            echo "MISE_CACHE_DIR=$tools_root/cache"
+            echo "TMPDIR=$tools_root/tmp"
+          } >> "$GITHUB_ENV"
+        shell: bash
 
-      - name: Clean-up XCode DerivedData
-        run : rm -rf /Users/runner/Library/Developer/Xcode/DerivedData
+      - name: Set up Mise
+        # jdx/mise-action@v3.6.1
+        uses: jdx/mise-action@6d1e696aa24c1aa1bcc1adea0212707c71ab78a8
+        with:
+          cache: false
+
+      - name: Verify isolated build tools
+        if: inputs.release_build == 'false'
+        run: |
+          cmake_bin="$(mise which cmake)"
+          case "$cmake_bin" in
+            "$MISE_DATA_DIR"/*) ;;
+            *) echo "::error::CMake resolved outside the job-local Mise directory: $cmake_bin"; exit 1 ;;
+          esac
+          "$cmake_bin" --version
+          cmake --version
+          conan --version
+        shell: bash
+
+      - name: Clean kDrive Xcode build
+        run: |
+          xcodebuild \
+            -project "$GITHUB_WORKSPACE/src/gui4/macOS/kDrive.xcodeproj" \
+            -scheme kDrive \
+            -configuration Release \
+            -arch x86_64 -arch arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            SYMROOT="$GITHUB_WORKSPACE/src/gui4/macOS/build" \
+            clean
         shell: bash
 
       - name: Grant empty trash script execute permission
@@ -85,10 +117,7 @@ runs:
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/QtSvg.framework ./dependencies/
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/QtDBus.framework ./dependencies/
           cp -R ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/Frameworks/Sparkle.framework ./dependencies/
-          cp /usr/local/lib/libzip.5.dylib ./dependencies/
-          cp /usr/local/lib/libzstd.1.dylib ./dependencies/
-          cp /usr/local/lib/libcppunit-1.15.2.dylib ./dependencies/
-          cp ${{ github.workspace }}/build-macos/client/bin/crashpad_handler ./dependencies/
+          cp ${{ github.workspace }}/build-macos/client/install/kDrive.app/Contents/MacOS/crashpad_handler ./dependencies/
           # kDrive_vfs_mac lib is not cached and therefore is uploaded as a separate artifact
           find "${{ github.workspace }}/build-macos/client/bin" -name "*.dylib" \
             -not -name "kDrive_vfs_mac.dylib" \
@@ -115,6 +144,7 @@ runs:
                    -o -iname 'libssl*.dylib' \
                    -o -iname 'libcrypto*.dylib' \
                    -o -iname 'libz.*.dylib' \
+                   -o -iname 'libzip*.dylib' \
                    -o -iname 'libPocoNetSSL*.dylib' \
                    -o -iname 'libPocoUtil*.dylib' \
                    -o -iname 'libPocoJSON*.dylib' \
@@ -163,22 +193,43 @@ runs:
         shell: bash
         if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'true' }}
 
-      - name : Create sentry server artifacts
+      - name: Prepare macOS debug symbols and source bundles
         run: |
-          sentry-cli debug-files bundle-sources ${{ github.workspace }}/build-macos/client/install/kDrive.dSYM
-          mkdir ${{ github.workspace }}/build-macos/sentry-server-artifacts
-          cp -r ${{ github.workspace }}/build-macos/client/install/kDrive.dSYM ${{ github.workspace }}/build-macos/sentry-server-artifacts/kDrive.dSYM
-          cp ${{ github.workspace }}/build-macos/client/install/kDrive.src.zip ${{ github.workspace }}/build-macos/sentry-server-artifacts/kDrive.src.zip
-        shell: bash
-        if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'true' }}
+          cd "$GITHUB_WORKSPACE/build-macos"
 
-      - name : Create sentry client artifacts
-        run: |
-          sentry-cli debug-files bundle-sources ${{ github.workspace }}/build-macos/client/install/kDrive_client.dSYM
-          mv ${{ github.workspace }}/build-macos/client/install/kDrive.gui.src.zip ${{ github.workspace }}/build-macos/client/install/kDrive_client.src.zip
-          mkdir ${{ github.workspace }}/build-macos/sentry-client-artifacts
-          cp -r ${{ github.workspace }}/build-macos/client/install/kDrive_client.dSYM ${{ github.workspace }}/build-macos/sentry-client-artifacts/kDrive_client.dSYM
-          cp ${{ github.workspace }}/build-macos/client/install/kDrive_client.src.zip ${{ github.workspace }}/build-macos/sentry-client-artifacts/kDrive_client.src.zip
+          prepare_artifacts() {
+            local artifacts="$1" name="$2" executable="$3"
+            local dsym="client/install/$name.dSYM"
+            local sources
+            sources=$(mktemp -d)
+            sentry-cli debug-files bundle-sources --output "$sources" "$dsym/Contents/Resources/DWARF/$executable"
+
+            mkdir "$artifacts"
+            cp -R "$dsym" "$artifacts/"
+            local bundle arch
+            for bundle in "$sources"/*.src.zip; do
+              arch=$(unzip -p "$bundle" manifest.json | python3 -c 'import json, sys; print(json.load(sys.stdin)["arch"])')
+              case "$arch" in
+                arm64|x86_64) ;;
+                *) echo "Unexpected architecture '$arch' in $bundle" >&2; return 1 ;;
+              esac
+              if [[ -e "$artifacts/$name.$arch.src.zip" ]]; then
+                echo "Duplicate $arch source bundle for $name" >&2
+                return 1
+              fi
+              mv "$bundle" "$artifacts/$name.$arch.src.zip"
+            done
+            for arch in arm64 x86_64; do
+              if [[ ! -f "$artifacts/$name.$arch.src.zip" ]]; then
+                echo "Missing $arch source bundle for $name" >&2
+                return 1
+              fi
+            done
+            rmdir "$sources"
+          }
+
+          prepare_artifacts sentry-server-artifacts kDrive kDrive
+          prepare_artifacts sentry-client-artifacts kDrive_client kDrive.gui
         shell: bash
         if: ${{ steps.build.outcome == 'success' && inputs.release_build == 'true' }}
 
@@ -189,9 +240,10 @@ runs:
 
       - name: Generate Sparkle artifacts
         run: |
+          source "$(find "${{ github.workspace }}/build-macos/client/conan" -name conanrun.sh -print -quit)"
           mkdir -p ${{ github.workspace }}/build-macos/client/install/sparkle
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "${{ github.workspace }}/build-macos/client/install/kDrive.app" ${{ github.workspace }}/build-macos/client/install/sparkle/kDrive-${{ steps.get-version.outputs.kDrive_version }}.zip
-          $HOME/Sparkle/bin/generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
+          generate_appcast ${{ github.workspace }}/build-macos/client/install/sparkle
           sed -e 's/www.infomaniak.com\/drive\/update/download.storage.infomaniak.com\/drive\/desktopclient/' \
               -e 's/sparkle:releaseNotesLink/sparkle:releaseNotesLink xml:lang="en"/' \
               "${{ github.workspace }}/build-macos/client/install/sparkle/desktopclient" > "${{ github.workspace }}/build-macos/client/install/sparkle/update-macos-${{ steps.get-version.outputs.kDrive_version }}.xml"
