@@ -25,6 +25,7 @@
 #include "libcommonserver/io/filestat.h"
 #include "libcommonserver/io/iohelper.h"
 
+#include <cstdint>
 #include <sstream>
 
 namespace KDC {
@@ -74,17 +75,16 @@ void LocalTemporaryDirectory::createDirectory() {
     woss << std::put_time(&tm, "%Y%m%d_%H%M%S");
 
     const auto basePath = _inputPath.empty() ? std::filesystem::temp_directory_path() : _inputPath;
-    // CppUnit constructs the fixture of every registered test before running the first test, so several directories can be
-    // created within the same second. A timestamp alone does not provide unique names: append a random suffix.
-    _path = basePath /
-            ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + CommonUtility::generateRandomStringAlphaNum());
-    int retryCount = 0;
-    const int maxRetry = 100;
-    while (!std::filesystem::create_directory(_path) && retryCount < maxRetry) {
-        retryCount++;
-        _path = basePath /
-                ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + CommonUtility::generateRandomStringAlphaNum());
-    }
+    const auto prefix = "kdrive_" + _testType + "_unit_tests_" + woss.str() + "_";
+
+    // The retry loop only handles collisions with directories created by another process.
+    constexpr int32_t maxRetry = 100;
+    int32_t retryCount = 0;
+    bool created = false;
+    do {
+        _path = basePath / (prefix + std::to_string(counter.fetch_add(1)));
+        created = std::filesystem::create_directory(_path);
+    } while (!created && ++retryCount < maxRetry);
 
     if (!created) {
         throw std::runtime_error("Failed to create local temporary directory");
