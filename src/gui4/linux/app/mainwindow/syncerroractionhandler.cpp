@@ -135,6 +135,14 @@ void SyncErrorActionHandler::run(const SyncErrorAction action, const ClassifiedS
         case SyncErrorAction::Rename:
             openItem(error, context);
             break;
+        case SyncErrorAction::OpenOnline:
+            // The errors page shows this button only for an item the server knows.
+            if (error.remoteNodeId().empty()) {
+                qCWarning(lcSyncErrorActionHandler) << "Remote item unknown | errorDbId:" << error.dbId();
+                break;
+            }
+            openUrl(AppConstants::WebDrive::itemRedirectUri(context.drive.driveId(), error.remoteNodeId()));
+            break;
         case SyncErrorAction::OpenParentFolder:
             revealLocalItem(context, error.path());
             break;

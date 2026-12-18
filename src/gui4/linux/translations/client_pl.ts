@@ -934,6 +934,14 @@ Zaloguj się ponownie przy użyciu właściwego adresu e-mail %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Sprzeczne nazwy, wielkość liter ma znaczenie</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Tego pliku nie można zsynchronizować. Sprawdź stan swojego dysku.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Uszkodzony plik</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Wykryto zmianę w konfiguracji</translation> 

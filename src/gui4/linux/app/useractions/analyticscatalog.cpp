@@ -132,6 +132,7 @@ void addErrorsEvents(QHash<QString, Event> &events) {
               {{u"conflicts"_s, u"manageMultipleConflicts"_s},
                {u"conflict"_s, u"manageSingleConflict"_s},
                {u"localAccess"_s, u"manageFileAccessError"_s},
+               {u"corruptedFile"_s, u"manageCorruptedFile"_s},
                {u"notEnoughDiskSpace"_s, u"manageNotEnoughDiskSpace"_s},
                {u"systemNotEnoughDiskSpace"_s, u"manageNotEnoughDiskSpace"_s},
                {u"forbiddenChar"_s, u"manageUnsupportedChar"_s},
