@@ -39,12 +39,13 @@ class FolderWatcher_mac : public FolderWatcher {
         void doNotifyParentOfDroppedEvents();
 
         static OperationType getOpType(FSEventStreamEventFlags eventFlags);
+        static bool isDroppedEvent(FSEventStreamEventFlags eventFlags);
 
         std::mutex _streamMutex;
 
     private:
-        FSEventStreamRef _stream;
-        CFRunLoopRef _ref;
+        FSEventStreamRef _stream{nullptr};
+        CFRunLoopRef _ref{nullptr};
 };
 
 } // namespace KDC

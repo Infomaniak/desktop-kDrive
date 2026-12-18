@@ -49,7 +49,7 @@ static void callback([[maybe_unused]] ConstFSEventStreamRef streamRef, void *cli
     std::list<std::pair<std::filesystem::path, OperationType>> paths;
     const auto eventPaths = static_cast<CFArrayRef>(eventPathsVoid);
     for (int i = 0; i < static_cast<int>(numEvents); ++i) {
-        if (eventFlags[i] & (kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagUserDropped)) {
+        if (FolderWatcher_mac::isDroppedEvent(eventFlags[i])) {
             // Some events have been dropped by the OS
             fw->doNotifyParentOfDroppedEvents();
             return;
@@ -156,6 +156,10 @@ OperationType FolderWatcher_mac::getOpType(const FSEventStreamEventFlags eventFl
         return OperationType::Rights;
     }
     return OperationType::None;
+}
+
+bool FolderWatcher_mac::isDroppedEvent(const FSEventStreamEventFlags eventFlags) {
+    return (eventFlags & (kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagUserDropped)) != 0;
 }
 
 void KDC::FolderWatcher_mac::stopWatching() {
