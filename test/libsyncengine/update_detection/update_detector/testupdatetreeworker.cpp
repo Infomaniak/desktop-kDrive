@@ -722,7 +722,7 @@ void TestUpdateTreeWorker::testStep3() {
 }
 
 void TestUpdateTreeWorker::testStep3b() {
-    setUpUpdateTree(ReplicaSide::Local);
+    _localUpdateTree->clear();
     _operationSet->clear();
 
     // Step 3 : delete then recreate folder when sync is stopped (update tree is empty)
@@ -1473,9 +1473,15 @@ void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation()
     CPPUNIT_ASSERT(nodeC->parentNode() == nodeB);
     CPPUNIT_ASSERT(nodeD->hasChangeEvent(OperationType::Move));
 
-    // No orphan temporary node must remain.
-    for (const auto &[id, node]: _localUpdateTree->nodes()) {
-        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + id, !node->isTmp());
+    // No temporary node must remain in the tree.
+    std::vector<std::shared_ptr<Node>> nodesToVisit{_localUpdateTree->rootNode()};
+    while (!nodesToVisit.empty()) {
+        const auto node = nodesToVisit.back();
+        nodesToVisit.pop_back();
+        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + node->id().value_or(""), !node->isTmp());
+        for (const auto &[_, child]: node->children()) {
+            nodesToVisit.push_back(child);
+        }
     }
 }
 
@@ -1516,9 +1522,15 @@ void TestUpdateTreeWorker::testMoveParentAndDeleteChild() {
     CPPUNIT_ASSERT(nodeC->parentNode() == nodeB);
     CPPUNIT_ASSERT(nodeD->parentNode() == nodeB);
 
-    // No orphan temporary node must remain.
-    for (const auto &[id, node]: _localUpdateTree->nodes()) {
-        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + id, !node->isTmp());
+    // No temporary node must remain in the tree.
+    std::vector<std::shared_ptr<Node>> nodesToVisit{_localUpdateTree->rootNode()};
+    while (!nodesToVisit.empty()) {
+        const auto node = nodesToVisit.back();
+        nodesToVisit.pop_back();
+        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + node->id().value_or(""), !node->isTmp());
+        for (const auto &[_, child]: node->children()) {
+            nodesToVisit.push_back(child);
+        }
     }
 
     _localUpdateTree->drawUpdateTree(0);

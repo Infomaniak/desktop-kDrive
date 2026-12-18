@@ -1211,9 +1211,6 @@ ExitCode UpdateTreeWorker::createMissingNodesForDeletedItem(const SyncPath &path
                                                             std::shared_ptr<Node> &parentNode) {
     parentNode = nullptr;
 
-    LOGW_SYNCPAL_WARN(_logger, L"createMissingNodesForDeletedItem: " << Utility::formatSyncPath(path) << L", create: "
-                                                                     << Utility::formatSyncPath(createPath));
-
     // Search for the nearest ancestor in the update tree
     std::shared_ptr<Node> ancestorNode;
     if (const auto searchExitCode = searchForAncestorNode(createPath, ancestorNode); searchExitCode != ExitCode::Ok) {
@@ -1222,8 +1219,6 @@ ExitCode UpdateTreeWorker::createMissingNodesForDeletedItem(const SyncPath &path
         return searchExitCode;
     };
 
-    LOGW_SYNCPAL_WARN(_logger, L"createMissingNodesForDeletedItem: " << Node::formatNode(ancestorNode));
-
     // Determines the new path taking into account the Move operations
     SyncPath newPath;
     if (const auto newPathExitCode = getNewPathAfterMove(path, newPath); newPathExitCode != ExitCode::Ok) {
@@ -1231,8 +1226,6 @@ ExitCode UpdateTreeWorker::createMissingNodesForDeletedItem(const SyncPath &path
                                                                                        << L", code=" << newPathExitCode);
         return newPathExitCode;
     }
-
-    LOGW_SYNCPAL_WARN(_logger, L"createMissingNodesForDeletedItem: " << Utility::formatSyncPath(newPath));
 
     // Get or create the ancestor nodes in the update tree according to the new path
     if (const auto createExitCode = createMissingNodesFromPath(newPath.parent_path(), ancestorNode, parentNode);
