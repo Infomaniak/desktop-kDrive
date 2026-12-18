@@ -1,0 +1,75 @@
+name: Maintain a WinGet package
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Existing WinGet package identifier
+        required: true
+        type: string
+      fork:
+        description: Publisher fork of microsoft/winget-pkgs (owner/repository)
+        required: true
+        type: string
+      version:
+        description: Exact installer version; blank uses the production feed
+        type: string
+        default: ""
+      kstore-url:
+        description: Public kStore production version endpoint
+        required: true
+        type: string
+      manual-installer-url:
+        description: HTTPS installer URL template containing {version}, used only for explicitly selected versions
+        required: true
+        type: string
+      display-version-components:
+        description: Number of version components displayed by the installed app (0 uses the full version)
+        type: number
+        default: 0
+      scripts-repository:
+        description: Repository hosting the reusable workflow and script
+        type: string
+        default: Infomaniak/desktop-kDrive
+      scripts-ref:
+        description: Ref containing the script; external callers should pin it to the same SHA as the workflow
+        type: string
+        default: ""
+    secrets:
+      publisher-token:
+        required: true
+      kchat-webhook:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-${{ inputs.fork }}-${{ inputs.package }}
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.scripts-repository }}
+          ref: ${{ inputs.scripts-ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install 'PyYAML==6.0.3'
+      - name: Check production, publish updates, and report merges
+        env:
+          GH_TOKEN: ${{ secrets.publisher-token }}
+          KCHAT_WEBHOOK_URL: ${{ secrets.kchat-webhook }}
+          WINGET_FORK: ${{ inputs.fork }}
+          WINGET_PACKAGE: ${{ inputs.package }}
+          WINGET_VERSION: ${{ inputs.version }}
+          WINGET_KSTORE_URL: ${{ inputs.kstore-url }}
+          WINGET_MANUAL_INSTALLER_URL: ${{ inputs.manual-installer-url }}
+          WINGET_DISPLAY_COMPONENTS: ${{ inputs.display-version-components }}
+        run: python .github/scripts/winget_maintenance.py

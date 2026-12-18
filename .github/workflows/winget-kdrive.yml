@@ -1,0 +1,28 @@
+name: Maintain kDrive on WinGet
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact installer version (e.g. 4.0.4.2); leave blank for kStore production"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    if: github.repository == 'Infomaniak/desktop-kDrive' && vars.WINGET_PUBLISHER_FORK != ''
+    uses: ./.github/workflows/winget-maintenance.yml
+    with:
+      package: InfomaniakNetworkSA.kDrive
+      fork: ${{ vars.WINGET_PUBLISHER_FORK }}
+      version: ${{ inputs.version || '' }}
+      kstore-url: https://api.infomaniak.com/1/app-information/applications/version/no-auth?channel=production&platform=windows&deviceOsVersion=10.0.26100&store=kStore&name=com.infomaniak.drive&app_version=0.0.0.0
+      manual-installer-url: https://download.storage.infomaniak.com/drive/desktopclient/kDrive-{version}.exe
+      display-version-components: 3
+    secrets:
+      publisher-token: ${{ secrets.WINGET_PUBLISHER_TOKEN }}
+      kchat-webhook: ${{ secrets.KCHAT_WEBHOOK_URL }}
