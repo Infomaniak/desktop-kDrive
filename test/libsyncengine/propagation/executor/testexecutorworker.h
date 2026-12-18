@@ -44,6 +44,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithMovedDestination);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
+        CPPUNIT_TEST(testHandleOpsFileTooBigError);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -68,6 +69,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testHandleLocalCreateAccessErrorWithMovedDestination();
         void testCheckAlreadyExcluded();
         void testLateJobCallbacksAfterStop();
+        void testHandleOpsFileTooBigError();
 
         bool opsExist(SyncOpPtr op);
         SyncOpPtr generateSyncOperation(const DbNodeId dbNodeId, const SyncName &filename,
