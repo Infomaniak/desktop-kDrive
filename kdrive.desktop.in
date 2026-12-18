@@ -1,19 +1,21 @@
 [Desktop Entry]
-Categories=Utility;
+Categories=Network;FileTransfer;
 Type=Application
-Exec=@APPLICATION_EXECUTABLE@ --synthesis
+# The URL comes first: the server stops parsing options at the first one it recognizes.
+Exec=@APPLICATION_EXECUTABLE@ %u --synthesis
+MimeType=x-scheme-handler/kdrive;
 Comment=@APPLICATION_NAME@ desktop synchronization client
 GenericName=Folder Sync
 Name=@APPLICATION_NAME@
 Icon=@APPLICATION_ICON_NAME@
-Keywords=@APPLICATION_NAME@;syncing;file;sharing;
-X-GNOME-Autostart-Delay=3
+Keywords=@APPLICATION_NAME@;Infomaniak;sync;cloud;files;sharing;
 # The application writes its own menu, autostart and URL scheme entries: AppImage integration tools would duplicate them.
 X-AppImage-Integrate=false
 # Hides the "New Window" item that GNOME adds to the application menu.
 SingleMainWindow=true
-Actions=open;settings;web;
-
+# Unlike the entry written by the application, no web action: AppImage integration tools such as Gear Lever run the AppImage
+# from every action.
+Actions=open;settings;
 
 # Translations
 Comment[da]=@APPLICATION_NAME@-synkroniseringsklient til skrivebordet
@@ -74,20 +76,3 @@ Name[pl]=Ustawienia
 Name[pt]=Definições
 Name[sv]=Inställningar
 Exec=@APPLICATION_EXECUTABLE@ --settings
-
-# Same names as the client's `buttonKDriveOnline` translations.
-[Desktop Action web]
-Name=kDrive online
-Name[da]=kDrive online
-Name[de]=kDrive online
-Name[el]=kDrive online
-Name[es]=kDrive en línea
-Name[fi]=kDrive verkossa
-Name[fr]=kDrive en ligne
-Name[it]=kDrive online
-Name[nb]=kDrive online
-Name[nl]=kDrive online
-Name[pl]=kDrive online
-Name[pt]=kDrive online
-Name[sv]=kDrive online
-Exec=xdg-open https://kdrive.infomaniak.com/
