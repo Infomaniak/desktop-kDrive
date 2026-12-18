@@ -74,7 +74,7 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         /// @note _executorExitCode and _executorExitCause must be set when the function returns
         void execute() override;
 
-        ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId);
+        virtual ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId);
         virtual ExitInfo checkAlreadyExcluded(const SyncPath &absolutePath, const NodeId &parentId, NodeId &existingRemoteNodeId);
 
     private:

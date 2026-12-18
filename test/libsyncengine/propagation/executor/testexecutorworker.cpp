@@ -1134,7 +1134,7 @@ void TestExecutorWorker::testResolveCreateDestinationAlreadyExists() {
 
     // The local item exists on the disk and the remote parent directory already contains an item with the same name
     const SyncPath absoluteLocalFilePath = _syncPal->localPath() / syncOp->affectedNode()->getPath();
-    std::filesystem::create_directories(absoluteLocalFilePath.parent_path());
+    (void) std::filesystem::create_directories(absoluteLocalFilePath.parent_path());
     std::ofstream(absoluteLocalFilePath).close();
     executorWorkerMock->setCheckAlreadyExcludedResult(ExitInfo(ExitCode::DataError, ExitCause::FileExists), "existing_remote_id");
 
@@ -1154,7 +1154,7 @@ void TestExecutorWorker::testResolveCreateDestinationAlreadyExists() {
     CPPUNIT_ASSERT(renamedFileExists);
     CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(syncOp->affectedNode()->getPath(), ReplicaSide::Local));
     CPPUNIT_ASSERT(!_syncPal->restart());
-    CPPUNIT_ASSERT_EQUAL(size_t(1), errors.size());
+    CPPUNIT_ASSERT_EQUAL(size_t{1}, errors.size());
     CPPUNIT_ASSERT_EQUAL(ConflictType::CreateCreate, errors.front().conflictType());
     CPPUNIT_ASSERT_EQUAL(std::string("existing_remote_id"), errors.front().remoteNodeId());
 
