@@ -2112,9 +2112,18 @@ void SyncPal::freeSnapshotsCopies() {
 }
 
 void SyncPal::tryToInvalidateSnapshots() {
-    _localFSObserverWorker->tryToInvalidateSnapshot();
-    _remoteFSObserverWorker->forceUpdate();
-    _remoteFSObserverWorker->tryToInvalidateSnapshot();
+    if (_localFSObserverWorker)
+        _localFSObserverWorker->tryToInvalidateSnapshot();
+    else {
+        LOG_SYNCPAL_DEBUG(_logger, "Invalidation requested for local snapshot, but local FS observer worker is not available.");
+    }
+
+    if (_remoteFSObserverWorker) {
+        _remoteFSObserverWorker->forceUpdate();
+        _remoteFSObserverWorker->tryToInvalidateSnapshot();
+    } else {
+        LOG_SYNCPAL_DEBUG(_logger, "Invalidation requested for remote snapshot, but remote FS observer worker is not available.");
+    }
 }
 
 void SyncPal::forceInvalidateSnapshots() {

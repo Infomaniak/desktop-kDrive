@@ -46,6 +46,7 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
         CPPUNIT_TEST(testCreateDuplicateNamesWithDistinctEncodings);
         CPPUNIT_TEST(testDeletionOfNestedFolders);
         CPPUNIT_TEST(testAccessDenied);
+        CPPUNIT_TEST(testBlacklistedItemGeneratesNoOperation);
         CPPUNIT_TEST(testExclusion);
         CPPUNIT_TEST(testIsInUnsyncedList);
         CPPUNIT_TEST(testHasChangedSinceLastSeen);
@@ -94,6 +95,10 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
         void testDeletionOfNestedFolders();
         // Test Access Denied error in ComputeFSOperationWorker::inferChangeFromDbNode
         void testAccessDenied();
+
+        // Test that a temporarily blacklisted item generates no operation, whichever branch of
+        // ComputeFSOperationWorker::inferChangeFromDbNode processes it.
+        void testBlacklistedItemGeneratesNoOperation();
 
         // Test exclusions
         void testExclusion();
