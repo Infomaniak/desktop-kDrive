@@ -50,6 +50,7 @@ class MainSidebarController final : public QObject {
         Q_PROPERTY(qint32 currentErrorCount READ currentErrorCount NOTIFY currentContextChanged)
         Q_PROPERTY(qint32 unselectedErrorCount READ unselectedErrorCount NOTIFY unselectedErrorCountChanged)
         Q_PROPERTY(UpsellOffer upsellOffer READ upsellOffer NOTIFY upsellOfferChanged)
+        Q_PROPERTY(bool upsellForMember READ upsellForMember NOTIFY upsellOfferChanged)
 
     public:
         /** Subscription offered by the sidebar upsell card for the selected synchronization's drive. */
@@ -75,10 +76,12 @@ class MainSidebarController final : public QObject {
         [[nodiscard]] qint32 currentErrorCount() const;
         [[nodiscard]] qint32 unselectedErrorCount() const;
         [[nodiscard]] UpsellOffer upsellOffer() const { return _upsellOffer; }
+        /** True when the offer is shown to a non-administrator, who can only open its sales page. */
+        [[nodiscard]] bool upsellForMember() const { return _upsellForMember; }
 
         Q_INVOKABLE void selectSync(qint64 syncDbId);
         Q_INVOKABLE bool openCurrentSyncFolder() const;
-        /** Opens the shop page that upgrades the selected synchronization's drive. */
+        /** Opens the page of the upgrade offer: the drive's shop order for an administrator, the sales page otherwise. */
         Q_INVOKABLE void openUpsellPage() const;
 
     signals:
@@ -95,6 +98,7 @@ class MainSidebarController final : public QObject {
         MainSelectionStore &_selectionStore;
         SyncSelectorModel _syncSelectorModel;
         UpsellOffer _upsellOffer{UpsellOffer::None};
+        bool _upsellForMember{false};
 };
 
 } // namespace KDC
