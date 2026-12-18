@@ -4,27 +4,18 @@
  Loco xml export: Qt framework TS file (LEGACY)
  Project: kDrive Desktop
  Locale: nl, Dutch; Flemish
+ Tagged: linux
  Exported by: Romain Galland
- Exported at: Tue, 25 Aug 2026 14:05:49 +0200 
+ Exported at: Thu, 17 Dec 2026 15:24:54 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="nl"> 
     <context>
         <name></name> 
-        <message id="aboutAppVersionCopyright"> 
-            <source>Version %1.%2
-© 2019-%3 Infomaniak Network SA -</source> 
-            <translation>Versie %1.%2
-© 2019-%3 Infomaniak Network SA -</translation> 
-        </message> 
         <message id="aboutAppVersionCopyrightMac"> 
             <source>Version %1 (build %2)
 © 2019-%3 Infomaniak Network SA</source> 
             <translation>Versie %1 (build %2)
 © 2019-%3 Infomaniak Network SA</translation> 
-        </message> 
-        <message id="aboutButton"> 
-            <source>About</source> 
-            <translation>Over</translation> 
         </message> 
         <message id="aboutKDrive"> 
             <source>About kDrive</source> 
@@ -37,10 +28,6 @@
         <message id="aboutQtNotice"> 
             <source>kDrive uses Qt %1 under the LGPL v3 and GPL v3 licenses.</source> 
             <translation>kDrive gebruikt Qt %1 onder de licenties LGPL v3 en GPL v3.</translation> 
-        </message> 
-        <message id="accessibilityActivityTypePicker"> 
-            <source>Visible activities</source> 
-            <translation>Zichtbare activiteiten</translation> 
         </message> 
         <message id="accessibilityBack"> 
             <source>Back</source> 
@@ -57,19 +44,15 @@
         </message> 
         <message id="accessibilitySearchClear"> 
             <source>Clear search</source> 
-            <translation>Clear search</translation> 
+            <translation>Zoekopdracht wissen</translation> 
         </message> 
         <message id="accessibilitySearchSheetLabel"> 
             <source>Search your files</source> 
-            <translation>Search your files</translation> 
+            <translation>Zoek in uw bestanden</translation> 
         </message> 
         <message id="accessibilitySearching"> 
             <source>Searching…</source> 
-            <translation>Searching…</translation> 
-        </message> 
-        <message id="accessibilitySelectSynchroMode"> 
-            <source>Select a synchronization mode</source> 
-            <translation>Een synchronisatiemodus selecteren</translation> 
+            <translation>Zoeken…</translation> 
         </message> 
         <message id="activitiesTitleIdle"> 
             <source>Synchronization complete</source> 
@@ -95,61 +78,25 @@
             <source>All activities</source> 
             <translation>Alle activiteiten</translation> 
         </message> 
-        <message id="activitiesTypeMyActivity"> 
-            <source>My activity only</source> 
-            <translation>Alleen mijn activiteit</translation> 
-        </message> 
         <message id="activitiesTypeThisComputer"> 
             <source>Activities from this computer</source> 
             <translation>Activiteiten van deze computer</translation> 
-        </message> 
-        <message id="activityInstructionGetLabel"> 
-            <source>Imported</source> 
-            <translation>Geïmporteerd</translation> 
-        </message> 
-        <message id="activityInstructionGetWithTimeLabel"> 
-            <source>Imported %1</source> 
-            <translation>Geïmporteerd %1</translation> 
-        </message> 
-        <message id="activityInstructionIgnoreLabel"> 
-            <source>Ignored</source> 
-            <translation>Genegeerd</translation> 
-        </message> 
-        <message id="activityInstructionMoveLabel"> 
-            <source>Moved</source> 
-            <translation>Verplaatst</translation> 
         </message> 
         <message id="activityInstructionMoveWithTimeLabel"> 
             <source>Moved %1</source> 
             <translation>Verplaatst %1</translation> 
         </message> 
-        <message id="activityInstructionPutLabel"> 
-            <source>Added</source> 
-            <translation>Toegevoegd</translation> 
-        </message> 
         <message id="activityInstructionPutWithTimeLabel"> 
             <source>Added %1</source> 
             <translation>Toegevoegd %1</translation> 
-        </message> 
-        <message id="activityInstructionRemoveLabel"> 
-            <source>Moved to trash</source> 
-            <translation>Verplaatst naar prullenbak</translation> 
         </message> 
         <message id="activityInstructionRemoveWithTimeLabel"> 
             <source>Moved to the trash %1</source> 
             <translation>In de prullenbak geplaatst %1</translation> 
         </message> 
-        <message id="activityInstructionRenameLabel"> 
-            <source>Renamed</source> 
-            <translation>Hernoemd</translation> 
-        </message> 
         <message id="activityInstructionRenameWithTimeLabel"> 
             <source>Renamed %1</source> 
             <translation>Hernoemd %1</translation> 
-        </message> 
-        <message id="activityInstructionUpdateLabel"> 
-            <source>Modified</source> 
-            <translation>Gewijzigd</translation> 
         </message> 
         <message id="activityInstructionUpdateWithTimeLabel"> 
             <source>Modified %1</source> 
@@ -193,17 +140,13 @@ U kunt uw geavanceerde synchronisaties openen via de schijfkiezer op de startpag
             <source>Advanced sync</source> 
             <translation>Geavanceerde synchronisatie</translation> 
         </message> 
-        <message id="appToExclude"> 
-            <source>App to exclude</source> 
-            <translation>Te negeren app</translation> 
-        </message> 
         <message id="appUpToDate"> 
             <source>The application is up to date</source> 
             <translation>De applicatie is up-to-date</translation> 
         </message> 
         <message id="autoCleanupLogsDescription"> 
-            <source>Deletes logs older than 7 days to save disk space.</source> 
-            <translation>Verwijdert logboeken ouder dan 7 dagen om schijfruimte te besparen.</translation> 
+            <source>Deletes logs older than 31 days to save disk space.</source> 
+            <translation>Verwijdert logboeken ouder dan 31 dagen om schijfruimte te besparen.</translation> 
         </message> 
         <message id="autoCleanupLogsSetting"> 
             <source>Automatic cleanup</source> 
@@ -217,16 +160,6 @@ U kunt uw geavanceerde synchronisaties openen via de schijfkiezer op de startpag
             <source>Only available when kDrive runs from an AppImage stored in a writable folder.</source> 
             <translation>Alleen beschikbaar wanneer kDrive wordt uitgevoerd vanuit een AppImage in een map met schrijfrechten.</translation> 
         </message> 
-        <message id="availableOffline"> 
-            <source>Available offline</source> 
-            <translation>Beschikbaar offline</translation> 
-        </message> 
-        <message id="availableOfflineDescription"> 
-            <source>Your files are copied to your computer.
-You can open them at any time, even without an internet connection.</source> 
-            <translation>Uw bestanden worden gekopieerd naar uw computer.
-U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation> 
-        </message> 
         <message id="backErrorDriveAsleepDescription"> 
             <source>You can wake it up from the web interface.</source> 
             <translation>U kunt het activeren vanuit de webinterface.</translation> 
@@ -238,15 +171,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
         <message id="betaProgramTitle"> 
             <source>Join the beta program</source> 
             <translation>Deelnemen aan het bètaprogramma</translation> 
-        </message> 
-        <message id="browserSignInInstruction"> 
-            <source>Your browser should open automatically to complete the sign-in. Once signed in, you will be automatically returned to kDrive.</source> 
-            <extracomment>Instruction shown during sign-in when waiting for browser-based authentication to complete.</extracomment> 
-            <translation>Uw browser zou automatisch moeten openen om het inloggen te voltooien. Zodra u bent ingelogd, keert u automatisch terug naar kDrive.</translation> 
-        </message> 
-        <message id="buttonActivateOfflineSync"> 
-            <source>Enable offline sync</source> 
-            <translation>Offline synchronisatie inschakelen</translation> 
         </message> 
         <message id="buttonAddAdvancedSync"> 
             <source>Sync a folder</source> 
@@ -268,10 +192,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Apply to %1 files</source> 
             <translation>Toepassen op %1 bestanden</translation> 
         </message> 
-        <message id="buttonAskForAccess"> 
-            <source>Request access</source> 
-            <translation>Toegang aanvragen</translation> 
-        </message> 
         <message id="buttonCancel"> 
             <source>Cancel</source> 
             <translation>Annuleren</translation> 
@@ -280,38 +200,13 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Change folder</source> 
             <translation>Map wijzigen</translation> 
         </message> 
-        <message id="buttonChangeToOffline"> 
-            <source>Store offline</source> 
-            <translation>Offline opslaan</translation> 
-        </message> 
-        <message id="buttonChangeToOnline"> 
-            <source>Store online</source> 
-            <translation>Online opslaan</translation> 
-        </message> 
-        <message id="buttonChangeUser"> 
-            <source>Switch user</source> 
-            <translation>Van gebruiker wisselen</translation> 
-        </message> 
         <message id="buttonClose"> 
             <source>Close</source> 
             <translation>Sluiten</translation> 
         </message> 
-        <message id="buttonCloseDoNotAskAgain"> 
-            <source>Close and don’t ask again</source> 
-            <translation>Sluiten en niet meer vragen</translation> 
-        </message> 
-        <message id="buttonCloseKDrive"> 
-            <source>Close kDrive</source> 
-            <extracomment>Button to quit the kDrive application entirely.</extracomment> 
-            <translation>kDrive sluiten</translation> 
-        </message> 
         <message id="buttonConfigure"> 
             <source>Configure</source> 
             <translation>Configureren</translation> 
-        </message> 
-        <message id="buttonConfirm"> 
-            <source>Confirm</source> 
-            <translation>Bevestigen</translation> 
         </message> 
         <message id="buttonConnect"> 
             <source>Sign in</source> 
@@ -351,10 +246,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Create a new sync</source> 
             <translation>Een nieuwe synchronisatie aanmaken</translation> 
         </message> 
-        <message id="buttonCustomLocation"> 
-            <source>Custom location</source> 
-            <translation>Aangepaste locatie</translation> 
-        </message> 
         <message id="buttonDeleteAndSave"> 
             <source>Delete and save</source> 
             <translation>Verwijderen en opslaan</translation> 
@@ -375,10 +266,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Enable</source> 
             <translation>Inschakelen</translation> 
         </message> 
-        <message id="buttonEnableInSettings"> 
-            <source>Enable in Windows settings</source> 
-            <translation>Inschakelen in Windows-instellingen</translation> 
-        </message> 
         <message id="buttonErrorResolutionTip"> 
             <source>Understand the issue</source> 
             <translation>Het probleem begrijpen</translation> 
@@ -387,10 +274,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Share an idea</source> 
             <translation>Een idee delen</translation> 
         </message> 
-        <message id="buttonFinishInstallation"> 
-            <source>Finish installation</source> 
-            <translation>Installatie voltooien</translation> 
-        </message> 
         <message id="buttonFixErrors"> 
             <source>Fix errors</source> 
             <translation>Fouten corrigeren</translation> 
@@ -398,10 +281,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
         <message id="buttonHelpdesk"> 
             <source>Support</source> 
             <translation>Ondersteuning</translation> 
-        </message> 
-        <message id="buttonKDriveIsActivated"> 
-            <source>I’ve activated kDrive</source> 
-            <translation>Ik heb kDrive geactiveerd</translation> 
         </message> 
         <message id="buttonKDriveOnline"> 
             <source>kDrive online</source> 
@@ -445,10 +324,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Open debug folder</source> 
             <translation>Debugmap openen</translation> 
         </message> 
-        <message id="buttonOpenExplorer"> 
-            <source>Open Explorer</source> 
-            <translation>Verkenner openen</translation> 
-        </message> 
         <message id="buttonOpenFile"> 
             <source>Open the file</source> 
             <extracomment>Button or tooltip that opens a file in its default application. In the conflict version selection dialog, it opens the local copy of the conflicted file to compare it with the online version.</extracomment> 
@@ -458,18 +333,10 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Open folder</source> 
             <translation>Map openen</translation> 
         </message> 
-        <message id="buttonOpenInBrowser"> 
-            <source>Open in browser</source> 
-            <translation>Openen in browser</translation> 
-        </message> 
         <message id="buttonOpenInExplorer"> 
             <source>Open in Explorer</source> 
             <extracomment>Button to reveal the selected item in Windows Explorer.</extracomment> 
             <translation>Openen in Verkenner</translation> 
-        </message> 
-        <message id="buttonOpenInFinder"> 
-            <source>Open in Finder</source> 
-            <translation>Openen in Finder</translation> 
         </message> 
         <message id="buttonOpenInKDrive"> 
             <source>Open in kDrive Web</source> 
@@ -499,10 +366,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Refresh</source> 
             <translation>Vernieuwen</translation> 
         </message> 
-        <message id="buttonReleaseNotes"> 
-            <source>Release notes</source> 
-            <translation>Release-opmerkingen</translation> 
-        </message> 
         <message id="buttonRemove"> 
             <source>Remove</source> 
             <translation>Verwijderen</translation> 
@@ -526,17 +389,9 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Restart</source> 
             <translation>Opnieuw starten</translation> 
         </message> 
-        <message id="buttonRestartSignIn"> 
-            <source>Restart sign-in</source> 
-            <translation>Inloggen opnieuw starten</translation> 
-        </message> 
         <message id="buttonRestartSync"> 
             <source>Resume sync</source> 
             <translation>Synchronisatie hervatten</translation> 
-        </message> 
-        <message id="buttonRestartSynchro"> 
-            <source>Restart sync</source> 
-            <translation>Synchronisatie opnieuw starten</translation> 
         </message> 
         <message id="buttonRestore"> 
             <source>Restore</source> 
@@ -554,10 +409,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
         <message id="buttonSave"> 
             <source>Save</source> 
             <translation>Opslaan</translation> 
-        </message> 
-        <message id="buttonSaveMyChoices"> 
-            <source>Save my choices</source> 
-            <translation>Mijn keuzes opslaan</translation> 
         </message> 
         <message id="buttonSearch"> 
             <source>Search</source> 
@@ -607,14 +458,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Show options</source> 
             <translation>Opties weergeven</translation> 
         </message> 
-        <message id="buttonSignOut"> 
-            <source>Sign out</source> 
-            <translation>Uitloggen</translation> 
-        </message> 
-        <message id="buttonStart"> 
-            <source>Start</source> 
-            <translation>Starten</translation> 
-        </message> 
         <message id="buttonStartConflictsResolution"> 
             <source>Start version selection</source> 
             <translation>Versieselectie starten</translation> 
@@ -623,21 +466,9 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Get started for free</source> 
             <translation>Gratis aan de slag</translation> 
         </message> 
-        <message id="buttonSynchronizeOffline"> 
-            <source>Sync offline</source> 
-            <translation>Offline synchroniseren</translation> 
-        </message> 
-        <message id="buttonUpdateNow"> 
-            <source>Update now</source> 
-            <translation>Nu bijwerken</translation> 
-        </message> 
         <message id="buttonUpdateSubscription"> 
             <source>Update subscription</source> 
             <translation>Abonnement bijwerken</translation> 
-        </message> 
-        <message id="buttonUpgradeOffer"> 
-            <source>Upgrade</source> 
-            <translation>Upgraden</translation> 
         </message> 
         <message id="buttonUpgradeSubscription"> 
             <source>Upgrade my subscription</source> 
@@ -676,10 +507,6 @@ U kunt ze op elk moment openen, zelfs zonder internetverbinding.</translation>
             <source>Search for a file</source> 
             <translation>Zoek een bestand</translation> 
         </message> 
-        <message id="copyingLink"> 
-            <source>Copying Link…</source> 
-            <translation>Link kopiëren…</translation> 
-        </message> 
         <message id="creatingShareLink"> 
             <source>Creating share link…</source> 
             <translation>Deellink aanmaken…</translation> 
@@ -712,10 +539,6 @@ De broncode van deze applicatie kan worden geverifieerd, de verzamelde informati
             <source>Debug logs</source> 
             <translation>Debuglogboeken</translation> 
         </message> 
-        <message id="defaultExclusionAppListDescription"> 
-            <source>These apps are ignored by default and cannot be modified.</source> 
-            <translation>Deze apps worden standaard genegeerd en kunnen niet worden gewijzigd.</translation> 
-        </message> 
         <message id="defaultExclusionFileListDescription"> 
             <source>These files are excluded by default and cannot be modified.</source> 
             <translation>Deze bestanden worden standaard uitgesloten en kunnen niet worden gewijzigd.</translation> 
@@ -727,18 +550,6 @@ De broncode van deze applicatie kan worden geverifieerd, de verzamelde informati
         <message id="dialogDataErrorSyncDirChangeDescription"> 
             <source>In these situations, a new sync is required to continue using kDrive correctly.</source> 
             <translation>In deze situaties is een nieuwe synchronisatie vereist om kDrive correct te blijven gebruiken.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderDescription"> 
-            <source>Please select an empty folder that is not at the root of a drive.
-
-This folder must not be included in another sync folder and must not contain a sync subfolder.</source> 
-            <translation>Selecteer een lege map die zich niet bevindt in de root van een schijf.
-
-Deze map mag niet zijn opgenomen in een andere synchronisatiemap en mag geen synchronisatiesubmap bevatten.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderTitle"> 
-            <source>This folder cannot be selected</source> 
-            <translation>Deze map kan niet worden geselecteerd</translation> 
         </message> 
         <message numerus="yes" id="dialogExcludedFoldersDeletionDescription"> 
             <source>You can still access it online on kDrive, or sync it again later.</source> 
@@ -753,10 +564,6 @@ Deze map mag niet zijn opgenomen in een andere synchronisatiemap en mag geen syn
                 <numerusform>%n map wordt van deze computer verwijderd</numerusform> 
                 <numerusform>%n mappen worden van deze computer verwijderd</numerusform> 
             </translation>
-        </message> 
-        <message id="dialogNewExclusionRulePrimaryButton"> 
-            <source>Add a rule</source> 
-            <translation>Een regel toevoegen</translation> 
         </message> 
         <message id="dialogNewExclusionRuleTitle"> 
             <source>Add an exclusion rule</source> 
@@ -792,34 +599,6 @@ Zorg er voor het doorgaan voor dat al uw bestanden up-to-date zijn en volledig g
             <source>Remove sync?</source> 
             <translation>Synchronisatie verwijderen?</translation> 
         </message> 
-        <message id="dialogSyncModeChangeErrorContent"> 
-            <source>The sync mode change was canceled.
-
-The current sync remains unchanged. However, if abnormal behavior occurs, you may need to delete and recreate the sync to restore proper operation.</source> 
-            <translation>De wijziging van de synchronisatiemodus is geannuleerd.
-
-De huidige synchronisatie blijft ongewijzigd. Als er echter abnormaal gedrag optreedt, moet u mogelijk de synchronisatie verwijderen en opnieuw aanmaken om de goede werking te herstellen.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeErrorTitle"> 
-            <source>An error occurred</source> 
-            <translation>Er is een fout opgetreden</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningContent"> 
-            <source>This operation may take some time depending on the size of your data. If it fails, a full re-sync of the drive may be required.
-
-Before continuing, make sure all your files are up to date and synced.
-
-Do not close the application during the process.</source> 
-            <translation>Deze bewerking kan enige tijd in beslag nemen, afhankelijk van de grootte van uw gegevens. Als dit mislukt, kan een volledige hersynchronisatie van de schijf nodig zijn.
-
-Zorg er voor het doorgaan voor dat al uw bestanden up-to-date en gesynchroniseerd zijn.
-
-Sluit de applicatie niet tijdens het proces.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningTitle"> 
-            <source>Change sync mode?</source> 
-            <translation>Synchronisatiemodus wijzigen?</translation> 
-        </message> 
         <message id="dialogSystemErrorSyncDirAccessErrorDescription"> 
             <source>Here is how to restore sync:</source> 
             <translation>Dit is hoe u de synchronisatie kunt herstellen:</translation> 
@@ -832,17 +611,9 @@ Sluit de applicatie niet tijdens het proces.</translation>
             <source>Reconnect it to resume sync.</source> 
             <translation>Sluit deze opnieuw aan om de synchronisatie te hervatten.</translation> 
         </message> 
-        <message id="disableNotificationsSetting"> 
-            <source>Disable notifications</source> 
-            <translation>Meldingen uitschakelen</translation> 
-        </message> 
         <message id="doNotJoin"> 
             <source>Don’t join</source> 
             <translation>Niet deelnemen</translation> 
-        </message> 
-        <message id="downloadAppUrl"> 
-            <source>https://www.infomaniak.com/en/apps/download-kdrive</source> 
-            <translation>https://www.infomaniak.com/en/apps/download-kdrive</translation> 
         </message> 
         <message id="driveAccessDeniedErrorDescription"> 
             <source>You do not have permission to access this kDrive.
@@ -882,16 +653,6 @@ Neem contact op met uw beheerder om de service opnieuw te activeren.</translatio
             <source>You have been signed out</source> 
             <translation>U bent uitgelogd</translation> 
         </message> 
-        <message id="driveLoggingErrorUserMismatchDescription"> 
-            <source>The account used for this connection does not match the one for this kDrive.
-Please sign in again with the correct email address %1</source> 
-            <translation>Het account dat voor deze verbinding is gebruikt, komt niet overeen met dat van dit kDrive.
-Log opnieuw in met het juiste e-mailadres %1</translation> 
-        </message> 
-        <message id="driveLoggingErrorUserMismatchTitle"> 
-            <source>This account does not match</source> 
-            <translation>Dit account komt niet overeen</translation> 
-        </message> 
         <message id="driveWakingUpErrorDescription"> 
             <source>kDrive is waking up… this may take a few moments.</source> 
             <translation>kDrive wordt geactiveerd… dit kan enkele ogenblikken duren.</translation> 
@@ -899,14 +660,6 @@ Log opnieuw in met het juiste e-mailadres %1</translation>
         <message id="driveWakingUpErrorTitle"> 
             <source>kDrive is waking up</source> 
             <translation>kDrive wordt geactiveerd</translation> 
-        </message> 
-        <message id="enableBackgroundActivityDescription"> 
-            <source>kDrive must remain active in your Mac’s settings to update your files.</source> 
-            <translation>kDrive moet in de instellingen van je Mac actief blijven om je bestanden bij te werken.</translation> 
-        </message> 
-        <message id="enableBackgroundActivityTitle"> 
-            <source>Reactivate kDrive to continue</source> 
-            <translation>Schakel kDrive opnieuw in om door te gaan</translation> 
         </message> 
         <message id="enableDebugLogDescription"> 
             <source>Record diagnostic information on my computer.</source> 
@@ -916,25 +669,9 @@ Log opnieuw in met het juiste e-mailadres %1</translation>
             <source>Enable debug logging</source> 
             <translation>Foutopsporingsregistratie inschakelen</translation> 
         </message> 
-        <message id="enterPasswordPlaceholder"> 
-            <source>Enter your password</source> 
-            <translation>Voer uw wachtwoord in</translation> 
-        </message> 
-        <message id="errCaseDescription"> 
-            <source>Another %1 with a name differing only in upper/lower case already exists in this folder. This type of name is not supported by the kDrive application. Rename one of the %2 in kDrive online to synchronize it on your device.</source> 
-            <translation>Er bestaat al een andere %1 waarvan de naam alleen verschilt in hoofdletters/kleine letters in deze map. Dit type naam wordt niet ondersteund door de kDrive Windows applicatie. Hernoem een van de %2 mappen van kDrive online zodat u deze op uw pc kunt synchroniseren.</translation> 
-        </message> 
-        <message id="errCaseTitle"> 
-            <source>Case-sensitive name conflict</source> 
-            <translation>Conflicterende namen, hoofdlettergevoelig</translation> 
-        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Er is een wijziging gedetecteerd in uw configuratie</translation> 
-        </message> 
-        <message id="errDialogInvalidSyncSyncDirAccessDescription"> 
-            <source>In these situations, a new sync may be required to continue using kDrive correctly.</source> 
-            <translation>In deze situaties kan een nieuwe synchronisatie nodig zijn om kDrive correct te blijven gebruiken.</translation> 
         </message> 
         <message id="errDialogLocalFileAccessFaqLink"> 
             <source>Check the %1 to restore access</source> 
@@ -947,22 +684,6 @@ Log opnieuw in met het juiste e-mailadres %1</translation>
         <message id="errDialogSystemSyncDirDiskMissingTitle"> 
             <source>External disk disconnected</source> 
             <translation>Externe schijf losgekoppeld</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsDescription"> 
-            <source>This operation may take some time depending on the amount of data to process.
-
-Do not close the application during the process.
-
-If it fails, you can easily start a full re-sync of the drive or contact our support.</source> 
-            <translation>Deze bewerking kan enige tijd in beslag nemen, afhankelijk van de hoeveelheid te verwerken gegevens.
-
-Sluit de applicatie niet tijdens het proces.
-
-Als het mislukt, kunt u eenvoudig een volledige hersynchronisatie van de schijf starten of contact opnemen met onze ondersteuning.</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsTitle"> 
-            <source>Enable offline sync</source> 
-            <translation>Offline synchronisatie inschakelen</translation> 
         </message> 
         <message id="errDriveMaintenanceDescription"> 
             <source>This kDrive is temporarily unavailable due to maintenance.
@@ -1078,14 +799,6 @@ De synchronisatie wordt automatisch hervat zodra de verbinding is hersteld.</tra
             <source>Insufficient disk space</source> 
             <translation>Onvoldoende schijfruimte</translation> 
         </message> 
-        <message id="errNotYetSupportedCharDescription"> 
-            <source>The name of this file contains one or more characters not yet supported by the kDrive application. Rename the file from kDrive online.</source> 
-            <translation>De naam van dit bestand bevat een of meer tekens die nog niet worden ondersteund door de kDrive-applicatie. Hernoem het bestand vanuit kDrive online.</translation> 
-        </message> 
-        <message id="errNotYetSupportedCharTitle"> 
-            <source>Unsupported character</source> 
-            <translation>Niet-ondersteund teken</translation> 
-        </message> 
         <message id="errPathLengthDescription"> 
             <source>The path to this %1 is too long to be synced. Rename one or more folders it is in to shorten the path.</source> 
             <translation>Het pad naar dit %1 is te lang om te worden gesynchroniseerd. Hernoem een of meer mappen waarin het zich bevindt om het pad te verkorten.</translation> 
@@ -1102,14 +815,6 @@ De synchronisatie wordt automatisch hervat zodra de verbinding is hersteld.</tra
             <source>Storage limit reached</source> 
             <translation>Opslaglimiet bereikt</translation> 
         </message> 
-        <message id="errReservedNameDescription"> 
-            <source>This name is reserved by your computer’s system. Rename the %1 from kDrive online.</source> 
-            <translation>Deze naam is gereserveerd door het systeem van uw computer. Hernoem de %1 vanuit kDrive online.</translation> 
-        </message> 
-        <message id="errReservedNameTitle"> 
-            <source>%1 name reserved</source> 
-            <translation>Naam van %1 gereserveerd</translation> 
-        </message> 
         <message id="errSystemErrorSyncDirAccessErrorDescription"> 
             <source>Check the location or access rights of the folder.</source> 
             <translation>Controleer de locatie of de toegangsrechten van de map.</translation> 
@@ -1117,16 +822,6 @@ De synchronisatie wordt automatisch hervat zodra de verbinding is hersteld.</tra
         <message id="errSystemErrorSyncDirAccessTitle"> 
             <source>Sync folder inaccessible</source> 
             <translation>Synchronisatiemap ontoegankelijk</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedDescription"> 
-            <source>LiteSync does not have the necessary permissions to function.
-open macOS Preferences to enable them.</source> 
-            <translation>LiteSync heeft niet de benodigde machtigingen om te functioneren.
-open macOS Voorkeuren om ze in te schakelen.</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedTitle"> 
-            <source>Authorization required</source> 
-            <translation>Toestemming vereist</translation> 
         </message> 
         <message id="errSystemNotEnoughDiskSpaceDescription"> 
             <source>Your device’s disk space is full. Sync has been paused. Free up space to resume sync.</source> 
@@ -1148,14 +843,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
             <source>Sync folder not found</source> 
             <translation>Synchronisatiemap niet gevonden</translation> 
         </message> 
-        <message id="errSystemUnableToStartVfsDescription"> 
-            <source>Lite Sync cannot start. You can continue syncing your files by enabling offline sync in the settings. Contact support if the problem persists.</source> 
-            <translation>Lite Sync kan niet starten. U kunt uw bestanden blijven synchroniseren door offline synchronisatie in te schakelen in de instellingen. Neem contact op met ondersteuning als het probleem aanhoudt.</translation> 
-        </message> 
-        <message id="errSystemUnableToStartVfsTitle"> 
-            <source>Unable to start Lite Sync</source> 
-            <translation>Kan Lite Sync niet starten</translation> 
-        </message> 
         <message id="errTmpBlacklistedDescription"> 
             <source>Syncing of this item failed. It will be retried automatically later.</source> 
             <translation>De synchronisatie van dit item is mislukt. Het wordt later automatisch opnieuw geprobeerd.</translation> 
@@ -1164,14 +851,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
             <source>Sync temporarily failed</source> 
             <translation>Synchronisatie tijdelijk mislukt</translation> 
         </message> 
-        <message id="errUploadNotTerminatedDescription"> 
-            <source>The upload could not be completed. Please try again later.</source> 
-            <translation>Het uploaden kon niet worden voltooid. Probeer het later opnieuw.</translation> 
-        </message> 
-        <message id="errorConnectingToXPCServer"> 
-            <source>Looks like we cannot load the app…</source> 
-            <translation>Het lijkt erop dat we de app niet kunnen laden…</translation> 
-        </message> 
         <message id="errorDeletingAccount"> 
             <source>An error occurred while deleting your account.</source> 
             <translation>Er is een fout opgetreden bij het verwijderen van uw account.</translation> 
@@ -1179,10 +858,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
         <message id="errorListFilesToVerifyHeader"> 
             <source>Files to verify</source> 
             <translation>Te controleren bestanden</translation> 
-        </message> 
-        <message id="errorListOthersHeader"> 
-            <source>Other</source> 
-            <translation>Overige</translation> 
         </message> 
         <message id="errorListSystemHeader"> 
             <source>System and permissions</source> 
@@ -1200,18 +875,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
             <source>This folder cannot be synced. Please select a different folder.</source> 
             <translation>Dit dossier kan niet worden gesynchroniseerd. Kies een ander dossier.</translation> 
         </message> 
-        <message id="errorStartingInstaller"> 
-            <source>Error while trying to start the installer</source> 
-            <translation>Fout bij het starten van het installatieprogramma</translation> 
-        </message> 
-        <message id="errorWhileChangingSynchroMode"> 
-            <source>Error while changing the mode of synchronization</source> 
-            <translation>Fout bij het wijzigen van de synchronisatiemodus</translation> 
-        </message> 
-        <message id="excludeRuleAppDescription"> 
-            <source>Block apps that might download or modify your files.</source> 
-            <translation>Blokkeer apps die uw bestanden kunnen downloaden of wijzigen.</translation> 
-        </message> 
         <message id="excludeRuleDescription"> 
             <source>Files matching this rule will not be synced.</source> 
             <translation>Bestanden die overeenkomen met deze regel worden niet gesynchroniseerd.</translation> 
@@ -1222,7 +885,7 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
         </message> 
         <message id="excludedFoldersLimitReached"> 
             <source>You cannot exclude more than %1 folders. Please uncheck higher-level folders.</source> 
-            <extracomment>%1 is the maximum number of excluded folders (3000).</extracomment> 
+            <extracomment>%1 is the maximum number of excluded folders.</extracomment> 
             <translation>U kunt niet meer dan %1 mappen uitsluiten. Vink mappen op een hoger niveau uit.</translation> 
         </message> 
         <message id="extendedLogDescription"> 
@@ -1249,26 +912,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
             <source>Help us improve kDrive</source> 
             <translation>Help ons kDrive te verbeteren</translation> 
         </message> 
-        <message id="feedbackURL"> 
-            <source>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</source> 
-            <translation>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</translation> 
-        </message> 
-        <message id="fileExclusionNotificationWarning"> 
-            <source>A notification informs you when a file is excluded by this rule.</source> 
-            <translation>En notifikation underretter dig, når en fil udelukkes af denne regel.</translation> 
-        </message> 
-        <message id="fileExistsErrorTitle"> 
-            <source>File already exists</source> 
-            <translation>Bestand bestaat al</translation> 
-        </message> 
-        <message id="fileSyncMode"> 
-            <source>File sync mode</source> 
-            <translation>Bestandssynchronisatiemodus</translation> 
-        </message> 
-        <message id="fileSyncModeDescription"> 
-            <source>Define how your files are stored and accessed.</source> 
-            <translation>Bepaal hoe uw bestanden worden opgeslagen en geopend.</translation> 
-        </message> 
         <message id="filesToExclude"> 
             <source>Files to exclude</source> 
             <translation>Te uitsluiten bestanden</translation> 
@@ -1285,29 +928,9 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
             <source>Trash</source> 
             <translation>Prullenbak</translation> 
         </message> 
-        <message id="forOneHour"> 
-            <source>For 1 hour</source> 
-            <translation>Gedurende 1 uur</translation> 
-        </message> 
-        <message id="forOneWeek"> 
-            <source>For one week</source> 
-            <translation>Gedurende een week</translation> 
-        </message> 
-        <message id="forThreeDays"> 
-            <source>For three days</source> 
-            <translation>Gedurende drie dagen</translation> 
-        </message> 
         <message id="greetingLabel"> 
             <source>Hello %1, %2</source> 
             <translation>Hallo %1, %2</translation> 
-        </message> 
-        <message id="helpKDriveName"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-        <message id="helpUrl"> 
-            <source>https://www.infomaniak.com/en/support</source> 
-            <translation>https://www.infomaniak.com/en/support</translation> 
         </message> 
         <message id="infomaniakSupport"> 
             <source>Infomaniak Support</source> 
@@ -1340,104 +963,6 @@ open macOS Voorkeuren om ze in te schakelen.</translation>
                 <numerusform>U heeft &lt;b&gt;%n synchronisatiefouten&lt;/b&gt;</numerusform> 
             </translation>
         </message> 
-        <message id="informationBlockTmpDirAccessErrorSubtitle"> 
-            <source>We cannot access your files. Restart the application to resume sync. If the problem continues, contact support.</source> 
-            <translation>We kunnen geen toegang krijgen tot uw bestanden. Start de applicatie opnieuw op om de synchronisatie te hervatten. Als het probleem aanhoudt, neem dan contact op met ondersteuning.</translation> 
-        </message> 
-        <message id="informationBlockTmpDirAccessErrorTitle"> 
-            <source>Connection to kDrive interrupted</source> 
-            <translation>Verbinding met kDrive onderbroken</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivity"> 
-            <source>In "Background App Refresh", enable kDrive</source> 
-            <translation>Schakel kDrive in onder „Achtergrondvernieuwing van apps“</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivityArgument"> 
-            <source>Background App Refresh</source> 
-            <translation>Achtergrondvernieuwing van apps</translation> 
-        </message> 
-        <message id="instructionEnableKDrive"> 
-            <source>Activate kDrive.app</source> 
-            <translation>Activeer kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveArgument"> 
-            <source>kDrive.app</source> 
-            <translation>kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveHint"> 
-            <source>You must activate kDrive.app before continuing</source> 
-            <translation>U moet kDrive.app activeren voor u kunt doorgaan</translation> 
-        </message> 
-        <message id="instructionFullDisk"> 
-            <source>Activate kDrive and kDrive LiteSync Extension</source> 
-            <translation>Activeer kDrive en kDrive LiteSync Extension</translation> 
-        </message> 
-        <message id="instructionFullDiskHint"> 
-            <source>You must activate authorizations before continuing</source> 
-            <translation>U moet de machtigingen activeren voor u kunt doorgaan</translation> 
-        </message> 
-        <message id="instructionOpenLoginItems"> 
-            <source>Select Login Items &amp; Extensions</source> 
-            <translation>Selecteer inlogitems en extensies</translation> 
-        </message> 
-        <message id="instructionOpenLoginItemsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Inloggegevens en uitbreidingen</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurity"> 
-            <source>Go to Privacy &amp; Security &gt; Full disk access</source> 
-            <translation>Ga naar Privacy &amp; Beveiliging &gt; Volledige schijftoegang</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityArgument"> 
-            <source>Full disk access</source> 
-            <translation>Volledige schijftoegang</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityLink"> 
-            <source>Privacy &amp; Security</source> 
-            <translation>Privacy &amp; Beveiliging</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensions"> 
-            <source>Select Login Items &amp; Extensions &gt; Endpoint Security Extensions</source> 
-            <translation>Selecteer ‘Inlogitems en extensies’ &gt; ‘Extensies voor eindpuntbeveiliging’</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgument"> 
-            <source>Endpoint Security Extensions</source> 
-            <translation>Uitbreidingen voor eindpuntbeveiliging</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgumentLegacy"> 
-            <source>Security extensions</source> 
-            <translation>Beveiligingsextensies</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLegacy"> 
-            <source>Select Open &amp; Extensions &gt; Security extensions</source> 
-            <translation>Selecteer Openen &amp; Extensies &gt; Beveiligingsextensies</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Inloggegevens en uitbreidingen</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLinkLegacy"> 
-            <source>Open &amp; Extensions</source> 
-            <translation>Openen &amp; Extensies</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettings"> 
-            <source>Open System Settings &gt; General</source> 
-            <translation>Open Systeeminstellingen &gt; Algemeen</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettingsLink"> 
-            <source>System Settings</source> 
-            <translation>Systeeminstellingen</translation> 
-        </message> 
-        <message id="itemUnavailableBrowserFallback"> 
-            <source>This item is not available on this device.
-It will open in your browser.</source> 
-            <translation>Dit item is niet beschikbaar op dit apparaat.
-Het wordt geopend in uw browser.</translation> 
-        </message> 
-        <message id="kSuiteOfferUrl"> 
-            <source>https://www.infomaniak.com/en/ksuite</source> 
-            <translation>https://www.infomaniak.com/en/ksuite</translation> 
-        </message> 
         <message id="ksuiteProBannerDescription"> 
             <source>Create and collaborate without limits</source> 
             <translation>Onbeperkt creëren en samenwerken</translation> 
@@ -1445,10 +970,6 @@ Het wordt geopend in uw browser.</translation>
         <message id="labelAccessRightsModified"> 
             <source>Access rights modified</source> 
             <translation>Toegangsrechten gewijzigd</translation> 
-        </message> 
-        <message id="labelActivated"> 
-            <source>Enabled</source> 
-            <translation>Ingeschakeld</translation> 
         </message> 
         <message id="labelAgo"> 
             <source>%1 ago</source> 
@@ -1467,14 +988,6 @@ Het wordt geopend in uw browser.</translation>
             <source>Allow tracking</source> 
             <translation>Tracking toestaan</translation> 
         </message> 
-        <message id="labelAppID"> 
-            <source>Application Identifier</source> 
-            <translation>Toepassingsidentificatie</translation> 
-        </message> 
-        <message id="labelApplicationName"> 
-            <source>Application Name</source> 
-            <translation>Naam van de app</translation> 
-        </message> 
         <message id="labelAuthor"> 
             <source>Author</source> 
             <translation>Auteur</translation> 
@@ -1482,10 +995,6 @@ Het wordt geopend in uw browser.</translation>
         <message id="labelByDefault"> 
             <source>By default</source> 
             <translation>Standaard</translation> 
-        </message> 
-        <message id="labelBytes"> 
-            <source>B</source> 
-            <translation>B</translation> 
         </message> 
         <message id="labelChooseConflictVersion"> 
             <source>Choose which version of your files you want to keep.</source> 
@@ -1552,10 +1061,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>Date</source> 
             <translation>Datum</translation> 
         </message> 
-        <message id="labelDeactivated"> 
-            <source>Disabled</source> 
-            <translation>Uitgeschakeld</translation> 
-        </message> 
         <message id="labelFAQ"> 
             <source>FAQ</source> 
             <translation>FAQ</translation> 
@@ -1596,19 +1101,9 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>The folder was deleted and recreated, or replaced by another folder with the same name.</source> 
             <translation>De map is verwijderd en opnieuw aangemaakt, of vervangen door een andere map met dezelfde naam.</translation> 
         </message> 
-        <message id="labelGigaBytes"> 
-            <source>GB</source> 
-            <extracomment>Unit abbreviation for gigabytes, used in file size and storage displays.</extracomment> 
-            <translation>GB</translation> 
-        </message> 
         <message id="labelJustNow"> 
-            <source>Just now</source> 
-            <translation>Zojuist</translation> 
-        </message> 
-        <message id="labelKiloBytes"> 
-            <source>KB</source> 
-            <extracomment>Unit abbreviation for kilobytes, used in file size displays.</extracomment> 
-            <translation>KB</translation> 
+            <source>just now</source> 
+            <translation>zojuist</translation> 
         </message> 
         <message id="labelLocal"> 
             <source>Local</source> 
@@ -1617,11 +1112,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
         <message id="labelManyConflictTitle"> 
             <source>%1 files have been modified both on your computer and on kDrive.</source> 
             <translation>%1 bestanden zijn zowel op uw computer als op kDrive gewijzigd.</translation> 
-        </message> 
-        <message id="labelMegaBytes"> 
-            <source>MB</source> 
-            <extracomment>Unit abbreviation for megabytes, used in file size displays.</extracomment> 
-            <translation>MB</translation> 
         </message> 
         <message id="labelMostRecent"> 
             <source>Most recent</source> 
@@ -1651,10 +1141,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>new sync</source> 
             <translation>nieuwe synchronisatie</translation> 
         </message> 
-        <message id="labelNoConflictsFound"> 
-            <source>No conflicts match your search</source> 
-            <translation>Geen conflicten gevonden voor uw zoekopdracht</translation> 
-        </message> 
         <message id="labelNoErrorsToFix"> 
             <source>No errors to fix</source> 
             <translation>Geen fouten te corrigeren</translation> 
@@ -1666,10 +1152,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
         <message id="labelNotifyIfFileExcluded"> 
             <source>Notify if file excluded</source> 
             <translation>Melding als bestand is uitgesloten</translation> 
-        </message> 
-        <message id="labelOff"> 
-            <source>Off</source> 
-            <translation>Uit</translation> 
         </message> 
         <message id="labelOnline"> 
             <source>Online</source> 
@@ -1690,10 +1172,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
         <message id="labelRecommended"> 
             <source>Recommended</source> 
             <translation>Aanbevolen</translation> 
-        </message> 
-        <message id="labelRemoteAccessRightsModifiedTip"> 
-            <source>The folder may have been moved to another disk and then returned to its original location.</source> 
-            <translation>De map is mogelijk verplaatst naar een andere schijf en daarna teruggezet naar de oorspronkelijke locatie.</translation> 
         </message> 
         <message id="labelRemoteLocation"> 
             <source>Location on kDrive</source> 
@@ -1731,11 +1209,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <extracomment>Abbreviated unit for second used in relative timestamps.</extracomment> 
             <translation>sec</translation> 
         </message> 
-        <message id="labelSince"> 
-            <source>Since: %1</source> 
-            <extracomment>Label showing the start time of a synchronization pause or event; %@ is the formatted date/time.</extracomment> 
-            <translation>Sinds: %1</translation> 
-        </message> 
         <message id="labelSize"> 
             <source>Size</source> 
             <translation>Grootte</translation> 
@@ -1744,36 +1217,9 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>Status</source> 
             <translation>Status</translation> 
         </message> 
-        <message id="labelStorageFree"> 
-            <source>%1 free</source> 
-            <extracomment>Label showing available free storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 vrij</translation> 
-        </message> 
-        <message id="labelStorageFree-plural"> 
-            <source>%1 free</source> 
-            <translation>%1 vrij</translation> 
-        </message> 
-        <message id="labelStorageLoading"> 
-            <source>Calculating…</source> 
-            <extracomment>Loading indicator text shown while storage usage is being calculated.</extracomment> 
-            <translation>Berekenen…</translation> 
-        </message> 
-        <message id="labelStorageUsed"> 
-            <source>%1 used</source> 
-            <extracomment>Label showing used storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 gebruikt</translation> 
-        </message> 
         <message id="labelStorageUsed-plural"> 
             <source>%1 used</source> 
             <translation>%1 gebruikt</translation> 
-        </message> 
-        <message id="labelSyncDirectionIncoming"> 
-            <source>Synced from kDrive web</source> 
-            <translation>Gesynchroniseerd vanuit kDrive web</translation> 
-        </message> 
-        <message id="labelSyncDirectionOutgoing"> 
-            <source>Synced from your computer</source> 
-            <translation>Gesynchroniseerd vanuit uw computer</translation> 
         </message> 
         <message id="labelSyncExclusionEmptyDescription"> 
             <source>This kDrive contains only files. All files will be synced on this device.</source> 
@@ -1803,19 +1249,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>Synchronization</source> 
             <translation>Synchronisatie</translation> 
         </message> 
-        <message id="labelTeraBytes"> 
-            <source>TB</source> 
-            <extracomment>Unit abbreviation for terabytes, used in storage displays.</extracomment> 
-            <translation>TB</translation> 
-        </message> 
-        <message id="labelTime"> 
-            <source>Time</source> 
-            <translation>Tijd</translation> 
-        </message> 
-        <message id="labelWelcomeToKDrive"> 
-            <source>Welcome to kDrive</source> 
-            <translation>Welkom bij kDrive</translation> 
-        </message> 
         <message id="labelXoverY"> 
             <source>%1 of %2</source> 
             <translation>%1 van %2</translation> 
@@ -1828,17 +1261,9 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>Language</source> 
             <translation>Taal</translation> 
         </message> 
-        <message id="languageSettingWarning"> 
-            <source>Restart the application to finish applying the new language.</source> 
-            <translation>Start de applicatie opnieuw op om de nieuwe taal volledig toe te passen.</translation> 
-        </message> 
         <message id="learnMore"> 
             <source>Learn more</source> 
             <translation>Meer informatie</translation> 
-        </message> 
-        <message id="licensesHyperLink"> 
-            <source>LGPL v3 License - Git Sources</source> 
-            <translation>LGPL v3-licentie - Git-bronnen</translation> 
         </message> 
         <message id="linkCopiedToClipboardTitle"> 
             <source>Link copied to clipboard</source> 
@@ -1884,9 +1309,29 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <extracomment>Linux desktop app, explanation dialog "A change has been detected in your configuration" (the synchronized folder is no longer accessible on kDrive online): advice under the reason "Access rights modified". "This folder" is the synchronized folder on kDrive.</extracomment> 
             <translation>Mogelijk hebt u geen toegangsrechten meer tot deze map op kDrive.</translation> 
         </message> 
+        <message id="linuxSettingsCheckingUpdates"> 
+            <source>Checking for updates…</source> 
+            <translation>Zoeken naar updates…</translation> 
+        </message> 
+        <message id="linuxSettingsSaveError"> 
+            <source>Unable to save this setting. Please try again.</source> 
+            <translation>Deze instelling kon niet worden opgeslagen. Probeer het opnieuw.</translation> 
+        </message> 
+        <message id="linuxSettingsUpdateUnavailable"> 
+            <source>Unable to check for updates</source> 
+            <translation>Kan niet op updates controleren</translation> 
+        </message> 
         <message id="linuxStorageLocalTitle"> 
             <source>Local storage</source> 
             <translation>Lokale opslag</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableDescription"> 
+            <source>kDrive can’t access the storage location for this synchronization. Make sure the device is connected and unlocked, then check that kDrive has permission to access it.</source> 
+            <translation>kDrive heeft geen toegang tot de opslaglocatie voor deze synchronisatie. Zorg ervoor dat het apparaat is aangesloten en ontgrendeld en controleer vervolgens of kDrive toestemming heeft om toegang te krijgen tot deze locatie.</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableTitle"> 
+            <source>Storage location unavailable</source> 
+            <translation>Opslaglocatie niet beschikbaar</translation> 
         </message> 
         <message id="linuxStorageMissingDiskDescription"> 
             <source>Make sure it is connected, unlocked and accessible from your computer.</source> 
@@ -1896,19 +1341,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>The storage disk is not accessible</source> 
             <translation>De opslagschijf is niet toegankelijk</translation> 
         </message> 
-        <message id="liteSyncUnavailableDescriptionMac"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like /My drive instead of /)</source> 
-            <translation>Incompatibele schijf of map direct in de root van de schijf (bijv.: kies een map zoals /Mijn drive in plaats van /)</translation> 
-        </message> 
-        <message id="liteSyncUnavailableDescriptionWin"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like D:/My drive instead of D:/)</source> 
-            <translation>Incompatibele schijf of map direct in de root van de schijf (bijv.: kies een map zoals D:/Mijn drive in plaats van D:/)</translation> 
-        </message> 
-        <message id="localLocation"> 
-            <source>Location on computer</source> 
-            <extracomment>Label for the local PC folder location field in sync settings.</extracomment> 
-            <translation>Locatie op computer</translation> 
-        </message> 
         <message id="logLevelDebug"> 
             <source>Debug</source> 
             <translation>Foutopsporing</translation> 
@@ -1916,10 +1348,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
         <message id="logLevelError"> 
             <source>Error</source> 
             <translation>Fout</translation> 
-        </message> 
-        <message id="logLevelExtended"> 
-            <source>Extended</source> 
-            <translation>Uitgebreid</translation> 
         </message> 
         <message id="logLevelFatal"> 
             <source>Fatal</source> 
@@ -1937,18 +1365,6 @@ Handig als u weet dat het belangrijke werk online staat op kDrive.</translation>
             <source>Send debug folder to Infomaniak support</source> 
             <translation>Debugmap naar Infomaniak-ondersteuning sturen</translation> 
         </message> 
-        <message id="logicErrorFullListParsingErrorDescription"> 
-            <source>Some file names may contain special characters that are not supported (such as double quotes, backslashes, or line breaks).
-
-Please check and rename files containing unusual characters, then try again.</source> 
-            <translation>Sommige bestandsnamen kunnen speciale tekens bevatten die niet worden ondersteund (zoals dubbele aanhalingstekens, backslashes of regeleinden).
-
-Controleer en hernoem de bestanden met ongebruikelijke tekens en probeer het opnieuw.</translation> 
-        </message> 
-        <message id="logicErrorFullListParsingErrorTitle"> 
-            <source>Invalid file name</source> 
-            <translation>Ongeldige bestandsnaam</translation> 
-        </message> 
         <message id="logsStatusCompression"> 
             <source>Compressing logs…</source> 
             <translation>Logboeken comprimeren…</translation> 
@@ -1960,6 +1376,10 @@ Controleer en hernoem de bestanden met ongebruikelijke tekens en probeer het opn
         <message id="logsUploadErrorTooltip"> 
             <source>The last upload failed. Please check your internet connection and make sure at least one kDrive user is signed in. Uploads are limited to 10 per day.</source> 
             <translation>De laatste upload is mislukt. Controleer uw internetverbinding en zorg ervoor dat er ten minste één kDrive-gebruiker is ingelogd. Uploads zijn beperkt tot 10 per dag.</translation> 
+        </message> 
+        <message id="logsUploadSuccess"> 
+            <source>The debug folder was successfully sent to Infomaniak Support.</source> 
+            <translation>De debugmap is met succes verzonden naar Infomaniak-ondersteuning.</translation> 
         </message> 
         <message id="manageSyncSelectedSize"> 
             <source>%1 selected</source> 
@@ -1995,7 +1415,7 @@ Wat wilt u doen?</translation>
             <source>and another element</source> 
             <translation>
                 <numerusform>en nog iets</numerusform> 
-                <numerusform>en %1 andere elementen</numerusform> 
+                <numerusform>en %n andere elementen</numerusform> 
             </translation>
         </message> 
         <message id="manyDeleteDialogSoftLimitContent"> 
@@ -2034,10 +1454,6 @@ Het analyseren van deze gegevens stelt ons team in staat de interface van de app
             <source>Resume all</source> 
             <translation>Alles hervatten</translation> 
         </message> 
-        <message id="moveCancelErrorTitle"> 
-            <source>Move canceled</source> 
-            <translation>Verplaatsing geannuleerd</translation> 
-        </message> 
         <message id="moveDeletedFilesToRecycleBinSetting"> 
             <source>Move deleted files to the computer’s recycle bin</source> 
             <translation>Verwijderde bestanden naar de prullenbak van de computer verplaatsen</translation> 
@@ -2070,14 +1486,6 @@ Het analyseren van deze gegevens stelt ons team in staat de interface van de app
             <source>Not synced</source> 
             <translation>Niet gesynchroniseerd</translation> 
         </message> 
-        <message id="notificationsDisabledAlways"> 
-            <source>Always</source> 
-            <translation>Altijd</translation> 
-        </message> 
-        <message id="notificationsDisabledNever"> 
-            <source>Never</source> 
-            <translation>Nooit</translation> 
-        </message> 
         <message id="notifyOnFileExcluded"> 
             <source>Receive a notification when a file is excluded</source> 
             <translation>Een melding ontvangen wanneer een bestand wordt uitgesloten</translation> 
@@ -2106,17 +1514,9 @@ Het analyseren van deze gegevens stelt ons team in staat de interface van de app
             <source>For each kDrive, you can choose where it is synced on your computer and which folders to sync.</source> 
             <translation>Voor elk kDrive kunt u kiezen waar het op uw computer wordt gesynchroniseerd en welke mappen worden gesynchroniseerd.</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionExclusion"> 
-            <source>Synced content:</source> 
-            <translation>Gesynchroniseerde inhoud:</translation> 
-        </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionExclusionMac"> 
             <source>Synced content: %1</source> 
             <translation>Gesynchroniseerde inhoud: %1</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionLocation"> 
-            <source>Location:</source> 
-            <translation>Locatie:</translation> 
         </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionLocationMac"> 
             <source>Location: %1</source> 
@@ -2130,35 +1530,11 @@ Het analyseren van deze gegevens stelt ons team in staat de interface van de app
             <source>Choose the folders to sync on this computer</source> 
             <translation>Kies de mappen om op deze computer te synchroniseren</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncDescription"> 
-            <source>Files are only downloaded when opened, to save disk space.</source> 
-            <translation>Bestanden worden alleen gedownload bij het openen, om schijfruimte te besparen.</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncTitle"> 
-            <source>Enable Lite Sync</source> 
-            <translation>Lite Sync inschakelen</translation> 
-        </message> 
         <message id="onboardingAlreadySyncedDriveTooltip"> 
             <source>This kDrive is already configured.
 Go to your settings to modify it.</source> 
             <translation>Dit kDrive is al geconfigureerd.
 Ga naar uw instellingen om het te wijzigen.</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionDescription"> 
-            <source>Authorize kDrive in macOS settings:</source> 
-            <translation>Autoriseer kDrive in de macOS-instellingen:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionTitle"> 
-            <source>Activate kDrive on your Mac</source> 
-            <translation>Activeer kDrive op uw Mac</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskDescription"> 
-            <source>To complete the installation, you must authorize kDrive to access your:</source> 
-            <translation>Om de installatie te voltooien, moet u kDrive toestemming geven om toegang te krijgen tot uw mappen:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskTitle"> 
-            <source>Authorize access to files</source> 
-            <translation>Toegang tot mappen autoriseren</translation> 
         </message> 
         <message id="onboardingDriveSelectionNoDriveDescription"> 
             <source>Get started for free with my kSuite,
@@ -2173,10 +1549,6 @@ of kies een abonnement dat bij uw behoeften past.</translation>
         <message id="onboardingDriveSelectionSelectTitle"> 
             <source>Choose the kDrives to sync on this computer:</source> 
             <translation>Kies de kDrives om op deze computer te synchroniseren:</translation> 
-        </message> 
-        <message id="onboardingDriveSelectionSyncInProgress"> 
-            <source>Sync in progress</source> 
-            <translation>Synchronisatie bezig</translation> 
         </message> 
         <message id="onboardingDriveSelectionTitle"> 
             <source>Good to see you!</source> 
@@ -2213,14 +1585,6 @@ Log in en houd uw documenten gesynchroniseerd op al uw apparaten.</translation>
         <message id="onboardingLoginHintWebAuth"> 
             <source>Login from your browser…</source> 
             <translation>Inloggen via uw browser…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingDescription"> 
-            <source>Retrieving your information…</source> 
-            <translation>Uw gegevens ophalen…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingTitle"> 
-            <source>One moment…</source> 
-            <translation>Een ogenblik…</translation> 
         </message> 
         <message id="onboardingLoginTitle"> 
             <source>Welcome to kDrive</source> 
@@ -2272,10 +1636,6 @@ Even geduld alstublieft.</translation>
         <message id="openKDriveAtStartupSetting"> 
             <source>Open kDrive when the computer starts</source> 
             <translation>kDrive openen wanneer de computer start</translation> 
-        </message> 
-        <message id="openLoginPage"> 
-            <source>Open the sign-in page</source> 
-            <translation>De inlogpagina openen</translation> 
         </message> 
         <message id="pathCopiedToClipboard"> 
             <source>Path copied to clipboard</source> 
@@ -2334,28 +1694,19 @@ Even geduld alstublieft.</translation>
             <source>Test</source> 
             <translation>Test</translation> 
         </message> 
-        <message id="remoteLocation"> 
-            <source>Location on kDrive</source> 
-            <translation>Locatie op kDrive</translation> 
-        </message> 
         <message id="searchBoxPlaceholder"> 
             <source>Search in %1</source> 
             <translation>Zoeken in %1</translation> 
         </message> 
-        <message id="searchPlaceholder"> 
-            <source>Search…</source> 
-            <extracomment>Search field placeholder in SearchSheetView.</extracomment> 
-            <translation>Search…</translation> 
-        </message> 
         <message id="searchResultOpenInBrowserTooltip"> 
-            <source>This file is not available locally and will be opened in your browser</source> 
+            <source>This item is not available on this device. It will open in kDrive online.</source> 
             <extracomment>Tooltip shown on search results when file is not available locally and will open in browser.</extracomment> 
-            <translation>This file is not available locally and will be opened in your browser</translation> 
+            <translation>Dit item is niet beschikbaar op dit apparaat. Het wordt geopend in kDrive online.</translation> 
         </message> 
         <message id="searchYourFiles"> 
             <source>Search your files</source> 
             <extracomment>Empty search state title in SearchSheetView before any query is entered.</extracomment> 
-            <translation>Search your files</translation> 
+            <translation>Zoek in uw bestanden</translation> 
         </message> 
         <message id="selectFoldersToSync"> 
             <source>Select the folders to sync on this computer.</source> 
@@ -2393,14 +1744,6 @@ Deze gegevens stellen ons team in staat de applicatie snel te corrigeren en te o
             <source>General</source> 
             <translation>Algemeen</translation> 
         </message> 
-        <message id="sidebarItemKDriveTitle"> 
-            <source>kDrive folder</source> 
-            <translation>kDrive-map</translation> 
-        </message> 
-        <message id="signInBrowser"> 
-            <source>Sign in using your browser</source> 
-            <translation>Inloggen via uw browser</translation> 
-        </message> 
         <message id="statusBarOpenApp"> 
             <source>Open kDrive</source> 
             <translation>kDrive openen</translation> 
@@ -2418,9 +1761,10 @@ Deze gegevens stellen ons team in staat de applicatie snel te corrigeren en te o
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>kDrive-bestanden van andere synchronisaties</translation> 
         </message> 
-        <message id="storageDeviceNameMac"> 
-            <source>Macintosh</source> 
-            <translation>Macintosh</translation> 
+        <message id="storageDiskAlmostFullDescription"> 
+            <source>Your disk is almost full. Delete or move personal files from this disk to keep syncing your data.</source> 
+            <extracomment>Storage page: description of the card shown when the disk holding the synchronized folder is almost full. The disk may be internal or external. Title is errNotEnoughDiskSpaceTitle, button is buttonManageDiskSpace.</extracomment> 
+            <translation>Uw schijf is bijna vol. Verwijder of verplaats persoonlijke bestanden van deze schijf om uw gegevens te blijven synchroniseren.</translation> 
         </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
@@ -2440,30 +1784,6 @@ Deze gegevens stellen ons team in staat de applicatie snel te corrigeren en te o
         <message id="storageLoadingHint"> 
             <source>Loading space usage…</source> 
             <translation>Ruimtegebruik laden…</translation> 
-        </message> 
-        <message id="storageMacFreeSpace"> 
-            <source>Free space</source> 
-            <translation>Vrije ruimte</translation> 
-        </message> 
-        <message id="storageMacUsedByComputer"> 
-            <source>Other files</source> 
-            <translation>Overige bestanden</translation> 
-        </message> 
-        <message id="storageMacUsedByKDrive"> 
-            <source>kDrive files stored on your device</source> 
-            <translation>kDrive-bestanden die op je apparaat zijn opgeslagen</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSDescription"> 
-            <source>kDrive can’t access the volume
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <translation>kDrive heeft geen toegang tot het volume
-Zorg ervoor dat het correct is aangesloten,
-ontgrendeld en toegankelijk is vanaf uw computer.</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSTitle"> 
-            <source>The volume is not accessible</source> 
-            <translation>Het volume is niet toegankelijk</translation> 
         </message> 
         <message id="storageOnlineFree"> 
             <source>Available space on your subscription</source> 
@@ -2488,10 +1808,6 @@ ontgrendeld en toegankelijk is vanaf uw computer.</translation>
             <extracomment>Storage page: description of the Sync card (storageSyncBlockTitle), next to the titleManageSynchronization link. Computer variant of storageSyncBlockMacDescription.</extracomment> 
             <translation>Beheer gesynchroniseerde mappen om ruimte vrij te maken op uw computer.</translation> 
         </message> 
-        <message id="storageSyncBlockMacDescription"> 
-            <source>Manage synchronized folders to free up space on your Mac.</source> 
-            <translation>Beheer gesynchroniseerde mappen om ruimte vrij te maken op uw Mac.</translation> 
-        </message> 
         <message id="storageSyncBlockTitle"> 
             <source>Sync</source> 
             <translation>Synchronisatie</translation> 
@@ -2501,24 +1817,9 @@ ontgrendeld en toegankelijk is vanaf uw computer.</translation>
             <extracomment>Title shown for the main system volume when it has no filesystem label.</extracomment> 
             <translation>Deze computer</translation> 
         </message> 
-        <message id="storageThisComputerTitle"> 
-            <source>This PC - %1 - %2</source> 
-            <extracomment>Label for the local computer entry in the storage view; first %@ is computer name, second %@ is disk identifier.</extracomment> 
-            <translation>Deze pc - %1 - %2</translation> 
-        </message> 
         <message id="storageUsageLabel"> 
             <source>%1 of %2 used</source> 
             <translation>%1 van %2 gebruikt</translation> 
-        </message> 
-        <message id="storedOnline"> 
-            <source>Stored online</source> 
-            <translation>Online opgeslagen</translation> 
-        </message> 
-        <message id="storedOnlineDescription"> 
-            <source>Your files remain in the cloud and do not use space on your computer.
-An internet connection is required to access them.</source> 
-            <translation>Uw bestanden blijven in de cloud en gebruiken geen ruimte op uw computer.
-Een internetverbinding is vereist om ze te openen.</translation> 
         </message> 
         <message id="syncErrorTooltip"> 
             <source>Sync error</source> 
@@ -2536,45 +1837,20 @@ Een internetverbinding is vereist om ze te openen.</translation>
             <source>Sync</source> 
             <translation>Synchronisatie</translation> 
         </message> 
-        <message id="syncModeApplying"> 
-            <source>Your new sync mode is being applied…</source> 
-            <translation>Uw nieuwe synchronisatiemodus wordt toegepast…</translation> 
-        </message> 
-        <message id="syncRules"> 
-            <source>Sync rules</source> 
-            <translation>Synchronisatieregels</translation> 
-        </message> 
-        <message id="syncShortStatusError"> 
-            <source>An error occurred</source> 
-            <translation>Er is een fout opgetreden</translation> 
-        </message> 
-        <message id="syncShortStatusIdle"> 
-            <source>Last sync was successful</source> 
-            <translation>Laatste synchronisatie geslaagd</translation> 
-        </message> 
-        <message id="syncShortStatusPaused"> 
-            <source>Sync is paused</source> 
-            <translation>Synchronisatie is gepauzeerd</translation> 
-        </message> 
-        <message id="syncShortStatusRunning"> 
-            <source>Sync is running</source> 
-            <translation>Synchronisatie is bezig</translation> 
-        </message> 
         <message id="syncStatusAnalysing"> 
-            <source>Searching for changes…</source> 
-            <translation>Zoeken naar wijzigingen…</translation> 
+            <source>Search for Changes</source> 
+            <translation>Zoeken naar wijzigingen</translation> 
         </message> 
         <message id="syncStatusExploring"> 
-            <source>Scanning files to synchronize…</source> 
-            <translation>Te synchroniseren bestanden doorzoeken…</translation> 
+            <source>Listing files to sync (%1 files listed)</source> 
+            <translation>Bestanden weergeven die moeten worden gesynchroniseerd (%1 bestanden aangetroffen)</translation> 
         </message> 
-        <message id="syncStatusPropagating"> 
-            <source>%1 item synchronized out of %2…</source> 
-            <translation>%1 van %2 elementen gesynchroniseerd…</translation> 
-        </message> 
-        <message id="syncStatusPropagating-plural"> 
-            <source>%1 items synchronized out of %2…</source> 
-            <translation>%1 van %2 elementen gesynchroniseerd…</translation> 
+        <message numerus="yes" id="syncStatusPropagating"> 
+            <source>%1 item synchronized out of %2</source> 
+            <translation>
+                <numerusform>%1 item gesynchroniseerd uit %2</numerusform> 
+                <numerusform>%1 items gesynchroniseerd van de %2</numerusform> 
+            </translation>
         </message> 
         <message id="syncSuccessTooltip"> 
             <source>Synced</source> 
@@ -2638,16 +1914,6 @@ De synchronisatie wordt automatisch hervat zodra u weer verbinding hebt.</transl
             <source>Sync</source> 
             <translation>Synchronisatie</translation> 
         </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedDescription"> 
-            <source>A file or folder in your sync folder appears to be corrupted.
-Sync has been paused. Please check your files and try again.</source> 
-            <translation>Een bestand of map in uw synchronisatiemap lijkt beschadigd te zijn.
-De synchronisatie is onderbroken. Controleer uw bestanden en probeer het opnieuw.</translation> 
-        </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedTitle"> 
-            <source>Corrupted file detected</source> 
-            <translation>Beschadigd bestand gedetecteerd</translation> 
-        </message> 
         <message id="tabTitleActivities"> 
             <source>Activity</source> 
             <translation>Activiteit</translation> 
@@ -2668,45 +1934,19 @@ De synchronisatie is onderbroken. Controleer uw bestanden en probeer het opnieuw
             <source>The folder must be empty, must not be the root of a drive, and must not contain or be inside an already synced folder.</source> 
             <translation>De map moet leeg zijn, mag niet de root van een schijf zijn en mag geen reeds gesynchroniseerde map bevatten of daarin opgenomen zijn.</translation> 
         </message> 
-        <message id="teachingTipInvalidFolderTitle"> 
-            <source>This folder cannot be used</source> 
-            <translation>Deze map kan niet worden gebruikt</translation> 
-        </message> 
-        <message id="titleConflictIndividualResolution"> 
-            <source>Individual handling</source> 
-            <translation>Afzonderlijke verwerking</translation> 
-        </message> 
         <message id="titleManageSynchronization"> 
             <source>Manage synchronization</source> 
             <translation>Synchronisatie beheren</translation> 
         </message> 
-        <message id="tooltipExclusionRuleNotifications"> 
-            <source>A notification informs you when a file is excluded by this rule</source> 
-            <translation>Een melding informeert u wanneer een bestand door deze regel wordt uitgesloten</translation> 
-        </message> 
-        <message id="trayIconButtonCloseKDrive.Label"> 
-            <source>Close kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>kDrive sluiten</translation> 
-        </message> 
-        <message id="trayIconButtonOpenKDrive.Label"> 
-            <source>Open kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>kDrive openen</translation> 
-        </message> 
-        <message id="trayIconButtonOpenSettings.Label"> 
-            <source>Settings</source> 
-            <translation>Instellingen</translation> 
-        </message> 
         <message id="tryDifferentSearchTerm"> 
             <source>Try a different search term</source> 
             <extracomment>Empty search state subtitle when no result matches the user query in SearchSheetView.</extracomment> 
-            <translation>Try a different search term</translation> 
+            <translation>Probeer een andere zoekterm</translation> 
         </message> 
         <message id="typeToStartSearching"> 
             <source>Type to start searching</source> 
             <extracomment>Empty search state subtitle in SearchSheetView before the user enters a query.</extracomment> 
-            <translation>Type to start searching</translation> 
+            <translation>Typ om te beginnen met zoeken</translation> 
         </message> 
         <message id="unableToCreateRemoteFolderTeachingTipContent"> 
             <source>Check that your internet connection is active, that this name is not already in use, and that it does not contain invalid characters.</source> 
@@ -2715,10 +1955,6 @@ De synchronisatie is onderbroken. Controleer uw bestanden en probeer het opnieuw
         <message id="unableToCreateRemoteFolderTeachingTipTitle"> 
             <source>Unable to create this folder</source> 
             <translation>Kan deze map niet aanmaken</translation> 
-        </message> 
-        <message id="unauthorizedAccess"> 
-            <source>Unauthorized access</source> 
-            <translation>Ongeautoriseerde toegang</translation> 
         </message> 
         <message id="unavailableContentNoActivityDescription"> 
             <source>Your files are accessible and synced.</source> 
@@ -2738,39 +1974,9 @@ Als het probleem aanhoudt, neem dan contact op met ondersteuning.</translation>
             <source>An unexpected error occurred</source> 
             <translation>Er is een onverwachte fout opgetreden</translation> 
         </message> 
-        <message id="untilTomorrow"> 
-            <source>Until tomorrow</source> 
-            <translation>Tot morgen</translation> 
-        </message> 
         <message id="updateAvailable"> 
             <source>kDrive %1 available</source> 
             <translation>kDrive %1 beschikbaar</translation> 
-        </message> 
-        <message id="updateDialogDescription"> 
-            <source>Installation takes less than a minute.
-Your synchronization will resume automatically at the end.</source> 
-            <translation>De installatie duurt minder dan een minuut.
-Uw synchronisatie wordt automatisch hervat na afloop.</translation> 
-        </message> 
-        <message id="updateDialogIgnoreVersion"> 
-            <source>Ignore this version</source> 
-            <translation>Deze versie negeren</translation> 
-        </message> 
-        <message id="updateDialogInstallNow"> 
-            <source>Install now</source> 
-            <translation>Nu installeren</translation> 
-        </message> 
-        <message id="updateDialogRemindLater"> 
-            <source>Remind me later</source> 
-            <translation>Herinner me later</translation> 
-        </message> 
-        <message id="updateDialogSeeWhatsNew"> 
-            <source>See what’s new</source> 
-            <translation>Bekijk de nieuwigheden</translation> 
-        </message> 
-        <message id="updateDialogSubtitle"> 
-            <source>Version %1 · You are using %2</source> 
-            <translation>Versie %1 · U gebruikt %2</translation> 
         </message> 
         <message id="updateDialogTitle"> 
             <source>Update available</source> 
@@ -2790,18 +1996,6 @@ Werk de applicatie bij om toegang te krijgen tot uw bestanden en de synchronisat
             <source>Update</source> 
             <translation>Update</translation> 
         </message> 
-        <message id="uploadNotTerminatedErrorTitle"> 
-            <source>Incomplete upload</source> 
-            <translation>Onvolledig uploaden</translation> 
-        </message> 
-        <message id="userExclusionAppListHeaderDescription"> 
-            <source>Exclude certain apps from synchronization.</source> 
-            <translation>Bepaalde apps uitsluiten van synchronisatie.</translation> 
-        </message> 
-        <message id="userExclusionFileListDescription"> 
-            <source>Add files to exclude from sync.</source> 
-            <translation>Bestanden toevoegen om uit de synchronisatie uit te sluiten.</translation> 
-        </message> 
         <message id="userExclusionFileListHeader"> 
             <source>Custom exclusion rules</source> 
             <translation>Aangepaste uitsluitingsregels</translation> 
@@ -2818,60 +2012,6 @@ Werk de applicatie bij om toegang te krijgen tot uw bestanden en de synchronisat
             <source>Third-party licenses</source> 
             <translation>Licenties van derden</translation> 
         </message> 
-        <message id="winInformationBlockSynchroErrorTitle"> 
-            <source>You have a sync error</source> 
-            <extracomment>Title in the Windows information banner when there is exactly one synchronization error.</extracomment> 
-            <translation>U heeft een synchronisatiefout</translation> 
-        </message> 
-        <message id="winInformationBlockSynchroErrorTitle-plural"> 
-            <source>You have {0} sync errors</source> 
-            <extracomment>Title in the Windows information banner when there are multiple sync errors; {0} is the error count.</extracomment> 
-            <translation>U heeft {0} synchronisatiefouten</translation> 
-        </message> 
-        <message id="winStorageMissingDiskDescription"> 
-            <source>kDrive cannot access disk %1
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <extracomment>Description shown when a storage disk is missing or inaccessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>kDrive heeft geen toegang tot schijf %1
-Zorg ervoor dat deze correct is aangesloten,
-ontgrendeld en toegankelijk is vanaf uw computer.</translation> 
-        </message> 
-        <message id="winStorageMissingDiskTitle"> 
-            <source>Storage disk %1 is not accessible</source> 
-            <extracomment>Title shown when a storage disk is not accessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>Opslagschijf %1 is niet toegankelijk</translation> 
-        </message> 
-        <message numerus="yes" id="winbuttonRemoveFileExclusionRule"> 
-            <source>Remove</source> 
-            <extracomment>Button to remove a single selected file exclusion rule from the exclusion list.</extracomment> 
-            <translation>
-                <numerusform>Verwijderen</numerusform> 
-                <numerusform>Verwijderen (%1 regels)</numerusform> 
-            </translation>
-        </message> 
-        <message id="linuxSettingsCheckingUpdates">
-            <source>Checking for updates…</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Zoeken naar updates…</translation>
-        </message>
-        <message id="linuxSettingsSaveError">
-            <source>Unable to save this setting. Please try again.</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Deze instelling kon niet worden opgeslagen. Probeer het opnieuw.</translation>
-        </message>
-        <message id="linuxSettingsUpdateUnavailable">
-            <source>Unable to check for updates</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Kan niet op updates controleren</translation>
-        </message>
-    </context> 
-    <context>
-        <name></name> 
-        <message id="applyingChange"> 
-            <source>Applying change…</source> 
-            <translation>Wijziging toepassen…</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2885,6 +2025,29 @@ ontgrendeld en toegankelijk is vanaf uw computer.</translation>
         <message id="buttonOpenParentFolder"> 
             <source>Open parent folder</source> 
             <translation>Bovenliggende map openen</translation> 
+        </message> 
+    </context> 
+    <context>
+        <name></name> 
+        <message id="buttonSaveAnyway"> 
+            <source>Save anyway</source> 
+            <extracomment>Primary action that bypasses the reachability check.</extracomment> 
+            <translation>Toch opslaan</translation> 
+        </message> 
+        <message id="proxyConnectionFailedDescription"> 
+            <source>The connection to the proxy server could not be established.</source> 
+            <extracomment>Dialog description.</extracomment> 
+            <translation>De verbinding met de proxyserver kon niet tot stand worden gebracht.</translation> 
+        </message> 
+        <message id="proxyConnectionFailedTitle"> 
+            <source>Unable to connect to the proxy</source> 
+            <extracomment>Dialog title.</extracomment> 
+            <translation>Kan geen verbinding maken met de proxy</translation> 
+        </message> 
+        <message id="proxySaveAnywayQuestion"> 
+            <source>Do you still want to save these settings?</source> 
+            <extracomment>Emphasized confirmation question.</extracomment> 
+            <translation>Wil je deze instellingen toch opslaan?</translation> 
         </message> 
     </context> 
     <context>
@@ -2926,20 +2089,6 @@ Als het probleem aanhoudt, neem dan contact op met onze ondersteuning en voeg de
     </context> 
     <context>
         <name></name> 
-        <message id="deleteCancelErrorTitle"> 
-            <source>Deletion canceled</source> 
-            <translation>Verwijdering geannuleerd</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="duplicateNamesErrorTitle"> 
-            <source>Duplicate names</source> 
-            <translation>Dubbele namen</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errCreateCancelDescription"> 
             <source>You do not have the required permissions to add a %1 to this location.
 Request access from the owner or administrator.</source> 
@@ -2963,13 +2112,6 @@ Vraag toegang aan bij de eigenaar of beheerder.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="errDuplicateNamesDescription"> 
-            <source>A file or folder with this name already exists.</source> 
-            <translation>Er bestaat al een bestand of map met deze naam.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errEditCancelDescription"> 
             <source>You do not have the rights to edit this file.
 The original version has been kept and your edit has been saved in a separate file with “conflict” in its name. Request access from the owner or administrator.</source> 
@@ -2989,13 +2131,6 @@ De originele versie is bewaard en uw bewerking is opgeslagen in een apart bestan
         <message id="errExcludedByTemplateDescription"> 
             <source>An exclusion rule is preventing this %1 from being synced.</source> 
             <translation>Een uitsluitingsregel verhindert de synchronisatie van dit %1.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="errFileExistsDescription"> 
-            <source>A file with this name already exists.</source> 
-            <translation>Er bestaat al een bestand met deze naam.</translation> 
         </message> 
     </context> 
     <context>
@@ -3058,13 +2193,6 @@ Uw wijzigingen worden later gesynchroniseerd.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="labelKDriveVersion"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="largeFolderRecommendation"> 
             <source>The full folder is large.
 To speed up the upload, we recommend sending only the last kDrive session.</source> 
@@ -3077,51 +2205,27 @@ Om het uploaden te versnellen, raden we aan alleen de laatste kDrive-sessie te v
         </message> 
     </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogDescription">
-            <source>Your files will stop syncing until the next time you open the application.</source>
-            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment>
-            <translation>De synchronisatie van je bestanden wordt onderbroken totdat je de toepassing opnieuw opent.</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="logsUploadCanceled"> 
+            <source>The debug folder upload was canceled.</source> 
+            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
+            <translation>Het uploaden van de debugmap is geannuleerd.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogTitle">
-            <source>Do you really want to quit kDrive?</source>
-            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment>
-            <translation>Weet je zeker dat je kDrive wilt afsluiten?</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogDescription"> 
+            <source>Your files will stop syncing until the next time you open the application.</source> 
+            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment> 
+            <translation>De synchronisatie van je bestanden wordt onderbroken totdat je de toepassing opnieuw opent.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="logsUploadCanceled">
-            <source>The debug folder upload was canceled.</source>
-            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment>
-            <translation>Het uploaden van de debugmap is geannuleerd.</translation>
-        </message>
-        <message id="logsUploadSuccess">
-            <source>The debug folder was successfully sent to Infomaniak Support.</source>
-            <translation>De debugmap is met succes verzonden naar Infomaniak-ondersteuning.</translation>
-        </message>
-        <message id="buttonSaveAnyway">
-            <source>Save anyway</source>
-            <extracomment>Primary action that bypasses the reachability check.</extracomment>
-            <translation>Toch opslaan</translation>
-        </message>
-        <message id="proxyConnectionFailedDescription">
-            <source>The connection to the proxy server could not be established.</source>
-            <extracomment>Dialog description.</extracomment>
-            <translation>De verbinding met de proxyserver kon niet tot stand worden gebracht.</translation>
-        </message>
-        <message id="proxyConnectionFailedTitle">
-            <source>Unable to connect to the proxy</source>
-            <extracomment>Dialog title.</extracomment>
-            <translation>Kan geen verbinding maken met de proxy</translation>
-        </message>
-        <message id="proxySaveAnywayQuestion">
-            <source>Do you still want to save these settings?</source>
-            <extracomment>Emphasized confirmation question.</extracomment>
-            <translation>Wil je deze instellingen toch opslaan?</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogTitle"> 
+            <source>Do you really want to quit kDrive?</source> 
+            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment> 
+            <translation>Weet je zeker dat je kDrive wilt afsluiten?</translation> 
+        </message> 
+    </context> 
 </TS>
