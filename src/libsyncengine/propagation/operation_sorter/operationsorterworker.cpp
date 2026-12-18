@@ -39,7 +39,11 @@ void OperationSorterWorker::execute() {
 
     _reorderings.clear();
     _syncPal->_syncOps->startUpdate();
-    _filter.filterOperations();
+    if (const auto exitCode = _filter.filterOperations(); exitCode != ExitCode::Ok) {
+        LOG_SYNCPAL_WARN(_logger, "Invalid operation detected, aborting sort: code=" << exitCode);
+        setDone(exitCode);
+        return;
+    }
     sortOperations();
 
     LOG_SYNCPAL_INFO(_logger, "Operation sorting finished in: " << timer.elapsed<DoubleSeconds>().count() << "s");

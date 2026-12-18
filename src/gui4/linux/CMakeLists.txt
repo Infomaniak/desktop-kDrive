@@ -64,6 +64,8 @@ set(GUI_SOURCE_FILES # C++ files for the GUI application
         app/cache/parametersstore.h
         app/cache/syncerrorsprojection.cpp
         app/cache/syncerrorsprojection.h
+        app/desktop/desktopenvironment.cpp
+        app/desktop/desktopenvironment.h
         app/desktop/filemanager.cpp
         app/desktop/filemanager.h
         app/desktop/notificationservice.cpp

@@ -20,14 +20,18 @@
 
 #include "app/cache/appcache.h"
 #include "app/cache/syncerrorsprojection.h"
+#include "app/desktop/desktopenvironment.h"
 #include "app/desktop/systemcolorscheme.h"
 #include "app/useractions/useractionlog.h"
 #include "libcommon/utility/cstypes.h"
 
 #include <QAction>
 #include <QApplication>
+#include <QColor>
 #include <QIcon>
 #include <QLoggingCategory>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QWindow>
 #include <QTimer>
 
@@ -141,27 +145,87 @@ std::optional<TrayIconVariant> readTrayIconVariantOverride() {
     return std::nullopt;
 }
 
-// Linux exposes no panel background color, so the choice relies on the desktop and the system color scheme.
-TrayIconVariant resolveAutomaticTrayIconVariant(const SystemColorScheme &systemColorScheme, QString &source) {
-    // The GNOME top bar stays dark whatever the color scheme.
-    if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"GNOME"_s, Qt::CaseInsensitive)) {
-        source = u"GNOME top bar"_s;
+// Panels are dark unless the desktop explicitly prefers light: "no preference" also comes with dark panels, such as
+// the default Mixed mode of Cinnamon.
+TrayIconVariant portalTrayIconVariant(const SystemColorScheme &systemColorScheme, QString &source) {
+    const std::optional<PortalColorScheme> portalColorScheme = systemColorScheme.portalColorScheme();
+    if (!portalColorScheme.has_value()) {
+        source = u"default"_s;
         return TrayIconVariant::White;
     }
 
-    switch (systemColorScheme.colorScheme()) {
-        case Qt::ColorScheme::Light:
-            source = u"system color scheme"_s;
+    source = u"desktop portal"_s;
+    return portalColorScheme.value() == PortalColorScheme::PreferLight ? TrayIconVariant::Black : TrayIconVariant::White;
+}
+
+// Reads the `[Colors:Window] BackgroundNormal` color (`r,g,b`) of a Plasma style. QSettings splits it into a list.
+std::optional<QColor> plasmaStyleBackgroundColor(const QString &styleName) {
+    const QString colorsPath =
+            QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"plasma/desktoptheme/%1/colors"_s.arg(styleName));
+    if (colorsPath.isEmpty()) {
+        return std::nullopt;
+    }
+
+    const QSettings colors(colorsPath, QSettings::IniFormat);
+    const QStringList components = colors.value(u"Colors:Window/BackgroundNormal"_s).toStringList();
+    if (components.size() < 3) {
+        return std::nullopt;
+    }
+
+    bool redOk = false;
+    bool greenOk = false;
+    bool blueOk = false;
+    const QColor color(components.at(0).trimmed().toInt(&redOk), components.at(1).trimmed().toInt(&greenOk),
+                       components.at(2).trimmed().toInt(&blueOk));
+    if (!redOk || !greenOk || !blueOk || !color.isValid()) {
+        return std::nullopt;
+    }
+
+    return color;
+}
+
+// The Plasma panel follows the Plasma style (`plasmarc`), which can differ from the window colors the portal reports,
+// as in Breeze Twilight. The default style has no colors of its own and follows the system ones.
+TrayIconVariant plasmaTrayIconVariant(const SystemColorScheme &systemColorScheme, QString &source) {
+    const QString plasmarcPath = QStandardPaths::locate(QStandardPaths::GenericConfigLocation, u"plasmarc"_s);
+    const QString styleName =
+            plasmarcPath.isEmpty() ? QString() : QSettings(plasmarcPath, QSettings::IniFormat).value(u"Theme/name"_s).toString();
+    if (styleName.isEmpty() || styleName == u"default"_s || styleName.contains(u'/')) {
+        return portalTrayIconVariant(systemColorScheme, source);
+    }
+
+    const std::optional<QColor> backgroundColor = plasmaStyleBackgroundColor(styleName);
+    if (!backgroundColor.has_value()) {
+        qCInfo(lcSystemTrayController) << "Cannot read the Plasma style colors | style:" << styleName;
+        return portalTrayIconVariant(systemColorScheme, source);
+    }
+
+    source = u"Plasma style %1"_s.arg(styleName);
+    // Same threshold as the KDE portal uses to report a dark color scheme.
+    constexpr int32_t lightBackgroundGray = 192;
+    return qGray(backgroundColor->rgb()) >= lightBackgroundGray ? TrayIconVariant::Black : TrayIconVariant::White;
+}
+
+// Linux exposes no panel background color, so the choice relies on the desktop and its portal preference.
+TrayIconVariant resolveAutomaticTrayIconVariant(const SystemColorScheme &systemColorScheme, QString &source) {
+    switch (currentDesktopEnvironment()) {
+        case DesktopEnvironment::GnomeClassic:
+            source = u"GNOME Classic panel"_s;
             return TrayIconVariant::Black;
-        case Qt::ColorScheme::Dark:
-            source = u"system color scheme"_s;
+        case DesktopEnvironment::UbuntuGnome:
+            // The Ubuntu shell theme keeps the top bar dark, even with a light color scheme.
+            source = u"Ubuntu top bar"_s;
             return TrayIconVariant::White;
-        case Qt::ColorScheme::Unknown:
+        case DesktopEnvironment::Gnome:
+            // The GNOME top bar turns light only when the color scheme prefers light, which the settings never set.
+            return portalTrayIconVariant(systemColorScheme, source);
+        case DesktopEnvironment::Kde:
+            return plasmaTrayIconVariant(systemColorScheme, source);
+        case DesktopEnvironment::Other:
             break;
     }
 
-    source = u"default"_s;
-    return TrayIconVariant::White;
+    return portalTrayIconVariant(systemColorScheme, source);
 }
 
 bool isPauseStatus(const SyncStatus status) {
@@ -330,7 +394,7 @@ void SystemTrayController::setIconState(const TrayIconState state) {
     _trayIcon.setIcon(QIcon(trayIconPath(_iconState, _iconVariant)));
 }
 
-// The environment override wins; otherwise the variant follows the system color scheme changes.
+// The environment override wins; otherwise the variant follows the desktop portal preference changes.
 void SystemTrayController::initializeIconVariant() {
     if (const auto variantOverride = readTrayIconVariantOverride(); variantOverride.has_value()) {
         _iconVariant = variantOverride.value();
@@ -344,7 +408,7 @@ void SystemTrayController::initializeIconVariant() {
     qCInfo(lcSystemTrayController) << "System tray icon variant selected | variant:" << toQString(_iconVariant)
                                    << "| source:" << source;
 
-    (void) connect(&_systemColorScheme, &SystemColorScheme::colorSchemeChanged, this,
+    (void) connect(&_systemColorScheme, &SystemColorScheme::portalColorSchemeChanged, this,
                    &SystemTrayController::updateAutomaticIconVariant);
 }
 
