@@ -54,6 +54,12 @@ runs:
         run : chmod +x ./infomaniak-build-tools/run-test.sh
         shell: bash
 
+      - name: Debug temp dir
+        if: always()
+        run: |
+            echo "TMPDIR=$TMPDIR"; ls -la /tmp | grep -c kdrive_ || true
+            ls /tmp | grep kdrive_ | sed 's/_[0-9]*$//' | sort | uniq -c | sort -rn | head
+
       - name: Execute tests
         run : |
             export LD_LIBRARY_PATH=${{ github.workspace }}/build-linux/test/:$LD_LIBRARY_PATH
