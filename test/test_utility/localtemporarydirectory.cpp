@@ -66,7 +66,7 @@ LocalTemporaryDirectory::LocalTemporaryDirectory(const std::string &testType, co
 void LocalTemporaryDirectory::createDirectory() {
     // Process-wide counter: guarantees distinct names for directories created within the same second
     // (CppUnit builds all the fixtures, hence all the temporary directories, upfront).
-    static std::atomic<unsigned int> counter{0};
+    static std::atomic<uint32_t> counter{0};
 
     const std::time_t now = std::time(nullptr);
     const std::tm tm = *std::localtime(&now);
