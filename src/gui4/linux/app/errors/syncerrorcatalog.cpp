@@ -89,7 +89,6 @@ CatalogEntry catalogEntry(const SyncErrorKind kind) {
             };
 
         case FileTooBig:
-            // The description depends on the admin rights, see `describeSyncError`.
             return {
                     .traits = {.category = Category::FilesToCheck, .variant = Variant::InfoTooltip, .showsInTray = true},
                     .presentation = {.title = {"errFileTooBigTitle"}, .description = {"errFileTooBigDescription"}},

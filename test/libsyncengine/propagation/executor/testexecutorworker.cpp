@@ -444,6 +444,48 @@ void TestExecutorWorker::testLateJobCallbacksAfterStop() {
     CPPUNIT_ASSERT(job->runSynchronously());
 }
 
+void TestExecutorWorker::testHandleOpsFileTooBigError() {
+    // Create and Edit: the item is blacklisted, an error is reported and the operation nodes are removed.
+    for (const auto opType: {OperationType::Create, OperationType::Edit}) {
+        _syncPal->_syncOps->clear();
+        const auto syncOp = generateSyncOperation(1, Str("big.bin"), opType);
+        syncOp->setTargetSide(ReplicaSide::Remote);
+        _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp->affectedNode());
+        _syncPal->updateTree(ReplicaSide::Remote)->insertNode(syncOp->correspondingNode());
+
+        std::vector<Error> errors;
+        _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
+
+        const auto affectedId = *syncOp->affectedNode()->id();
+        const auto affectedPath = syncOp->affectedNode()->getPath();
+
+        const auto exitInfo = _executorWorker->handleExecutorError(syncOp, {ExitCode::OperationCanceled, ExitCause::FileTooBig});
+
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+        CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(affectedPath, ReplicaSide::Local));
+        CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists(affectedId));
+        CPPUNIT_ASSERT_EQUAL(size_t(1), errors.size());
+        CPPUNIT_ASSERT_EQUAL(ExitCode::OperationCanceled, errors.front().exitCode());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FileTooBig, errors.front().exitCause());
+    }
+
+    // Other operation types: the error is returned unchanged and nothing is blacklisted.
+    {
+        _syncPal->_syncOps->clear();
+        _syncPal->clearTmpBlacklist();
+        const auto syncOp = generateSyncOperation(1, Str("big.bin"), OperationType::Move);
+        syncOp->setTargetSide(ReplicaSide::Remote);
+        _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp->affectedNode());
+
+        const auto exitInfo =
+                _executorWorker->handleOpsFileTooBigError(syncOp, {ExitCode::OperationCanceled, ExitCause::FileTooBig});
+
+        CPPUNIT_ASSERT_EQUAL(ExitCode::OperationCanceled, exitInfo.code());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FileTooBig, exitInfo.cause());
+        CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(syncOp->affectedNode()->getPath(), ReplicaSide::Local));
+    }
+}
+
 void TestExecutorWorker::testPropagateConflictToDbAndTree() {
     bool propagateChange = false;
     const auto syncOp = generateSyncOperation(1, Str("test"));

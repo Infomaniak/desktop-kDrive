@@ -38,7 +38,7 @@ extension SynchroErrorKind {
         case .fileRescued:
             return .node(cancelTypes: [.FileRescued])
         case .fileTooBig:
-            return .node(exitCodes: [.BackError], exitCauses: [.FileTooBig])
+            return .node(exitCodes: [.BackError, .OperationCanceled], exitCauses: [.FileTooBig])
         case .forbiddenCharEndWithSpace:
             return .node(inconsistencyTypes: [.ForbiddenCharEndWithSpace])
         case .forbiddenChar:
