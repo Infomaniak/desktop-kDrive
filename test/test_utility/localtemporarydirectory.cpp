@@ -64,21 +64,28 @@ LocalTemporaryDirectory::LocalTemporaryDirectory(const std::string &testType, co
 }
 
 void LocalTemporaryDirectory::createDirectory() {
+    // Process-wide counter: guarantees distinct names for directories created within the same second
+    // (CppUnit builds all the fixtures, hence all the temporary directories, upfront).
+    static std::atomic<unsigned int> counter{0};
+
     const std::time_t now = std::time(nullptr);
     const std::tm tm = *std::localtime(&now);
     std::ostringstream woss;
     woss << std::put_time(&tm, "%Y%m%d_%H%M%S");
 
     const auto basePath = _inputPath.empty() ? std::filesystem::temp_directory_path() : _inputPath;
-    _path = basePath / ("kdrive_" + _testType + "_unit_tests_" + woss.str());
-    int retryCount = 0;
-    const int maxRetry = 100;
-    while (!std::filesystem::create_directory(_path) && retryCount < maxRetry) {
-        retryCount++;
-        _path = basePath / ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + std::to_string(retryCount));
-    }
+    const auto prefix = "kdrive_" + _testType + "_unit_tests_" + woss.str() + "_";
 
-    if (retryCount == maxRetry) {
+    // The retry loop only handles collisions with directories created by another process.
+    constexpr int maxRetry = 100;
+    int retryCount = 0;
+    bool created = false;
+    do {
+        _path = basePath / (prefix + std::to_string(counter.fetch_add(1)));
+        created = std::filesystem::create_directory(_path);
+    } while (!created && ++retryCount < maxRetry);
+
+    if (!created) {
         throw std::runtime_error("Failed to create local temporary directory");
     }
 
