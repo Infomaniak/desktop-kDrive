@@ -64,6 +64,10 @@ LocalTemporaryDirectory::LocalTemporaryDirectory(const std::string &testType, co
 }
 
 void LocalTemporaryDirectory::createDirectory() {
+    // Process-wide counter: guarantees distinct names for directories created within the same second
+    // (CppUnit builds all the fixtures, hence all the temporary directories, upfront).
+    static std::atomic<uint32_t> counter{0};
+
     const std::time_t now = std::time(nullptr);
     const std::tm tm = *std::localtime(&now);
     std::ostringstream woss;
@@ -82,7 +86,7 @@ void LocalTemporaryDirectory::createDirectory() {
                 ("kdrive_" + _testType + "_unit_tests_" + woss.str() + "_" + CommonUtility::generateRandomStringAlphaNum());
     }
 
-    if (retryCount == maxRetry) {
+    if (!created) {
         throw std::runtime_error("Failed to create local temporary directory");
     }
 
