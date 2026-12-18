@@ -46,6 +46,8 @@
 #include "jobs/network/kDrive_API/listing/longpolljob.h"
 #include "jobs/network/kDrive_API/upload/uploadjob.h"
 #include "jobs/network/kDrive_API/upload/upload_session/driveuploadsession.h"
+#include "jobs/network/kDrive_API/upload/upload_session/uploadsessionchunkjob.h"
+#include "test_utility/timeouthelper.h"
 
 #include "jobs/network/jobexceptions.h"
 
@@ -68,6 +70,9 @@
 #include "update_detection/file_system_observer/snapshot/snapshotitem.h"
 
 #include <sstream>
+#include <fstream>
+#include <future>
+#include <QScopeGuard>
 #include "jobs/network/kDrive_API/checkhashmatchjob.h"
 
 using namespace CppUnit;
@@ -95,6 +100,21 @@ static const NodeId testDummyFileRemoteId = "98649"; // test_ci/dummy_dir/pictur
 static const std::string desktopTeamTestDriveName = "kDrive Desktop Team";
 static const std::string dummyDirName = "dummy_dir";
 static const std::string dummyFileName = "picture.jpg";
+
+SyncPath createUploadFile(const LocalTemporaryDirectory &directory) {
+    const auto path = directory.path() / "upload.bin";
+    std::ofstream file(path);
+    CPPUNIT_ASSERT(file.put('x').good());
+    file.close();
+    CPPUNIT_ASSERT(file.good());
+    return path;
+}
+
+std::shared_ptr<UploadSessionChunkJob> createUploadChunk(DriveDbId driveDbId, const SyncPath &path, uint32_t &mainCallbackCount) {
+    auto chunk = std::make_shared<UploadSessionChunkJob>(UploadSessionType::Drive, driveDbId, path, SessionInfo{}, "x", 1, 1, 0);
+    chunk->setMainCallback([&mainCallbackCount](UniqueId) { ++mainCallbackCount; });
+    return chunk;
+}
 
 class GetAppVersionJobForTests final : public GetAppVersionJob {
     public:
@@ -1665,6 +1685,91 @@ void TestNetworkJobs::testDriveUploadSessionAsynchronousAborted() {
     const Poco::JSON::Array::Ptr dataArray = resObj->getArray(dataKey);
     CPPUNIT_ASSERT(dataArray);
     CPPUNIT_ASSERT(dataArray->empty());
+}
+
+void TestNetworkJobs::testUploadSessionCancelDetachesQueuedChunks() {
+    const LocalTemporaryDirectory directory;
+    const auto path = createUploadFile(directory);
+    DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+    uint32_t mainCallbackCount = 0;
+    const auto chunk = createUploadChunk(_driveDbId, path, mainCallbackCount);
+    uint32_t additionalCallbackCount = 0;
+    chunk->setAdditionalCallback([&additionalCallbackCount](UniqueId) { ++additionalCallbackCount; });
+    session._ongoingChunkJobs.emplace(chunk->jobId(), chunk);
+    session._threadCounter = 1;
+
+    // No remote session has started. Local callbacks must still be detached on this early-return path.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), session.cancelSession());
+    CPPUNIT_ASSERT(chunk->isAborted());
+    CPPUNIT_ASSERT(session._ongoingChunkJobs.empty());
+    CPPUNIT_ASSERT_EQUAL(uint64_t{0}, session._threadCounter);
+    CPPUNIT_ASSERT(!chunk->isRunning());
+
+    // Dispatch completion directly without starting a network request.
+    chunk->callback(chunk->jobId());
+    CPPUNIT_ASSERT_EQUAL(uint32_t{1}, mainCallbackCount);
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, additionalCallbackCount);
+}
+
+void TestNetworkJobs::testUploadSessionDestructionDetachesLateCallback() {
+    const LocalTemporaryDirectory directory;
+    const auto path = createUploadFile(directory);
+    uint32_t mainCallbackCount = 0;
+    const auto chunk = createUploadChunk(_driveDbId, path, mainCallbackCount);
+    uint32_t additionalCallbackCount = 0;
+    chunk->setAdditionalCallback([&additionalCallbackCount](UniqueId) { ++additionalCallbackCount; });
+    {
+        DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+        session._ongoingChunkJobs.emplace(chunk->jobId(), chunk);
+        session._threadCounter = 1;
+    }
+
+    // The job manager can retain a chunk after its parent session has been destroyed.
+    CPPUNIT_ASSERT(chunk->isAborted());
+    chunk->callback(chunk->jobId());
+    CPPUNIT_ASSERT_EQUAL(uint32_t{1}, mainCallbackCount);
+    CPPUNIT_ASSERT_EQUAL(uint32_t{0}, additionalCallbackCount);
+}
+
+void TestNetworkJobs::testUploadSessionCancelWaitsForCallback() {
+    const LocalTemporaryDirectory directory;
+    const auto path = createUploadFile(directory);
+    DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+    uint32_t mainCallbackCount = 0;
+    const auto chunk = createUploadChunk(_driveDbId, path, mainCallbackCount);
+    std::promise<void> entered;
+    std::promise<bool> release;
+    auto released = release.get_future();
+    chunk->setAdditionalCallback([&entered, &released, &session](const UniqueId id) {
+        entered.set_value();
+        if (released.get()) session.uploadChunkCallback(id);
+    });
+    session._ongoingChunkJobs.emplace(chunk->jobId(), chunk);
+    session._threadCounter = 1;
+
+    auto completing = std::async(std::launch::async, [chunk] { chunk->callback(chunk->jobId()); });
+    auto releaseOnFailure = qScopeGuard([&release] { release.set_value(false); });
+    CPPUNIT_ASSERT(entered.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+    auto canceling = std::async(std::launch::async, [&session] { return session.cancelSession(); });
+
+    // Wait until cancellation has removed the chunk and released the session lock.
+    // If it holds the lock while detaching, let the callback exit without trying to acquire it.
+    const bool removed = TimeoutHelper::waitFor(
+            [&session] {
+                const std::unique_lock lock(session._mutex, std::try_to_lock);
+                return lock.owns_lock() && session._ongoingChunkJobs.empty();
+            },
+            std::chrono::seconds(5), std::chrono::milliseconds(1));
+    const auto status = canceling.wait_for(std::chrono::milliseconds(50));
+    release.set_value(removed);
+    releaseOnFailure.dismiss();
+
+    completing.get();
+    CPPUNIT_ASSERT_EQUAL(uint32_t{1}, mainCallbackCount);
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), canceling.get());
+    CPPUNIT_ASSERT(removed);
+    CPPUNIT_ASSERT(status == std::future_status::timeout);
+    CPPUNIT_ASSERT(session._ongoingChunkJobs.empty());
 }
 
 void TestNetworkJobs::testGetAppVersionInfo() {

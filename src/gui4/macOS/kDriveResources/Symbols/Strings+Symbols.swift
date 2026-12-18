@@ -1088,6 +1088,10 @@ public enum KDriveLocalizable {
   public static let releaseChannelInternal = KDriveLocalizable.tr("Localizable", "releaseChannelInternal", fallback: "Internal")
   /// loco:69e9e6c1a3c665593e087513
   public static let releaseChannelTest = KDriveLocalizable.tr("Localizable", "releaseChannelTest", fallback: "Test")
+  /// loco:6989f770846cf1434e073c83
+  public static func searchBoxPlaceholder(_ p1: Any) -> String {
+    return KDriveLocalizable.tr("Localizable", "searchBoxPlaceholder", String(describing: p1), fallback: "Search in %@")
+  }
   /// loco:69eb8137c1ea8e116a0ba282
   ///  * Search field placeholder in SearchSheetView.
   public static let searchPlaceholder = KDriveLocalizable.tr("Localizable", "searchPlaceholder", fallback: "Search…")
@@ -1142,6 +1146,9 @@ public enum KDriveLocalizable {
   public static let storageOnlineFree = KDriveLocalizable.tr("Localizable", "storageOnlineFree", fallback: "Available space on your subscription")
   /// loco:6ad372c478eb7e021a003dcc
   public static let storageOnlineUsed = KDriveLocalizable.tr("Localizable", "storageOnlineUsed", fallback: "kDrive files stored online")
+  /// loco:6b005b22689431b1cd0e5f37
+  ///  * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite).
+  public static let storageSubscriptionLabel = KDriveLocalizable.tr("Localizable", "storageSubscriptionLabel", fallback: "Subscription")
   /// loco:697a2640c1c052cea305d2d6
   public static let storageSyncBlockMacDescription = KDriveLocalizable.tr("Localizable", "storageSyncBlockMacDescription", fallback: "Manage synchronized folders to free up space on your Mac.")
   /// loco:697a26183f570e1362040242

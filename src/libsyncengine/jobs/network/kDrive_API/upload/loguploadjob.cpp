@@ -242,7 +242,7 @@ ExitInfo LogUploadJob::archive(SyncPath &generatedArchivePath) {
     }
 
 #if defined(KD_MACOS)
-    extractExtensionsLog();
+    // extractExtensionsLog();
 #endif
 
     SyncName archiveName;

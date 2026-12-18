@@ -168,7 +168,10 @@ struct BlockingErrorView: View {
             do {
                 try await SyncJobs().startSync(syncDbId: Int32(blockingError.synchro.dbId))
             } catch {
-                isShowingGenericError = true
+                guard error.isWellDefinedSyncError else {
+                    isShowingGenericError = true
+                    return
+                }
             }
         }
     }

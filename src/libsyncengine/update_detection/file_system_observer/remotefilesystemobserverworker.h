@@ -28,6 +28,7 @@
 
 #include <optional>
 #include <utility/exponentialbackoff.h>
+#include <vector>
 
 namespace KDC {
 
@@ -85,7 +86,8 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ExitInfo insertItemInRemoteSnapshot(const RemoteSnapshotItem &item, SyncNameSet &existingFiles);
         [[nodiscard]] ExitInfo handleRemoteSnapshotItem(const RemoteSnapshotItem &item, SyncNameSet &existingFiles,
                                                         ParsingIterationState &iterationState,
-                                                        sentry::pTraces::counterScoped::RFSOExploreItem &perfMonitor);
+                                                        sentry::pTraces::counterScoped::RFSOExploreItem &perfMonitor,
+                                                        std::vector<RemoteSnapshotItem> &ignoredItems);
         enum class CursorPersistence {
             Save,
             None

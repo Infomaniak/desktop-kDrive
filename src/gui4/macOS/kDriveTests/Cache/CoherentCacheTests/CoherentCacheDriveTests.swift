@@ -134,6 +134,7 @@ extension SharedDITests.CoherentCacheDriveTests {
                                                       displayName: "",
                                                       isFree: false,
                                                       kSuiteId: 0,
+                                                      subscription: KDC.Subscription.Unknown,
                                                       upsellTarget: .Unknown
                                                   ))
 

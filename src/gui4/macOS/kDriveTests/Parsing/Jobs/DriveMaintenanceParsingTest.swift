@@ -51,6 +51,7 @@ struct DriveMaintenanceParsingTest {
                     "displayName": "a0RyaXZlIFNvbG8=",
                     "isFree": true,
                     "kSuiteId": 0,
+                    "subscription": 1,
                     "upsellTarget": 1
                 }
             }
@@ -89,6 +90,7 @@ struct DriveMaintenanceParsingTest {
                     "displayName": "a0RyaXZlIFNvbG8=",
                     "isFree": true,
                     "kSuiteId": 0,
+                    "subscription": 1,
                     "upsellTarget": 1
                 }
             }

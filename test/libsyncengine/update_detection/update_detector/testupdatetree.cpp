@@ -137,6 +137,31 @@ void TestUpdateTree::testDelete() {
     CPPUNIT_ASSERT(_myTree->_validNodes.size() == 0);
 }
 
+void TestUpdateTree::testDeleteNodeIdLess() {
+    CPPUNIT_ASSERT(_myTree->_validNodes.empty());
+    auto node1 =
+            std::make_shared<Node>(_myTree->side(), Str("Dir 1"), NodeType::Directory, OperationType::None, "l1", 0, 0, 12345);
+    CPPUNIT_ASSERT(node1->moveTo(_myTree->rootNode()));
+    _myTree->insertNode(node1);
+    CPPUNIT_ASSERT(_myTree->_validNodes.size() == 1);
+
+    // A node without ID cannot be attached to the tree (Node::moveTo refuses it) but must be deletable without
+    // dereferencing its disengaged ID.
+    const auto idLessNode = std::make_shared<Node>(_myTree->side(), Str("Dir 2"), NodeType::Directory, OperationType::None,
+                                                   std::nullopt, 0, 0, 12345);
+    CPPUNIT_ASSERT(!idLessNode->id().has_value());
+
+    // Delete node later
+    CPPUNIT_ASSERT(_myTree->deleteNode(idLessNode, true));
+    CPPUNIT_ASSERT(idLessNode->status() == NodeStatus::ToDelete);
+
+    // Delete node now: the node is detached, and the nodes registered by ID are left untouched
+    CPPUNIT_ASSERT(_myTree->deleteNode(idLessNode));
+    CPPUNIT_ASSERT(!idLessNode->parentNode());
+    CPPUNIT_ASSERT(_myTree->_validNodes.size() == 1);
+    CPPUNIT_ASSERT(_myTree->getNodeById("l1") == node1);
+}
+
 void TestUpdateTree::testAll() {
     CPPUNIT_ASSERT(_myTree->_validNodes.empty());
     auto node1 =
