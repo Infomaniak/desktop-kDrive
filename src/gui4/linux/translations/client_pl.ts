@@ -6,7 +6,7 @@
  Locale: pl, Polish
  Tagged: linux
  Exported by: Romain Galland
- Exported at: Thu, 17 Dec 2026 15:24:54 +0100 
+ Exported at: Fri, 18 Dec 2026 13:38:04 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="pl"> 
     <context>
@@ -375,6 +375,8 @@ Dostęp do zaawansowanych synchronizacji można uzyskać za pomocą selektora dy
             <translation>
                 <numerusform>Usuń (%n element)</numerusform> 
                 <numerusform>Usuń (%n elementy)</numerusform> 
+                <numerusform>Usuń (%n elementów)</numerusform> 
+                <numerusform>Usuń (%n elementów)</numerusform> 
             </translation>
         </message> 
         <message id="buttonRemoveSync"> 
@@ -965,6 +967,8 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
             <translation>
                 <numerusform>Masz &lt;b&gt;jeden błąd synchronizacji&lt;/b&gt;</numerusform> 
                 <numerusform>Masz &lt;b&gt;%n błędy synchronizacji&lt;/b&gt;</numerusform> 
+                <numerusform>Masz &lt;b&gt;%n błędów synchronizacji&lt;/b&gt;</numerusform> 
+                <numerusform>Masz &lt;b&gt;%n błędu synchronizacji&lt;/b&gt;</numerusform> 
             </translation>
         </message> 
         <message id="ksuiteProBannerDescription"> 
@@ -1420,6 +1424,8 @@ Co chcesz zrobić?</translation>
             <translation>
                 <numerusform>oraz kolejny element</numerusform> 
                 <numerusform>oraz %n inne elementy</numerusform> 
+                <numerusform>oraz %n innych elementów</numerusform> 
+                <numerusform>oraz %n innych elementów</numerusform> 
             </translation>
         </message> 
         <message id="manyDeleteDialogSoftLimitContent"> 
@@ -1853,6 +1859,8 @@ Dane te pozwalają naszemu zespołowi na szybkie naprawianie i optymalizację ap
             <source>%1 item synchronized out of %2</source> 
             <translation>
                 <numerusform>%1 pozycję zsynchronizowano z %2</numerusform> 
+                <numerusform>%1 elementy zsynchronizowano z %2</numerusform> 
+                <numerusform>%1 elementów zsynchronizowano z %2</numerusform> 
                 <numerusform>%1 elementów zsynchronizowano z %2</numerusform> 
             </translation>
         </message> 
