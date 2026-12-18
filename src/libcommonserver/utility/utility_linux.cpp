@@ -70,7 +70,7 @@ constexpr std::array applicationIcons{
 
 // Names of the applications menu entry actions, in every language of the application. A desktop entry holds all its
 // translations at once, so they cannot come from the translation catalog of the running language. Keep them in sync with
-// the client's `statusBarOpenApp` and `statusBarSettings` translations and with kdrive.desktop.in.
+// the client's `statusBarOpenApp`, `buttonOpenInKDrive` and `statusBarSettings` translations and with kdrive.desktop.in.
 struct LocalizedName {
         const char *locale;
         const char *name;
@@ -81,6 +81,17 @@ constexpr std::array openActionNames{
         LocalizedName{"es", "Abrir kDrive"},  LocalizedName{"fi", "Avaa kDrive"},    LocalizedName{"fr", "Ouvrir kDrive"},
         LocalizedName{"it", "Apri kDrive"},   LocalizedName{"nb", "Åpne kDrive"},    LocalizedName{"nl", "kDrive openen"},
         LocalizedName{"pl", "Otwórz kDrive"}, LocalizedName{"pt", "Abrir o kDrive"}, LocalizedName{"sv", "Öppna kDrive"},
+};
+
+constexpr std::string_view kDriveWebUrl = "https://kdrive.infomaniak.com/";
+
+constexpr std::array webActionNames{
+        LocalizedName{"da", "Åbn i kDrive Web"},       LocalizedName{"de", "In kDrive Web öffnen"},
+        LocalizedName{"el", "Άνοιγμα στο kDrive Web"}, LocalizedName{"es", "Abrir en kDrive Web"},
+        LocalizedName{"fi", "Avaa kDrive Web:ssä"},    LocalizedName{"fr", "Ouvrir dans kDrive Web"},
+        LocalizedName{"it", "Apri in kDrive Web"},     LocalizedName{"nb", "Åpne i kDrive Web"},
+        LocalizedName{"nl", "Openen in kDrive Web"},   LocalizedName{"pl", "Otwórz w kDrive Web"},
+        LocalizedName{"pt", "Abrir no kDrive Web"},    LocalizedName{"sv", "Öppna i kDrive Web"},
 };
 
 constexpr std::array settingsActionNames{
@@ -437,8 +448,9 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     // Hides the "New Window" item that GNOME adds to the application menu.
     desktopEntry << "SingleMainWindow=true" << '\n';
     // When only Settings is open, clicking the icon raises it: Open is then the way back to the main window.
-    desktopEntry << "Actions=open;settings;" << '\n';
+    desktopEntry << "Actions=open;web;settings;" << '\n';
     writeDesktopAction(desktopEntry, "open", "Open kDrive", openActionNames, desktopExecPath(execPath) + " --synthesis");
+    writeDesktopAction(desktopEntry, "web", "Open in kDrive Web", webActionNames, "xdg-open " + std::string(kDriveWebUrl));
     writeDesktopAction(desktopEntry, "settings", "Settings", settingsActionNames, desktopExecPath(execPath) + " --settings");
 
     bool desktopEntryChanged = false;
