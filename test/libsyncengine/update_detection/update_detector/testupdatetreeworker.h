@@ -77,6 +77,8 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testGetOriginPath5);
         CPPUNIT_TEST(testDeleteMove);
         CPPUNIT_TEST(testDeleteRecreateBranch);
+        CPPUNIT_TEST(testDeleteNestedDirectoriesAndMoveToDeletedLocation);
+        CPPUNIT_TEST(testMoveParentAndDeleteChild);
         CPPUNIT_TEST(testGetNodeFromDeletedPath);
         CPPUNIT_TEST(testIntegrityCheck);
         CPPUNIT_TEST(testResetNodes);
@@ -148,6 +150,8 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
          * re-create it immediately with different IDs but same names.
          */
         void testDeleteRecreateBranch();
+        void testDeleteNestedDirectoriesAndMoveToDeletedLocation();
+        void testMoveParentAndDeleteChild();
 
         void testGetNodeFromDeletedPath();
         void testIntegrityCheck();
@@ -169,6 +173,10 @@ class TestUpdateTreeWorker : public CppUnit::TestFixture, public TestBase {
          * is kept in `_syncPal` and attached to the local update tree worker.
          */
         void createSyncPalWithItemSnapshots(bool deletedItemIsLink, bool createdItemIsLink);
+
+        // Helpers
+        DbNodeId insertDirNode(const DbNodeId parentDbId, const SyncName &name, const NodeId &id);
+        void insertOp(const OperationType type, const NodeId &id, const SyncPath &path, const SyncPath &destPath = SyncPath());
 
         std::shared_ptr<SyncPal> _syncPal;
 

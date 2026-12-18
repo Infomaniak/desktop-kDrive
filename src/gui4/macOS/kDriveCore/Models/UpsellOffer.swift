@@ -23,15 +23,15 @@ import Foundation
 ///
 /// Computed in kDriveCore because members typed with `KDC.UpsellTarget` are not visible from other modules.
 public struct UpsellOffer: Sendable, Hashable {
-    public enum Plan: Sendable, Hashable {
+    public enum TargetPlan: Sendable, Hashable {
         case myKSuitePlus
         case kSuitePro
     }
 
-    public let plan: Plan
+    public let plan: TargetPlan
     public let url: URL
 
-    public init(plan: Plan, url: URL) {
+    public init(plan: TargetPlan, url: URL) {
         self.plan = plan
         self.url = url
     }
