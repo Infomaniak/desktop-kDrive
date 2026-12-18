@@ -91,7 +91,12 @@ final class MainViewModel: ObservableObject {
                 self?.convertingSynchroIds = $0
             }
 
-        cacheObservable.usersPublisher
+        let liveUsers = cacheObservable.usersPublisher.share()
+        let cachedUsers = Publishers.task { [coherentCache] in await coherentCache.getUsers() }
+            .prefix(untilOutputFrom: liveUsers)
+
+        liveUsers
+            .merge(with: cachedUsers)
             .map { $0.values.first.map(UIUser.init(user:)) }
             .removeDuplicates()
             .receiveOnMain(store: &bindStore) { [weak self] in
