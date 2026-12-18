@@ -130,6 +130,7 @@ const std::vector<Matcher> &matchers() {
             nodeWithCancel(SyncErrorKind::HardLink, CancelType::Hardlink),
             nodeWithCancel(SyncErrorKind::InvalidLinkTarget, CancelType::InvalidLinkTarget),
             nodeWithExit(SyncErrorKind::LocalAccess, ExitCode::SystemError, ExitCause::FileAccessError),
+            nodeWithExit(SyncErrorKind::CorruptedFile, ExitCode::SystemError, ExitCause::FileOrDirectoryCorrupted),
             syncPal(SyncErrorKind::BackErrorDriveAccess, ExitCode::BackError, {ExitCause::DriveAccessError}),
             syncPal(SyncErrorKind::BackErrorDriveAsleep, ExitCode::BackError, {ExitCause::DriveAsleep, ExitCause::DriveWakingUp}),
             syncPal(SyncErrorKind::BackErrorDriveMaintenance, ExitCode::BackError, {ExitCause::DriveMaintenance}),
@@ -207,6 +208,8 @@ std::string toString(const SyncErrorKind kind) {
             return "InvalidLinkTarget";
         case LocalAccess:
             return "LocalAccess";
+        case CorruptedFile:
+            return "CorruptedFile";
         case BackErrorDriveAccess:
             return "BackErrorDriveAccess";
         case BackErrorDriveAsleep:
