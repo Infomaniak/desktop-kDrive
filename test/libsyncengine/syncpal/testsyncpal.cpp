@@ -595,6 +595,30 @@ void TestSyncPal::testHandleAccessUnknownErrorItem() {
         CPPUNIT_ASSERT_EQUAL(nodeId, *tmpNodeId);
     }
 
+    // An item whose node ID cannot be read from the disk: it is resolved from the DB.
+    {
+        const SyncPath relativePath = "unreadable_file.txt";
+        const NodeId localNodeId = "unreadable_local_id";
+        CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(DbNode(_syncPal->syncDb()->rootNode().nodeId(), relativePath.filename(),
+                                                             relativePath.filename(), localNodeId, "unreadable_remote_id",
+                                                             testhelpers::defaultTime, testhelpers::defaultTime,
+                                                             testhelpers::defaultTime, NodeType::File, 0)));
+
+        _syncPal->clearTmpBlacklist();
+
+        std::vector<Error> errors;
+        _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
+        const auto exitInfo = _syncPal->handleAccessUnknownErrorItem(relativePath, true, ExitCause::FileOrDirectoryCorrupted);
+        _syncPal->setAddErrorCallback(nullptr);
+
+        CPPUNIT_ASSERT(exitInfo);
+        CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(relativePath, ReplicaSide::Local));
+        CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(relativePath, ReplicaSide::Remote));
+        CPPUNIT_ASSERT_EQUAL(size_t{1}, errors.size());
+        CPPUNIT_ASSERT_EQUAL(ExitCause::FileOrDirectoryCorrupted, errors.front().exitCause());
+        CPPUNIT_ASSERT_EQUAL(NodeId("unreadable_remote_id"), errors.front().remoteNodeId());
+    }
+
 #if defined(KD_MACOS)
     // A MacOSX Finder alias.
     {
