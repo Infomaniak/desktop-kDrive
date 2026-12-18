@@ -31,6 +31,9 @@
 #if defined(KD_MACOS) || defined(KD_WINDOWS)
 #include "comm/extjobmanager.h"
 #endif
+#if defined(KD_MACOS)
+#include "server/comm/litesynccommclient_mac.h"
+#endif
 #include "comm/guijobs/signalsyncnotifymanydeletesjob.h"
 #include "updater/updatemanager.h"
 
@@ -1039,17 +1042,23 @@ bool AppServer::noMacVfsSync() {
     return true;
 }
 
-bool AppServer::areMacVfsAuthsOk() const {
-    std::string liteSyncExtErrorDescr;
-    bool ret = CommonUtility::isLiteSyncExtEnabled() && CommonUtility::isLiteSyncExtFullDiskAccessAuthOk(liteSyncExtErrorDescr);
-    if (!ret) {
-        if (liteSyncExtErrorDescr.empty()) {
-            LOG_WARN(_logger, "LiteSync extension is not enabled or doesn't have full disk access");
-        } else {
-            LOG_WARN(_logger, "LiteSync extension is not enabled or doesn't have full disk access: " << liteSyncExtErrorDescr);
-        }
+ExitInfo AppServer::checkMacVfsAuths() const {
+    if (!CommonUtility::isLiteSyncExtEnabled()) {
+        LOG_WARN(_logger, "LiteSync extension is not enabled");
+        return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
     }
-    return ret;
+
+    bool authorized = false;
+    bool ready = false;
+    std::string errorDescr;
+    if (!LiteSyncCommClient::checkEndpointSecurityStatus(authorized, ready, errorDescr, _logger)) {
+        return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
+    }
+    if (!authorized) {
+        LOG_WARN(_logger, "LiteSync extension requires Full Disk Access");
+        return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
+    }
+    return ready ? ExitInfo(ExitCode::Ok) : ExitInfo(ExitCode::SystemError, ExitCause::UnableToStartVfs);
 }
 #endif
 
@@ -2942,10 +2951,11 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
     // Start VFS
     if (ExitInfo exitInfo = vfsMapIt->second->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone); !exitInfo) {
 #if defined(KD_MACOS)
-        if (sync.virtualFileMode() == VirtualFileMode::Mac && _vfsInstallationDone && !_vfsActivationDone) {
+        if (sync.virtualFileMode() == VirtualFileMode::Mac && _vfsInstallationDone &&
+            (!_vfsActivationDone || !_vfsConnectionDone)) {
             // Check LiteSync ext authorizations
-            if (!areMacVfsAuthsOk()) {
-                return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
+            if (const auto authInfo = checkMacVfsAuths(); !authInfo) {
+                return authInfo;
             }
             // Check LiteSync ext process
             if (!Utility::isLiteSyncExtRunning()) {
@@ -3584,8 +3594,8 @@ void AppServer::onSendFilesNotifications() {
 
 void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
-    if (!noMacVfsSync() && _vfsInstallationDone && !_vfsActivationDone && areMacVfsAuthsOk()) {
-        LOG_INFO(Log::instance()->getLogger(), "LiteSync extension activation done");
+    if (!noMacVfsSync() && _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone) && checkMacVfsAuths()) {
+        LOG_INFO(Log::instance()->getLogger(), "LiteSync extension is ready");
         _vfsActivationDone = true;
 
         // Clear LiteSync errors

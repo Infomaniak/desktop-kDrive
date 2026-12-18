@@ -788,6 +788,13 @@ bool LiteSyncCommClient::connect() {
         return false;
     }
 
+    bool authorized = false;
+    bool ready = false;
+    std::string errorDescr;
+    if (!checkEndpointSecurityStatus(authorized, ready, errorDescr, _logger) || !authorized || !ready) {
+        LOG_WARN(_logger, "LiteSync Endpoint Security is not ready");
+        return false;
+    }
     return _private->connect();
 }
 

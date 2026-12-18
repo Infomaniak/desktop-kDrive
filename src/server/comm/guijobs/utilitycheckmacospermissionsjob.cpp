@@ -21,6 +21,7 @@
 #include "libcommon/comm.h"
 #include "libcommon/utility/utility.h"
 #include "libcommonserver/log/log.h"
+#include "server/comm/litesynccommclient_mac.h"
 
 // Output parameters keys
 static const auto outParamsFullDiskAccess = "fullDiskAccess";
@@ -45,19 +46,15 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::process() {
-    _fullDiskAccess = CommonUtility::isFullDiskAccessAuthOk();
-    if (!_fullDiskAccess) {
-        // The state of the Lite Sync extension authorization is read from the TCC database, which is itself unreadable without
-        // the Full Disk Access authorization.
-        LOG_WARN(_logger, "The Server process has not been granted the Full Disk Access authorization");
+    _liteSyncExtEnabled = CommonUtility::isLiteSyncExtEnabled();
+    if (!_liteSyncExtEnabled) {
+        return ExitCode::Ok;
     }
 
-    _liteSyncExtEnabled = CommonUtility::isLiteSyncExtEnabled();
-
-    std::string liteSyncExtErrorDescr;
-    _liteSyncExtFullDiskAccess = CommonUtility::isLiteSyncExtFullDiskAccessAuthOk(liteSyncExtErrorDescr);
-    if (!_liteSyncExtFullDiskAccess && !liteSyncExtErrorDescr.empty()) {
-        LOG_WARN(_logger, "Error in CommonUtility::isLiteSyncExtFullDiskAccessAuthOk: " << liteSyncExtErrorDescr);
+    bool ready = false;
+    std::string errorDescr;
+    if (!LiteSyncCommClient::checkEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
+        return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
     }
 
     return ExitCode::Ok;

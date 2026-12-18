@@ -108,6 +108,8 @@ Tabs: `.home` · `.activities` · `.storage` · `.blockingError`
 `OnboardingFlowCoordinator` drives the onboarding steps:
 - Steps: `login → drivesSelection → permissions(MacOSPermission) → synchronization → appReady`
 - Reference: `kDrive/UI/Controllers/MainWindow/Onboarding/OnboardingFlowCoordinator.swift`
+- LiteSync permission validation requires only the enabled extension's Endpoint Security authorization, queried by
+  the Server over XPC. Do not require Full Disk Access for the app merely to check permissions.
 
 ### UI Models (UIXxx)
 DTOs from the server are never used directly in Views. Map them to `UIXxx` structs first:

@@ -26,6 +26,11 @@ const NSString *timeoutBlockKey = @"timeoutBlock";
 
 @implementation XPCService
 
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL ready))reply {
+    // Serialize initialization and permission retries after the main entry point has configured the handler.
+    dispatch_async(dispatch_get_main_queue(), ^{ self.endpointSecurityStatusHandler(reply); });
+}
+
 - (instancetype)init {
     self = [super init];
 

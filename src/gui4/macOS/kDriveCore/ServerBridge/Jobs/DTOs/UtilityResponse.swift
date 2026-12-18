@@ -63,6 +63,7 @@ struct UtilitySendLogToSupportQuery: Codable, Sendable {
 }
 
 public struct UtilityCheckMacOsPermissionsResponse: Codable, Sendable {
+    // Retained for wire compatibility; the Server no longer checks its own Full Disk Access.
     let fullDiskAccess: Bool
     let liteSyncExtEnabled: Bool
     let liteSyncExtFullDiskAccess: Bool
