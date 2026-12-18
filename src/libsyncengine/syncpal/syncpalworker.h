@@ -51,7 +51,7 @@ class SyncPalWorker : public ISyncWorker {
         struct Worker {
                 explicit Worker(const ReplicaSide side, const std::shared_ptr<ISyncWorker> worker = nullptr) :
                     worker(worker),
-                    side(side){};
+                    side(side) {};
                 std::shared_ptr<ISyncWorker> worker{nullptr};
                 bool isInProgress{false};
                 ReplicaSide side{ReplicaSide::Unknown};
@@ -70,6 +70,7 @@ class SyncPalWorker : public ISyncWorker {
         bool _pauseAsked{false};
         bool _unpauseAsked{false};
         bool _isPaused{false};
+        bool _resolveSyncDirErrorsOnUnpause{false};
 
         void stopResetVfsFilesStatusThread();
         void resetVfsFilesStatus();
@@ -117,6 +118,8 @@ class SyncPalWorker : public ISyncWorker {
          *         false otherwise.
          */
         bool tryToFixDbNodeIdsAfterSyncDirChange();
+
+        void resolveSyncDirErrorsIfAccessible();
 
         bool shouldBePaused(const ReplicaWorkers &workers);
         bool handleRateLimited(const ReplicaWorkers &workers);

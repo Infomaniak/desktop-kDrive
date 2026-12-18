@@ -90,7 +90,7 @@ struct HomeView: View {
                         avatar: avatar,
                         drive: mainViewModel.currentDrive,
                         userDbId: mainViewModel.currentUser?.id,
-                        isAdvancedSynchro: mainViewModel.currentSynchro?.isAdvancedSynchro() ?? false
+                        remoteFolderId: mainViewModel.currentSynchro?.targetNodeId
                     )
                     .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
                 }

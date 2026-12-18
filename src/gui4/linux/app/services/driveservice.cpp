@@ -93,7 +93,8 @@ bool DriveService::isActionPending(const ServiceActionTracker::ActionKey &action
 }
 
 void DriveService::notifyRequestFailure(const ExitInfo &exitInfo, const RequestNum requestNum) {
-    qCWarning(lcDriveService) << "Drive service request failed | code:" << exitInfo.code() << "/ cause:" << exitInfo.cause();
+    qCWarning(lcDriveService) << "Drive service request failed | RequestNum:" << requestNum << "/ code:" << exitInfo.code()
+                              << "/ cause:" << exitInfo.cause();
     _serviceEventBus.notifyGenericError(exitInfo, requestNum);
 }
 
