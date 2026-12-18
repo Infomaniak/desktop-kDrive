@@ -1,6 +1,11 @@
 # Added to the Linux Conan profile by build_dependencies.sh.
 # The ConanCenter autoconf and libtool recipes pin m4/1.4.19, whose bundled gnulib does not compile with recent GCC
 # versions (C23 by default since GCC 15). m4/1.4.20 fixes it. libcurl is built with autotools on Linux.
+# The m4/1.4.20 sources still do not compile in C23 with glibc 2.43, which turns memchr and bsearch into macros: m4 is a
+# build tool, so a Debug build takes its ConanCenter Release binary instead of building it.
+[settings]
+m4/*:build_type=Release
+
 [replace_requires]
 m4/1.4.19: m4/1.4.20
 
