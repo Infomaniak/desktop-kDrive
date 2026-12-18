@@ -411,6 +411,34 @@ extension SharedDITests.MainViewModelTests {
         )
     }
 
+    @Test("Removing all synchros clears selection and returns a blocking error page to home")
+    func removingAllSynchrosClearsSelectionAndReturnsToHome() async throws {
+        // GIVEN - synchro A has a blocking error and is the active selection
+        let fixture = try await Fixture(
+            selectedSynchroDbId: CacheData.expectedSynchroDbId,
+            errorOnA: true
+        )
+        let viewModel = MainViewModel()
+        await waitFor(viewModel.currentBlockingError?.error == .loggingError, "Startup should show the blocking error")
+
+        // WHEN - every configured synchro is removed, starting with the healthy one
+        try await fixture.cache.removeSynchro(synchroDbId: Fixture.synchroBDbId)
+        await waitFor(viewModel.currentBlockingError?.error == .loggingError, "The blocking synchro should remain active")
+        try await fixture.cache.removeSynchro(synchroDbId: CacheData.expectedSynchroDbId)
+
+        // THEN - selection-dependent state clears while the connected user remains available
+        await waitFor(
+            fixture.router.currentPath.mainTab == .home &&
+                viewModel.currentSynchroContext == nil &&
+                viewModel.currentDrive == nil &&
+                viewModel.currentSynchroErrors.isEmpty,
+            "Removing the last synchro should return to Home and clear selection state"
+        )
+        #expect(viewModel.currentSynchro == nil)
+        #expect(viewModel.currentBlockingError == nil)
+        #expect(viewModel.currentUser?.dbId == Int(CacheData.expectedUserDbId))
+    }
+
     @Test("Dismissing the quota banner only applies to the selected synchro until a quota error occurs again")
     func quotaBannerDismissalIsScopedToSynchro() async throws {
         // GIVEN - both synchros have quota errors, and synchro A is restored on startup
