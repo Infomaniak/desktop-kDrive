@@ -31,9 +31,9 @@ namespace KDC {
 
 namespace {
 
-// Only the administrators of a drive with a free pack are offered an upgrade.
-MainSidebarController::UpsellOffer upsellOfferFor(const Drive &drive) {
-    if (!drive.admin() || !drive.packInfo().isFree()) {
+// Offer of a drive with a free pack, whatever the user's role.
+MainSidebarController::UpsellOffer offerForPack(const Drive &drive) {
+    if (!drive.packInfo().isFree()) {
         return MainSidebarController::UpsellOffer::None;
     }
 
@@ -47,6 +47,16 @@ MainSidebarController::UpsellOffer upsellOfferFor(const Drive &drive) {
         case UpsellTarget::Unknown:
         case UpsellTarget::EnumEnd:
             break;
+    }
+    return MainSidebarController::UpsellOffer::None;
+}
+
+// The administrators of a free drive are offered its upgrade. my kSuite and the free kDrive have a single user, their
+// administrator: only a kSuite has members, who are pointed to the kSuite Pro sales page.
+MainSidebarController::UpsellOffer upsellOfferFor(const Drive &drive) {
+    const MainSidebarController::UpsellOffer offer = offerForPack(drive);
+    if (drive.admin() || offer == MainSidebarController::UpsellOffer::KSuitePro) {
+        return offer;
     }
     return MainSidebarController::UpsellOffer::None;
 }
@@ -153,14 +163,17 @@ void MainSidebarController::openUpsellPage() const {
         return;
     }
 
-    if (upsellOfferFor(context->drive) == UpsellOffer::None) {
+    const UpsellOffer offer = upsellOfferFor(context->drive);
+    if (offer == UpsellOffer::None) {
         qCWarning(lcMainSidebarController) << "Upgrade page ignored: no offer for the drive | driveId:"
                                            << context->drive.driveId();
         return;
     }
 
-    const QUrl url = AppConstants::Drive::upsellUri(context->drive);
-    qCInfo(lcMainSidebarController) << "Opening the upgrade page | driveId:" << context->drive.driveId() << "| url:" << url;
+    const bool admin = context->drive.admin();
+    const QUrl url = admin ? AppConstants::Drive::upsellUri(context->drive) : AppConstants::Drive::kSuiteProSalesPageUri();
+    qCInfo(lcMainSidebarController) << "Opening the upgrade page | driveId:" << context->drive.driveId() << "| admin:" << admin
+                                    << "| url:" << url;
     if (!QDesktopServices::openUrl(url)) {
         qCWarning(lcMainSidebarController) << "Desktop service failed to open the upgrade page | url:" << url;
     }
@@ -169,11 +182,13 @@ void MainSidebarController::openUpsellPage() const {
 void MainSidebarController::refreshUpsellOffer() {
     const auto context = _selectionStore.currentSyncContext();
     const UpsellOffer offer = context.has_value() ? upsellOfferFor(context->drive) : UpsellOffer::None;
-    if (offer == _upsellOffer) {
+    const bool upsellForMember = offer != UpsellOffer::None && !context->drive.admin();
+    if (offer == _upsellOffer && upsellForMember == _upsellForMember) {
         return;
     }
 
     _upsellOffer = offer;
+    _upsellForMember = upsellForMember;
     emit upsellOfferChanged();
 }
 
