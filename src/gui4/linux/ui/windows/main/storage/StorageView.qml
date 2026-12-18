@@ -100,7 +100,7 @@ Item {
                 entries: [
                     StorageLegendEntry {
                         dotColor: IKColors.storageLegendSync
-                        label: qsTrId("storageComputerUsedByKDrive")
+                        label: qsTrId("storageDiskUsedByKDrive")
                         value: root.controller.syncSizeText
                         valueLoading: !root.controller.syncMeasured
                         chipTitle: root.selection.currentTitle
@@ -116,13 +116,13 @@ Item {
                     },
                     StorageLegendEntry {
                         dotColor: IKColors.storageLegendOther
-                        label: qsTrId("storageComputerUsedByOther")
+                        label: qsTrId("storageDiskUsedByOther")
                         value: root.controller.otherSizeText
                         valueLoading: !root.controller.syncMeasured || !root.controller.otherSyncsMeasured
                     },
                     StorageLegendEntry {
                         dotColor: IKColors.storageFree
-                        label: qsTrId("storageComputerFreeSpace")
+                        label: qsTrId("storageDiskFreeSpace")
                         value: root.controller.availableSizeText
                         valueLoading: root.diskLoading
                     }
