@@ -1,6 +1,6 @@
 <!--
   ~ Infomaniak kDrive - Desktop
-  ~ Copyright (C) 2023-2025 Infomaniak Network SA
+  ~ Copyright (C) 2023-2026 Infomaniak Network SA
   ~
   ~ This program is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU General Public License as published by
@@ -19,11 +19,44 @@
 <!DOCTYPE html>
 <html>
 <body>
-    <h1>Release notes - kDrive 4.0.3</h1>
+    <h1>Release notes - kDrive 4.1.1</h1>
 
-    <h2><b>Bug fixes</b></h2>
+    <h2><b>What's new</b></h2>
     <ul>
-        <li>$macosFixed an issue that caused files to be deleted when switching from online to offline mode during an incomplete advanced synchronization.</li>
+        <li>The Storage view now shows the space included in your plan.</li>
+        <li data-os="macos">When your session expires, sign in again in one click, without setting up your synchronizations again.</li>
+        <li data-os="macos">Easier-to-read dates in the activity feed.</li>
+        <li>Smarter synchronization: a file is only uploaded or downloaded if its content has actually changed, and no longer each time its date is modified. Fewer unnecessary transfers, more speed.</li>
+        <li>When a file is saved in several steps, kDrive waits a little longer before synchronizing it to avoid unnecessary transfers.</li>
+        <li>kDrive now uses the new version of the Infomaniak API for more stable synchronization.</li>
+        <li data-os="win">When deleting a large number of files, kDrive shows you the list of affected items before you confirm.</li>
+        <li data-os="win">The activity feed clearly shows the type of each action (added, modified, deleted&hellip;) with easier-to-read dates.</li>
+        <li data-os="win">Search displays more results and directly opens files already on your computer.</li>
+        <li data-os="win">The tooltip of the kDrive icon in the notification area shows the status of each of your synchronizations.</li>
+        <li data-os="macos">The user avatar and the drive icon in the Home view are now interactive: they display a hover effect and open the preferences window directly on the corresponding page (accounts or synchronization settings).</li>
+        <li data-os="macos">Synchronization progress is now displayed on the Home and Activities pages, showing the current step and the number of synchronized items.</li>
+    </ul>
+
+    <h2><b>Improvements and fixes</b></h2>
+    <ul>
+        <li data-os="macos">Improved synchronization of folders containing accented characters.</li>
+        <li>Several bug fixes and stability improvements.</li>
+        <li data-os="win">Improved reliability of the Lite Sync option.</li>
+        <li data-os="win">Stronger protection against unwanted file deletions.</li>
+        <li>Opening files through kdrive:// deep links is temporarily disabled while the feature is being stabilized.</li>
+        <li>Fixed a synchronization loop that could occur after an item was edited and moved.</li>
+        <li>Fixed a crash that could occur during the deletion of a synchronization.</li>
+        <li>Fixed an issue that could occur when renaming an item by changing only its case.</li>
+        <li>Fixed a crash that could occur during the synchronization when an action is not permitted.</li>
+        <li data-os="macos">Fixed a navigation issue when opening the preferences window from the Home view.</li>
+        <li data-os="macos">Improved the accessibility of the Home view buttons.</li>
+        <li data-os="macos">Fixed the plural forms used in the delete confirmation dialog and in synchronization error messages.</li>
+        <li data-os="win">Fixed a startup failure that could occur when the Windows notification service is unavailable.</li>
+        <li data-os="win">Fixed the synchronization of items whose name ends with a shell folder suffix (.GUID).</li>
+        <li data-os="win">Fixed file replacement and repeated modification detection on exFAT drives.</li>
+        <li data-os="win">Fixed the Lite Sync installation when the PowerShell script execution policy is set to AllSigned.</li>
+        <li data-os="win">Fixed the handling of combined choices in the many-deletions dialog: opening the trash works even when choosing not to show the warning again.</li>
+        <li data-os="win">Fixed the name, path and icon of a synchronized folder not being refreshed in File Explorer.</li>
     </ul>
 </body>
 </html>

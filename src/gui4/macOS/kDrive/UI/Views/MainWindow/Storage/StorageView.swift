@@ -57,7 +57,6 @@ struct StorageItem: Sendable, Identifiable {
 struct DriveStorageInfo {
     /// Database id of the drive these values belong to, `nil` when they don't come from a drive.
     let driveDbId: Int?
-    let name: String
     let size: Int64
     let usedSize: Int64
 
@@ -154,10 +153,6 @@ struct StorageView: View {
         return driveStorageInfo
     }
 
-    private var driveName: String {
-        return currentDriveStorage?.name ?? KDriveLocalizable.labelMySubscription
-    }
-
     private var driveStorageItems: [StorageItem] {
         let driveStorage = currentDriveStorage
         return [
@@ -186,44 +181,33 @@ struct StorageView: View {
 
     var body: some View {
         ZStack {
-            if isShowingVolumeNotFound {
-                IKContentUnavailableView(
-                    image: KDriveResources.volumeStrokeDots.swiftUIImage,
-                    imageMaxWidth: 100,
-                    title: KDriveLocalizable.storageMissingDiskMacOSTitle,
-                    subtitle: KDriveLocalizable.storageMissingDiskMacOSDescription,
-                    action: .init(title: KDriveLocalizable.buttonRetry) {
-                        Task {
-                            await fetchStorageData()
-                        }
-                    }
-                )
-            } else {
-                IKForm {
-                    StorageSectionView(
-                        title: volumeName,
-                        storageData: volumeStorageData,
-                        items: volumeStorageItems,
-                        isLocalStorage: true
-                    )
+            IKForm {
+                StorageSectionView(
+                    title: volumeName,
+                    storageData: volumeStorageData,
+                    items: volumeStorageItems,
+                    isLocalStorage: true,
+                    showVolumeNotFound: isShowingVolumeNotFound
+                ) {
+                    Task { await fetchStorageData() }
+                }
 
-                    IKSection {
-                        InformationBlockContentView(
-                            title: KDriveLocalizable.storageSyncBlockTitle,
-                            subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
-                            button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
-                        )
-                    }
-
-                    StorageSectionView(
-                        title: driveName,
-                        storageData: driveStorageData,
-                        items: driveStorageItems,
-                        isLocalStorage: false,
-                        drive: mainViewModel.currentDrive,
-                        showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                IKSection {
+                    InformationBlockContentView(
+                        title: KDriveLocalizable.storageSyncBlockTitle,
+                        subtitle: KDriveLocalizable.storageSyncBlockMacDescription,
+                        button: InformationBlockButton(title: KDriveLocalizable.buttonManage, action: didTapManage)
                     )
                 }
+
+                StorageSectionView(
+                    title: KDriveLocalizable.storageSubscriptionLabel,
+                    storageData: driveStorageData,
+                    items: driveStorageItems,
+                    isLocalStorage: false,
+                    drive: mainViewModel.currentDrive,
+                    showStorageButtonLabel: mainViewModel.isQuotaExceededBannerVisible()
+                )
             }
         }
         .onReceive(storagePublisher.receive(on: RunLoop.main), perform: handleUpdatedStorageData)
@@ -287,7 +271,6 @@ struct StorageView: View {
         withAnimation {
             driveStorageInfo = DriveStorageInfo(
                 driveDbId: Int(drive.driveDbId),
-                name: KDriveLocalizable.labelMySubscription + " " + drive.packInfo.displayName,
                 size: drive.size,
                 usedSize: drive.usedSize
             )
@@ -312,7 +295,6 @@ extension StorageView {
         self.init(mainViewModel: mainViewModel)
         _driveStorageInfo = State(initialValue: DriveStorageInfo(
             driveDbId: mainViewModel.currentDrive?.dbId,
-            name: KDriveLocalizable.labelMySubscription,
             size: previewDriveSize,
             usedSize: previewDriveUsedSize
         ))

@@ -50,6 +50,7 @@ extension Drive {
                   displayName: "",
                   isFree: false,
                   kSuiteId: 0,
+                  subscription: KDC.Subscription.Unknown,
                   upsellTarget: KDC.UpsellTarget.Unknown
               ),
               synchros: synchros)
@@ -108,6 +109,7 @@ public enum ObservableData {
                                                          displayName: "kDrive Solo",
                                                          isFree: true,
                                                          kSuiteId: 0,
+                                                         subscription: KDC.Subscription.Unknown,
                                                          upsellTarget: KDC.UpsellTarget.StandAloneToMykSuitePlus
                                                      ))
 

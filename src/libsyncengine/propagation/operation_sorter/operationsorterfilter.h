@@ -47,7 +47,7 @@ class OperationSorterFilter {
     public:
         explicit OperationSorterFilter(const std::unordered_map<UniqueId, SyncOpPtr> &ops);
 
-        void filterOperations();
+        ExitCode filterOperations();
         void clear();
 
         [[nodiscard]] const std::list<std::pair<SyncOpPtr, SyncOpPtr>> &fixDeleteBeforeMoveCandidates() const {

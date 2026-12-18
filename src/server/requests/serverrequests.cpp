@@ -57,6 +57,8 @@
 #include <QDir>
 #include <QUuid>
 
+#include <Poco/RegularExpression.h>
+
 #include <algorithm>
 #include <sstream>
 #include <fstream>
@@ -361,12 +363,19 @@ ExitInfo ServerRequests::folderContainsNonExcludedItem(const SyncPath &path, boo
 }
 
 namespace {
-SyncName getInitialFolderName(const SyncName &driveName) {
-    // We prefix the sync folder name with the app name only if it is not already present in the drive name to avoid redundancy.
+SyncName getInitialFolderName(SyncName driveName) {
+    if (driveName.find(Str('@')) != SyncName::npos) {
+        static const Poco::RegularExpression emailDomain(R"((?<=[^\s@])@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+)",
+                                                         Poco::RegularExpression::RE_UTF8);
+        auto name = SyncName2Str(driveName);
+        if (emailDomain.subst(name, "", Poco::RegularExpression::RE_GLOBAL) > 0) driveName = Str2SyncName(name);
+    }
+
     SyncName prefix;
     if (const auto appName = Str2SyncName(Theme::instance()->appName());
         !CommonUtility::startsWithInsensitive(driveName, appName) &&
-        !CommonUtility::startsWithInsensitive(driveName, Str("drive"))) {
+        !CommonUtility::startsWithInsensitive(driveName, Str("drive")) &&
+        !CommonUtility::startsWithInsensitive(driveName, Str("kSuite"))) {
         prefix = appName + Str(" ");
     }
 #if defined(KD_MACOS)
