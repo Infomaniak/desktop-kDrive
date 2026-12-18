@@ -80,8 +80,8 @@ struct MacOSPermissionHandlerTests {
 
     // MARK: - Full Disk Access
 
-    @Test("Full Disk Access is authorized when both the server and the Lite Sync extension have it")
-    func fullDiskAccessRequiresServerAndLiteSync() async {
+    @Test("Full Disk Access is authorized when the Lite Sync extension is enabled and authorized")
+    func fullDiskAccessRequiresEnabledAndAuthorizedLiteSync() async {
         // GIVEN
         let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(
             fullDiskAccess: true,
@@ -96,8 +96,8 @@ struct MacOSPermissionHandlerTests {
         #expect(isAuthorized)
     }
 
-    @Test("Full Disk Access is denied when the server process lacks it")
-    func fullDiskAccessDeniedWithoutServer() async {
+    @Test("Full Disk Access for the server is not required to authorize Lite Sync")
+    func fullDiskAccessAuthorizedWithoutServerPermission() async {
         // GIVEN
         let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(
             fullDiskAccess: false,
@@ -109,7 +109,18 @@ struct MacOSPermissionHandlerTests {
         let isAuthorized = await handler.isAuthorized(for: .fullDiskAccess)
 
         // THEN
-        #expect(!isAuthorized)
+        #expect(isAuthorized)
+    }
+
+    @Test("Full Disk Access is not validated for a disabled Lite Sync extension")
+    func fullDiskAccessDeniedWhenExtensionDisabled() async {
+        let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(
+            fullDiskAccess: false,
+            liteSyncExtEnabled: false,
+            liteSyncExtFullDiskAccess: true
+        ))
+
+        #expect(await !handler.isAuthorized(for: .fullDiskAccess))
     }
 
     @Test("Full Disk Access is denied when the Lite Sync extension lacks it")

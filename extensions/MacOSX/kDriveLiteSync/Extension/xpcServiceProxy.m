@@ -63,10 +63,14 @@
     
     // Get app id
     [[newConnection remoteObjectProxy] getAppId:^(NSString *appId) {
-        NSLog(@"[KD] App id: %@", appId);
-        [self.connectionMap setObject:newConnection forKey:appId];
+      // Short-lived permission checks do not receive file events or register sync folders.
+      if ([appId hasPrefix:@"permissions-"]) {
+          return;
+      }
+      NSLog(@"[KD] App id: %@", appId);
+      [self.connectionMap setObject:newConnection forKey:appId];
     }];
-    
+
     return YES;
 }
 
@@ -115,8 +119,16 @@
     }
 }
 
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL ready))reply {
+    [_delegate getEndpointSecurityStatusWithReply:reply];
+}
+
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path
 {
+    if (![_delegate endpointSecurityReady]) {
+        NSLog(@"[KD] Cannot register a folder before Endpoint Security is ready");
+        return;
+    }
     NSLog(@"[KD] registerFolder called");
     [_delegate registerFolder:appId folderPath:path];
 }

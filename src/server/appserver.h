@@ -416,7 +416,7 @@ class AppServer : public SharedTools::QtSingleApplication {
 
 #if defined(KD_MACOS)
         bool noMacVfsSync();
-        bool areMacVfsAuthsOk() const;
+        ExitInfo checkMacVfsAuths() const;
 #endif
 
         std::string appUID() const;

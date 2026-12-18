@@ -24,9 +24,7 @@ namespace KDC {
 
 //! Report the state of the macOS authorizations required by Lite Sync.
 /*!
-  Those authorizations cannot be reliably checked from the Client process: reading the TCC database requires the reading process
-  itself to have been granted the Full Disk Access authorization, which the Client process does not need. Only the Server process
-  can answer.
+  Queries the extension's Endpoint Security initialization over XPC; no TCC database access is required.
 */
 class UtilityCheckMacOsPermissionsJob : public AbstractGuiJob {
     public:
@@ -35,7 +33,7 @@ class UtilityCheckMacOsPermissionsJob : public AbstractGuiJob {
 
     private:
         // Output parameters
-        bool _fullDiskAccess{false}; //!< The Server process has been granted the Full Disk Access authorization.
+        bool _fullDiskAccess{false}; //!< Legacy wire field; no longer checked or required.
         bool _liteSyncExtEnabled{false}; //!< The Lite Sync extension is installed and enabled.
         bool _liteSyncExtFullDiskAccess{false}; //!< The Lite Sync extension has been granted the Full Disk Access authorization.
 

@@ -32,6 +32,7 @@ class LiteSyncCommClient {
         void operator=(const LiteSyncCommClient &) = delete;
         static LiteSyncCommClient *_Nonnull instance(log4cplus::Logger logger, ExecuteCommand executeCommand);
         static bool vfsGetStatus(const SyncPath &absoluteFilePath, VfsStatus &vfsStatus, log4cplus::Logger &logger) noexcept;
+        static bool checkEndpointSecurityStatus(bool &authorized, bool &ready, std::string &errorDescr, log4cplus::Logger logger);
 
         ~LiteSyncCommClient();
 

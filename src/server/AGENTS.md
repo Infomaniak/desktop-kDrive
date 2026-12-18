@@ -47,6 +47,8 @@ and sends a typed response back to the GUI.
 ## Patterns & Conventions
 - **IPC messages** are defined in `src/libcommon/comm.h`. Any new message type must be added there and handled symmetrically in both `src/server/comm/guijobs/guijobfactory.cpp` and the corresponding v4 frontend.
 - **VFS plugin** is loaded dynamically at runtime. VFS-related code must guard against the plugin being absent (`if (_vfs)`).
+- macOS LiteSync permission checks query Endpoint Security initialization over XPC. Do not read `TCC.db` or require
+  Full Disk Access for the Server merely to validate the extension; distinguish an XPC failure from denied approval.
 - **Platform-specific server code** follows the `_mac.mm` / `_win.cpp` / `_linux.cpp` suffix convention (see `src/server/appserver_mac.mm`).
 - **Platform macros:** use project-defined `KD_MACOS`, `KD_WINDOWS`, and `KD_LINUX` instead of standard macros such as `__APPLE__`, `_WIN32`, or `__linux__`.
 - **Logging:** use `LOG_*` macros with the `server` logger name.
