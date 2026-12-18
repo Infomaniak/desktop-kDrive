@@ -32,6 +32,7 @@
 #include <iterator>
 #include <mutex>
 #include <regex>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -67,12 +68,19 @@ constexpr std::array applicationIcons{
         ApplicationIcon{":/assets/tray/black/neutral.svg", "symbolic/apps/logo_kdrive-symbolic.svg"},
 };
 
-// Name of the Settings action of the applications menu entry, in every language of the application. A desktop entry holds
-// all its translations at once, so they cannot come from the translation catalog of the running language. Keep them in sync
-// with the client's `statusBarSettings` translations and with kdrive.desktop.in.
+// Names of the applications menu entry actions, in every language of the application. A desktop entry holds all its
+// translations at once, so they cannot come from the translation catalog of the running language. Keep them in sync with
+// the client's `statusBarOpenApp` and `statusBarSettings` translations and with kdrive.desktop.in.
 struct LocalizedName {
         const char *locale;
         const char *name;
+};
+
+constexpr std::array openActionNames{
+        LocalizedName{"da", "Åbn kDrive"},    LocalizedName{"de", "KDrive öffnen"},  LocalizedName{"el", "Άνοιγμα kDrive"},
+        LocalizedName{"es", "Abrir kDrive"},  LocalizedName{"fi", "Avaa kDrive"},    LocalizedName{"fr", "Ouvrir kDrive"},
+        LocalizedName{"it", "Apri kDrive"},   LocalizedName{"nb", "Åpne kDrive"},    LocalizedName{"nl", "kDrive openen"},
+        LocalizedName{"pl", "Otwórz kDrive"}, LocalizedName{"pt", "Abrir o kDrive"}, LocalizedName{"sv", "Öppna kDrive"},
 };
 
 constexpr std::array settingsActionNames{
@@ -145,6 +153,18 @@ std::string escapeDesktopEntryString(const std::string &value) {
 std::string desktopExecPath(const SyncPath &path) {
     const std::string written = escapeDesktopEntryString(quoteExecArgument(path.string()));
     return written == path.string() ? written : "/usr/bin/env " + written;
+}
+
+// Writes a [Desktop Action] group. `exec` must already be escaped for the Exec key.
+void writeDesktopAction(std::ostringstream &entry, const std::string_view id, const std::string_view name,
+                        const std::span<const LocalizedName> localizedNames, const std::string &exec) {
+    entry << '\n';
+    entry << "[Desktop Action " << id << "]" << '\n';
+    entry << "Name=" << name << '\n';
+    for (const auto &[locale, localizedName]: localizedNames) {
+        entry << "Name[" << locale << "]=" << localizedName << '\n';
+    }
+    entry << "Exec=" << exec << '\n';
 }
 
 // Returns whether the login URL scheme already opens the desktop entry `desktopFileName`. Unlike `xdg-mime default`, which
@@ -416,14 +436,10 @@ bool Utility::registerLoginRedirection(const SyncPath &execPath) {
     desktopEntry << "MimeType=" << mimeType << ";" << '\n';
     // Hides the "New Window" item that GNOME adds to the application menu.
     desktopEntry << "SingleMainWindow=true" << '\n';
-    desktopEntry << "Actions=settings;" << '\n';
-    desktopEntry << '\n';
-    desktopEntry << "[Desktop Action settings]" << '\n';
-    desktopEntry << "Name=Settings" << '\n';
-    for (const auto &[locale, name]: settingsActionNames) {
-        desktopEntry << "Name[" << locale << "]=" << name << '\n';
-    }
-    desktopEntry << "Exec=" << desktopExecPath(execPath) << " --settings" << '\n';
+    // When only Settings is open, clicking the icon raises it: Open is then the way back to the main window.
+    desktopEntry << "Actions=open;settings;" << '\n';
+    writeDesktopAction(desktopEntry, "open", "Open kDrive", openActionNames, desktopExecPath(execPath) + " --synthesis");
+    writeDesktopAction(desktopEntry, "settings", "Settings", settingsActionNames, desktopExecPath(execPath) + " --settings");
 
     bool desktopEntryChanged = false;
     if (!writeFileIfChanged(urlSchemeFilePath, desktopEntry.str(), desktopEntryChanged)) {

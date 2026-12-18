@@ -12,7 +12,7 @@ X-GNOME-Autostart-Delay=3
 X-AppImage-Integrate=false
 # Hides the "New Window" item that GNOME adds to the application menu.
 SingleMainWindow=true
-Actions=settings;
+Actions=open;settings;
 
 
 # Translations
@@ -40,6 +40,23 @@ Comment[pt]=Cliente de sincronização @APPLICATION_NAME@ para computador
 GenericName[pt]=Sincronização de pastas
 Comment[sv]=@APPLICATION_NAME@-synkroniseringsklient för skrivbordet
 GenericName[sv]=Mappsynkronisering
+
+# Same names as the client's `statusBarOpenApp` translations.
+[Desktop Action open]
+Name=Open kDrive
+Name[da]=Åbn kDrive
+Name[de]=KDrive öffnen
+Name[el]=Άνοιγμα kDrive
+Name[es]=Abrir kDrive
+Name[fi]=Avaa kDrive
+Name[fr]=Ouvrir kDrive
+Name[it]=Apri kDrive
+Name[nb]=Åpne kDrive
+Name[nl]=kDrive openen
+Name[pl]=Otwórz kDrive
+Name[pt]=Abrir o kDrive
+Name[sv]=Öppna kDrive
+Exec=@APPLICATION_EXECUTABLE@ --synthesis
 
 # Same names as the client's `statusBarSettings` translations.
 [Desktop Action settings]
