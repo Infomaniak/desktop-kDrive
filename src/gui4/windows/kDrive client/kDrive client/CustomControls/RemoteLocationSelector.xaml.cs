@@ -104,10 +104,9 @@ namespace Infomaniak.kDrive.CustomControls
             }
 
             // Logical root node
-            Node rootNode = new Node(App.Constants.Sync.RootNodeId, Drive.Name, -1, "", "", Drive.UserDbId, Drive.DriveId, false);
+            Node rootNode = new Node(App.Constants.Sync.RootNodeId, Drive.Name, 0, "", "", Drive.UserDbId, Drive.DriveId, false);
             _rootLevelItems.Add(new RemoteLocationSelectorTreeItem(rootNode, Drive, null));
             await _rootLevelItems[0].LoadImmediateChildrenAsync(CancellationTokenSource.Token);
-            await rootNode.LoadSize(CancellationTokenSource.Token);
         }
         #endregion
 
@@ -131,6 +130,8 @@ namespace Infomaniak.kDrive.CustomControls
                 });
             else
                 HasSelectedNode = true;
+
+            RemoveCurrentFolderCreationItem();
         }
 
         private void RemoveCurrentFolderCreationItem()
@@ -159,6 +160,9 @@ namespace Infomaniak.kDrive.CustomControls
                 Utility.ShowUnexpectedErrorTeachingTip();
                 return;
             }
+            HasSelectedNode = false;
+            FolderTree.SelectedItem = null;
+
             RemoveCurrentFolderCreationItem();
             treeItem.CanCreateSubFolder = false;
             // Create a temporary TreeItem with no Node, it will allow the user to enter the name of the new folder.
@@ -336,6 +340,13 @@ namespace Infomaniak.kDrive.CustomControls
             TextBox? textBox = sender as TextBox;
             if (textBox is not null && textBox.Text.Length == 0)
                 RemoveCurrentFolderCreationItem();
+        }
+
+        private void NewItemTextBox_Loaded(object sender, RoutedEventArgs e)
+        {
+            TextBox? textBox = sender as TextBox;
+            if (textBox is not null)
+                textBox.Text = "";
         }
     }
 

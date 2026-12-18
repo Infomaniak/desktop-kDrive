@@ -272,6 +272,9 @@ Sie können sie jederzeit öffnen, auch ohne Internetverbindung.</value>
   <data name="buttonCustomLocation" xml:space="preserve"> 
     <value>Benutzerdefinierter Speicherort</value> 
   </data> 
+  <data name="buttonDeleteAndSave" xml:space="preserve"> 
+    <value>Löschen und speichern</value> 
+  </data> 
   <data name="buttonDisconnectAccount" xml:space="preserve"> 
     <value>Dieses Konto trennen</value> 
   </data> 
@@ -539,6 +542,30 @@ Dieser Ordner darf nicht in einem anderen Synchronisierungsordner enthalten sein
   </data> 
   <data name="dialogDriveSetupInvalidFolderTitle" xml:space="preserve"> 
     <value>Dieser Ordner kann nicht ausgewählt werden</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription" xml:space="preserve"> 
+    <value>Sie können weiterhin online in kDrive darauf zugreifen oder ihn später erneut synchronisieren.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural" xml:space="preserve"> 
+    <value>Sie können weiterhin online in kDrive darauf zugreifen oder sie später erneut synchronisieren.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural3" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle" xml:space="preserve"> 
+    <value>%lld Ordner wird von diesem Computer gelöscht</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural" xml:space="preserve"> 
+    <value>%lld Ordner werden von diesem Computer gelöscht</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural2" xml:space="preserve"> 
+    <value /> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural3" xml:space="preserve"> 
+    <value /> 
   </data> 
   <data name="dialogNewExclusionRulePrimaryButton" xml:space="preserve"> 
     <value>Eine Regel hinzufügen</value> 

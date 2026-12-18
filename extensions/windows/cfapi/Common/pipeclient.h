@@ -36,14 +36,14 @@ class PipeClient {
 
         bool sendMessageWithoutAnswer(const std::wstring &verb, const std::wstring &params);
         bool sendMessageWithAnswer(const std::wstring &verb, const std::wstring &params, LONGLONG &msgId);
-        bool readMessage(LONGLONG msgId, std::wstring &response);
+        bool readMessage(LONGLONG msgId, std::wstring &response, std::chrono::seconds timeout);
 
     private:
         static LONGLONG _msgId;
         std::unordered_map<LONGLONG, std::wstring> _responseMap;
         std::mutex _responseMapMutex;
         std::condition_variable _responseMapCV;
-        bool _endListener;
+        bool _endListener = false;
         std::thread *_listener;
 
         PipeClient();

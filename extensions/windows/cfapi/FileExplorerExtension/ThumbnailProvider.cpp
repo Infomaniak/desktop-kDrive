@@ -22,6 +22,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <regex>
 
 #include <shlobj_core.h>
 #include <shlwapi.h>
@@ -29,8 +30,13 @@
 #include <minwindef.h>
 #include <urlmon.h>
 
-#define THUMBNAIL_MIME_TYPE_LIST \
-    { L"image", L"video" }
+#define THUMBNAIL_MIME_TYPE_REGEX                                                                                      \
+    L"(?:image|video|audio|model|chemical)/.*"                                                                        \
+    L"|text/(?:plain|csv|rtf|spreadsheet)"                                                                            \
+    L"|application/(?:pdf|rtf|zip|msword|epub\\+zip|fb2\\+zip|fbx|gml\\+xml|mxf|off|sla|step|x-3ds|x-tgif"            \
+    L"|x-shockwave-flash|x-extension-fc(?:mat|std)"                                                                   \
+    L"|vnd\\.(?:mdl|rn-realmedia|sybyl\\.mol2|ms-pki\\.stl|apple\\..*|oasis\\.opendocument\\..*"                      \
+    L"|openxmlformats-officedocument\\..*|ms-(?:excel|powerpoint|word)(?:\\..*)?))"
 
 // IInitializeWithItem
 IFACEMETHODIMP ThumbnailProvider::Initialize(_In_ IShellItem *item, _In_ DWORD mode) {
@@ -95,7 +101,7 @@ IFACEMETHODIMP ThumbnailProvider::GetThumbnail(_In_ UINT width, _Out_ HBITMAP *b
             DWORD bufferLength = 0;
             bool vfsModeCompatible = false;
             std::wstring response = std::wstring();
-            if (!PipeClient::getInstance().readMessage(msgId, response)) {
+            if (!PipeClient::getInstance().readMessage(msgId, response, std::chrono::seconds(10))) {
                 TRACE_ERROR(L"Error in PipeClient::readMessage!");
                 return E_UNEXPECTED;
             }
@@ -149,15 +155,10 @@ IFACEMETHODIMP ThumbnailProvider::GetThumbnail(_In_ UINT width, _Out_ HBITMAP *b
 }
 
 bool ThumbnailProvider::getOffline(const std::wstring &path) {
-    std::list<std::wstring> mimeTypeList(THUMBNAIL_MIME_TYPE_LIST);
+    static const std::wregex mimeTypeRegex(THUMBNAIL_MIME_TYPE_REGEX);
     std::wstring ext(PathFindExtensionW(path.c_str()));
     std::wstring mimeType = mimeTypeFromString(ext);
-    std::wstring mimeTypeCategory = mimeType.substr(0, mimeType.find(L'/'));
-    auto it = std::find(mimeTypeList.begin(), mimeTypeList.end(), mimeTypeCategory);
-    if (it != mimeTypeList.end()) {
-        return true;
-    }
-    return false;
+    return std::regex_match(mimeType, mimeTypeRegex);
 }
 
 std::wstring ThumbnailProvider::mimeTypeFromString(const std::wstring &ext) {

@@ -58,6 +58,7 @@ public struct FileTreeView: NSViewRepresentable {
     public final class Coordinator {
         var appliedRootIDs: [String] = []
         var appliedInitialBlacklist: Set<String>?
+        var appliedRootIsDriveRoot: Bool?
     }
 
     /// Reapplies the root items whenever one of the inputs they depend on changes. This is required
@@ -65,11 +66,14 @@ public struct FileTreeView: NSViewRepresentable {
     /// the parent view).
     private func applyRootItems(to view: FileTreeOutlineView, coordinator: Coordinator) {
         let rootIDs = rootItems.map(\.id)
+        let rootIsDriveRoot = childrenFetcher.rootIsDriveRoot
         guard coordinator.appliedRootIDs != rootIDs
-            || coordinator.appliedInitialBlacklist != initialBlacklist else { return }
+            || coordinator.appliedInitialBlacklist != initialBlacklist
+            || coordinator.appliedRootIsDriveRoot != rootIsDriveRoot else { return }
 
         coordinator.appliedRootIDs = rootIDs
         coordinator.appliedInitialBlacklist = initialBlacklist
-        view.setRootItems(rootItems, initialBlacklist: initialBlacklist)
+        coordinator.appliedRootIsDriveRoot = rootIsDriveRoot
+        view.setRootItems(rootItems, initialBlacklist: initialBlacklist, rootIsDriveRoot: rootIsDriveRoot)
     }
 }

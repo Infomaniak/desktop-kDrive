@@ -26,6 +26,20 @@ struct NodeURLGeneratorTests {
     // either: the resolution of relative paths must not depend on the folder existence.
     private let synchroPath = URL(fileURLWithPath: "/Users/dev/My kDrive Sync")
 
+    @Test("An upsell offer takes precedence over the drive shop")
+    func upsellOfferURL() {
+        let offer = UpsellOffer(plan: .myKSuitePlus, url: URLConstants.myKSuiteUpgrade)
+
+        #expect(generator.upsellURL(forDriveId: 42, offer: offer) == offer.url)
+    }
+
+    @Test("The drive shop is used when there is no upsell offer")
+    func upsellFallsBackToDriveShop() {
+        let url = generator.upsellURL(forDriveId: 42, offer: nil)
+
+        #expect(url.absoluteString == "https://shop.infomaniak.com/order/drive/42")
+    }
+
     @Test("Relative node path resolves against the sync root, not the working directory")
     func relativePathResolvesAgainstSyncRoot() {
         let url = generator.localURL(for: "gros_fichiers/check-release-notes/1_Set up job.txt", synchroPath: synchroPath)

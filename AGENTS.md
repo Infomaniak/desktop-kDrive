@@ -1,18 +1,24 @@
 # kDrive Desktop — Root AGENTS.md
 
 ## Project Snapshot
-C++20 desktop sync client for Infomaniak kDrive. Single-product monolith built with CMake + Conan 2. Ships a background **server** daemon (`src/server/`) plus multiple frontends: the legacy **Qt Widgets GUI** (`src/gui/`), the macOS Swift redesign (`src/gui4/macOS/`), and the Windows WinUI3 redesign (`src/gui4/windows/`). All sync logic lives in `src/libsyncengine/`. Targets macOS, Windows, and Linux.
+
+C++20 desktop sync client for Infomaniak kDrive. Single-product monolith built with CMake + Conan 2. The repository
+contains a background **server** daemon (`src/server/`) and v4 frontends
+under `src/gui4/`. All sync logic lives in `src/libsyncengine/`. Targets macOS, Windows, and Linux.
 
 All C++ code is in the `KDC` namespace.
 
 ## How to Use These Files
+
 At the start of every session:
+
 1. **Read this file** — universal conventions, security rules, and the component index below.
 2. **Read the sub-AGENTS.md for each component you'll touch** — e.g. editing `src/libsyncengine/` → read [`src/libsyncengine/AGENTS.md`](src/libsyncengine/AGENTS.md) before writing any code.
 
 Nearest file wins: the sub-AGENTS.md closest to the file you're editing takes precedence over this root file.
 
 ## Setup & Build
+
 ```bash
 # Initialize submodules used by the build
 git submodule update --init --recursive
@@ -33,13 +39,15 @@ clang-format -i <file>
 ```
 
 ## Universal Conventions
-- **Language:** C++20. `#pragma once` for header guards. All C++ code in `KDC` namespace.
+
+- **Language:** C++20. `#pragma once` for header guards. All code in `KDC` namespace.
 - **Style:** Google-based clang-format, 4-space indent, 130-char line limit. Enforced by `.githooks/pre-commit`.
 - **Formatting check before commit:** Check the formatting of touched files before every commit. C++ is covered by the clang-format pre-commit hook; macOS Swift code has no hook, so run `swiftformat` and `swiftlint lint` on touched files under `src/gui4/macOS/` first (config: `src/gui4/macOS/.swiftformat`). CI rejects unformatted Swift code.
 - **Includes:** Relative to `src/` root — e.g., `#include "libcommon/utility/types.h"`.
 - **Platform files:** Use suffixes `_mac.mm` / `_win.cpp` / `_linux.cpp` for platform-specific code.
 - **Platform macros:** use project-defined `KD_MACOS`, `KD_WINDOWS`, and `KD_LINUX` instead of standard macros such as `__APPLE__`, `_WIN32`, or `__linux__`.
 - **Logging:** `LOG_INFO`, `LOG_DEBUG`, `LOG_WARN`, `LOG_ERROR` from log4cplus. Never `std::cout`.
+- **SonarCloud (new code):** use fixed-width integer types (`int8_t` / `int32_t` / `int64_t`) instead of built-in `int`; catch the most specific exception type (e.g. `Poco::Exception` when parsing IPC parameters, plus `CommonUtility::InvalidEnumerationValue` for enum parameters) instead of `std::exception`; mark intentionally discarded return values with `(void)`.
 - **Commits:** Conventional commits format (`feat(scope):`, `fix(scope):`, `refactor(scope):`), validated by `.githooks/commit-msg`.
 - **Branch naming:** No enforced convention currently.
 
@@ -55,19 +63,31 @@ clang-format -i <file>
 - **Commit Format:** Follow the project's semantic-commit validation rules defined in [`.github/workflows/semantic-commit.yml`](https://github.com/Infomaniak/.github/blob/main/.github/workflows/semantic-commit.yml).
 
 ## Security & Secrets
+
 - Never commit API tokens, passwords, or credentials. Use env vars (`KDRIVE_TEST_CI_API_TOKEN`, etc.).
 - Keychain access is managed by `libcommonserver/keychainmanager/`.
 - Sentry DSN and signing secrets are injected by CI only.
 
 ## AGENTS.md Maintenance
+
 Update the nearest `AGENTS.md` when conventions or workflows change; keep guidance scoped to its component.
 
 ## User Preferences & Auto-Correction
-> **New Norms:** If the user corrects you (e.g., "Don't use X, use Y"), add that rule to the "Local norms" section immediately so you don't make the same mistake again.
+
+> **New Norms:** If the user corrects you (e.g., "Don't use X, use Y"), add that rule to the "Local norms" section
+> immediately so you don't make the same mistake again.
 
 ### Local Norms
-- The macOS desktop CI runner's runnable Xcode 26 installation is `/Applications/Xcode_26.app`; select it with job-scoped `DEVELOPER_DIR`.
-- macOS server build workflows use the desktop CI stack on M2-3 and `.github/actions/setup_xcode` to verify Xcode 26. macOS unit test jobs only run prebuilt binaries: they run on GitHub-hosted `macos-latest` and need no Xcode setup. Keep the redesigned Swift UI workflow on the iOS runners with `Xcode-Latest.app`.
+- Avoid introducing Qt APIs in new server code when standard C++ suffices; remove Qt dependencies incrementally.
+- When making an updated AppImage executable, add only the owner's execute permission (`u+x`) and preserve existing permissions.
+- Shared macOS CI pool owners allow global DerivedData cleanup because SSD space is constrained; prefer project-scoped `xcodebuild clean` when sufficient, rather than assuming global cleanup is prohibited.
+- When Xcode discovery fails, inspect candidate paths and unsuppressed command errors before concluding Xcode is not installed on a runner.
+- macOS UI and server builds use Xcode 27. Keep local scripts on the operator-selected Xcode; use `.github/actions/setup_xcode` in desktop CI jobs. macOS unit test jobs only run prebuilt binaries and need no Xcode setup; redesigned Swift UI tests stay on the iOS runners with `Xcode-Latest.app`.
+- Migrate macOS `desktop-kdrive` jobs (M2-3) to `[self-hosted, iOS, Powerful]` incrementally: migrate Release build warnings and extended tests; defer macOS release builds until explicitly requested. Leave Linux `desktop-kdrive` runners unchanged. Keep Xcode 27 explicit for macOS builds.
+- Let `.github/actions/setup_xcode` export the verified Xcode path after checkout; a nonexistent job-wide `DEVELOPER_DIR` also breaks Apple's Git during checkout.
+- Pin macOS build tools such as Conan in the root `mise.toml`; use Mise in the macOS build action rather than installing Conan with pip there. Keep existing local `.venv` builds working.
+- For job-local Mise tools, export `MISE_DATA_DIR` before setup; `mise-action`'s `mise_dir` alone only relocates the executable, not the tool installations.
+- GitHub macOS validation builds use `infomaniak-build-tools/macos/ci.xcconfig` through `XCODE_XCCONFIG_FILE` to avoid requiring Mac Development certificates on shared runners. Never apply this unsigned configuration to distribution release builds.
 - In CI, refresh Conan dependencies on every run with `--update` while keeping `--build=missing`; local builds opt in.
 - Authenticate Qt in CI using `QT_ACCOUNT_EMAIL` and `QT_ACCOUNT_PASSWORD`, with `--no-save-account`; keep INI authentication for local builds.
 - Keep ad hoc Conan recipe verification scripts local; do not include them in a PR unless explicitly requested.
@@ -80,23 +100,35 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 - For `PR.md`, follow the `pr-description-writer` skill's bilingual format: French in `<details>`, then English. Keep the title in English.
 - In versioned documentation such as `AGENTS.md`, use repo-relative paths, not hardcoded absolute filesystem paths.
 - For project crash lookups, use the self-hosted Sentry instance at `https://sentry-desktop.infomaniak.com`, not Sentry SaaS.
-- For Linux builds/validation, use `infomaniak-build-tools/linux/build-release-via-podman.sh` rather than direct `cmake --build`.
 - For dependency builds, use `infomaniak-build-tools/conan/build_dependencies.sh <Debug|Release|RelWithDebInfo>` rather than direct `conan install` so the project-specific environment is set correctly.
 - Never rewrite commit history (amend, rebase, force-push) unless explicitly asked by the user.
 - Only commit and push when explicitly asked by the user.
 - When importing GUI translations from Loco, only keep keys actually referenced by the GUI code; never add a translation just because the key exists in Loco. Unused Loco keys are removed from the imported files and reappear on every import until the code starts using them.
+- Do not modify the recovery updater as part of Linux v4 GUI release work unless the user explicitly requests it.
+- For Linux v4 release work, package the recovery updater as a separate AppImage and never include its binary or
+  AppImage in the main kDrive AppImage. Limit recovery updater changes to build and packaging fixes unless explicitly
+  requested.
 <!-- Add project-specific user corrections here -->
 - Keep `AGENTS.md` short and focused on user preferences and non-obvious guidance; do not repeat what can be derived from source code.
+- Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. Windows GUI4-only changes run `build-Windows` in GUI-only mode; the full Windows build takes precedence and currently compiles the legacy GUI instead. Linux GUI4-only changes run `build-Linux` in GUI-only mode (`build-ci-amd64.sh --gui-only`). All other paths retain full validation.
+- Prefer documentation for private implementation methods in the `.cpp` file rather than the header.
+- Do not introduce raw `int` in new code when a named fixed-width type fits the use case (e.g. `uint8_t`, `int32_t`, ...).
+- Do not run `clang-format` on `CMakeLists.txt` files (it can break formatting/structure unexpectedly in this project).
+- Linux v4 always bundles Qt, so it may use private Qt APIs (`Qt6::GuiPrivate`), as for the Wayland shadow margin;
+  recheck them on every Qt upgrade.
+- For any branch named `linux-v4/*`: create it from `linux-v4/main`, and compute diffs against `linux-v4/main` by
+  default. `linux-v4/main` is the feature-integration branch regularly rebased on `develop`.
 
 ## JIT Index
 
 ### Source Libraries
+
 - Common types/utilities: `src/libcommon/` → [see AGENTS.md](src/libcommon/AGENTS.md)
-- Common GUI support (Qt network/logging/Matomo helpers): `src/libcommongui/` → no local `AGENTS.md`; use this root file
 - Server utilities + platform I/O: `src/libcommonserver/` → [see AGENTS.md](src/libcommonserver/AGENTS.md)
 - Parameters database: `src/libparms/` → [see AGENTS.md](src/libparms/AGENTS.md)
 - Sync engine (core): `src/libsyncengine/` → [see AGENTS.md](src/libsyncengine/AGENTS.md)
-- GUI (Qt Widgets, legacy): `src/gui/` → [see AGENTS.md](src/gui/AGENTS.md)
+- GUI (Linux Qt/QML redesign for v4): `src/gui4/linux/` → [see AGENTS.md](src/gui4/linux/AGENTS.md) (authoritative for
+  Linux v4)
 - GUI (macOS Swift redesign for v4): `src/gui4/macOS/` → [see AGENTS.md](src/gui4/macOS/AGENTS.md)
   - Built/tested separately from `src/gui4/macOS/kDrive.xcodeproj`; do not assume coverage from the generic CMake macOS build.
 - GUI (Windows WinUI3 redesign for v4): `src/gui4/windows/` → [see AGENTS.md](src/gui4/windows/AGENTS.md)
@@ -115,10 +147,12 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 - Translation updates and completion, invoked explicitly only ("use the translation skill"), scoped to the current PR by default (GUI via Loco/mcp-loco, server via Qt lupdate): `.agents/skills/update-translations/`
 
 ### Legal & Licensing
+
 - Third-party licenses and attributions: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 - Project license: [`LICENSE`](LICENSE) (GPL v3)
 
 ### Quick Find Commands
+
 ```bash
 # Find a class definition
 rg -n "class ClassName" src/
@@ -127,7 +161,7 @@ rg -n "class ClassName" src/
 rg -n "TypeName" src/ -g "*.h" -g "*.cpp"
 
 # Find IPC job for a feature
-rg -n "class .*Job" src/server/comm/guijobs/ src/gui/ -g "*.h"
+rg -n "class .*Job" src/server/comm/guijobs/ -g "*.h"
 
 # Find platform-specific implementation
 rg -ln "platform" src/ -g "*_mac.mm" -g "*_win.cpp"
@@ -137,6 +171,7 @@ rg -rn "TestClassName" test/
 ```
 
 ## Definition of Done
+
 - Code compiles on all 3 platforms (CI validates).
 - `clang-format` reports no diff on touched files.
 - New logic has a corresponding test in `test/`.

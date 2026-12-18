@@ -2,6 +2,12 @@ name: Build and run extended tests
 on:
     # Allows manual execution
     workflow_dispatch:
+      inputs:
+        platform:
+          description: Platforms to validate
+          type: choice
+          options: [all, macos]
+          default: all
     # Runs every day at midnight
     schedule:
         - cron: '0 0 * * *'
@@ -33,6 +39,7 @@ env:
 
 jobs:
   Windows-extended-tests:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'macos'
     runs-on: [ self-hosted, Windows, vs2026 ]
     env:
       KDRIVE_TEST_CI_8MO_PARTITION_PATH: ${{ vars.KDRIVE_TEST_CI_8MO_PARTITION_PATH_WIN }}
@@ -87,7 +94,59 @@ jobs:
           # & "cov01.exe" "-1" # coverage on
           # & "cov01.exe" "-s" # show status
 
-          ./infomaniak-build-tools/run-tests.ps1
+          # The VFS tests need Windows Search: enable it and leave it enabled.
+          $search = Get-Service -Name WSearch -ErrorAction Stop
+          if ($search.StartType -eq 'Disabled') {
+            Write-Host 'Enabling Windows Search (WSearch) for VFS tests.'
+            Set-Service -Name WSearch -StartupType Manual -ErrorAction Stop
+          }
+          if ($search.Status -ne 'Running') {
+            Start-Service -InputObject $search -ErrorAction Stop
+            $search.WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+          }
+
+          # Windows only lists a sync root registered by a packaged extension, so install the freshly built one.
+          $bundle = Get-ChildItem -Path build-windows/vfs_appx_directory -Filter *.msixbundle -Recurse -ErrorAction Stop |
+            Select-Object -First 1
+          if (-not $bundle) { throw 'Extension package (.msixbundle) not found in build-windows/vfs_appx_directory.' }
+          $cert = (Get-AuthenticodeSignature -FilePath $bundle.FullName).SignerCertificate
+          if (-not $cert) { throw "Extension package $($bundle.FullName) is not signed." }
+
+          $rootStore = New-Object System.Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine')
+          $certAdded = $false
+          $preexistingPackages = @(Get-AppxPackage -Name Infomaniak.kDrive.Extension | ForEach-Object PackageFullName)
+          $testExitCode = 1
+          try {
+            $rootStore.Open('ReadWrite')
+            if (-not $rootStore.Certificates.Contains($cert)) {
+              $rootStore.Add($cert)
+              $certAdded = $true
+            }
+            $rootStore.Close()
+
+            Write-Host "Installing extension package $($bundle.Name)."
+            Add-AppxPackage -Path $bundle.FullName -ForceApplicationShutdown -ForceUpdateFromAnyVersion -ErrorAction Stop
+
+            ./infomaniak-build-tools/run-tests.ps1
+            $testExitCode = $LASTEXITCODE
+          } finally {
+            try {
+              Get-AppxPackage -Name Infomaniak.kDrive.Extension |
+                Where-Object { $preexistingPackages -notcontains $_.PackageFullName } |
+                ForEach-Object {
+                  Write-Host "Removing extension package $($_.PackageFullName)."
+                  Remove-AppxPackage -Package $_.PackageFullName
+                }
+            } finally {
+              if ($certAdded) {
+                $rootStore.Open('ReadWrite')
+                $rootStore.Remove($cert)
+                $rootStore.Close()
+              }
+            }
+          }
+          exit $testExitCode
+        shell: powershell
 
       # - name: Compute code coverage
       #  run : |
@@ -135,37 +194,58 @@ jobs:
         run : powershell ./infomaniak-build-tools/windows/build-drive.ps1 -clean all
 
   MacOS-extended-tests:
-    runs-on: [ self-hosted, macOS, desktop-kdrive ]
+    runs-on: [ self-hosted, iOS, Powerful ]
+    # These runs share remote integration fixtures, even across branches.
+    concurrency:
+      group: macos-extended-tests-remote-fixtures
+      cancel-in-progress: false
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.app/Contents/Developer
-      KDRIVE_TEST_CI_8MO_PARTITION_PATH: ${{ vars.KDRIVE_TEST_CI_8MO_PARTITION_PATH_MACOS }}
+      QT_QPA_PLATFORM: offscreen
     steps:
-      - name: Clean-up XCode DerivedData
-        run : rm -rf /Users/runner/Library/Developer/Xcode/DerivedData
-
       - name: Checkout the code
         uses: actions/checkout@v6.0.2
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || (github.event_name == 'workflow_dispatch' && github.ref_name || 'develop') }}
           submodules: recursive
 
-      - name: Set up Xcode 26
+      - name: Set up Xcode 27
         uses: ./.github/actions/setup_xcode
 
-      - name: Prepare Python environment
-        shell: bash
+      - name: Prepare isolated test directories
         run: |
-          python3 -m venv .venv
-          source .venv/bin/activate
-          python -m pip install 'conan==2.25.2'
+          test_root="$RUNNER_TEMP/kdrive-extended-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$test_root/conan" "$test_root/tmp" "$test_root/logs"
+          {
+            echo "MISE_DATA_DIR=$test_root/mise"
+            echo "MISE_CACHE_DIR=$test_root/mise-cache"
+            echo "CONAN_HOME=$test_root/conan"
+            echo "KDRIVE_TMP_PATH=$test_root/tmp"
+            echo "KDRIVE_TEST_LOG_DIR=$test_root/logs"
+          } >> "$GITHUB_ENV"
 
-      - name: Grant empty trash script execute permission
-        run : chmod +x ./infomaniak-build-tools/empty_drive_trash.sh
-      - name: Empty drive's trash
-        run : ./infomaniak-build-tools/empty_drive_trash.sh
+      - name: Set up Mise
+        # jdx/mise-action@v3.6.1
+        uses: jdx/mise-action@6d1e696aa24c1aa1bcc1adea0212707c71ab78a8
+        with:
+          cache: false
+          mise_dir: ${{ runner.temp }}/kdrive-extended-${{ github.run_id }}-${{ github.run_attempt }}/mise
 
-      - name: Unlock keychain to use the certificate
-        run : security unlock-keychain -p '${{ secrets.KEYCHAIN_PASSWORD }}' login.keychain
+      - name: Verify build tools
+        run: |
+          mise ls cmake
+          cmake_install_dir="$(mise where cmake)"
+          case "$cmake_install_dir" in
+            "$MISE_DATA_DIR"/*) ;;
+            *) echo "::error::CMake resolved outside the job-local Mise directory"; exit 1 ;;
+          esac
+          ls -ld "$cmake_install_dir"
+          find "$cmake_install_dir" -maxdepth 6 -name cmake -print
+          command -v cmake
+          cmake --version
+          conan --version
+
+      - name: Check test runner regressions
+        run: python3 -m unittest discover -s infomaniak-build-tools/tests
 
       - name: Grant building script execute permission
         run : chmod +x ./infomaniak-build-tools/macos/build-ci.sh
@@ -178,26 +258,28 @@ jobs:
       - name: Grant tests script execute permission
         run : chmod +x ./infomaniak-build-tools/run-tests.sh
       - name: Execute tests
-        run : ./infomaniak-build-tools/run-tests.sh
+        run: |
+          set -o pipefail
+          ./infomaniak-build-tools/run-tests.sh "$GITHUB_WORKSPACE/build-macos/client" \
+            2>&1 | tee "$KDRIVE_TEST_LOG_DIR/test-output.log"
 
       - name: Upload tests logs artifacts
         uses: actions/upload-artifact@v7.0.1
         with:
           name: macos-tests-logs
-          path: ~/Library/Logs/kDrive/*
+          path: ${{ runner.temp }}/kdrive-extended-${{ github.run_id }}-${{ github.run_attempt }}/logs
           retention-days: 3
           overwrite: true
         if: always()
 
-      - name: Clean the log directory
-        run : rm -rf $HOME/Library/Logs/kDrive/*
-        shell: bash
-        continue-on-error: true
-
       - name: Clean-up generated code
-        run : rm -rf build-macos
+        if: always()
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/build-macos"
+          rm -rf -- "$RUNNER_TEMP/kdrive-extended-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 
   Linux-extended-tests:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'macos'
     runs-on: [ self-hosted, Linux, X64, desktop-kdrive ]
     env:
       KDRIVE_TEST_CI_8MO_PARTITION_PATH: ${{ vars.KDRIVE_TEST_CI_8MO_PARTITION_PATH_LINUX }}

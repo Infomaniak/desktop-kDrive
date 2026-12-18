@@ -17,6 +17,7 @@
  */
 
 #import "AppDelegate.h"
+#import "xpcPeerValidation.h"
 
 #import <Foundation/Foundation.h>
 
@@ -26,6 +27,7 @@ int main(int argc, const char *argv[])
     NSString *bundleId = [[NSBundle mainBundle] bundleIdentifier];
     NSLog(@"[KD] Start listener with service name %@", bundleId);
     NSXPCListener *listener = [[NSXPCListener alloc] initWithMachServiceName:bundleId];
+    KDXPCProtectListener(listener);
 
     // Create the delegate of the listener.
     AppDelegate *delegate = [AppDelegate new];

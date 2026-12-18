@@ -58,6 +58,7 @@
         <ContentDialog x:Name="ManyDeletesDialog"
                        PrimaryButtonText="{x:Bind PrimaryButtonText}"
                        SecondaryButtonText="{x:Bind SecondaryButtonText}"
+                       SecondaryButtonClick="ManyDeletesDialog_SecondaryButtonClick"
                        DefaultButton="Primary"
                        Closing="Dialog_Closing">
             <ContentDialog.Title>

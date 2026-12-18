@@ -208,7 +208,6 @@ struct ObservedUpdaterTests {
             tag: "4.0.0",
             buildVersion: 10,
             downloadUrl: "https://example.com/update.xml",
-            checksum: "abc123",
             minOsVersion: "12.0",
             minAppVersion: "3.8.6"
         )

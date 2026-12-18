@@ -30,12 +30,17 @@ extern "C" {
 #endif
 #include "workers/testworkers.h"
 #include "updater/testabstractupdater.h"
+#if defined(KD_LINUX)
+#include "testrunningprocessinfo_linux.h"
+#include "updater/testlinuxupdater.h"
+#endif
 #if defined(KD_WINDOWS)
 #include "updater/testwindowsupdater.h"
 #include "vfs/win/testvfswinregistration.h"
 #endif
 #include "requests/testserverrequests.h"
 #include "appserver/testappserver.h"
+#include "fileopeninghandler/testfileopeninghandler.h"
 #include "comm/guicommchannel/testguicommchannel.h"
 #include "comm/testsocketcomm.h"
 #if defined(KD_WINDOWS)
@@ -52,12 +57,17 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestLiteSyncCommClient);
 #endif
 CPPUNIT_TEST_SUITE_REGISTRATION(TestWorkers);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractUpdater);
+#if defined(KD_LINUX)
+CPPUNIT_TEST_SUITE_REGISTRATION(TestLinuxUpdater);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestRunningProcessInfo);
+#endif
 #if defined(KD_WINDOWS)
 CPPUNIT_TEST_SUITE_REGISTRATION(TestWindowsUpdater);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestVfsWinRegistration);
 #endif
 CPPUNIT_TEST_SUITE_REGISTRATION(TestServerRequests);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAppServer);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestFileOpeningHandler);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestSocketComm);
 #if defined(KD_WINDOWS)
 CPPUNIT_TEST_SUITE_REGISTRATION(TestPipeComm);
@@ -67,6 +77,6 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractGuiJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestGuiJobPriority);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestServer.log");
+int main(int argc, char **argv) {
+    return runTestSuite("_kDriveTestServer.log", std::span(argv, argv + argc));
 }

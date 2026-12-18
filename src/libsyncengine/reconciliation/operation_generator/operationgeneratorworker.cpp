@@ -49,6 +49,11 @@ void OperationGeneratorWorker::execute() {
 
     _deletedNodes.clear();
 
+    // The worker object is reused after a sync restart. Discard leftovers from an aborted previous run: the queued nodes
+    // may have been detached from the update trees in the meantime, and exploring them again would generate operations
+    // with an invalid parent node.
+    _queuedToExplore = {};
+
     // Initiate breadth-first search with root nodes from both update trees
     _queuedToExplore.push(_syncPal->updateTree(ReplicaSide::Local)->rootNode());
     _queuedToExplore.push(_syncPal->updateTree(ReplicaSide::Remote)->rootNode());
@@ -285,6 +290,13 @@ void OperationGeneratorWorker::generateMoveOperation(std::shared_ptr<Node> curre
 
     LOG_IF_FAIL(correspondingNode);
 
+    if (!currentNode->parentNode() || !currentNode->parentNode()->id().has_value()) {
+        // Same guard as in generateDeleteOperation: propagating a move operation whose parent location is unknown would
+        // crash the operation sorter.
+        LOGW_SYNCPAL_WARN(_logger, L"Missing parent for node with " << Utility::formatSyncName(currentNode->name()));
+        return;
+    }
+
     // Check for Move-Move (Source) pseudo conflict
     if (isPseudoConflict(currentNode, correspondingNode)) {
         op->setOmit(true);
@@ -299,6 +311,8 @@ void OperationGeneratorWorker::generateMoveOperation(std::shared_ptr<Node> curre
 
     op->setType(OperationType::Move);
     op->setAffectedNode(currentNode);
+    op->setRelativeOriginPath(currentNode->moveOriginInfos().normalizedPath());
+    op->setRelativeDestinationPath(currentNode->getPath());
     op->setCorrespondingNode(correspondingNode);
     op->setTargetSide(correspondingNode->side());
     op->setNewName(currentNode->name());

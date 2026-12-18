@@ -248,6 +248,7 @@ ExitInfo DownloadJob::handleResponse(std::istream &is) {
         bool fetchCanceled = false;
         bool fetchFinished = false;
         bool fetchError = false;
+        ExitInfo moveExitInfo{ExitCode::Ok};
         if (const auto exitInfo = createTmpFile(is, readError, writeError, fetchCanceled, fetchFinished, fetchError); !exitInfo) {
             LOGW_WARN(_logger, L"Error in createTmpFile");
             return exitInfo;
@@ -273,8 +274,9 @@ ExitInfo DownloadJob::handleResponse(std::istream &is) {
                 _responseHandlingCanceled = fetchCanceled || fetchError || (!fetchFinished);
             } else if (_isHydrated) {
                 // Replace file by tmp one
-                if (const auto exitInfo = moveTmpFile(); !exitInfo) {
-                    LOGW_WARN(_logger, L"Failed to replace file by tmp one: " << Utility::formatExitInfo(_tmpPath, exitInfo));
+                moveExitInfo = moveTmpFile();
+                if (!moveExitInfo) {
+                    LOGW_WARN(_logger, L"Failed to replace file by tmp one: " << Utility::formatExitInfo(_tmpPath, moveExitInfo));
                     writeError = true;
                 }
 
@@ -295,6 +297,8 @@ ExitInfo DownloadJob::handleResponse(std::istream &is) {
                                        : (httpResponse().getContentLength() - getProgress());
                        !hasEnoughPlace(_tmpPath, _fileDownloadInfo.localPath, neededPlace, _logger)) {
                 return {ExitCode::SystemError, ExitCause::NotEnoughDiskSpace};
+            } else if (!moveExitInfo) {
+                return moveExitInfo;
             } else {
                 return {ExitCode::SystemError, ExitCause::FileAccessError};
             }
@@ -621,7 +625,7 @@ ExitInfo DownloadJob::moveTmpFile() {
                     counter--;
                     continue;
                 } else {
-                    return {};
+                    return {ExitCode::SystemError, ExitCause::FileAccessError};
                 }
 #else
             return {ExitCode::SystemError, ExitCause::FileAccessError};
@@ -629,19 +633,19 @@ ExitInfo DownloadJob::moveTmpFile() {
             } else if (ioError == IoError::PathContainsSymlink) {
                 return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
             } else {
+                auto scopeIoError = IoError::Unknown;
                 bool exists = false;
-                if (!IoHelper::checkIfPathExists(_fileDownloadInfo.localPath.parent_path(), exists, ioError,
+                if (!IoHelper::checkIfPathExists(_fileDownloadInfo.localPath.parent_path(), exists, scopeIoError,
                                                  IoHelper::PathCheckOption::Insensitive)) {
-                    LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: "
-                                               << Utility::formatIoError(_fileDownloadInfo.localPath.parent_path(), ioError));
+                    LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(
+                                               _fileDownloadInfo.localPath.parent_path(), scopeIoError));
                     return ExitCode::SystemError;
                 }
-                if (ioError == IoError::AccessDenied) {
+                if (scopeIoError == IoError::AccessDenied) {
                     LOGW_WARN(_logger,
                               L"Access denied to item " << Utility::formatSyncPath(_fileDownloadInfo.localPath.parent_path()));
                     return {ExitCode::SystemError, ExitCause::FileAccessError};
                 }
-
                 if (!exists) {
                     LOGW_INFO(_logger,
                               L"Parent of item does not exist anymore " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -649,7 +653,7 @@ ExitInfo DownloadJob::moveTmpFile() {
                     return {ExitCode::SystemError, ExitCause::NotFound};
                 }
 
-                return ExitCode::SystemError;
+                return IoHelper::toExitInfo(ioError);
             }
         }
 #if defined(KD_WINDOWS)

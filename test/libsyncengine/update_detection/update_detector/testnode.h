@@ -27,6 +27,8 @@ class TestNode : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST_SUITE(TestNode);
         CPPUNIT_TEST(testIsParentValid);
         CPPUNIT_TEST(testIsParentOf);
+        CPPUNIT_TEST(testMoveTo);
+        CPPUNIT_TEST(testMoveToSameChildId);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -36,6 +38,8 @@ class TestNode : public CppUnit::TestFixture, public TestBase {
     protected:
         void testIsParentValid();
         void testIsParentOf();
+        void testMoveTo();
+        void testMoveToSameChildId();
 };
 
 } // namespace KDC

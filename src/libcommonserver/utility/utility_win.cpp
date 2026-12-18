@@ -18,6 +18,7 @@
 
 #include "utility.h"
 
+#include "io/iohelper.h"
 #include "libcommon/utility/utility.h"
 
 #include "log/log.h"
@@ -50,27 +51,70 @@
 #include <sentry.h>
 #include <WinSock2.h>
 
+// IO_REPARSE_TAG_LX_SYMLINK (the tag of a WSL symbolic link) is missing from the user-mode SDK headers: it is only
+// defined in the kernel-mode ntifs.h. The value is documented and stable, so the definition is safe.
+#ifndef IO_REPARSE_TAG_LX_SYMLINK
+#define IO_REPARSE_TAG_LX_SYMLINK (0xA000001DL)
+#endif
+
 constexpr int userNameBufLen = 4096;
 
 namespace KDC {
 
-bool Utility::totalRamAvailable(uint64_t &ram, int &errorCode) {
-    return true;
-}
+bool Utility::isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept {
+    ioError = IoError::Success;
+    isLikelyExecutable = false;
 
-bool Utility::ramCurrentlyUsed(uint64_t &ram, int &errorCode) {
-    return true;
-}
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
 
-bool Utility::ramCurrentlyUsedByProcess(uint64_t &ram, int &errorCode) {
-    return true;
-}
+        return false;
+    }
 
-bool Utility::cpuUsage(uint64_t &previousTotalTicks, uint64_t &previousIdleTicks, double &percent) {
-    return true;
-}
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY) return true; // The shell never executes a directory.
 
-bool Utility::cpuUsageByProcess(double &percent) {
+    // Cloud placeholders are never read: inspecting their content would trigger their hydration, possibly of a large
+    // item, to decide how to open it. The shared extension list is the only signal for them.
+    if (attributes & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN)) return true;
+
+    // A reparse point is resolved by the shell to its target: the target's type is not visible in the name of the
+    // link, so a link named innocently could run anything. Only the file-system links are risky: the reparse points
+    // of the sync placeholders carry a cloud-file tag and are handled above. Reading the tag does not trigger the
+    // hydration of a placeholder.
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+        WIN32_FIND_DATAW findData;
+        const HANDLE findHandle = FindFirstFileW(path.c_str(), &findData);
+        if (findHandle == INVALID_HANDLE_VALUE) {
+            ioError = IoHelper::stdError2ioError(static_cast<int>(GetLastError()));
+
+            return false;
+        }
+
+        (void) FindClose(findHandle);
+
+        if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK || findData.dwReserved0 == IO_REPARSE_TAG_LX_SYMLINK ||
+            findData.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) {
+            isLikelyExecutable = true;
+
+            return true;
+        }
+    }
+
+    // GetBinaryTypeW inspects the content of the item: a renamed binary is detected whatever its extension is. The
+    // shell-interpreted scripts (e.g., .bat, .ps1) are not binaries and are handled through the shared extension list.
+    if (DWORD binaryType = 0; GetBinaryTypeW(path.c_str(), &binaryType)) {
+        isLikelyExecutable = true;
+
+        return true;
+    }
+
+    if (const DWORD error = GetLastError(); error != ERROR_BAD_EXE_FORMAT) {
+        ioError = IoHelper::stdError2ioError(static_cast<int>(error));
+
+        return false;
+    }
+
     return true;
 }
 
@@ -220,7 +264,7 @@ bool Utility::hasLaunchOnStartup(const std::string &appName) {
     return map.contains(CommonUtility::s2ws(appName));
 }
 
-bool Utility::setLaunchOnStartup(const std::string &appName, const std::string &guiName, bool enable) {
+bool Utility::setLaunchOnStartup(const std::string &appName, bool enable) {
     if (enable) {
         SyncPath serverFilePath = KDC::CommonUtility::getAppWorkingDir() / (appName + ".exe");
         if (const auto result = setRegistryStringValue(HKEY_CURRENT_USER, runPath, CommonUtility::s2ws(appName),
@@ -360,22 +404,7 @@ void Utility::removeLegacySyncRootKeys(const std::wstring &clsid) {
 }
 
 bool Utility::registerLoginRedirection() {
-    std::wstring clsidPath = QStr2WStr(QString("Software\\Classes\\%1").arg(APPLICATION_EXECUTABLE));
-    std::wstring error;
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, L"URL:kDrive protocol", error)) return false;
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, L"URL Protocol", REG_SZ, L"", error)) return false;
-
-    clsidPath = QStr2WStr(QString("Software\\Classes\\%1\\DefaultIcon").arg(APPLICATION_EXECUTABLE));
-    QString pathToExecutable = QCoreApplication::applicationDirPath() + QString("/%1.exe").arg(APPLICATION_EXECUTABLE);
-    pathToExecutable = QDir::toNativeSeparators(pathToExecutable);
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, pathToExecutable.toStdWString() + L",1", error))
-        return false;
-
-    clsidPath = QStr2WStr(QString("Software\\Classes\\%1\\shell\\open\\command").arg(APPLICATION_EXECUTABLE));
-    QString value = QString("\"%1\"").arg(pathToExecutable);
-    value += " \"%1\"";
-    if (!Utility::registrySetKeyValue(HKEY_CURRENT_USER, clsidPath, {}, REG_SZ, value.toStdWString(), error)) return false;
-
+    // No op on windows, the login redirection is handled by the client executable.
     return true;
 }
 

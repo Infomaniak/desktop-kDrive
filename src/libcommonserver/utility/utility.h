@@ -78,14 +78,6 @@ struct COMMONSERVER_EXPORT Utility {
                                           const std::string &replyBody, const Poco::Net::HTTPResponse &httpResponse);
 
         /**
-         * Check if two paths coincide up to case and encoding of file names.
-         * @param a SyncPath value to be compared.
-         * @param b Other SyncPath value to be compared.
-         * @param isEqual true if a is equal to b up to case and NFC-normalization.
-         * @return true if no normalization issue occurs when comparing.
-         */
-        static bool checkIfEqualUpToCaseAndEncoding(const SyncPath &a, const SyncPath &b, bool &isEqual);
-        /**
          * Normalize the SyncName parameters before comparing them.
          * @param a SyncName value to be compared.
          * @param b Other SyncName value to be compared.
@@ -101,6 +93,47 @@ struct COMMONSERVER_EXPORT Utility {
          * @return true if no normalization issue.
          */
         static bool checkIfSameNormalization(const SyncPath &a, const SyncPath &b, bool &areSame);
+
+        /**
+         * Determines whether opening the item through the system would run code on it: an application, a script, an
+         * installer, a binary with the executable permission, or an item with an extension the system runs through an
+         * association. The file opening flow reveals the parent folder of such items instead of opening them, and any
+         * uncertainty (the item cannot be inspected) must be treated as risky by the caller.
+         * @param path SyncPath of the item to inspect.
+         * @param isLikelyExecutable true if the system would run code on the item.
+         * @param ioError set if the item could not be inspected.
+         * @return true if no unexpected error occurred (the item may still be undeterminable, e.g. unknown type),
+         * false otherwise.
+         */
+        static bool isLikelyExecutableFile(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+        /**
+         * The extensions the system runs through an association rather than through a file type or the executable
+         * permission: the association runs them whatever their content and permissions are. Shared by every platform
+         * implementation of isLikelyExecutableFile().
+         */
+        static bool hasRiskyExtension(const SyncPath &path);
+
+#if defined(KD_MACOS)
+        /**
+         * The macOS part of isLikelyExecutableFile(): the executable permission (NSURLIsExecutableKey) and the content
+         * type of the item (NSURLContentTypeKey), which decides for directories too (a bundle the system would
+         * launch). Implemented in utility_mac.mm.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#elif defined(KD_WINDOWS)
+        /**
+         * The Windows part of isLikelyExecutableFile(): GetBinaryTypeW inspects the content of the item, so a renamed
+         * binary is detected whatever its extension is. Cloud placeholders are never read: inspecting their content
+         * would trigger their hydration. Implemented in utility_win.cpp.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#elif defined(KD_LINUX)
+        /**
+         * The POSIX part of isLikelyExecutableFile(): the executable permission, through which xdg-open runs any file
+         * whatever its name and type. Implemented in utility_linux.cpp.
+         */
+        static bool isLikelyExecutableFileBySystem(const SyncPath &path, bool &isLikelyExecutable, IoError &ioError) noexcept;
+#endif
 
 #if defined(KD_MACOS)
         static bool preventSleeping(bool enable);
@@ -125,8 +158,11 @@ struct COMMONSERVER_EXPORT Utility {
         static std::string computeXxHash(const char *in, std::size_t length);
         static std::string xxHashToStr(XXH64_hash_t hash);
 
-        static void unzipStream(std::istream &inputStream, std::stringstream &ss,
-                                const Poco::InflatingStreamBuf::StreamType type = Poco::InflatingStreamBuf::STREAM_GZIP);
+        // Returns an error if the content is not valid gzip or is truncated. `outputStream` then holds the content decompressed
+        // so far. Data after the first gzip member is ignored.
+        [[nodiscard]] static ExitInfo unzipStream(
+                std::istream &inputStream, std::stringstream &outputStream,
+                const Poco::InflatingStreamBuf::StreamType type = Poco::InflatingStreamBuf::STREAM_GZIP) noexcept;
 
 #if defined(KD_MACOS)
         static SyncPath getExcludedAppFilePath(bool test = false);
@@ -160,15 +196,6 @@ struct COMMONSERVER_EXPORT Utility {
 
         static bool checkIfDirEntryIsManaged(const DirectoryEntry &dirEntry, bool &isManaged, IoError &ioError,
                                              const ItemType &itemType = ItemType());
-        /* Resource analyzer */
-        static bool totalRamAvailable(uint64_t &ram, int &errorCode);
-        static bool ramCurrentlyUsed(uint64_t &ram, int &errorCode);
-        static bool ramCurrentlyUsedByProcess(uint64_t &ram, int &errorCode);
-        static bool cpuUsage(uint64_t &lastTotalUser, uint64_t &lastTotalUserLow, uint64_t &lastTotalSys, uint64_t &lastTotalIdle,
-                             double &percent);
-        static bool cpuUsage(uint64_t &previousTotalTicks, uint64_t &_previousIdleTicks, double &percent);
-        static bool cpuUsageByProcess(double &percent);
-
         static SyncName commonDocumentsFolderName();
         static SyncPath commonDocumentsFolderPath();
         static SyncName sharedFolderName();
@@ -177,7 +204,13 @@ struct COMMONSERVER_EXPORT Utility {
 
         static bool hasSystemLaunchOnStartup(const std::string &appName);
         static bool hasLaunchOnStartup(const std::string &appName);
-        static bool setLaunchOnStartup(const std::string &appName, const std::string &guiName, bool enable);
+        static bool setLaunchOnStartup(const std::string &appName, bool enable);
+#if defined(KD_LINUX)
+        /** Writes the autostart entry for an explicit AppImage, such as the one installed by the updater. */
+        static bool setLaunchOnStartup(const std::string &appName, const SyncPath &appImagePath);
+        /** Writes `content` to `path`, unless the file already holds it. `changed` tells whether the file was written. */
+        static bool writeFileIfChanged(const SyncPath &path, const std::string &content, bool &changed);
+#endif
 
 #if defined(KD_WINDOWS)
         using kdVariant = std::variant<int, std::wstring>;
@@ -224,6 +257,10 @@ struct COMMONSERVER_EXPORT Utility {
         static SyncPath getTrashPath();
 
         static bool registerLoginRedirection();
+#if defined(KD_LINUX)
+        /** Registers the login URL scheme for an explicit executable, such as the AppImage installed by the updater. */
+        static bool registerLoginRedirection(const SyncPath &executablePath);
+#endif
 
         // Format utility functions
         static std::wstring formatStdError(const std::error_code &ec);

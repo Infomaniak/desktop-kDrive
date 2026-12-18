@@ -363,7 +363,6 @@ void SyncPal::handlePropagatorJobsCompletion(const std::shared_ptr<AbstractJob> 
         } else if (std::dynamic_pointer_cast<ExcludeListPropagator>(jobPtr)) {
             _excludeListPropagator = nullptr;
         } else if (std::dynamic_pointer_cast<ConflictingFilesCorrector>(jobPtr)) {
-            fixConflictedFilesCompleted(syncDbId(), _conflictingFilesCorrector->nbErrors());
             _conflictingFilesCorrector = nullptr;
         }
     }
@@ -378,12 +377,6 @@ void SyncPal::addError(const Error &error) {
 void SyncPal::addCompletedItem(const SyncDbId syncDbId, const SyncFileItem &item) {
     if (_addCompletedItem) {
         _addCompletedItem(syncDbId, item, syncHasFullyCompleted());
-    }
-}
-
-void SyncPal::fixConflictedFilesCompleted(const SyncDbId syncDbId, uint64_t nbErrors) {
-    if (_fixConflictedFilesCompleted) {
-        _fixConflictedFilesCompleted(syncDbId, nbErrors);
     }
 }
 
@@ -767,6 +760,15 @@ void SyncPal::finalizeDirectDownload(const std::shared_ptr<DownloadJob> &downloa
         }
         it++;
     }
+
+    // Notify the completion observer (if any). The observer is invoked while `_directDownloadJobsMapMutex` is locked
+    // and must therefore not call any SyncPal method (see SyncPal::addDlDirectJob).
+    if (const auto observerMapIt = _directDownloadObserversMap.find(downloadJob->jobId());
+        observerMapIt != _directDownloadObserversMap.end()) {
+        const auto observer = std::move(observerMapIt->second);
+        (void) _directDownloadObserversMap.erase(observerMapIt);
+        if (observer) observer(downloadJob->jobId(), downloadSucceeded);
+    }
 }
 
 bool SyncPal::getSyncFileItem(const SyncPath &path, SyncFileItem &item) {
@@ -780,7 +782,8 @@ void SyncPal::resetSnapshotInvalidationCounters() {
 }
 
 ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
-                                 const SyncPath &parentFolderPath) {
+                                 const SyncPath &parentFolderPath, const std::function<void(UniqueId, bool)> &observer,
+                                 const std::function<void(int16_t)> &progressObserver) {
     // Get the nodeId from the File System (not from the DB).
     // It is possible that an element of the path has been renamed and that the change has not yet been synchronized.
     NodeId localNodeId;
@@ -838,8 +841,8 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     // This would prevent the job from being destroyed after completion and removal
     // from the job map, resulting in a memory leak.
     std::weak_ptr<SyncJob> weakJobPtr = job;
-    const auto progressPercentCallback = [weakJobPtr, this](UniqueId,
-                                                            int16_t progress // %
+    const auto progressPercentCallback = [weakJobPtr, this, progressObserver](UniqueId,
+                                                                              int16_t progress // %
                                          ) {
         auto job = weakJobPtr.lock();
         if (!job) {
@@ -850,6 +853,10 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
         if (!setProgress(job->affectedFilePath(), progress)) {
             LOGW_SYNCPAL_WARN(_logger, L"Error in SyncPal::setProgress: " << Utility::formatSyncPath(job->affectedFilePath()));
         }
+
+        if (progressObserver) {
+            progressObserver(progress);
+        }
     };
 
     job->setProgressPercentCallback(progressPercentCallback);
@@ -857,6 +864,7 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     const std::scoped_lock lock(_directDownloadJobsMapMutex);
     (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
     (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
+    if (observer) (void) _directDownloadObserversMap.try_emplace(job->jobId(), observer);
     if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
         (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
     }
@@ -1697,21 +1705,31 @@ bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide si
     return false;
 }
 
-ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause) {
-    std::shared_ptr<Node> dummyNodePtr;
-    return handleAccessDeniedItem(relativeLocalPath, deleteNodeLater, dummyNodePtr, dummyNodePtr, cause);
+namespace {
+
+// Same maximum depth as UpdateTree::deleteNode, which also walks whole subtrees.
+constexpr int32_t maxSubtreeDepth = 1000;
+
+void collectSubtreeNodeIds(const std::shared_ptr<Node> &node, NodeSet &ids, int32_t depth = 1) {
+    if (!node) {
+        return;
+    }
+    if (depth > maxSubtreeDepth) {
+        LOG_WARN(Log::instance()->getLogger(), "Update tree depth is too big to collect the node IDs");
+        return;
+    }
+    if (node->id()) {
+        (void) ids.insert(*node->id());
+    }
+    const auto children = node->children(); // Copy: the original map is mutated when the nodes are detached.
+    for (const auto &[_, child]: children) {
+        collectSubtreeNodeIds(child, ids, depth + 1);
+    }
 }
 
-ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                         std::shared_ptr<Node> &localBlacklistedNode,
-                                         std::shared_ptr<Node> &remoteBlacklistedNode, ExitCause cause) {
-    if (relativeLocalPath.empty()) {
-        LOG_SYNCPAL_WARN(_logger, "Access error on root folder");
-        return ExitInfo(ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(localPath()));
-    }
+} // namespace
 
-    NodeId localNodeId;
-    NodeId remoteNodeId;
+ExitInfo SyncPal::resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, NodeId &localNodeId, NodeId &remoteNodeId) const {
     if (_localFSObserverWorker && _remoteFSObserverWorker) {
         if (const auto exitInfo = liveSnapshot(ReplicaSide::Local).getItemId(relativeLocalPath, localNodeId);
             !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
@@ -1723,26 +1741,101 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
         }
     }
 
+    return ExitCode::Ok;
+}
+
+ExitInfo SyncPal::resolveLocalNodeIdFromDisk(const SyncPath &relativeLocalPath, NodeId &localNodeId, bool &escalateToParent) {
+    const SyncPath absolutePath = localPath() / relativeLocalPath;
+    if (IoHelper::getNodeId(absolutePath, localNodeId)) {
+        return ExitCode::Ok;
+    }
+
+    bool exists = false;
+    IoError ioError = IoError::Success;
+    if (!IoHelper::checkIfPathExists(absolutePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+        LOGW_WARN(_logger, L"IoHelper::checkIfPathExists failed with: " << Utility::formatIoError(absolutePath, ioError));
+        return ExitCode::SystemError;
+    }
+    if (ioError == IoError::AccessDenied) { // A parent of the file does not have sufficient right
+        escalateToParent = true;
+    }
+
+    return ExitCode::Ok;
+}
+
+void SyncPal::detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &remoteNodeId, bool deleteNodeLater,
+                                     BlacklistedSubtreeIds *detachedIds) {
+    if (localNodeId.empty() && remoteNodeId.empty()) {
+        return;
+    }
+
+    // Copy the update trees shared ptrs to protect their access
+    auto localUpdateTree = updateTree(ReplicaSide::Local);
+    auto remoteUpdateTree = updateTree(ReplicaSide::Remote);
+    if (!localUpdateTree || !remoteUpdateTree) {
+        // Can happen if the sync is restarting
+        return;
+    }
+
+    // Log the blacklisted node that is about to be removed from one of the update trees, to ease debugging.
+    const auto logDetachedNode = [this](const NodeId &nodeId, const std::shared_ptr<Node> &node, ReplicaSide side) {
+        if (!node) {
+            // Can happen if the node has been deleted by a concurrent worker
+            return;
+        }
+        LOGW_SYNCPAL_INFO(_logger, L"Removing blacklisted node " << CommonUtility::s2ws(nodeId) << L" ("
+                                                                 << Utility::formatSyncPath(node->getPath()) << L") from the "
+                                                                 << (side == ReplicaSide::Local ? L"local" : L"remote")
+                                                                 << L" update tree");
+    };
+
+    // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
+    if (!localNodeId.empty()) {
+        const auto localNode = localUpdateTree->getNodeById(localNodeId);
+        if (detachedIds) {
+            collectSubtreeNodeIds(localNode, detachedIds->localIds);
+        }
+        logDetachedNode(localNodeId, localNode, ReplicaSide::Local);
+        (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
+    }
+
+    if (!remoteNodeId.empty()) {
+        const auto remoteNode = remoteUpdateTree->getNodeById(remoteNodeId);
+        if (detachedIds) {
+            collectSubtreeNodeIds(remoteNode, detachedIds->remoteIds);
+        }
+        logDetachedNode(remoteNodeId, remoteNode, ReplicaSide::Remote);
+        (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
+    }
+}
+
+ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause,
+                                         std::optional<std::reference_wrapper<BlacklistedSubtreeIds>> detachedIds) {
+    if (relativeLocalPath.empty()) {
+        LOG_SYNCPAL_WARN(_logger, "Access error on root folder");
+        return ExitInfo(ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(localPath()));
+    }
+
+    NodeId localNodeId;
+    NodeId remoteNodeId;
+    if (const auto exitInfo = resolveAccessDeniedItemIds(relativeLocalPath, localNodeId, remoteNodeId); !exitInfo) {
+        return exitInfo;
+    }
+
     // File type cannot be fetched for an access denied item, using File as default.
     const Error error(syncDbId(), localNodeId, remoteNodeId, NodeType::File, relativeLocalPath, ConflictType::None,
                       InconsistencyType::None, CancelType::None, "", ExitCode::SystemError, cause);
     addError(error);
 
     if (localNodeId.empty()) {
-        SyncPath absolutePath = localPath() / relativeLocalPath;
-        if (!IoHelper::getNodeId(absolutePath, localNodeId)) {
-            bool exists = false;
-            IoError ioError = IoError::Success;
-            if (!IoHelper::checkIfPathExists(absolutePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
-                LOGW_WARN(_logger, L"IoHelper::checkIfPathExists failed with: " << Utility::formatIoError(absolutePath, ioError));
-                return ExitCode::SystemError;
-            }
-            if (ioError == IoError::AccessDenied) { // A parent of the file does not have sufficient right
-                LOGW_DEBUG(_logger, L"A parent of " << Utility::formatSyncPath(relativeLocalPath)
-                                                    << L"does not have sufficient right, blacklisting the parent item.");
-                return handleAccessDeniedItem(relativeLocalPath.parent_path(), deleteNodeLater, localBlacklistedNode,
-                                              remoteBlacklistedNode, cause);
-            }
+        bool escalateToParent = false;
+        if (const auto exitInfo = resolveLocalNodeIdFromDisk(relativeLocalPath, localNodeId, escalateToParent); !exitInfo) {
+            return exitInfo;
+        }
+        if (escalateToParent) {
+            LOGW_DEBUG(_logger, L"A parent of " << Utility::formatSyncPath(relativeLocalPath)
+                                                << L"does not have sufficient right, blacklisting the parent item.");
+            return handleAccessDeniedItem(relativeLocalPath.parent_path(), deleteNodeLater, cause, detachedIds);
         }
     }
 
@@ -1770,25 +1863,8 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
         _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
     }
 
-    // Delete nodes from update trees
-    if (!localNodeId.empty() || !remoteNodeId.empty()) {
-        // Copy the update trees shared ptrs to protect their access
-        auto localUpdateTree = updateTree(ReplicaSide::Local);
-        auto remoteUpdateTree = updateTree(ReplicaSide::Remote);
-        if (!localUpdateTree || !remoteUpdateTree) {
-            // Can happen if the sync is restarting
-            return ExitCode::Ok;
-        }
-
-        // deleteNode can fail if the UpdateTreeWorker has never been launched or the node has been deleted by a concurrent worker
-        if (!localNodeId.empty()) {
-            (void) localUpdateTree->deleteNode(localNodeId, deleteNodeLater);
-        }
-
-        if (!remoteNodeId.empty()) {
-            (void) remoteUpdateTree->deleteNode(remoteNodeId, deleteNodeLater);
-        }
-    }
+    BlacklistedSubtreeIds *const detachedIdsPtr = detachedIds ? &detachedIds->get() : nullptr;
+    detachBlacklistedNodes(localNodeId, remoteNodeId, deleteNodeLater, detachedIdsPtr);
 
     return ExitCode::Ok;
 }
@@ -1932,12 +2008,13 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
     return ExitCode::Ok;
 }
 
-bool SyncPal::isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath) {
+bool SyncPal::isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, const InSyncWithDbOption options) {
     std::optional<NodeId> localNodeId;
-    return isLocalItemInSyncWithDb(localAbsolutePath, localNodeId);
+    return isLocalItemInSyncWithDb(localAbsolutePath, options, localNodeId);
 }
 
-bool SyncPal::isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, std::optional<NodeId> &outLocalNodeId) {
+bool SyncPal::isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, InSyncWithDbOption options,
+                                      std::optional<NodeId> &outLocalNodeId) {
     // Ideally, this logic should be shared with ComputeFSOperationWorker::inferChangeFromDbNode,
     // but for now it would require some refactoring to make it reusable, so we duplicate it here.
     outLocalNodeId.reset();
@@ -1976,22 +2053,24 @@ bool SyncPal::isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, std::op
         return false;
     }
 
-    SyncPath localDbRelativePath;
-    SyncPath remoteDbRelativePath;
-    if (!syncDb()->path(dbNode.nodeId(), localDbRelativePath, remoteDbRelativePath, found)) {
-        LOGW_SYNCPAL_WARN(_logger, L"Error in SyncDb::path for DbNodeID " << dbNode.nodeId());
-        return false;
-    }
+    if (options != InSyncWithDbOption::IgnoreMove) {
+        SyncPath localDbRelativePath;
+        SyncPath remoteDbRelativePath;
+        if (!syncDb()->path(dbNode.nodeId(), localDbRelativePath, remoteDbRelativePath, found)) {
+            LOGW_SYNCPAL_WARN(_logger, L"Error in SyncDb::path for DbNodeID " << dbNode.nodeId());
+            return false;
+        }
 
-    if (!found) {
-        LOG_SYNCPAL_WARN(_logger, "dbNodeId " << dbNode.nodeId() << " not found in SyncDb");
-        return false;
-    }
+        if (!found) {
+            LOG_SYNCPAL_WARN(_logger, "dbNodeId " << dbNode.nodeId() << " not found in SyncDb");
+            return false;
+        }
 
-    const SyncPath localRelativePath = CommonUtility::relativePath(localPath(), localAbsolutePath);
+        const SyncPath localRelativePath = CommonUtility::relativePath(localPath(), localAbsolutePath);
 
-    if (localDbRelativePath.lexically_normal() != localRelativePath.lexically_normal()) {
-        return false;
+        if (localDbRelativePath.lexically_normal() != localRelativePath.lexically_normal()) {
+            return false;
+        }
     }
 
     if (fileStat.nodeType == NodeType::Directory) {

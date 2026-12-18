@@ -23,7 +23,8 @@ namespace KDC {
 enum class GuiJobType {
     Unknown,
     Query,
-    Signal
+    Signal,
+    EnumEnd
 };
 
 enum class UpdateState {
@@ -387,6 +388,15 @@ enum class TooManyDeletesUserChoice {
     EnumEnd
 };
 
+enum class Subscription {
+    Unknown = 0,
+    kDriveStandAlone,
+    mykSuite,
+    mykSuitePlus,
+    kSuitePro,
+    EnumEnd
+};
+
 enum class UpsellTarget {
     Unknown = 0,
     StandAloneToMykSuitePlus,
@@ -396,5 +406,12 @@ enum class UpsellTarget {
     EnumEnd
 };
 
+//! State of a file opening requested through a "kdrive://open/..." deeplink, reported to the client interface.
+enum class FileOpeningPhase {
+    Finished = 0,
+    WaitingSync, //!< The item exists on the remote side but is not synchronized yet.
+    Hydrating, //!< The item is a dehydrated placeholder being downloaded.
+    EnumEnd
+};
 
 } // namespace KDC

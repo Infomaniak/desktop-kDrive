@@ -46,13 +46,41 @@ Param(
     # Unit tests: Flag to enable or disable the build of unit tests
     [switch] $unitTests,
 
-    # include new GUI: Flag to enable or disable the new GUI build. If included, any user in the internal release channel will be able to test it. 
-    # The legacy GUI will still be built and installed alongside and can be launched by clicking on kDrive logo on the top left corner of the new GUI.
-    [bool] $newGui,
+    # Build only the Windows GUI, without the server or packaging
+    [switch] $guiOnly,
 
     # Help: Displays the help message and exits
     [switch] $help
 )
+
+if ($guiOnly -and -not $help) {
+    if ($ext -or $msi -or $coverage -or $unitTests -or $clean) {
+        throw "-guiOnly cannot be combined with -ext, -msi, -coverage, -unitTests or -clean."
+    }
+
+    $ErrorActionPreference = "Stop"
+    $clientPath = Join-Path $repositoryRootPath "src/gui4/windows/kDrive client"
+    $clientProject = Join-Path $clientPath "kDrive client/kDrive client.csproj"
+    $bootstrapperProject = Join-Path $clientPath "Bootstrapper/Bootstrapper.csproj"
+
+    function Invoke-Dotnet {
+        & dotnet @args
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+    }
+
+    Push-Location $clientPath
+    try {
+        Invoke-Dotnet tool restore
+        Invoke-Dotnet restore $clientProject -p:Platform=x64
+        Invoke-Dotnet build $bootstrapperProject
+        Invoke-Dotnet build $clientProject -c $buildType -r win-x64 -p:Platform=x64 --self-contained true
+    } finally {
+        Pop-Location
+    }
+    exit 0
+}
 
 #################################################################################################
 #                                                                                               #
@@ -305,8 +333,7 @@ function CMake-Build-And-Install {
         [string] $repositoryRootPath,
         [string] $installPath,
         [string] $vfsDir,
-        [bool] $ci,
-        [bool] $newGui
+        [bool] $ci
     )
     Write-Host "1) Installing Conan dependencies…"
     $conanFolder = Join-Path $buildPath "conan"
@@ -364,7 +391,6 @@ function CMake-Build-And-Install {
         "'-DVFS_DIRECTORY:PATH=$vfsDir'",
         "'-DKDRIVE_THEME_DIR:STRING=$repositoryRootPath/infomaniak'",
         "'-DPLUGINDIR:STRING=C:/Program Files (x86)/kDrive/lib/kDrive/plugins'",
-        "'-DZLIB_INCLUDE_DIR:PATH=C:/Program Files (x86)/zlib-1.2.11/include'",
         "'-DAPPLICATION_NAME:STRING=kDrive'"
     )
 
@@ -376,13 +402,7 @@ function CMake-Build-And-Install {
         $flags += ("'-DKD_COVERAGE:BOOL=TRUE'")
     }
 
-    if($newGui) {
-        $flags += ("'-DBUILD_GUI:BOOL=TRUE'")
-        $flags += ("'-DBUILD_GUI_LEGACY:BOOL=FALSE'")
-    } else {
-        $flags += ("'-DBUILD_GUI:BOOL=FALSE'")
-        $flags += ("'-DBUILD_GUI_LEGACY:BOOL=TRUE'")
-    } 
+    $flags += ("'-DBUILD_GUI:BOOL=TRUE'")
 
     $args += $flags
 
@@ -411,16 +431,11 @@ function CMake-Build-And-Install {
 
 function Get-Icon-Path {
     param (
-        [string] $buildPath,
-        [bool] $newGui
+        [string] $buildPath
     )
 
     # NSIS needs the path to use backslash
-    if(-not $newGui) {
-        $iconPath = "$buildPath\src\gui\kdrive-win.ico".Replace('/', '\')
-    } else {
-        $iconPath = "$buildPath\bin\client\Assets\kdrive.ico".Replace('/', '\')
-    }
+    $iconPath = "$buildPath\bin\client\Assets\kdrive.ico".Replace('/', '\')
 
     return $iconPath
 }
@@ -435,14 +450,13 @@ function Set-Up-NSIS {
         [string] $archivePath,
         [string] $archiveDataPath,
         [string] $thumbprint,
-        [bool] $ci,
-        [bool] $newGui
+        [bool] $ci
     )
 
     Write-Host "Setting up NSIS."
 
     # NSIS needs the path to use backslash
-    $iconPath = Get-Icon-Path -buildPath $buildPath -newGui $newGui
+    $iconPath = Get-Icon-Path -buildPath $buildPath
     $appName = Get-Package-Name -exe
    
     $installerPath = Get-Installer-Path -ContentPath $contentPath
@@ -509,8 +523,7 @@ function Prepare-Archive {
         [string] $buildType,
         [string] $buildPath,
         [string] $vfsDir,
-        [bool] $newGui,
-        [string] $newGuiDir,
+        [string] $clientDir,
         [string] $archivePath,
         [bool] $ci,
         [string] $thumbprint
@@ -519,7 +532,6 @@ function Prepare-Archive {
     Write-Host "Preparing the archive ..."
 
     $dependencies = @(
-        "${env:ProgramFiles(x86)}/zlib-1.2.11/bin/zlib1",
         "${env:ProgramFiles(x86)}/libzip/bin/zip",
         "$vfsDir/Vfs",
         "$buildPath/bin/kDrive_vfs_win"
@@ -542,6 +554,7 @@ function Prepare-Archive {
         @{ Name = "log4cplus"; Dlls = @("log4cplus") },
         @{ Name = "openssl";   Dlls = @("libcrypto-3-x64", "libssl-3-x64") },
         @{ Name = "sentry";    Dlls = @("sentry") },
+        @{ Name = "zlib";      Dlls = @("zlib1") },
         @{ Name = "poco";      DLLs = @("PocoCrypto", "PocoFoundation", "PocoJSON", "PocoNet", "PocoNetSSL", "PocoUtil", "PocoXML") }
     )
 
@@ -555,6 +568,11 @@ function Prepare-Archive {
             }
             Copy-Item -Path "$binFolder/$dll.dll" -Destination "$archivePath"
         }
+    }
+
+    # The translations are part of the payload shared by the NSIS and MSI installers
+    if (Test-Path -Path "$installPath/i18n") {
+        Copy-Item -Path "$installPath/i18n" -Destination $archivePath -Recurse -Force
     }
 
     Copy-Item -Path "$repositoryRootPath/sync-exclude-win.lst" -Destination "$archivePath/sync-exclude.lst"
@@ -574,10 +592,6 @@ function Prepare-Archive {
         "kDrive.exe"
     )
 
-    if(-not $newGui) {
-        $binaries += "kDrive_client.exe"
-    }
-
     # Move each executable to the bin folder
     foreach ($file in $binaries) {
         if (Test-Path -Path $buildPath/bin/$file) {
@@ -590,13 +604,7 @@ function Prepare-Archive {
     }
 
     Remove-Item -Path "$archivePath/client" -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "newGui is set to : $newGui"
-
-    if ($newGui) {
-        # Copy client files
-        Write-Host "Copying new client files ($newGuiDir) to the archive ..."
-        Copy-Item -Path "$newGuiDir/." -Destination "$archivePath/client" -Recurse -ErrorAction Stop
-    }
+    Copy-Item -Path "$clientDir/." -Destination "$archivePath/client" -Recurse -ErrorAction Stop
 
     # Sign all the .exe and .dll files of the archive (already signed files, e.g. Qt DLLs, are skipped by Sign-File)
     $filesToSign = Get-ChildItem -Path "$archivePath" -Recurse -Include *.exe, *.dll
@@ -622,10 +630,8 @@ function Create-Archive {
     Write-Host "Creating the archive ..."
 
     $target = "$contentPath/$archiveName"
-    $sourceTranslation = "$installPath/i18n"
     $sourceFiles = "$archivePath/*"
 
-    7za a -mx=5 $target $sourceTranslation
     7za a -mx=5 $target $sourceFiles
 
     # Fail the build if the payload is missing files the installer relies on
@@ -664,28 +670,162 @@ function Create-Archive {
     Write-Host "Archive created."
 }
 
+# Keep the build number out of ProductVersion so builds of the same patch can replace each other.
+function Get-Msi-Version {
+    param (
+        [string] $version
+    )
+
+    if ($version -notmatch '^([0-9]+)\.([0-9]+)\.([0-9]+)\.[0-9]+\z') {
+        Write-Host "Invalid application version '$version': four non-negative numeric components are expected." -f Red
+        exit 1
+    }
+
+    $major = [System.Numerics.BigInteger]::Parse($Matches[1])
+    $minor = [System.Numerics.BigInteger]::Parse($Matches[2])
+    $patch = [System.Numerics.BigInteger]::Parse($Matches[3])
+
+    if ($major -gt 255 -or $minor -gt 255) {
+        Write-Host "Invalid MSI version for '$version': the major and minor components must not exceed 255." -f Red
+        exit 1
+    }
+    if ($patch -gt 65535) {
+        Write-Host "Invalid MSI version for '$version': the patch component must not exceed 65535." -f Red
+        exit 1
+    }
+
+    return "$major.$minor.$patch"
+}
+
+function Repair-Msi-FileLanguages {
+    param (
+        [string] $installerPath,
+        [string] $productLanguage
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $installer = $database = $files = $languageView = $languageRecord = $file = $null
+    try {
+        $installer = New-Object -ComObject WindowsInstaller.Installer
+        $database = $installer.OpenDatabase($installerPath, 1) # msiOpenDatabaseModeTransact
+        $files = $database.OpenView('SELECT `File`, `FileName`, `Language` FROM `File`')
+        $files.Execute()
+        $languageView = $database.OpenView('SELECT `Language` FROM `File`')
+        $languageView.Execute()
+        $languageRecord = $installer.CreateRecord(1)
+        $updated = $false
+
+        while ($null -ne ($file = $files.Fetch())) {
+            try {
+                $language = $file.StringData(3)
+                if (-not $language) { continue }
+
+                # Use Windows Installer's own field validator, which enforces the same rules as ICE03.
+                $languageRecord.StringData(1) = $language
+                try {
+                    $languageView.Modify(10, $languageRecord) # msiViewModifyValidateField
+                } catch [System.Runtime.InteropServices.COMException] {
+                    # 12: invalid language ID; 28: string exceeds the column width.
+                    if ($languageView.GetError() -notin @('12Language', '28Language')) { throw }
+
+                    # Keep the product language when the file declares it; otherwise use language-neutral metadata.
+                    $replacement = if ($language.Split(',') -contains $productLanguage) { $productLanguage } else { '0' }
+                    $file.StringData(3) = $replacement
+                    $files.Modify(2, $file) # msiViewModifyUpdate
+                    $updated = $true
+                    Write-Host "Normalized MSI file language to $replacement for $($file.StringData(2)) ($($file.StringData(1)))." -f Yellow
+                }
+            } finally {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($file)
+                $file = $null
+            }
+        }
+
+        $languageView.Close()
+        $files.Close()
+        if ($updated) { $database.Commit() }
+    } finally {
+        foreach ($object in $languageRecord, $languageView, $files, $database, $installer) {
+            if ($null -ne $object) {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($object)
+            }
+        }
+    }
+}
+
 function Create-MSI-Package {
     param (
         [string] $repositoryRootPath,
         [string] $buildPath,
         [string] $contentPath,
+        [string] $archivePath,
         [string] $thumbprint
     )
 
     Write-Host "Creating MSI package ..."
 
-	$appName = Get-Package-Name
-    $msiInstallerFolderPath = "$repositoryRootPath/installer/windows/kDriveInstaller"
-    $msiPackageFolderPath = "$msiInstallerFolderPath/bin/x64/Release/en-US"
-	
-	dotnet build "$msiInstallerFolderPath/kDriveInstaller.sln" /p:Configuration="Release" /p:Platform="x64" /p:OutputName=$appName
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $wixVersion = "5.0.2" # Keep in sync with installer/windows/msi/dotnet-tools.json
+    $culture = "en-US"
+    $appName = Get-Package-Name -msi
+    $version = Get-Version -IncludeBuildVersion $true
+    $msiVersion = Get-Msi-Version -Version $version
+    $extensionPackageFamilyName = "Infomaniak.kDrive.Extension_$(Get-Aumid -Thumbprint $thumbprint -Ci $ci)"
+    Write-Host "MSI version: $msiVersion (application version: $version)"
 
-	Move-Item -Path "$msiPackageFolderPath/$appName.msi" -Destination "$contentPath"
-	if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $overlayConstants = Get-Content "$repositoryRootPath/extensions/windows/standard/KDOverlays/OverlayConstants.h" -Raw
+    $overlayGuids = @{}
+    foreach ($overlay in @("Error", "Ok", "Sync", "Warning")) {
+        if ($overlayConstants -notmatch "#define\s+OVERLAY_GUID_$($overlay.ToUpper())\s+L`"(\{[0-9A-Fa-f-]+\})`"") {
+            Write-Host "Overlay GUID OVERLAY_GUID_$($overlay.ToUpper()) not found." -f Red
+            exit 1
+        }
+        $overlayGuids[$overlay] = $Matches[1]
+    }
+
+    $installerPath = Get-Installer-Path -ContentPath $contentPath -msi
+    Clean $installerPath
+
+    Push-Location "$repositoryRootPath/installer/windows/msi"
+    try {
+        dotnet tool restore
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        dotnet tool run wix extension add -g "WixToolset.Util.wixext/$wixVersion"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        $wixArgs = @(
+            "kDrive.wxs",
+            "-arch", "x64",
+            "-ext", "WixToolset.Util.wixext/$wixVersion",
+            "-culture", $culture,
+            "-loc", "kDrive.en-us.wxl",
+            "-d", "AppVersion=$version",
+            "-d", "MsiVersion=$msiVersion",
+            "-d", "ExtensionPackageFamilyName=$extensionPackageFamilyName",
+            "-d", "PayloadDir=$($archivePath.Replace('/', '\'))",
+            "-d", "AppxDir=$("$contentPath/vfs_appx_directory".Replace('/', '\'))",
+            "-d", "IconPath=$(Get-Icon-Path -BuildPath $buildPath)",
+            "-d", "OverlayGuidError=$($overlayGuids.Error)",
+            "-d", "OverlayGuidOk=$($overlayGuids.Ok)",
+            "-d", "OverlayGuidSync=$($overlayGuids.Sync)",
+            "-d", "OverlayGuidWarning=$($overlayGuids.Warning)",
+            "-intermediatefolder", "$buildPath/msi",
+            "-pdb", "$buildPath/msi/$([System.IO.Path]::ChangeExtension($appName, '.wixpdb'))",
+            "-o", $installerPath
+        )
+        dotnet tool run wix build -wx @wixArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Repair-Msi-FileLanguages -InstallerPath $installerPath -ProductLanguage ([cultureinfo]::GetCultureInfo($culture).LCID)
+
+        # ICE61 reports the same-version upgrades allowed by MajorUpgrade/@AllowSameVersionUpgrades.
+        dotnet tool run wix msi validate -wx -sice ICE61 $installerPath
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } finally {
+        Pop-Location
+    }
 
 	# Sign final installer
-	$installerPath = Get-Installer-Path -ContentPath $contentPath -msi
 
 	if (Test-Path -Path $installerPath) {
 		Sign-File -FilePath $installerPath -Thumbprint $thumbprint -Description $appName
@@ -703,8 +843,7 @@ function Package-RecoveryUpdater {
     param (
         [string] $buildPath,
         [string] $contentPath,
-        [string] $thumbprint,
-        [bool] $newGui
+        [string] $thumbprint
     )
 
     $updaterExe = "$buildPath/bin/kDriveRecoveryUpdater.exe"
@@ -763,7 +902,7 @@ function Package-RecoveryUpdater {
     $sfxExe = "$contentPath/kDriveRecoveryUpdater-$version.exe"
     $nsiTemplate = "$repositoryRootPath/infomaniak-build-tools/windows/recovery-updater.nsi"
     $nsiFile = "$buildPath/recovery-updater.nsi"
-    $iconPath = Get-Icon-Path -buildPath $buildPath -newGui $newGui
+    $iconPath = Get-Icon-Path -buildPath $buildPath
 
     $nsiContent = Get-Content $nsiTemplate -Raw
     $nsiContent = $nsiContent -replace '@{output}', ($sfxExe -replace '/', '\')
@@ -870,6 +1009,8 @@ Parameters :
     `t-ci`t`t`t: Use the CI build configuration
     `t-coverage`t`t: Enable coverage computation
     `t-unitTests`t`t: Enable unit tests build
+    `t-guiOnly`t`t: Build only the Windows GUI without server dependencies or packaging
+    `t-msi`t`t`t: Also build the MSI installer from the NSIS installer payload
     ") -f Cyan
 
     Write-Host ("It is mandatory that all dependencies are already built and installed before building.
@@ -877,7 +1018,8 @@ To run this script, you will need to call it from the Native Tools Command Promp
 Alternatively, you can run vcvars64.bat from your command prompt (usually located in C:\Program Files (x86)\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build)
 This is required to make the compiler work with CMake.
 To avoid issues with the NSIS packaging, please use NSIS version 3.03.
-The installer packages are first compressed using 7za.exe, you will need to have it installed") -f Yellow
+The installer packages are first compressed using 7za.exe, you will need to have it installed.
+The MSI installer (-msi) is built with the WiX Toolset CLI pinned in installer/windows/msi/dotnet-tools.json, restored automatically with the .NET SDK.") -f Yellow
     
     exit
 }
@@ -972,7 +1114,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    CMake-Build-And-Install -RepositoryRootPath $repositoryRootPath -InstallPath $installPath -VfsDir $vfsDir -Ci $ci -NewGui $newGui
+    CMake-Build-And-Install -RepositoryRootPath $repositoryRootPath -InstallPath $installPath -VfsDir $vfsDir -Ci $ci
 
     if ($LASTEXITCODE -ne 0) {
         Write-Host "CMake build failed. Aborting." -f Red
@@ -985,7 +1127,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    Set-Up-NSIS -BuildPath $buildPath -ContentPath $contentPath -ExtPath $extPath -VfsDir $vfsDir -ArchiveName $archiveName -ArchivePath $archivePath -ArchiveDataPath $archiveDataPath -Thumbprint $thumbprint -Ci $ci -NewGui $newGui
+    Set-Up-NSIS -BuildPath $buildPath -ContentPath $contentPath -ExtPath $extPath -VfsDir $vfsDir -ArchiveName $archiveName -ArchivePath $archivePath -ArchiveDataPath $archiveDataPath -Thumbprint $thumbprint -Ci $ci
 
     if ($LASTEXITCODE -ne 0) {
         Write-Host "NSIS setup failed. Aborting." -f Red
@@ -998,7 +1140,7 @@ try {
     #                                                                                               #
     #################################################################################################
 
-    Prepare-Archive -BuildType $buildType -BuildPath $buildPath -VfsDir $vfsDir -ArchivePath $archivePath -Ci $ci -NewGuiDir "$buildPath/bin/client" -NewGui $newGui -Thumbprint $thumbprint
+    Prepare-Archive -BuildType $buildType -BuildPath $buildPath -VfsDir $vfsDir -ArchivePath $archivePath -Ci $ci -ClientDir "$buildPath/bin/client" -Thumbprint $thumbprint
     if ($LASTEXITCODE -ne 0)
     {
         Write-Host "Archive preparation failed. Aborting." -f Red
@@ -1025,7 +1167,7 @@ try {
     #################################################################################################
 
     if ($msi) {
-        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -buildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint
+        Create-MSI-Package -RepositoryRootPath $repositoryRootPath -BuildPath $buildPath -ContentPath $contentPath -ArchivePath $archivePath -Thumbprint $thumbprint
         if ($LASTEXITCODE -ne 0) {
             Write-Host "MSI package creation failed ($LASTEXITCODE) . Aborting." -f Red
             exit $LASTEXITCODE
@@ -1040,7 +1182,7 @@ try {
     #################################################################################################
 
     if ($ci) {
-        Package-RecoveryUpdater -BuildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint -NewGui $newGui
+        Package-RecoveryUpdater -BuildPath $buildPath -ContentPath $contentPath -Thumbprint $thumbprint
         if ($LASTEXITCODE -ne 0) {
             Write-Host "Recovery updater packaging failed ($LASTEXITCODE) . Aborting." -f Red
             exit $LASTEXITCODE

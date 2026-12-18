@@ -37,9 +37,11 @@
 
 #include "libparms/db/parmsdb.h"
 
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <unordered_set>
 #include <comm.h>
 
 namespace KDC {
@@ -47,6 +49,13 @@ namespace KDC {
 class BlacklistPropagator;
 class ExcludeListPropagator;
 class ConflictingFilesCorrector;
+
+//! The IDs of the subtrees detached from the update trees for a blacklisted item, separated by replica: local and
+//! remote node IDs are not part of a shared namespace.
+struct BlacklistedSubtreeIds {
+        NodeSet localIds;
+        NodeSet remoteIds;
+};
 
 class SyncPalWorker;
 class FileSystemObserverWorker;
@@ -158,10 +167,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
             _addCompletedItem = addCompletedItem;
         }
 
-        void setFixConflictedFilesCompletedCallback(const std::function<void(int, uint64_t)> &fixConflictedFilesCompleted) {
-            _fixConflictedFilesCompleted = fixConflictedFilesCompleted;
-        }
-
         inline void setSendManyDeletesNotification(
                 const std::function<void(SyncDbId, TooManyDeletesNotificationType, const Count, const std::vector<SyncPath> &)>
                         &sendManyDeletesNotification) {
@@ -264,7 +269,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         void addError(const Error &error);
         void addCompletedItem(SyncDbId syncDbId, const SyncFileItem &item);
-        void fixConflictedFilesCompleted(SyncDbId syncDbId, uint64_t nbErrors);
         void resolveSyncErrorsByExitCause(ExitCause cause);
         void sendManyDeletesNotification(TooManyDeletesNotificationType notificationType, const Count nbDeletes,
                                          const std::vector<SyncPath> &filesPaths);
@@ -277,8 +281,21 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         void resetSnapshotInvalidationCounters();
 
-        ExitInfo addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath,
-                                const SyncPath &parentFolderPath);
+        //! Adds a direct download job for the item at `absoluteLocalPath`.
+        /*!
+          \param relativePath is the path of the item, relative to the local folder of the sync.
+          \param absoluteLocalPath is the absolute path of the item on the local file system.
+          \param parentFolderPath is the absolute path of the parent folder of the item, when its hydration is monitored
+          (\ref monitorFolderHydration), empty otherwise.
+          \param observer is an optional completion observer, invoked with the job id and true if the download has
+          succeeded, false otherwise. It is called on a job manager worker thread, while the direct download jobs map
+          is locked, and must therefore not call any SyncPal method.
+          \param progressObserver is an optional callback invoked with the download progress in percent each time the
+          download job reports it.
+        */
+        ExitInfo addDlDirectJob(const SyncPath &relativePath, const SyncPath &absoluteLocalPath, const SyncPath &parentFolderPath,
+                                const std::function<void(UniqueId, bool)> &observer = nullptr,
+                                const std::function<void(int16_t)> &progressObserver = nullptr);
         void monitorFolderHydration(const SyncPath &absoluteLocalPath);
         ExitCode cancelDlDirectJobs(const std::vector<SyncPath> &fileList);
         ExitCode cancelAllDlDirectJobs();
@@ -305,13 +322,27 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          \param relativeLocalPath is the local path of the item.
          \param cause is an optional exit cause returned by the operation that has failed. Used
          only to generate an error message tailored to the context.
+         \param detachedIds is an optional output set, filled with the IDs of the blacklisted nodes and of all their
+         descendants, per replica, before they are deleted from the update trees. The blacklisted item can be a parent
+         of \p relativeLocalPath when the access error is caused by a parent directory: the caller can use the IDs to
+         remove the operations that depend on the detached subtrees.
          \return The exit info of the function.
          */
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                                      ExitCause cause = ExitCause::FileAccessError);
-        [[nodiscard]] ExitInfo handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
-                                                      std::shared_ptr<Node> &localBlacklistedNode,
-                                                      std::shared_ptr<Node> &remoteBlacklistedNode, ExitCause cause);
+        [[nodiscard]] ExitInfo handleAccessDeniedItem(
+                const SyncPath &relativeLocalPath, bool deleteNodeLater, ExitCause cause = ExitCause::FileAccessError,
+                std::optional<std::reference_wrapper<BlacklistedSubtreeIds>> detachedIds = std::nullopt);
+
+        //! Resolve the local and remote node IDs of the item from the live snapshots, when available.
+        [[nodiscard]] ExitInfo resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, NodeId &localNodeId,
+                                                          NodeId &remoteNodeId) const;
+        //! Resolve the local node ID of the item from the file system, and set \p escalateToParent when the access error
+        //! is caused by a parent directory, in which case the caller must handle the parent item instead.
+        [[nodiscard]] ExitInfo resolveLocalNodeIdFromDisk(const SyncPath &relativeLocalPath, NodeId &localNodeId,
+                                                          bool &escalateToParent);
+        //! Collect the IDs of the blacklisted subtrees and delete their nodes from the update trees. Does nothing when
+        //! both node IDs are empty or when the update trees are not available.
+        void detachBlacklistedNodes(const NodeId &localNodeId, const NodeId &remoteNodeId, bool deleteNodeLater,
+                                    BlacklistedSubtreeIds *detachedIds);
 
         //! Handle an access unknown error on an item on the local side.
         /*!
@@ -393,8 +424,14 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
          * Returns false if the item is not in sync, or if an error occurred while trying to determine it
          * (e.g., file not found, I/O error, etc.).
          */
-        [[nodiscard]] bool isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, std::optional<NodeId> &outLocalNodeId);
-        [[nodiscard]] bool isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath);
+        enum class InSyncWithDbOption {
+            None,
+            IgnoreMove
+        };
+        [[nodiscard]] bool isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath, InSyncWithDbOption options,
+                                                   std::optional<NodeId> &outLocalNodeId);
+        [[nodiscard]] bool isLocalItemInSyncWithDb(const SyncPath &localAbsolutePath,
+                                                   InSyncWithDbOption options = InSyncWithDbOption::None);
 
 
     protected:
@@ -415,6 +452,9 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                            PathHashFunction>
                 _folderHydrationInProgress; // key: bundle path, value: bundle children paths
         std::unordered_map<SyncPath, UniqueId, PathHashFunction> _syncPathToDownloadJobMap;
+        // Completion observers of the direct download jobs, removed and invoked when the corresponding download is
+        // finalized (see SyncPal::addDlDirectJob).
+        std::unordered_map<UniqueId, std::function<void(UniqueId, bool)>> _directDownloadObserversMap;
         std::mutex _directDownloadJobsMapMutex;
 
         // Cumulative count of local delete operations that were propagated across successive synchronization cycles since the
@@ -425,7 +465,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         std::function<void(const Error &error)> _addError;
         std::function<void(SyncDbId syncDbId, ExitCause cause)> _resolveSyncErrors;
         std::function<void(SyncDbId syncDbId, const SyncFileItem &item, bool notify)> _addCompletedItem;
-        std::function<void(SyncDbId syncDbId, uint64_t nbErrors)> _fixConflictedFilesCompleted;
         std::function<void(SyncDbId syncDbId, TooManyDeletesNotificationType notificationType, const Count nbDeletes,
                            const std::vector<SyncPath> &filesPaths)>
                 _sendManyDeletesNotification;

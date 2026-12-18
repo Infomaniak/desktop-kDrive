@@ -17,8 +17,15 @@
  */
 
 import Combine
-import CppInterop
 import Foundation
+
+/// Pure-Swift mirror of `KDC.TooManyDeletesNotificationType` for values crossing the framework boundary.
+public enum ManyDeletesNotificationType: Int, Codable, Sendable, Hashable {
+    case unknown = 0
+    case softLimit = 1
+    case hardLimit = 2
+    case enumEnd = 3
+}
 
 public struct ManyDeletesNotification: Hashable, Sendable, Identifiable {
     public var id: Int32 {
@@ -26,11 +33,11 @@ public struct ManyDeletesNotification: Hashable, Sendable, Identifiable {
     }
 
     public let syncDbId: Int32
-    public let notificationType: KDC.TooManyDeletesNotificationType
+    public let notificationType: ManyDeletesNotificationType
     public let nbFiles: UInt64
     public let filesPaths: [String]
 
-    public init(syncDbId: Int32, notificationType: KDC.TooManyDeletesNotificationType, nbFiles: UInt64, filesPaths: [String]) {
+    public init(syncDbId: Int32, notificationType: ManyDeletesNotificationType, nbFiles: UInt64, filesPaths: [String]) {
         self.syncDbId = syncDbId
         self.notificationType = notificationType
         self.nbFiles = nbFiles

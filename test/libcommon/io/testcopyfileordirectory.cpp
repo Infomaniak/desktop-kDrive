@@ -18,6 +18,7 @@
 
 #include "testio.h"
 #include "test_utility/testhelpers.h"
+#include "libcommon/utility/utility.h"
 
 #include <filesystem>
 
@@ -198,6 +199,48 @@ void TestIo::testCopyFileOrDirectory() {
     CPPUNIT_ASSERT_EQUAL(IoError::NoSuchFileOrDirectory, ioError);
 #else
     CPPUNIT_ASSERT_EQUAL(IoError::InvalidArgument, ioError);
+#endif
+}
+
+void TestIo::testCopyExistingFile() {
+    const LocalTemporaryDirectory tempDir("testCopyExistingFile");
+    const auto sourcePath = tempDir.path() / "source.txt";
+    const auto destinationPath = tempDir.path() / "destination.txt";
+    testhelpers::generateTestFile(sourcePath, 20);
+    testhelpers::generateTestFile(destinationPath, 10);
+
+    NodeId originalNodeId;
+    CPPUNIT_ASSERT(IoHelper::getNodeId(destinationPath, originalNodeId));
+    std::string sourceChecksum;
+    CPPUNIT_ASSERT_EQUAL(IoError::Success, IoHelper::getFileChecksum(sourcePath, sourceChecksum));
+    IoError ioError = IoError::Unknown;
+    CPPUNIT_ASSERT(IoHelper::copyFileOrDirectory(sourcePath, destinationPath, ioError, tempDir.path()));
+    CPPUNIT_ASSERT_EQUAL(IoError::Success, ioError);
+
+    NodeId copiedNodeId;
+    CPPUNIT_ASSERT(IoHelper::getNodeId(destinationPath, copiedNodeId));
+    CPPUNIT_ASSERT_EQUAL(originalNodeId, copiedNodeId);
+    std::string copiedChecksum;
+    CPPUNIT_ASSERT_EQUAL(IoError::Success, IoHelper::getFileChecksum(destinationPath, copiedChecksum));
+    CPPUNIT_ASSERT_EQUAL(sourceChecksum, copiedChecksum);
+
+    CPPUNIT_ASSERT(!IoHelper::copyFileOrDirectory(sourcePath, sourcePath, ioError, tempDir.path()));
+    CPPUNIT_ASSERT(ioError != IoError::Success);
+    CPPUNIT_ASSERT_EQUAL(IoError::Success, IoHelper::getFileChecksum(sourcePath, copiedChecksum));
+    CPPUNIT_ASSERT_EQUAL(sourceChecksum, copiedChecksum);
+
+#if defined(KD_WINDOWS)
+    if (CommonUtility::isNTFS(tempDir.path())) {
+        // Different paths can refer to the same file; copying must not damage its content.
+        const auto hardLinkPath = tempDir.path() / "hardlink.txt";
+        std::error_code ec;
+        std::filesystem::create_hard_link(sourcePath, hardLinkPath, ec);
+        CPPUNIT_ASSERT(!ec);
+        CPPUNIT_ASSERT(!IoHelper::copyFileOrDirectory(sourcePath, hardLinkPath, ioError, tempDir.path()));
+        CPPUNIT_ASSERT(ioError != IoError::Success);
+        CPPUNIT_ASSERT_EQUAL(IoError::Success, IoHelper::getFileChecksum(sourcePath, copiedChecksum));
+        CPPUNIT_ASSERT_EQUAL(sourceChecksum, copiedChecksum);
+    }
 #endif
 }
 

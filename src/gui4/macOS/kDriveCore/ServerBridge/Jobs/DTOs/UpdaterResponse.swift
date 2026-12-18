@@ -24,7 +24,6 @@ struct VersionInfoResponse: Codable, Sendable {
     @Base64CodedString var tag: String
     let buildVersion: UInt64
     @Base64CodedString var downloadUrl: String
-    @Base64CodedString var checksum: String
     @Base64CodedString var minOsVersion: String
     @Base64CodedString var minAppVersion: String
 }
@@ -36,7 +35,6 @@ extension VersionInfoResponse {
             tag: tag,
             buildVersion: buildVersion,
             downloadUrl: downloadUrl,
-            checksum: checksum,
             minOsVersion: minOsVersion,
             minAppVersion: minAppVersion
         )

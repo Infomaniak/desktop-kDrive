@@ -37,7 +37,10 @@ class TestLocalJobs : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testDeleteExcludedDehydratedPlaceholderJob);
 #endif
         CPPUNIT_TEST(testGenericLocalDeleteJobHardDelete);
-        CPPUNIT_TEST(testGenericLocalDeleteJobWithLinkedParent);
+        CPPUNIT_TEST(testGenericLocalDeleteJobWithUndeletableItem);
+        CPPUNIT_TEST(testGenericLocalDeleteJobWithUnclassifiedDeleteFailure);
+        CPPUNIT_TEST(testGenericLocalDeleteJobDeleteFailureExitInfo);
+        CPPUNIT_TEST(testOpenFileJob);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -51,7 +54,12 @@ class TestLocalJobs : public CppUnit::TestFixture, public TestBase {
         void testDeleteFilesWithDuplicateNames();
         void testDeleteExcludedDehydratedPlaceholderJob();
         void testGenericLocalDeleteJobHardDelete();
+        void testGenericLocalDeleteJobWithUndeletableItem();
+        void testGenericLocalDeleteJobWithUnclassifiedDeleteFailure();
+        void testGenericLocalDeleteJobDeleteFailureExitInfo();
         void testGenericLocalDeleteJobWithLinkedParent();
+        void testHydratePlaceHolderJob();
+        void testOpenFileJob();
 
     private:
         std::shared_ptr<SyncPal> _syncPal = nullptr;

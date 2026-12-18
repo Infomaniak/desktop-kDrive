@@ -24,8 +24,10 @@
 #include "jobs/syncjob.h"
 #include "utility/timerutility.h"
 
+#include <functional>
 #include <queue>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace KDC {
 
@@ -104,6 +106,7 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         ExitInfo handleFinishedJob(std::shared_ptr<SyncJob> job, SyncOpPtr syncOp, const SyncPath &relativeLocalPath,
                                    bool &ignored, bool &bypassProgressComplete);
         ExitInfo handleForbiddenAction(SyncOpPtr syncOp, const SyncPath &relativeLocalPath, bool &ignored);
+        ExitInfo handleForbiddenMove(SyncOpPtr syncOp, const SyncPath &relativeLocalPath, bool &removeFromDb);
 
         bool isValidDestination(SyncOpPtr syncOp);
         bool enoughLocalSpace(SyncOpPtr syncOp);
@@ -152,6 +155,15 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
 
         ExitInfo removeDependentOps(SyncOpPtr syncOp);
         ExitInfo removeDependentOps(const SyncOpPtr syncOp, std::shared_ptr<Node> localNode, std::shared_ptr<Node> remoteNode);
+        //! Remove the operations whose local or remote node is part of one of the blacklisted subtrees. Every node of
+        //! the detached subtrees is listed in \p blacklistedSubtreeIds, so the initial matching needs no ancestry
+        //! walk. The recursion also removes the operations that depend on the removed ones through their
+        //! still-attached counterparts.
+        ExitInfo removeDependentOps(const SyncOpPtr syncOp, const BlacklistedSubtreeIds &blacklistedSubtreeIds);
+        //! Remove the operations for which \p match returns true from the operations queue, and when
+        //! \p recurseIntoRemovedOps is set, also remove the operations that depend on the removed ones.
+        ExitInfo removeDependentOpsIf(SyncOpPtr syncOp, const std::function<bool(const SyncOpPtr &)> &match,
+                                      bool recurseIntoRemovedOps);
 
         ExitInfo excludeFileFromSync(SyncOpPtr syncOp, const SyncPath &absoluteLocalFilepath);
 

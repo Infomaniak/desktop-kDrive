@@ -32,11 +32,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Interfaces
 
         // User-related requests
 
-        /* Returns the list of user DbIds known to the server.
-         * Returns null on error.
-         */
-        Task<List<DbId>?> GetUserDbIds(CancellationToken cancellationToken);
-
         /* Adds a new user or re-authenticates an existing user using the provided OAuth2 code and code verifier.
          * The view model's Users collection is updated accordingly.
          * In the case of a new user, only DbId is set initially, other properties will be updated later by a userAdded signal.
@@ -172,6 +167,9 @@ namespace Infomaniak.kDrive.ServerCommunication.Interfaces
 
         // Acknowledges the "too many deletes" notification for a sync, telling the server whether to continue or revert.
         Task<bool> AcknowledgeManyDeletes(DbId syncDbId, TooManyDeletesUserChoice userChoice, CancellationToken cancellationToken);
+
+        // Cancels the file opening request identified by `jobId`, upon user decision in the pop-up window.
+        Task<bool> CancelFileOpening(ulong jobId, CancellationToken cancellationToken);
 
         // Event handlers for user-related signals
         Task HandleUserUpdatedOrAddedAsync(object? sender, SignalEventArgs args);

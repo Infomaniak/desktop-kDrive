@@ -23,15 +23,15 @@ import Foundation
 ///
 /// Computed in kDriveCore because members typed with `KDC.UpsellTarget` are not visible from other modules.
 public struct UpsellOffer: Sendable, Hashable {
-    public enum Plan: Sendable, Hashable {
+    public enum TargetPlan: Sendable, Hashable {
         case myKSuitePlus
         case kSuitePro
     }
 
-    public let plan: Plan
+    public let plan: TargetPlan
     public let url: URL
 
-    public init(plan: Plan, url: URL) {
+    public init(plan: TargetPlan, url: URL) {
         self.plan = plan
         self.url = url
     }
@@ -40,8 +40,6 @@ public struct UpsellOffer: Sendable, Hashable {
 public extension UpsellOffer {
     /// Only the administrators of a drive with a free pack are offered an upgrade.
     init?(drive: Drive, languageCode: String = Bundle.main.preferredLocalizations.first ?? "en") {
-        guard drive.admin, drive.packInfo.isFree else { return nil }
-
         switch drive.packInfo.upsellTarget {
         case .StandAloneToMykSuitePlus:
             self.init(

@@ -286,6 +286,14 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                     ConnectionLost?.Invoke(this, new ConnectionLostArgs(ConnectionLostArgs.ConnectionLostReason.ServerDisconnected));
                     return;
                 }
+                catch (IOException ex)
+                {
+                    Logger.LogError($"I/O poll error: {ex.Message}",
+                        "TcpServerCommClient: I/O polling failed");
+                    DisposeConnection();
+                    ConnectionLost?.Invoke(this, new ConnectionLostArgs(ConnectionLostArgs.ConnectionLostReason.ServerDisconnected));
+                    return;
+                }
                 catch (Exception ex)
                 {
                     Logger.LogError($"Error processing incoming message: {ex.Message}",

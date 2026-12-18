@@ -35,12 +35,14 @@ export CODE_SIGN_INJECT_BASE_ENTITLEMENTS="NO"
 src_dir="${1-$PWD}"
 app_name="kDrive"
 
-# Use the repository's Python environment and the operator-selected Xcode.
-if [ ! -f "$src_dir/.venv/bin/activate" ]; then
-	echo "Missing Python environment: $src_dir/.venv/bin/activate" >&2
+# CI provides Conan through Mise; preserve the existing local Python environment.
+if [ "${GITHUB_ACTIONS:-}" != "true" ] && [ -f "$src_dir/.venv/bin/activate" ]; then
+	source "$src_dir/.venv/bin/activate"
+fi
+if ! command -v conan >/dev/null 2>&1; then
+	echo 'Missing Conan. Run mise install, then build with mise exec -- <build-script>.' >&2
 	exit 1
 fi
-source "$src_dir/.venv/bin/activate"
 export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
@@ -50,9 +52,6 @@ conan --version
 
 # Set Infomaniak Theme
 kdrive_dir="$src_dir/infomaniak"
-
-# Path to Sparkle installation
-sparkle_dir="$HOME/Library/Frameworks"
 
 # Set build dir
 build_dir="$PWD/build-macos/client"
@@ -105,15 +104,15 @@ cmake \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
 	-DCMAKE_INSTALL_PREFIX="$install_dir" \
 	-DCMAKE_BUILD_TYPE=Release \
-	-DSPARKLE_LIBRARY="$sparkle_dir/Sparkle.framework" \
 	-DKDRIVE_THEME_DIR="$kdrive_dir" \
 	-DBUILD_GUI=ON \
-	-DBUILD_GUI_LEGACY=OFF \
 	-DCMAKE_TOOLCHAIN_FILE="$conan_toolchain_file" \
 	"${CMAKE_PARAMS[@]}" \
 	"$src_dir"
 
 # Build
+# Always rebuild the GUI with the version.json settings passed to Xcode by CMake.
+rm -f "$build_dir/client_build.stamp"
 make -j6 all install
 
 # Generate Debug Symbol files
@@ -266,5 +265,7 @@ fi
 # Runs last so it archives the signed app and references the freshly built .pkg.
 # Set SKIP_SPARKLE=1 to skip this step (e.g. for local/unsigned builds).
 if [ -z "$SKIP_SPARKLE" ]; then
-	INSTALL_DIR="$install_dir" bash "$src_dir/infomaniak-build-tools/macos/generate-sparkle.sh"
+	# conanbuild.sh sets a Qt-only LD_LIBRARY_PATH; load the full runtime only inside this lookup.
+	sparkle_bin="${SPARKLE_BIN:-$(LD_LIBRARY_PATH= find_conan_dependency_path "$conan_build_folder" sparkle)/bin}"
+	SPARKLE_BIN="$sparkle_bin" INSTALL_DIR="$install_dir" bash "$src_dir/infomaniak-build-tools/macos/generate-sparkle.sh"
 fi

@@ -69,6 +69,36 @@ struct SynchroTests {
         #expect(synchro.id == dbId)
     }
 
+    @Test("Sync progress display step")
+    func syncProgressDisplayStep() {
+        let progress = SyncProgress(currentFile: 3, totalFiles: 8, completedSize: 0, totalSize: 0,
+                                    estimatedRemainingTime: 0)
+
+        let scanning = SynchroProgressInfo(syncStatus: .Running, syncStep: .Idle, syncProgress: progress, nbItems: 42)
+        #expect(scanning.displayStep == .exploring)
+        #expect(scanning.nbItems == 42)
+
+        let analysing = SynchroProgressInfo(
+            syncStatus: .Running,
+            syncStep: .Reconciliation2,
+            syncProgress: progress,
+            nbItems: 42
+        )
+        #expect(analysing.displayStep == .analysing)
+
+        let propagating = SynchroProgressInfo(
+            syncStatus: .Running,
+            syncStep: .Propagation2,
+            syncProgress: progress,
+            nbItems: 42
+        )
+        #expect(propagating.displayStep == .propagating)
+        #expect(propagating.withSyncStatus(.Paused).nbItems == 42)
+
+        let unknown = SynchroProgressInfo(syncStatus: .Running, syncStep: .None, syncProgress: progress, nbItems: 42)
+        #expect(unknown.displayStep == .unknown)
+    }
+
     @Test("Add new SynchroNode")
     func addNewSynchroNode() {
         // GIVEN

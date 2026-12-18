@@ -22,14 +22,16 @@
 #include "utility/testcertificateblocklist.h"
 #include "db/testdb.h"
 #include "data/testserverparameters.h"
+#include "vfs/testvfs.h"
 
 namespace KDC {
 CPPUNIT_TEST_SUITE_REGISTRATION(TestUtility);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestCertificateBlocklist);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestDb);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestServerParameters);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestVfs);
 } // namespace KDC
 
-int main(int, char **) {
-    return runTestSuite("_kDriveTestCommonServer.log");
+int main(int argc, char **argv) {
+    return runTestSuite("_kDriveTestCommonServer.log", std::span(argv, argv + argc));
 }

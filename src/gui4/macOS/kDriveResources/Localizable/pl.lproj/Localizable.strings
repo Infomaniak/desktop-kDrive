@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Uaktualnij";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Rozszerz moją subskrypcję";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Rozwijać";
 
@@ -437,7 +441,7 @@
 "dialogRemoveAccountTitle" = "Wylogować się z tego konta?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "Folder lokalny pozostanie na Twoim komputerze, ale nie będzie już synchronizowany z kDrive.\nTa akcja jest nieodwracalna.\nAby ponownie zsynchronizować dysk, będziesz musiał podłączyć go ponownie później.\n\nPrzed kontynuowaniem upewnij się, że wszystkie Twoje pliki są aktualne i w pełni zsynchronizowane.";
+"dialogSyncDeletionWarningContent" = "Folder lokalny pozostanie na Twoim komputerze, ale nie będzie już synchronizowany z kDrive.\nTa akcja jest nieodwracalna.\nAby ponownie zsynchronizować kDrive, będziesz musiał podłączyć go ponownie później.\n\nPrzed kontynuowaniem upewnij się, że wszystkie Twoje pliki są aktualne i w pełni zsynchronizowane.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Usunąć synchronizację?";
@@ -917,6 +921,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Twórz i współpracuj bez ograniczeń";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1165,8 +1170,6 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Usuń również online";
 
-"manyDeleteDialogOtherPlaceholder" = "oraz %@ inne elementy";
-
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Pliki te można odzyskać z kosza w kDrive.";
 
@@ -1267,7 +1270,7 @@
 "moveDeletedFilesToRecycleBinWarning" = "Niektóre elementy mogą nie być możliwe do przeniesienia.";
 
 /* loco:6989d5a219b60c091f06e662 */
-"myksuitePlusBannerDescription" = "Więcej miejsca na dane, więcej funkcji z my kSuite+";
+"myksuitePlusBannerDescription" = "Więcej miejsca na dane, więcej funkcji dzięki my kSuite+";
 
 /* loco:6992e9f20953b626df05ffc2 */
 "needHelpSetting" = "Potrzebujesz pomocy?";
@@ -1337,6 +1340,10 @@
 
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autoryzuj dostęp do plików";
+
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
+"onboardingAuthorizationUnverifiedTooltip" = "Nie udało się sprawdzić, czy wymagane uprawnienia zostały przyznane. Sprawdź je w ustawieniach macOS przed kontynuowaniem.";
 
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Zacznij za darmo z my kSuite,\nlub wybierz plan dopasowany do Twoich potrzeb.";
@@ -1444,6 +1451,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Szukaj w %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Wyszukaj…";
@@ -1523,6 +1533,10 @@
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Pliki kDrive przechowywane w chmurze";
 
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Subskrypcja";
+
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Zarządzaj zsynchronizowanymi folderami, aby zwolnić miejsce na Macu.";
 
@@ -1567,6 +1581,12 @@
 
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Synchronizacja jest w toku";
+
+/* loco:6ad232f65d64577ad6084542 */
+"syncStatusAnalysing" = "Wyszukiwanie zmian";
+
+/* loco:6ad232ecab975477a3093ee2 */
+"syncStatusExploring" = "Lista plików do synchronizacji (%@ odnalezionych plików)";
 
 /* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Zsynchronizowano";

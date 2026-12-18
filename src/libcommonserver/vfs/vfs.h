@@ -29,6 +29,7 @@
 #include <source_location>
 
 #include <QObject>
+#include <QPixmap>
 
 #include <log4cplus/logger.h>
 #include <log4cplus/loggingmacros.h>
@@ -61,6 +62,9 @@ struct VfsSetupParams {
 struct VfsStatus {
         bool isPlaceholder{false};
         bool isHydrated{false};
+
+        // On Windows, isSyncing indicates whether the file has changes that have not yet been propagated to the server.
+        // On macOS, isSyncing indicates whether the file is currently being hydrated or dehydrated.
         bool isSyncing{false};
         int16_t progress{0};
 
@@ -461,7 +465,8 @@ class VfsOff : public Vfs {
         void clearFileAttributes(const SyncPath &) override { /*VfsOff*/ }
         void dehydrate(const SyncPath &) override { /*VfsOff*/ }
         void hydrate(const SyncPath &) override { /*VfsOff*/ }
-        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/ }
+        void cancelHydrate(const SyncPath &, [[maybe_unused]] const ExitInfo &exitInfo = ExitCode::Unknown) override { /*VfsOff*/
+        }
 
     protected:
         ExitInfo startImpl(bool &installationDone, bool &activationDone, bool &connectionDone) override;

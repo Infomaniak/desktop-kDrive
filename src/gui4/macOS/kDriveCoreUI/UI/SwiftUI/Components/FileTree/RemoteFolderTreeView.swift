@@ -110,6 +110,10 @@ final class RemoteFolderNode {
     var isFolder: Bool {
         return item.isFolder
     }
+
+    var isDriveRootChild: Bool {
+        parent != nil && parent?.parent == nil
+    }
 }
 
 @MainActor
@@ -142,7 +146,7 @@ public final class RemoteFolderOutlineView: NSView {
 
     func setRootItems(_ items: [FileTreeItem]) {
         editingNode = nil
-        rootNodes = items.map { RemoteFolderNode(item: $0, parent: nil) }
+        rootNodes = items.sortedForDisplay(pinningSpecialFolders: false).map { RemoteFolderNode(item: $0, parent: nil) }
         outlineView.reloadData()
 
         for node in rootNodes {
@@ -206,7 +210,10 @@ public final class RemoteFolderOutlineView: NSView {
             let loadedItems = await loadChildren(item)
             node.isLoading = false
 
-            let loadedNodes = loadedItems.map { RemoteFolderNode(item: $0, parent: node) }
+            // Root nodes are drives, so special folders are their direct children.
+            let loadedNodes = loadedItems
+                .sortedForDisplay(pinningSpecialFolders: node.parent == nil)
+                .map { RemoteFolderNode(item: $0, parent: node) }
             node.children = loadedNodes
 
             let wasExpanded = outlineView.isItemExpanded(node)
@@ -262,11 +269,7 @@ public final class RemoteFolderOutlineView: NSView {
 
     private func commitFolderCreation(named name: String) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else {
-            removeEditingNode()
-            return
-        }
-        guard let editingNode, let parent = editingNode.parent, let createFolder else {
+        guard !trimmedName.isEmpty, let editingNode, let parent = editingNode.parent, let createFolder else {
             removeEditingNode()
             return
         }
@@ -283,7 +286,8 @@ public final class RemoteFolderOutlineView: NSView {
             if parent.children == nil {
                 parent.children = []
             }
-            parent.children?.insert(createdNode, at: 0)
+            parent.children?.append(createdNode)
+            sortChildren(of: parent)
             outlineView.reloadItem(parent, reloadChildren: true)
             outlineView.expandItem(parent)
 
@@ -295,13 +299,21 @@ public final class RemoteFolderOutlineView: NSView {
         }
     }
 
+    private func sortChildren(of parent: RemoteFolderNode) {
+        guard let children = parent.children else { return }
+
+        let sortedItems = children.map(\.item).sortedForDisplay(pinningSpecialFolders: parent.parent == nil)
+        let nodesByID = Dictionary(children.map { ($0.item.id, $0) }) { first, _ in first }
+        parent.children = sortedItems.compactMap { nodesByID[$0.id] }
+    }
+
     // MARK: - Cell factories
 
     private func makeNameCell(for node: RemoteFolderNode) -> NSView {
         let cell = outlineView.makeView(withIdentifier: Column.name, owner: self) as? RemoteFolderNameCell
             ?? RemoteFolderNameCell()
         cell.identifier = Column.name
-        cell.configure(with: node.item) { [weak self, weak node] in
+        cell.configure(with: node.item, isDriveRootChild: node.isDriveRootChild) { [weak self, weak node] in
             guard let self, let node else { return }
             beginFolderCreation(in: node)
         }

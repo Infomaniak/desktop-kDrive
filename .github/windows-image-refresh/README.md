@@ -37,7 +37,10 @@ always perform the full refresh, even if Windows Update installs nothing.
    On automatic runs with no installations, it skips Conan and sealing; capture, compression,
    validation and promotion are also skipped, and cleanup deletes the maintenance VM.
    Otherwise, it refreshes Conan with
-   `build_dependencies.ps1 Release -CI -MakeRelease -CleanCache -Update` and schedules `seal.ps1`.
+   `build_dependencies.ps1 Release -CI -MakeRelease -CleanCache -PruneCache -Update` and schedules `seal.ps1`.
+   After installation succeeds, pruning keeps only the resolved host/build dependency versions,
+   recipe revisions and binaries, removing obsolete packages from the image's dedicated Conan cache.
+   `-CleanCache` separately removes source, build and temporary folders.
    Defender intelligence updates count as installations even when the Windows build is unchanged.
 3. After the job ends, `seal.ps1` removes the runner state and autologon password, then restarts. At
    startup it waits for servicing to be idle and restarts again (up to 3 times) while a reboot is still

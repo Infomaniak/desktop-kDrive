@@ -93,6 +93,7 @@ set(syncengine_SRCS
     jobs/local/genericlocaldeletejob.h jobs/local/genericlocaldeletejob.cpp
     jobs/local/synclocaldeletejob.h jobs/local/synclocaldeletejob.cpp
     jobs/local/localcreatedirjob.h jobs/local/localcreatedirjob.cpp
+    jobs/local/openfilejob.h jobs/local/openfilejob.cpp
     # Update Detection
     ## File System Observer
     update_detection/file_system_observer/filesystemobserverworker.h update_detection/file_system_observer/filesystemobserverworker.cpp
@@ -156,8 +157,6 @@ set(syncengine_SRCS
     requests/syncnodecache.h requests/syncnodecache.cpp
     requests/exclusiontemplatecache.h requests/exclusiontemplatecache.cpp
     requests/driveuserinfocache.h requests/driveuserinfocache.cpp
-    # Performance watcher
-    performance_watcher/performancewatcher.h performance_watcher/performancewatcher.cpp
 )
 
 if(WIN32)

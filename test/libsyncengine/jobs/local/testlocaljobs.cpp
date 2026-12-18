@@ -21,6 +21,7 @@
 #include "config.h"
 #include "io/cachedirectory.h"
 #include "jobs/local/genericlocaldeletejob.h"
+#include "jobs/local/openfilejob.h"
 #include "jobs/local/localcreatedirjob.h"
 #include "jobs/local/synclocaldeletejob.h"
 #include "jobs/local/localmovejob.h"
@@ -500,6 +501,87 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobHardDelete() {
 #endif
 }
 
+void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUndeletableItem() {
+    // Reproduces a real user-reported blocking issue: a folder that the application failed to move to the trash
+    // because of an access permission error, and that could not be hard deleted either. The deletion failure must be
+    // reported as a handled file access error, so that the executor can temporarily blacklist the item and continue
+    // the synchronization instead of aborting it.
+    const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUndeletableItem", _localTempDir.path());
+
+    const bool originalMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
+    ParametersCache::instance()->parameters().setMoveToTrash(true);
+
+    // A directory located in a parent directory that misses owner write permission can neither be moved to the trash
+    // nor hard deleted.
+    const SyncPath parentDirPath = temporaryDirectory.path() / "parent_directory";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(parentDirPath));
+    const SyncPath undeletableDirPath = parentDirPath / "undeletable_directory";
+    CPPUNIT_ASSERT(std::filesystem::create_directory(undeletableDirPath));
+
+    auto rightsError = IoError::Unknown;
+    const testhelpers::RightsSet rightSet(true, false, true); // Read & execute, but no write.
+    CPPUNIT_ASSERT(IoHelper::setRights(parentDirPath, rightSet.read, rightSet.write, rightSet.execute, rightsError));
+
+    GenericLocalDeleteJob deleteJob(_syncPal->localPath(), undeletableDirPath, _syncPal->cacheDirectory());
+    deleteJob.runSynchronously();
+
+#if defined(KD_MACOS) || defined(KD_LINUX)
+    // Both the trash operation and the hard deletion fail. The job reports a file access error, which the executor
+    // handles by blacklisting the item and restarting the sync, instead of an unclassified error that would abort it.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), deleteJob.exitInfo());
+    CPPUNIT_ASSERT(std::filesystem::exists(undeletableDirPath));
+#elif defined(KD_WINDOWS)
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, deleteJob.exitInfo().code());
+#endif
+
+    // Restore the rights so that the temporary directory can be deleted.
+    CPPUNIT_ASSERT(IoHelper::setRights(parentDirPath, true, true, true, rightsError));
+
+    ParametersCache::instance()->parameters().setMoveToTrash(originalMoveToTrash);
+}
+
+void KDC::TestLocalJobs::testGenericLocalDeleteJobWithUnclassifiedDeleteFailure() {
+    // `IoHelper::deleteItemAtomically` can report an unclassified `SystemError-Unknown` failure, e.g. when the OS
+    // raises an error that the platform error mapping does not know. Such a failure has blocked the synchronization
+    // of real users: the job must remap it to a handled file access error so that the executor temporarily
+    // blacklists the item and continues the synchronization instead of aborting it.
+    // A cache directory rooted outside of the item's sync directory makes the guards of
+    // `IoHelper::deleteItemAtomically` reject the atomic rename with an unclassified error, exercising the remapping
+    // through the real code path.
+    const LocalTemporaryDirectory temporaryDirectory("genericHardDeleteUnclassifiedFailure", _localTempDir.path());
+    const SyncPath filePath = temporaryDirectory.path() / "test_file.txt";
+    { std::ofstream ofs(filePath); }
+
+    const LocalTemporaryDirectory unrelatedSyncDirectory("genericHardDeleteUnclassifiedFailure_cacheDir");
+    const auto unrelatedCacheDirectory = std::make_shared<CacheDirectory>(unrelatedSyncDirectory.path());
+
+    GenericLocalDeleteJob deleteJob(_syncPal->localPath(), filePath, unrelatedCacheDirectory,
+                                    GenericLocalDeleteJob::ForceHardDelete::Yes);
+    deleteJob.runSynchronously();
+
+    // Without the remapping, the job would report the unclassified `SystemError-Unknown` failure that aborts the
+    // whole synchronization.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), deleteJob.exitInfo());
+    CPPUNIT_ASSERT(std::filesystem::exists(filePath)); // The item is left unmodified.
+}
+
+void KDC::TestLocalJobs::testGenericLocalDeleteJobDeleteFailureExitInfo() {
+    // An unclassified SystemError-Unknown raised by a failed hard deletion, as witnessed on real user systems, must
+    // be remapped to a handled file access error.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError),
+                         GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::Unknown)));
+
+    // Failures with a specific exit info are reported as is.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::NotFound),
+                         GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)));
+    CPPUNIT_ASSERT_EQUAL(
+            ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError),
+            GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError)));
+    CPPUNIT_ASSERT_EQUAL(
+            ExitInfo(ExitCode::LogicError, ExitCause::InvalidArgument),
+            GenericLocalDeleteJob::deleteFailureExitInfo(ExitInfo(ExitCode::LogicError, ExitCause::InvalidArgument)));
+}
+
 void KDC::TestLocalJobs::testGenericLocalDeleteJobWithLinkedParent() {
     // The item to delete is reached through a directory link located inside the sync directory and pointing outside of
     // it. Whatever the deletion mode, the job must refuse the deletion instead of moving the item located outside of
@@ -544,6 +626,89 @@ void KDC::TestLocalJobs::testGenericLocalDeleteJobWithLinkedParent() {
 
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::PathContainsSymlink), deleteJob.exitInfo());
         CPPUNIT_ASSERT(std::filesystem::exists(victimFilePath));
+    }
+}
+
+namespace {
+
+//! OpenFileJob whose remote-existence check always succeeds without accessing the API, letting the tests reach the
+//! resolution deadline.
+class TestOpenFileJobWithExistingRemoteItem : public OpenFileJob {
+    public:
+        using OpenFileJob::OpenFileJob;
+
+    private:
+        ExitInfo checkRemoteItemExistence(bool &exists) const override {
+            exists = true;
+            return ExitCode::Ok;
+        }
+};
+
+} // namespace
+
+
+void KDC::TestLocalJobs::testOpenFileJob() {
+    // URL parsing.
+    {
+        OpenFileJob::Request request;
+        CPPUNIT_ASSERT(OpenFileJob::parseDeeplinkUrl("kdrive://open/user/99/drive/1234/file/456", request));
+        CPPUNIT_ASSERT_EQUAL(UserId{99}, request.user.userId());
+        CPPUNIT_ASSERT_EQUAL(DriveId{1234}, request.driveId);
+        CPPUNIT_ASSERT_EQUAL(std::string{"456"}, request.remoteNodeId);
+    }
+    {
+        // The scheme and the host are case-insensitive.
+        OpenFileJob::Request request;
+        CPPUNIT_ASSERT(OpenFileJob::parseDeeplinkUrl("KDRIVE://OPEN/user/99/drive/1234/file/456", request));
+        CPPUNIT_ASSERT_EQUAL(UserId{99}, request.user.userId());
+    }
+    {
+        // Invalid URLs.
+        OpenFileJob::Request request;
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("kdrive://auth-desktop?code=1&state=2", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("https://open/user/99/drive/1234/file/456", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("kdrive://open/user/99/drive/1234/file", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("kdrive://open/user/-1/drive/1234/file/456", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("kdrive://open/user/99/drive/1234/file/456/789", request));
+        CPPUNIT_ASSERT(!OpenFileJob::parseDeeplinkUrl("kdrive://open/user/99/drive/1234/file/", request));
+    }
+
+    // An invalid URL makes the job fail immediately, without accessing any database or the network.
+    {
+        OpenFileJob job("not a url", [](const SyncDbId) { return nullptr; }, [](const SyncDbId) { return nullptr; });
+        job.runSynchronously();
+
+        CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::LogicError, ExitCause::InvalidArgument), job.exitInfo());
+        CPPUNIT_ASSERT(job.outcome() == OpenFileJob::Outcome::Failed);
+    }
+
+    // Wait-for-sync notification cadence: first notification after 5 seconds of waiting, then every 2 minutes.
+    {
+        const auto waitStart = std::chrono::steady_clock::now();
+        const auto neverNotified = std::chrono::steady_clock::time_point{};
+
+        CPPUNIT_ASSERT(!OpenFileJob::isWaitNotificationDue(waitStart + std::chrono::seconds(4), waitStart, neverNotified));
+        CPPUNIT_ASSERT(OpenFileJob::isWaitNotificationDue(waitStart + std::chrono::seconds(5), waitStart, neverNotified));
+
+        const auto firstNotify = waitStart + std::chrono::seconds(5);
+        CPPUNIT_ASSERT(!OpenFileJob::isWaitNotificationDue(firstNotify + std::chrono::seconds(119), waitStart, firstNotify));
+        CPPUNIT_ASSERT(OpenFileJob::isWaitNotificationDue(firstNotify + std::chrono::minutes(2), waitStart, firstNotify));
+    }
+
+    // A file that is not synchronized within the resolve deadline: the job gives up with a dedicated outcome, and the
+    // client interface informs the user that the item could not be synchronized.
+    {
+        const testhelpers::TestVariables testVariables;
+        TestOpenFileJobWithExistingRemoteItem job(
+                "kdrive://open/user/12321/drive/" + testVariables.driveId + "/file/456", [](const SyncDbId) { return nullptr; },
+                [](const SyncDbId) { return nullptr; });
+        job.setSyncWaitTimeout(std::chrono::milliseconds(1));
+        job.runSynchronously();
+
+        // The job completes successfully: the resolve timeout is reported through the outcome only.
+        CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), job.exitInfo());
+        CPPUNIT_ASSERT(job.outcome() == OpenFileJob::Outcome::ResolveTimedOut);
     }
 }
 

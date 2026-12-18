@@ -23,7 +23,6 @@
 
 #include "jobs/network/kDrive_API/apitranslator.h"
 #include "jobs/network/kDrive_API/listing/continuefilelistwithcursorjob.h"
-#include "jobs/network/kDrive_API/listing/csvfullfilelistwithcursorjob.h"
 #include "jobs/network/kDrive_API/getfilessharedwithmejob.h"
 #include "jobs/network/kDrive_API/listing/longpolljob.h"
 #include "jobs/network/kDrive_API/getfileinfojob.h"
@@ -617,6 +616,16 @@ ExitInfo RemoteFileSystemObserverWorker::exploreDirectory(const RemoteNodeId &no
     return exitInfo;
 }
 
+ExitInfo RemoteFileSystemObserverWorker::exploreDirectoryForListing(const NodeId &nodeId) {
+    const auto exitInfo = exploreDirectory(nodeId);
+    if (exitInfo != ExitInfo{ExitCode::BackError, ExitCause::NotFound}) return exitInfo;
+
+    LOGW_SYNCPAL_WARN(_logger, L"Item not found during directory exploration triggered by a listing continue event for "
+                                       << Utility::formatSyncName(_liveSnapshot.name(nodeId)) << L" ("
+                                       << CommonUtility::s2ws(nodeId) << L")");
+    return removeItemFromSnapshot(nodeId);
+}
+
 ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const RemoteSnapshotItem &item, SyncNameSet &existingFiles) {
     // The "Private" folder of the v3 API is translated into the root folder of the remote drive: it is already represented
     // by the root item of the snapshot and must not be inserted into the snapshot.
@@ -695,18 +704,17 @@ ExitInfo RemoteFileSystemObserverWorker::insertItemInRemoteSnapshot(const Remote
 
 ExitInfo RemoteFileSystemObserverWorker::handleRemoteSnapshotItem(
         const RemoteSnapshotItem &item, SyncNameSet &existingFiles, ParsingIterationState &iterationState,
-        sentry::pTraces::counterScoped::RFSOExploreItem &itemHandlingMonitor) {
-    if (iterationState.ignore && !item.id().empty() && !item.name().empty()) {
-        SyncPath parentPath;
-        if (bool dummy = false; !_liveSnapshot.path(item.parentId(), parentPath, dummy)) {
-            LOG_SYNCPAL_WARN(_logger, "Fail to get path for item: " << item.parentId());
-        }
-
-        _syncPal->addError(Error(_syncPal->syncDbId(), "", item.id(), item.type(), parentPath / item.name(), ConflictType::None,
-                                 InconsistencyType::ForbiddenChar));
+        sentry::pTraces::counterScoped::RFSOExploreItem &itemHandlingMonitor, std::vector<RemoteSnapshotItem> &ignoredItems) {
+    if (iterationState.ignore) {
+        // The fields of an ignored item are parsed before the ignore check, so that it can be reported once the reply
+        // has been entirely parsed. An item must never be reported on the basis of an incomplete reply: the last record
+        // of a reply truncated by a network error looks like a corrupted record, although the item it refers to is
+        // usually a regular one.
+        if (!item.id().empty() && !item.name().empty()) ignoredItems.push_back(item);
+        return ExitCode::Ok;
     }
 
-    if (iterationState.ignore || iterationState.eof) return ExitCode::Ok;
+    if (iterationState.eof) return ExitCode::Ok;
 
     itemHandlingMonitor.start();
 
@@ -753,10 +761,13 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
     RemoteSnapshotItem item;
     SyncNameSet existingFiles;
     ParsingIterationState iterationState;
+    std::vector<RemoteSnapshotItem> ignoredItems;
 
     sentry::pTraces::counterScoped::RFSOExploreItem itemHandlingMonitor(cursorPersistence == CursorPersistence::None, syncDbId());
     while (csvFullListingJob->getItem(item, iterationState.error, iterationState.ignore, iterationState.eof)) {
-        if (const auto exitInfo = handleRemoteSnapshotItem(item, existingFiles, iterationState, itemHandlingMonitor); !exitInfo)
+        if (const auto exitInfo =
+                    handleRemoteSnapshotItem(item, existingFiles, iterationState, itemHandlingMonitor, ignoredItems);
+            !exitInfo)
             return exitInfo;
 
         if (iterationState.eof) break;
@@ -768,11 +779,25 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
     }
 
     if (!iterationState.eof) {
+        // The reply is incomplete, most likely truncated by a network error. The whole listing will be retried: discard
+        // the ignored items, as the incomplete trailing records must not be reported as items with unsupported characters.
         constexpr auto msg = "Failed to parse CSV reply: missing EOF delimiter";
         LOG_SYNCPAL_WARN(_logger, msg);
         sentry::Handler::captureMessage(sentry::Level::Warning, "RemoteFileSystemObserverWorker::parseCsvReply", msg);
 
         return {ExitCode::NetworkError, ExitCause::FullListParsingError};
+    }
+
+    // The reply is complete: report the items that had to be ignored, e.g. items whose name contains characters that
+    // corrupt the CSV structure.
+    for (const RemoteSnapshotItem &ignoredItem: ignoredItems) {
+        SyncPath parentPath;
+        if (bool dummy = false; !_liveSnapshot.path(ignoredItem.parentId(), parentPath, dummy)) {
+            LOG_SYNCPAL_WARN(_logger, "Fail to get path for item: " << ignoredItem.parentId());
+        }
+
+        _syncPal->addError(Error(_syncPal->syncDbId(), "", ignoredItem.id(), ignoredItem.type(), parentPath / ignoredItem.name(),
+                                 ConflictType::None, InconsistencyType::ForbiddenChar));
     }
 
     LOG_SYNCPAL_DEBUG(_logger, "End reply parsing in " << timer.elapsed<DoubleSeconds>().count() << "s for "
@@ -782,11 +807,12 @@ ExitInfo RemoteFileSystemObserverWorker::parseCsvReply(const CursorPersistence c
 }
 
 ExitInfo RemoteFileSystemObserverWorker::createGetItemsInRemoteDirJob(
-        const RemoteNodeId &remoteDirId, std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob) {
+        const RemoteNodeId &remoteDirId, CsvFullFileListWithCursorJob::FolderType folderType,
+        std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob) {
     csvFullFileListWithCursorJob = nullptr;
     try {
-        csvFullFileListWithCursorJob = std::make_shared<CsvFullFileListWithCursorJob>(_driveDbId, remoteDirId, blackList(),
-                                                                                      CsvFullFileListWithCursorJob::Zip::On);
+        csvFullFileListWithCursorJob = std::make_shared<CsvFullFileListWithCursorJob>(
+                _driveDbId, remoteDirId, folderType, blackList(), CsvFullFileListWithCursorJob::Zip::On);
     } catch (const std::bad_alloc &badAllocationException) {
         return exception2ExitCode(badAllocationException);
     } catch (const JobException &e) {
@@ -840,7 +866,12 @@ ExitInfo RemoteFileSystemObserverWorker::getItemsInRemoteDir(const RemoteNodeId 
     if (stopAsked()) return ExitCode::Ok;
 
     std::shared_ptr<CsvFullFileListWithCursorJob> job = nullptr;
-    if (const auto exitInfo = createGetItemsInRemoteDirJob(remoteDirId, job); !exitInfo) return exitInfo;
+
+    CsvFullFileListWithCursorJob::FolderType folderType = cursorPersistence == CursorPersistence::Save
+                                                                  ? CsvFullFileListWithCursorJob::FolderType::SyncRoot
+                                                                  : CsvFullFileListWithCursorJob::FolderType::Regular;
+
+    if (const auto exitInfo = createGetItemsInRemoteDirJob(remoteDirId, folderType, job); !exitInfo) return exitInfo;
 
     // Send request and monitor its performance.
     sentry::pTraces::scoped::RFSOBackRequest perfMonitorBackRequest(cursorPersistence == CursorPersistence::None, syncDbId());
@@ -1026,7 +1057,7 @@ ExitInfo RemoteFileSystemObserverWorker::handleMovedItems(const MoveItemMap &mov
             case ActionCode::ActionCodeMoveIn: {
                 if (_liveSnapshot.type(nodeId) != NodeType::Directory) break; // Do not explore if moved item is a file
                 const sentry::pTraces::scoped::RFSOChangeDetected perfMonitor(syncDbId());
-                if (const auto exitInfo = exploreDirectory(nodeId); !exitInfo) return exitInfo;
+                if (const auto exitInfo = exploreDirectoryForListing(nodeId); !exitInfo) return exitInfo;
                 break;
             }
             case ActionCode::ActionCodeMoveOut: {
@@ -1244,20 +1275,11 @@ ExitInfo RemoteFileSystemObserverWorker::processAction(ActionInfo &actionInfo, M
             (void) _liveSnapshot.updateItem(actionInfo.snapshotItem);
             if (directoryExplorationRequired) {
                 // Retrieve all children
-                const auto exitInfo = exploreDirectory(actionInfo.snapshotItem.id());
-                switch (exitInfo.code()) {
-                    case ExitCode::NetworkError:
-                        if (exitCause() == ExitCause::NetworkTimeout) {
-                            _syncPal->addError(Error(_syncPal->syncDbId(), ERR_ID, exitInfo));
-                        }
-                        break;
-                    case ExitCode::LogicError:
-                        if (exitCause() == ExitCause::FullListParsingError) {
-                            _syncPal->addError(Error(_syncPal->syncDbId(), shortName(), exitInfo));
-                        }
-                        break;
-                    default:
-                        break;
+                const auto exitInfo = exploreDirectoryForListing(actionInfo.snapshotItem.id());
+                if (exitInfo == ExitInfo{ExitCode::NetworkError, ExitCause::NetworkTimeout}) {
+                    _syncPal->addError(Error(_syncPal->syncDbId(), ERR_ID, exitInfo));
+                } else if (exitInfo == ExitInfo{ExitCode::LogicError, ExitCause::FullListParsingError}) {
+                    _syncPal->addError(Error(_syncPal->syncDbId(), shortName(), exitInfo));
                 }
 
                 if (!exitInfo) return exitInfo;
@@ -1590,20 +1612,15 @@ RemoteNodeIdSet RemoteFileSystemObserverWorker::blackList() const {
 
 ExitInfo RemoteFileSystemObserverWorker::checkIfSharedFolderIsEmpty(bool &empty) {
     empty = false;
+    SyncTime sleepDuration = 0;
 
-    constexpr auto maxItemsToCheck = 5; // This is the minimum number allowed by the API. We only need to check the existence
-                                        // of a single item to determine if the 'Shared' folder is empty or not.
-    // The content of the 'Shared' folder is queried with an empty cursor: the listing cursor of the 'Shared' folder is not
-    // persisted.
-    auto job = std::make_shared<GetFilesSharedWithMeJob>(_driveDbId, Cursor{}, maxItemsToCheck);
-    if (const auto exitInfo = job->runSynchronously(); !exitInfo) {
-        LOG_SYNCPAL_DEBUG(_logger, "Error in GetFilesSharedWithMeJob::runSynchronously: " << exitInfo);
-        if (exitInfo.code() == ExitCode::RateLimited) setPauseDuration(job->sleepDuration());
+    if (const auto exitInfo =
+                ApiJobUtility::checkIfSharedFolderIsEmpty(_syncPal->userDbId(), _syncPal->driveId(), empty, sleepDuration);
+        !exitInfo) {
+        if (exitInfo.code() == ExitCode::RateLimited) setPauseDuration(sleepDuration);
 
         return exitInfo;
     }
-
-    empty = job->sharedIsEmpty();
 
     return ExitCode::Ok;
 }

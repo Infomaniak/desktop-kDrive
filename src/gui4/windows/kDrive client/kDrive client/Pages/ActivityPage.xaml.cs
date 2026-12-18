@@ -93,7 +93,7 @@ namespace Infomaniak.kDrive.Pages
         {
             switch (ViewModel.SelectedSync?.SyncStatus)
             {
-                case SyncStatus.Running or SyncStatus.Paused or SyncStatus.PauseAsked: /* Treat Paused & PauseAsked as In Progress because the sync will resume automatically */
+                case SyncStatus.Running or SyncStatus.PauseAsked:
                     TitleContentControl.ContentTemplate = (DataTemplate)this.Resources["InProgressTitleTemplate"];
                     break;
                 case SyncStatus.Idle:
@@ -105,8 +105,7 @@ namespace Infomaniak.kDrive.Pages
                 case SyncStatus.Offline:
                     TitleContentControl.ContentTemplate = (DataTemplate)this.Resources["OfflineTitleTemplate"];
                     break;
-                case SyncStatus.Stopped:
-                case SyncStatus.Error:
+                case SyncStatus.Stopped or SyncStatus.Paused or SyncStatus.Error:
                     TitleContentControl.ContentTemplate = (DataTemplate)this.Resources["InPauseTitleTemplate"];
                     break;
                 default:

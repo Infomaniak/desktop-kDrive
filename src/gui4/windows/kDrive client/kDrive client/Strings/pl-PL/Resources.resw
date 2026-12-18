@@ -272,6 +272,9 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
   <data name="buttonCustomLocation" xml:space="preserve"> 
     <value>Niestandardowa lokalizacja</value> 
   </data> 
+  <data name="buttonDeleteAndSave" xml:space="preserve"> 
+    <value>Usuń i zapisz</value> 
+  </data> 
   <data name="buttonDisconnectAccount" xml:space="preserve"> 
     <value>Odłącz to konto</value> 
   </data> 
@@ -539,6 +542,30 @@ Ten folder nie może być zawarty w innym folderze synchronizacji i nie może za
   </data> 
   <data name="dialogDriveSetupInvalidFolderTitle" xml:space="preserve"> 
     <value>Nie można wybrać tego folderu</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription" xml:space="preserve"> 
+    <value>Nadal możesz uzyskać do niego dostęp online w kDrive lub później ponownie go zsynchronizować.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural" xml:space="preserve"> 
+    <value>Nadal możesz uzyskać do nich dostęp online w kDrive lub później ponownie je zsynchronizować.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural2" xml:space="preserve"> 
+    <value>Nadal możesz uzyskać do nich dostęp online w kDrive lub później ponownie je zsynchronizować.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionDescription-plural3" xml:space="preserve"> 
+    <value>Nadal możesz uzyskać do nich dostęp online w kDrive lub później ponownie je zsynchronizować.</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle" xml:space="preserve"> 
+    <value>%lld folder zostanie usunięty z tego komputera</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural" xml:space="preserve"> 
+    <value>%lld foldery zostaną usunięte z tego komputera</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural2" xml:space="preserve"> 
+    <value>%lld folderów zostanie usuniętych z tego komputera</value> 
+  </data> 
+  <data name="dialogExcludedFoldersDeletionTitle-plural3" xml:space="preserve"> 
+    <value>%lld folderów zostanie usuniętych z tego komputera</value> 
   </data> 
   <data name="dialogNewExclusionRulePrimaryButton" xml:space="preserve"> 
     <value>Dodaj regułę</value> 

@@ -75,6 +75,10 @@ AbstractUploadSession::AbstractUploadSession(const SyncPath &filepath, const Syn
     setProgress(0);
 }
 
+AbstractUploadSession::~AbstractUploadSession() {
+    abortChunkJobs();
+}
+
 ExitInfo AbstractUploadSession::runJob() {
     if (isExtendedLog()) {
         LOGW_DEBUG(_logger, L"Starting upload session " << jobId() << L" for file " << Path2WStr(_filePath.filename())
@@ -448,6 +452,8 @@ ExitInfo AbstractUploadSession::closeSession() {
 }
 
 ExitInfo AbstractUploadSession::cancelSession() {
+    abortChunkJobs();
+
     if (!_sessionStarted || _sessionCancelled) {
         return ExitCode::Ok;
     }
@@ -458,17 +464,6 @@ ExitInfo AbstractUploadSession::cancelSession() {
     if (_sessionInfo.token.empty()) {
         LOG_WARN(_logger, "Impossible to cancel upload session without a valid session token");
         return ExitCode::DataError;
-    }
-
-    // Cancel all ongoing chunk jobs
-    {
-        const std::scoped_lock lock(_mutex);
-        for (const auto &[jobId, job]: _ongoingChunkJobs) {
-            if (job.get() && job->sessionToken() == _sessionInfo.token) {
-                LOG_INFO(_logger, "Aborting chunk job " << jobId);
-                job->abort();
-            }
-        }
     }
 
     LOG_INFO(_logger, "Aborting upload session: " << _sessionInfo.token);
@@ -492,6 +487,26 @@ ExitInfo AbstractUploadSession::cancelSession() {
     }
 
     return ExitCode::Ok;
+}
+
+void AbstractUploadSession::abortChunkJobs() {
+    decltype(_ongoingChunkJobs) chunkJobs;
+    {
+        const std::scoped_lock lock(_mutex);
+        chunkJobs.swap(_ongoingChunkJobs);
+        _threadCounter = 0;
+    }
+
+    for (const auto &[jobId, job]: chunkJobs) {
+        if (!job) continue;
+
+        // This waits for an executing callback and prevents any later callback from accessing this session.
+        // Do not hold _mutex here: an executing callback may be waiting for it. Keep the jobs alive until detached,
+        // including queued jobs, whose callbacks will never run if they are aborted before starting.
+        job->setAdditionalCallback(nullptr);
+        LOG_INFO(_logger, "Aborting chunk job " << jobId);
+        job->abort();
+    }
 }
 
 void AbstractUploadSession::waitForJobsToComplete(const bool all) {

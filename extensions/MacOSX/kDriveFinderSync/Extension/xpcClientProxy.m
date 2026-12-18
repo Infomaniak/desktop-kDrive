@@ -18,6 +18,7 @@
 
 #import "xpcClientProxy.h"
 #import "xpcExtensionProtocol.h"
+#import "../LoginItemAgent/xpcPeerValidation.h"
 
 @implementation XPCClientProxy
 
@@ -89,6 +90,7 @@
         
     // Resume connection
     NSLog(@"[KD] Resume connection with login item agent");
+    KDXPCProtectConnection(_loginItemAgentConnection);
     [_loginItemAgentConnection resume];
     
     // Get server endpoint from login item agent
@@ -147,6 +149,7 @@
     
     // Resume connection
     NSLog(@"[KD] Resume connection with app");
+    KDXPCProtectConnection(_appConnection);
     [_appConnection resume];
 
     // Start communication

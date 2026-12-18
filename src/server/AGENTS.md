@@ -16,6 +16,14 @@ VFS plugin, manages auto-updates, and dispatches GUI-requested operations via ty
 - Auto-updater (Windows): `src/server/updater/windowsupdater.h`
 - Auto-updater (Linux): `src/server/updater/linuxupdater.h`
 - Migration from legacy config: `src/server/migration/`
+- `kdrive://open/...` URL handler (open a synced item from a browser link, hydrating/downloading it first if needed): `src/server/fileopeninghandler.{h,cpp}`
+
+## kdrive:// URL scheme
+The `kdrive` scheme is registered at server startup by `Utility::registerLoginRedirection()` (registry keys on Windows, `lsregister` on macOS, `.desktop` + `xdg-mime` on Linux). Incoming URLs reach the server as a command-line argument (Windows/Linux, forwarded to the running instance through the `QtSingleApplication` message channel) or as a `QEvent::FileOpen` caught by `UrlSchemeEventFilter` (macOS). Two hosts are handled:
+- `kdrive://auth-desktop?...` — OAuth login redirect (see `AppServer::onAuthorizationCodeReceived`).
+- `kdrive://open/user/<user id>/drive/<drive id>/file/<node id>` — open an item of a sync identified by the server-side user id, drive id, and node id of the item (see `FileOpeningHandler`; rejected on Linux).
+
+On Linux, the desktop integration (`.desktop`, autostart entry, icons, `xdg-mime`) runs on every start: write it with `Utility::writeFileIfChanged()` and run the desktop commands only after a change. Desktops reload it on every write, and a window shown meanwhile loses its icon.
 
 ## IPC Architecture
 
@@ -37,7 +45,7 @@ Pattern: `src/server/comm/guijobs/abstractguijob.{h,cpp}` — each job has a `ru
 and sends a typed response back to the GUI.
 
 ## Patterns & Conventions
-- **IPC messages** are defined in `src/libcommon/comm.h`. Any new message type must be added there and handled symmetrically in both `src/server/comm/guicommserver.cpp` and `src/libcommongui/commclient.cpp`.
+- **IPC messages** are defined in `src/libcommon/comm.h`. Any new message type must be added there and handled symmetrically in both `src/server/comm/guijobs/guijobfactory.cpp` and the corresponding v4 frontend.
 - **VFS plugin** is loaded dynamically at runtime. VFS-related code must guard against the plugin being absent (`if (_vfs)`).
 - **Platform-specific server code** follows the `_mac.mm` / `_win.cpp` / `_linux.cpp` suffix convention (see `src/server/appserver_mac.mm`).
 - **Platform macros:** use project-defined `KD_MACOS`, `KD_WINDOWS`, and `KD_LINUX` instead of standard macros such as `__APPLE__`, `_WIN32`, or `__linux__`.
@@ -68,8 +76,6 @@ rg -n "vfs|Vfs|VFS" src/server/ -g "*.h" -l
 - The server process starts before the GUI; never assume GUI is alive when handling server-side events.
 - VFS mode (LiteSync) changes the file representation on disk; IO operations in VFS mode must go through the VFS plugin
   API, not direct `std::filesystem` calls.
-- `quotaUpdated` in `ServerRequests::loadDriveInfo` only feeds the legacy GUI. To notify gui4 of a drive change, set
-  `updated` (it triggers `sendDriveUpdated`).
 
 ## Pre-PR Checks
 

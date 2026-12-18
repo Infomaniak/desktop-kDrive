@@ -25,7 +25,7 @@ struct SynchroFolderTypeLabel: View {
 
     var body: some View {
         HStack(spacing: AppPadding.padding8) {
-            KDriveResources.folderFilled.swiftUIImage
+            KDriveResources.folderFill.swiftUIImage
                 .resizable(at: AppIconSize.iconSize16)
                 .foregroundStyle(ColorToken.Surface.quaternary.asColor)
             Text(text)

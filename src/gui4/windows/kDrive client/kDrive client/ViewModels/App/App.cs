@@ -64,6 +64,7 @@ namespace Infomaniak.kDrive.ViewModels
         public ObservableCollection<Error> AppErrors = [];
 
         public ManyDeletesController ManyDeletesController { get; } = new();
+        public FileOpeningController FileOpeningController { get; } = new();
         // Helpers - Agregated collections
         /** The list of active syncs across all users.
         *  This is a read-only observable collection, so the UI can bind to it and be notified of changes.
@@ -225,7 +226,11 @@ namespace Infomaniak.kDrive.ViewModels
         public bool UpdateRequired
         {
             get => _updateRequired;
-            set => SetPropertyInUIThread(ref _updateRequired, value);
+            set
+            {
+                if (SetPropertyInUIThread(ref _updateRequired, value) && value)
+                    _ = Utility.RunOnUIThread(() => (App.Current as App)?.CreateWindow(App.CreateWindowOptions.Foreground | App.CreateWindowOptions.CancelOnboarding));
+            }
         }
 
         /** Initialize the model by loading data from the server.

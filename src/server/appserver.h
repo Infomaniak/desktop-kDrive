@@ -28,8 +28,8 @@
 #endif
 #include "config.h"
 #include "version.h"
+#include "fileopeninghandler.h"
 #include "requests/serverrequests.h"
-#include "comm/oldcommserver.h"
 #include "comm/commmanager.h"
 #include "syncpal/syncpal.h"
 #include "libcommon/data/user.h"
@@ -57,12 +57,14 @@ class Theme;
  * @ingroup gui
  */
 
-class AuthorizationCodeEventFilter : public QObject {
-        // On macOS, the authorization code is retrieved by catching the `QEvent::FileOpen` and extracting its URL.
+class UrlSchemeEventFilter : public QObject {
+        // On macOS, kdrive:// URLs (OAuth authorization code, file opening request) are retrieved by catching the
+        // `QEvent::FileOpen` and extracting its URL.
         Q_OBJECT
 
     signals:
         void authorizationCodeReceived(const QString &code, const QString &state);
+        void openFileUrlReceived(const QString &url);
 
     private:
         bool eventFilter(QObject *obj, QEvent *event) override {
@@ -82,10 +84,19 @@ class AuthorizationCodeEventFilter : public QObject {
                     }
                     return true;
                 }
+
+                const auto urlStr = url.toString().toStdString();
+
+                if (FileOpeningHandler::isFileOpeningDeeplink(urlStr)) {
+                    emit openFileUrlReceived(QString::fromStdString(urlStr));
+                    return true;
+                }
             }
             return QObject::eventFilter(obj, event);
         }
 };
+
+class FileOpeningHandler;
 
 class AppServer : public SharedTools::QtSingleApplication {
         Q_OBJECT
@@ -133,6 +144,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         inline bool synthesisAsked() { return _synthesisAsked; }
         inline void clearSynthesisAsked() { _synthesisAsked = false; }
         inline bool authorizationCodeReceived() { return !_authorizationCodeStr.isEmpty(); }
+        inline bool openFileUrlAsked() { return !_openFileUrlStr.isEmpty(); }
         inline bool clearKeychainKeysAsked() { return _clearKeychainKeysAsked; }
         inline qint64 runningServerPid() const { return _runningServerPid; }
 
@@ -143,6 +155,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         void sendShowSynthesisMsg(qint64 pid = -1);
         void sendRestartClientMsg(qint64 pid = -1);
         void sendAuthorizationCode(qint64 pid = -1);
+        void sendOpenFileUrlMsg(qint64 pid = -1);
         void handleClientDisconnection() { onClientDisconnectedReceived(); }
 
         void clearKeychainKeys();
@@ -200,19 +213,16 @@ class AppServer : public SharedTools::QtSingleApplication {
                                           std::unordered_set<SyncDbId> &startedSyncDbIds);
         [[nodiscard]] ExitInfo stopSyncTask(SyncDbId syncDbId,
                                             const SyncPal::DbBehaviorAfterStop behavior = SyncPal::DbBehaviorAfterStop::Keep);
-        [[nodiscard]] ExitInfo setSupportsVirtualFilesAsync(SyncDbId syncDbId, bool value);
         [[nodiscard]] ExitInfo setSupportsVirtualFiles(SyncDbId syncDbId, bool value);
         void setDistributionChannel(DistributionChannel versionChannel);
         VersionInfo getVersionInfo() const;
         UpdateState getUpdateState() const;
         void refreshUpdateState();
         void startInstaller();
-        [[nodiscard]] ExitInfo getNodePath(SyncDbId syncDbId, const NodeId &nodeId, CommString &path);
 
         void logExtendedLogActivationMessage(bool isExtendedLogEnabled) noexcept;
 
         [[nodiscard]] ExitInfo updateParametersAndPropagateChanges(const Parameters &newParameters);
-        [[nodiscard]] ExitInfo sendAppStartTrace();
 
         // Ask the Finder/File explorer Extension to register the folder
         void registerSync(std::shared_ptr<SyncPal> syncPal);
@@ -234,26 +244,9 @@ class AppServer : public SharedTools::QtSingleApplication {
 
         static std::shared_ptr<CommManager> commManager() { return _commManager; }
 
-        static bool useOldCommServer() {
-#if defined(KD_WINDOWS) || defined(KD_MACOS)
-            return KDRIVE_VERSION_MAJOR < 4;
-#else
-            return true;
-#endif
-        }
-
-        static bool useCommManager([[maybe_unused]] bool checkIfInitialized = true) {
-#if defined(KD_WINDOWS) || defined(KD_MACOS)
-            if (checkIfInitialized)
-                return _commManager != nullptr;
-            else
-                return true;
-#else
-            return false;
-#endif
-        }
-
         [[nodiscard]] ExitInfo acknowledgeManyDeletes(SyncDbId syncDbId, TooManyDeletesUserChoice userChoice);
+        //! Cancels the file opening job identified by `jobId`, upon user request in the client interface.
+        [[nodiscard]] ExitInfo cancelFileOpeningJob(UniqueId jobId);
 
 #if defined(KD_MACOS)
         //! Install the Vfs Mac extension.
@@ -276,7 +269,7 @@ class AppServer : public SharedTools::QtSingleApplication {
                                                  bool &updated, bool &quotaUpdated)>(&ServerRequests::loadDriveInfo);
 
     private:
-        AuthorizationCodeEventFilter _eventFilter;
+        UrlSchemeEventFilter _eventFilter;
 
         QStringList _arguments;
         log4cplus::Logger _logger;
@@ -290,6 +283,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _settingsAsked{false};
         bool _synthesisAsked{false};
         QString _authorizationCodeStr;
+        QString _openFileUrlStr;
         qint64 _runningServerPid{-1};
         bool _clearKeychainKeysAsked{false};
         bool _vfsInstallationDone{false};
@@ -297,8 +291,6 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsConnectionDone{false};
         bool _crashRecovered{false};
         bool _noUpdate{false};
-        bool _appStartPTraceStopped{false};
-        bool _clientManuallyRestarted{false};
 #if defined(KD_LINUX)
         std::unique_ptr<SharedTools::QtLocalPeer> _fallbackLocalPeer;
 #endif
@@ -309,6 +301,8 @@ class AppServer : public SharedTools::QtSingleApplication {
         std::unordered_map<SyncDbId, SyncCache> _syncCacheMap;
         std::unordered_map<int, NodeSet> _undecidedListCacheMap;
         QProcess *_clientProcess = nullptr;
+        mutable std::mutex _fileOpeningJobsMutex;
+        std::unordered_map<UniqueId, std::shared_ptr<FileOpeningHandler>> _fileOpeningJobs;
 
         static std::unique_ptr<UpdateManager> _updateManager;
 
@@ -345,13 +339,11 @@ class AppServer : public SharedTools::QtSingleApplication {
                                                   Drive &drive, bool &driveUpdated);
         void resolveErrors(std::vector<Error> errorList) const;
 
-
         [[nodiscard]] ExitInfo initSyncPal(const Sync &sync, const QSet<QString> &blackList, bool start = true,
                                            const std::chrono::seconds &startDelay = std::chrono::seconds(0),
                                            bool resumedByUser = false, bool firstInit = false);
 
         [[nodiscard]] ExitInfo createAndStartVfs(const Sync &sync) noexcept;
-        [[nodiscard]] ExitInfo setSupportsVirtualFiles(SyncDbId syncDbId, bool value, bool asyncResponse);
 
         void startSyncsAndRetryOnError(const std::unordered_set<SyncDbId> &toIgnoreSyncDbIds = {});
         [[nodiscard]] ExitInfo startSyncs();
@@ -362,29 +354,22 @@ class AppServer : public SharedTools::QtSingleApplication {
 
         virtual void sendUserAdded(const User &userInfo) const;
         virtual void sendUserUpdated(const User &userInfo) const;
-        virtual void sendUserStatusChanged(UserDbId userDbId, bool connected, const QString &connexionError) const;
         virtual void sendUserRemoved(UserDbId userDbId) const;
         virtual void sendAccountAdded(const Account &accountInfo) const;
         virtual void sendAccountUpdated(const Account &accountInfo) const;
         virtual void sendAccountRemoved(AccountDbId accountDbId) const;
         virtual void sendDriveAdded(const Drive &drive) const;
         virtual void sendDriveUpdated(const Drive &drive) const;
-        virtual void sendDriveQuotaUpdated(DriveDbId driveDbId, qint64 total, qint64 used) const;
         virtual void sendDriveRemoved(DriveDbId driveDbId) const;
-        virtual void sendDriveDeletionFailed(DriveDbId driveDbId) const;
         virtual void sendSyncProgressInfo(SyncDbId syncDbId, SyncStatus status, SyncStep step, const SyncProgress &progress,
                                           uint64_t nbItems) const;
         virtual void sendSyncAdded(const Sync &sync) const;
         virtual void sendSyncUpdated(const Sync &sync) const;
         virtual void sendSyncRemoved(SyncDbId syncDbId) const;
-        virtual void sendSyncDeletionFailed(SyncDbId syncDbId) const;
         virtual void sendManyDeletesNotification(SyncDbId syncDbId, TooManyDeletesNotificationType notificationType,
                                                  const Count nbDeletes, const std::vector<SyncPath> &filesPaths) const;
-        virtual void sendGetFolderSizeCompleted(const QString &nodeId, qint64 size) const;
-        virtual void sendErrorsCleared(SyncDbId syncDbId) const;
         virtual void sendQuit() const; // Ask client to quit
         virtual void sendLogUploadStatusUpdated(LogUploadState status, int percent) const;
-        virtual void sendNodeFixConflictedFilesCompleted(SyncDbId syncDbId, qint64 nbErrors) const;
 
         ExitInfo deleteAccount(AccountDbId accountDbId);
         void sendErrorAdded(const Error &error) const;
@@ -399,10 +384,28 @@ class AppServer : public SharedTools::QtSingleApplication {
         void exclusionAppList(QString &appList);
 #endif
         void sendSyncCompletedItem(SyncDbId syncDbId, const SyncFileItem &item) const;
-        void sendVfsConversionCompleted(SyncDbId syncDbId) const;
         ExitCode sendShowFileNotification(SyncDbId syncDbId, const QString &filename, const QString &renameTarget,
                                           SyncFileInstruction status, int count) const;
         void sendShowNotification(const QString &title, const QString &message) const;
+        //! Reports the state of a file opening request, and the name of the item being opened, to the client interface.
+        virtual void sendFileOpeningStatus(UniqueId jobId, FileOpeningPhase phase, int8_t percent,
+                                           const CommString &itemName) const;
+        void registerFileOpeningJob(UniqueId jobId, std::shared_ptr<FileOpeningHandler> handler);
+        void unregisterFileOpeningJob(UniqueId jobId);
+        //! Returns the number of file-opening flows currently active: their job is queued or running and their
+        //! outcome has not been reported yet.
+        [[nodiscard]] Count fileOpeningJobCount() const;
+        //! Hands a state reported by a file opening job over to the application thread, where the handler forwards it
+        //! to the client interface. Invoked on a job manager worker thread; the call is discarded if the flow has
+        //! already been processed and its handler destroyed.
+        void dispatchFileOpeningStatus(const std::shared_ptr<FileOpeningHandler> &handler, FileOpeningPhase phase, int8_t percent,
+                                       const CommString &itemName);
+        //! Hands the outcome of a file opening job over to the application thread, where the handler opens the item or
+        //! notifies the user of the failure. Invoked on a job manager worker thread; the handler stays alive while it
+        //! processes the outcome — during which it unregisters itself from the registry — and is destroyed right
+        //! after, on the application thread.
+        void dispatchFileOpeningOutcome(const std::shared_ptr<FileOpeningHandler> &handler, const OpenFileJob::Outcome outcome,
+                                        const SyncPath &localPath, const SyncDbId syncDbId);
 
         void showSettings();
         void showSynthesis();
@@ -417,10 +420,7 @@ class AppServer : public SharedTools::QtSingleApplication {
 
         std::string appUID() const;
 
-        // For testing purpose
-        void crash() const;
-
-
+        friend class FileOpeningHandler;
         friend class TestAppServer;
 
     private slots:
@@ -433,10 +433,10 @@ class AppServer : public SharedTools::QtSingleApplication {
         void onUpdateRequired();
         void onUpdateStateChanged(UpdateState state);
         void onCleanup();
-        void onRequestReceived(int id, RequestNum num, const QByteArray &params);
         void onClientDisconnectedReceived();
         void onMessageReceivedFromAnotherProcess(const QString &message, QObject *);
         void onSendNotifAsked(const QString &title, const QString &message);
         void onAuthorizationCodeReceived(const QString &code, const QString &state);
+        void onOpenFileDeeplinkReceived(const QString &urlStr);
 };
 } // namespace KDC

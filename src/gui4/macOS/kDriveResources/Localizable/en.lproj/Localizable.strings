@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Upgrade";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Upgrade my subscription";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Upgrade";
 
@@ -437,7 +441,7 @@
 "dialogRemoveAccountTitle" = "Sign out of this account?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your drive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.";
+"dialogSyncDeletionWarningContent" = "The local folder will remain on your computer, but it will no longer be synced with kDrive.\nThis action is permanent.\nTo sync your kDrive again, you will need to reconnect it later.\n\nBefore continuing, make sure all your files are up to date and fully synced.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Remove sync?";
@@ -799,6 +803,8 @@
 
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "File already exists";
+"fileOpeningHydratingMessage" = "Downloading the item…";
+"fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
 
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "File sync mode";
@@ -917,6 +923,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Create and collaborate without limits";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1165,8 +1172,6 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Delete online as well";
 
-"manyDeleteDialogOtherPlaceholder" = "and %@ other items";
-
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "These files can still be recovered from the kDrive Recycle Bin.";
 
@@ -1338,6 +1343,10 @@
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Authorize access to files";
 
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
+"onboardingAuthorizationUnverifiedTooltip" = "We could not verify that the required permissions have been granted. Check them in macOS settings before continuing.";
+
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Get started for free with my kSuite,\nor choose a plan that suits your needs.";
 
@@ -1444,6 +1453,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Test";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Search in %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Search…";
@@ -1523,6 +1535,10 @@
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "kDrive files stored online";
 
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Subscription";
+
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Manage synchronized folders to free up space on your Mac.";
 
@@ -1567,6 +1583,12 @@
 
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "Sync is running";
+
+/* loco:6ad232f65d64577ad6084542 */
+"syncStatusAnalysing" = "Search for Changes";
+
+/* loco:6ad232ecab975477a3093ee2 */
+"syncStatusExploring" = "Listing files to sync (%@ files listed)";
 
 /* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Synced";
@@ -1707,3 +1729,5 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "View source code";
+"fileOpeningDownloadingMessage" = "Downloading %@…";
+"fileOpeningWindowTitle" = "kDrive";

@@ -36,13 +36,13 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testFormatPath);
         CPPUNIT_TEST(testFormatSyncPath);
         CPPUNIT_TEST(testFormatRequest);
-        CPPUNIT_TEST(testIsEqualUpToCaseAndEnc);
         CPPUNIT_TEST(testStr2HexStr);
         CPPUNIT_TEST(testStrHex2Str);
         CPPUNIT_TEST(testSplitStr);
         CPPUNIT_TEST(testJoinStr);
         CPPUNIT_TEST(testComputeMd5Hash);
         CPPUNIT_TEST(testXxHash);
+        CPPUNIT_TEST(testUnzipStream);
         CPPUNIT_TEST(testErrId);
         CPPUNIT_TEST(testCheckIfDirEntryIsManaged);
         CPPUNIT_TEST(testIsSubDir);
@@ -53,8 +53,12 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testTryCreateTmpDir);
         CPPUNIT_TEST(testTryCreateTmpFile);
         CPPUNIT_TEST(testTryCreateTmpItemWithUnsafeName);
+        CPPUNIT_TEST(testExtractChecksum);
 #if defined(KD_MACOS) || defined(KD_LINUX)
         CPPUNIT_TEST(testEscapePath);
+#endif
+#if defined(KD_LINUX)
+        CPPUNIT_TEST(testWriteFileIfChanged);
 #endif
         CPPUNIT_TEST_SUITE_END();
 
@@ -73,7 +77,6 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testFormatSyncName();
         void testFormatSyncPath();
         void testFormatRequest();
-        void testIsEqualUpToCaseAndEnc();
         void testGetLinuxDesktopType();
         void testGetAppSupportDir();
         void testStr2HexStr();
@@ -82,6 +85,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testJoinStr();
         void testComputeMd5Hash();
         void testXxHash();
+        void testUnzipStream();
         void testErrId();
         void testIsSubDir();
         void testIsDiskRootFolder();
@@ -92,8 +96,12 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testTryCreateTmpDir();
         void testTryCreateTmpFile();
         void testTryCreateTmpItemWithUnsafeName();
+        void testExtractChecksum();
 #if defined(KD_MACOS) || defined(KD_LINUX)
         void testEscapePath();
+#endif
+#if defined(KD_LINUX)
+        void testWriteFileIfChanged();
 #endif
 
     private:

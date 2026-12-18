@@ -411,7 +411,7 @@ namespace Infomaniak.kDrive
 
             if (app?.CurrentWindow is null)
             {
-                Logger.LogWarning("Cannot bring window to front: Application?.Current?.CurrentWindow is null");
+                (App.Current as App)?.CreateWindow(App.CreateWindowOptions.CancelOnboarding | App.CreateWindowOptions.Foreground);
                 return;
             }
             BringWindowToFront(app.CurrentWindow);

@@ -61,11 +61,9 @@ struct HomeView: View {
             GreetingStatusView(name: userName, state: state)
                 .padding(.bottom, AppPadding.padding8)
 
-            if synchroState.errorCount > 0 {
-                SynchroErrorsInformationBlockView(errorCount: synchroState.errorCount)
-            }
+            SynchroBannerView(mainViewModel: mainViewModel)
 
-            if mainViewModel.showOnboarding {
+            if mainViewModel.showOnboarding && synchroState.errorCount == 0 {
                 InformationBlockView(
                     icon: KDriveResources.kdriveFoldersStacked.swiftUIImage,
                     title: KDriveLocalizable.onboardingV4Title,
@@ -82,13 +80,19 @@ struct HomeView: View {
                 HStack(spacing: HomeView.spacing) {
                     SynchroStatusView(
                         state: state,
+                        progressDescription: synchroState.progressDescription,
                         synchroDbId: mainViewModel.currentSynchro?.id,
                         isConverting: mainViewModel.isCurrentSynchroConverting
                     )
                     .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 2 / 3)
 
-                    DriveWebShortcutsView(avatar: avatar, drive: mainViewModel.currentDrive)
-                        .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
+                    DriveWebShortcutsView(
+                        avatar: avatar,
+                        drive: mainViewModel.currentDrive,
+                        userDbId: mainViewModel.currentUser?.id,
+                        remoteFolderId: mainViewModel.currentSynchro?.targetNodeId
+                    )
+                    .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
                 }
             }
         }

@@ -21,17 +21,18 @@
 #include "filesystemobserverworker.h"
 #include "jobs/network/networkjobsparams.h"
 #include "update_detection/file_system_observer/snapshot/snapshotitem.h"
+#include "jobs/network/kDrive_API/listing/csvfullfilelistwithcursorjob.h"
 
 #include <Poco/JSON/Object.h>
 #include <atomic>
 
 #include <optional>
 #include <utility/exponentialbackoff.h>
+#include <vector>
 
 namespace KDC {
 
 class ContinueFileListWithCursorJob;
-class CsvFullFileListWithCursorJob;
 class LongPollJob;
 
 namespace sentry::pTraces::counterScoped {
@@ -60,6 +61,7 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         // - does set the updating flag to `true` in order to trigger the `longpoll` and `listing/continue` requests.
         void init() override;
         ExitInfo generateInitialSnapshot() override;
+        virtual ExitInfo exploreDirectory(const NodeId &nodeId);
         enum class ForcedUpdate {
             Asked,
             None
@@ -72,7 +74,7 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ReplicaSide getSnapshotType() const override { return ReplicaSide::Remote; }
 
         ExitInfo initWithCursor();
-        ExitInfo exploreDirectory(const NodeId &nodeId);
+        [[nodiscard]] ExitInfo exploreDirectoryForListing(const NodeId &nodeId);
 
         struct ParsingIterationState {
                 bool error{false};
@@ -84,12 +86,13 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ExitInfo insertItemInRemoteSnapshot(const RemoteSnapshotItem &item, SyncNameSet &existingFiles);
         [[nodiscard]] ExitInfo handleRemoteSnapshotItem(const RemoteSnapshotItem &item, SyncNameSet &existingFiles,
                                                         ParsingIterationState &iterationState,
-                                                        sentry::pTraces::counterScoped::RFSOExploreItem &perfMonitor);
+                                                        sentry::pTraces::counterScoped::RFSOExploreItem &perfMonitor,
+                                                        std::vector<RemoteSnapshotItem> &ignoredItems);
         enum class CursorPersistence {
             Save,
             None
         };
-        [[nodiscard]] ExitInfo getItemsInRemoteDir(const NodeId &dirId, CursorPersistence persistence = CursorPersistence::None);
+        [[nodiscard]] ExitInfo getItemsInRemoteDir(const NodeId &dirId, CursorPersistence persistence);
 
         struct ActionInfo {
                 ActionCode actionCode{ActionCode::ActionCodeUnknown};
@@ -175,7 +178,8 @@ class RemoteFileSystemObserverWorker : public FileSystemObserverWorker {
         [[nodiscard]] ExitInfo handleCsvReplyCursor(const RemoteNodeId &remoteDirId, CursorPersistence cursorPersistence,
                                                     std::shared_ptr<CsvFullFileListWithCursorJob> csvFullFileListWithCursorJob);
         [[nodiscard]] ExitInfo createGetItemsInRemoteDirJob(
-                const RemoteNodeId &remoteDirId, std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob);
+                const RemoteNodeId &remoteDirId, CsvFullFileListWithCursorJob::FolderType folderType,
+                std::shared_ptr<CsvFullFileListWithCursorJob> &csvFullFileListWithCursorJob);
 
         [[nodiscard]] ExitInfo createLongPollJob(const RemoteNodeId &remoteDirId, std::shared_ptr<LongPollJob> &longPollJob);
 

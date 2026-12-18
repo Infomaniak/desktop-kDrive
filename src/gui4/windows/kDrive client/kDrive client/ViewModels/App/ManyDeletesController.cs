@@ -90,18 +90,19 @@ namespace Infomaniak.kDrive.ViewModels
 
     public enum ManyDeletesUserAction
     {
+        Unknown = 0,
         /// The dialog was closed programmatically, no choice was made.
-        Dismissed = 0,
+        Dismissed = 1,
         /// Hard limit only: keep the deletions and let the sync continue.
-        Continue = 1,
+        Continue = 2,
         /// Hard limit only: restore the deleted files.
-        Revert = 2,
-        /// Soft limit only: acknowledge the deletions.
-        Close = 4,
-        /// Soft limit only: acknowledge the deletions and open the drive's online trash.
-        OpenTrash = 8,
-        /// Soft limit only: acknowledge the deletions and stop notifying before deletions.
-        IgnoreNext = 16
+        Revert = 4,
+        /// The dialog was closed by the user.
+        Close = 8,
+        /// Soft limit only: open the drive's online trash.
+        OpenTrash = 16,
+        /// Soft limit only: stop notifying after deletions.
+        IgnoreNext = 32
     }
 
     public class ManyDeletesController : UISafeObservableObject
@@ -215,9 +216,6 @@ namespace Infomaniak.kDrive.ViewModels
                         return;
                     }
 
-                    if (action == ManyDeletesUserAction.Dismissed)
-                        continue;
-
                     if (!await AcknowledgeManyDeletes(notification, action.Value))
                         return;
                 }
@@ -287,14 +285,14 @@ namespace Infomaniak.kDrive.ViewModels
 
                 if (notification.IsHardLimit)
                 {
-                    if (userAction is not (ManyDeletesUserAction.Continue or ManyDeletesUserAction.Revert))
+                    if ((!userAction.HasFlag(ManyDeletesUserAction.Continue) && !userAction.HasFlag(ManyDeletesUserAction.Revert)) || (userAction.HasFlag(ManyDeletesUserAction.Continue) && userAction.HasFlag(ManyDeletesUserAction.Revert)))
                     {
                         Logger.LogWarning($"Invalid user action for a hard limit notification. SyncDbId: {notification.AssociatedSync?.DbId}, UserAction: {userAction}",
                             "ManyDeletesController.AcknowledgeManyDeletes");
                         return false;
                     }
 
-                    var userChoice = userAction == ManyDeletesUserAction.Continue ? TooManyDeletesUserChoice.Continue : TooManyDeletesUserChoice.Revert;
+                    var userChoice = userAction.HasFlag(ManyDeletesUserAction.Continue) ? TooManyDeletesUserChoice.Continue : TooManyDeletesUserChoice.Revert;
                     var serverCommService = App.ServiceProvider.GetRequiredService<IServerCommService>();
                     if (!await serverCommService.AcknowledgeManyDeletes(notification.AssociatedSync.DbId, userChoice, CancellationToken.None))
                     {
@@ -303,11 +301,7 @@ namespace Infomaniak.kDrive.ViewModels
                         return false;
                     }
                 }
-                else if (userAction == ManyDeletesUserAction.OpenTrash)
-                {
-                    await OpenTrash(notification.AssociatedSync.DbId);
-                }
-
+               
                 _queue.Remove(notification);
 
 
@@ -320,7 +314,7 @@ namespace Infomaniak.kDrive.ViewModels
             }
         }
 
-        private async Task OpenTrash(DbId syncDbId)
+        public async Task OpenTrash(DbId syncDbId)
         {
             Uri? trashUrl = ViewModel.AllSyncs.FirstOrDefault(sync => sync.DbId == syncDbId)?.Drive.GetWebTrashUri();
             if (trashUrl is null)

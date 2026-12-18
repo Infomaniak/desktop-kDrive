@@ -25,12 +25,21 @@
 
 #include "log/log.h"
 #include "io/iohelper.h"
+#include "libcommonserver/utility/checksumverifier.h"
 
+#include <Poco/DeflatingStream.h>
 #include <Poco/URI.h>
 
 #include <climits>
 #include <iostream>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+
+#if defined(KD_LINUX)
+#include <sys/stat.h>
+#endif
 
 #if defined(KD_WINDOWS)
 #include <Windows.h>
@@ -41,6 +50,62 @@
 using namespace CppUnit;
 
 namespace KDC {
+
+namespace {
+
+constexpr std::size_t inflaterReadSize = 32 * 1024; // Size of the reads of Poco::InflatingInputStream.
+
+std::string gzip(const std::string &data) {
+    std::ostringstream compressed;
+    Poco::DeflatingOutputStream deflater(compressed, Poco::DeflatingStreamBuf::STREAM_GZIP);
+    deflater << data;
+    (void) deflater.close();
+    return compressed.str();
+}
+
+// Deterministic incompressible data (xorshift32), so that the gzip content spans several reads of the inflater.
+std::string pseudoRandomData(const std::size_t size) {
+    uint32_t state = 42;
+    std::string data(size, '\0');
+    for (auto &c: data) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        c = static_cast<char>(state & 0xFF);
+    }
+    return data;
+}
+
+// Returns data whose gzip content size is exactly `targetSize`, or an empty string if none is found.
+std::string dataWithGzipSize(const std::size_t targetSize) {
+    std::size_t dataSize = targetSize - 200;
+    for (int32_t attempt = 0; attempt < 20; ++attempt) {
+        const auto compressedSize = gzip(pseudoRandomData(dataSize)).size();
+        if (compressedSize == targetSize) return pseudoRandomData(dataSize);
+        dataSize = compressedSize < targetSize ? dataSize + (targetSize - compressedSize) : dataSize - 1;
+    }
+    return {};
+}
+
+ExitInfo unzip(const std::string &compressed, std::string &data) {
+    std::istringstream input(compressed);
+    std::stringstream output;
+    const auto exitInfo = Utility::unzipStream(input, output);
+    data = output.str();
+    return exitInfo;
+}
+
+bool unzipsTo(const std::string &compressed, const std::string &expectedData) {
+    std::string data;
+    return unzip(compressed, data) && data == expectedData;
+}
+
+bool isRejected(const std::string &compressed) {
+    std::string data;
+    return unzip(compressed, data) == ExitInfo(ExitCode::BackError, ExitCause::ApiErr);
+}
+
+} // namespace
 
 void TestUtility::testFreeDiskSpace() {
     int64_t freeSpace;
@@ -101,31 +166,6 @@ void TestUtility::testV2ws() {
 
     dbtype stringValue("hello");
     CPPUNIT_ASSERT(Utility::v2ws(stringValue) == L"hello");
-}
-
-void TestUtility::testIsEqualUpToCaseAndEnc(void) {
-    bool isEqual = false;
-    const SyncPath pathA{"abcdefg"};
-    const SyncPath pathB{"aBcDeFg"};
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, pathB, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, pathA, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathB, pathB, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathB, pathA, isEqual) && isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdef", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdef", pathA, isEqual) && !isEqual);
-
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdefh", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdefh", pathA, isEqual) && !isEqual);
-
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(pathA, "abcdefgh", isEqual) && !isEqual);
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding("abcdefgh", pathA, isEqual) && !isEqual);
-
-    // NFC vs NFD
-    SyncName nfcNormalizedName;
-    CPPUNIT_ASSERT(Utility::normalizedSyncName(Str("éééé"), nfcNormalizedName));
-    SyncName nfdNormalizedName;
-    CPPUNIT_ASSERT(Utility::normalizedSyncName(Str("éééé"), nfdNormalizedName, UnicodeNormalization::NFD));
-    CPPUNIT_ASSERT(Utility::checkIfEqualUpToCaseAndEncoding(nfcNormalizedName, nfdNormalizedName, isEqual) && isEqual);
 }
 
 void TestUtility::testGetLinuxDesktopType() {
@@ -194,6 +234,51 @@ void TestUtility::testXxHash() {
     std::string contentHash = Utility::computeXxHash(data);
 
     CPPUNIT_ASSERT(contentHash == "5dcc477e35136516");
+}
+
+// The exact multiple case, the non-gzip content and the data after the gzip content used to loop forever, because the
+// inflater had stopped while the input stream still had data to read. The truncated content used to be returned silently.
+void TestUtility::testUnzipStream() {
+    // Valid gzip content spanning several reads of the inflater.
+    {
+        const auto data = pseudoRandomData(3 * inflaterReadSize + 123);
+        CPPUNIT_ASSERT(unzipsTo(gzip(data), data));
+    }
+
+    // Valid gzip content whose size is an exact multiple of the inflater read size: the last read does not reach EOF.
+    {
+        const auto data = dataWithGzipSize(3 * inflaterReadSize);
+        CPPUNIT_ASSERT(!data.empty());
+        CPPUNIT_ASSERT_EQUAL(3 * inflaterReadSize, gzip(data).size());
+        CPPUNIT_ASSERT(unzipsTo(gzip(data), data));
+    }
+
+    // Content that is not gzip.
+    CPPUNIT_ASSERT(isRejected(std::string(inflaterReadSize + 1000, 'a')));
+
+    // Truncated gzip content.
+    {
+        const auto compressed = gzip(pseudoRandomData(2 * inflaterReadSize));
+        CPPUNIT_ASSERT(isRejected(compressed.substr(0, compressed.size() / 2)));
+    }
+
+    // Valid gzip content without data. Hardcoded because Poco::DeflatingOutputStream writes nothing in this case.
+    {
+        const std::string compressed("\x1f\x8b\x08\0\0\0\0\0\0\x03\x03\0\0\0\0\0\0\0\0\0", 20);
+        CPPUNIT_ASSERT(unzipsTo(compressed, ""));
+    }
+
+    // Gzip content truncated at every position: some of them end the inflater without error.
+    for (const auto &data: {std::string("id,name\n"), pseudoRandomData(2000), std::string(100000, 'a')}) {
+        const auto compressed = gzip(data);
+        CPPUNIT_ASSERT(unzipsTo(compressed, data));
+        for (std::size_t size = 0; size < compressed.size(); ++size) {
+            CPPUNIT_ASSERT(isRejected(compressed.substr(0, size)));
+        }
+    }
+
+    // Data after the gzip content, beyond what the inflater has already read, is ignored.
+    CPPUNIT_ASSERT(unzipsTo(gzip("id,name\n") + std::string(2 * inflaterReadSize, 'a'), "id,name\n"));
 }
 
 void TestUtility::testErrId() {
@@ -574,6 +659,18 @@ void TestUtility::testTryCreateTmpItemWithUnsafeName() {
     }
 }
 
+void TestUtility::testExtractChecksum() {
+    const std::string digest = "d853495427d7ac19334d3ee5a0ef1ce33b66c2e6ae12f08293022c4a5673d9df";
+
+    // `sha256sum` output, as published next to the installers.
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest + "  kDrive-3.8.9.2-amd64.AppImage\n"));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum(digest));
+    CPPUNIT_ASSERT_EQUAL(digest, ChecksumVerifier::extractChecksum("\r\n\t " + digest + "\r\n"));
+
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(""));
+    CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(" \r\n\t"));
+}
+
 #if defined(KD_MACOS) || defined(KD_LINUX)
 void TestUtility::testEscapePath() {
     // Test simple path without special characters
@@ -596,6 +693,41 @@ void TestUtility::testEscapePath() {
 
     // Test path with quote followed by semicolon (injection attempt - quote gets escaped)
     CPPUNIT_ASSERT_EQUAL(std::string("/tmp/test'\\''; rm -rf /"), Utility::escapePath(SyncPath("/tmp/test'; rm -rf /")));
+}
+#endif
+
+#if defined(KD_LINUX)
+void TestUtility::testWriteFileIfChanged() {
+    const LocalTemporaryDirectory tempDir;
+    const SyncPath path = tempDir.path() / "kDrive.desktop";
+    const auto readFile = [&path] {
+        std::ifstream file{path, std::ios::binary};
+        return std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    };
+    // A rewrite replaces the file with a new one: its inode tells whether it was written.
+    const auto inode = [&path] {
+        struct stat fileStat{};
+        CPPUNIT_ASSERT_EQUAL(0, stat(path.c_str(), &fileStat));
+        return fileStat.st_ino;
+    };
+
+    bool changed = false;
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/old/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(changed);
+    CPPUNIT_ASSERT_EQUAL(std::string("Exec=/old/kDrive.AppImage\n"), readFile());
+    const auto firstInode = inode();
+
+    // Same content, as on every start: the file is left untouched.
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/old/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(!changed);
+    CPPUNIT_ASSERT_EQUAL(firstInode, inode());
+
+    // New AppImage path, as after an update: the file is replaced, without a leftover temporary file.
+    CPPUNIT_ASSERT(Utility::writeFileIfChanged(path, "Exec=/new/kDrive.AppImage\n", changed));
+    CPPUNIT_ASSERT(changed);
+    CPPUNIT_ASSERT_EQUAL(std::string("Exec=/new/kDrive.AppImage\n"), readFile());
+    CPPUNIT_ASSERT_EQUAL(size_t{1}, static_cast<size_t>(std::distance(std::filesystem::directory_iterator(tempDir.path()),
+                                                                      std::filesystem::directory_iterator())));
 }
 #endif
 

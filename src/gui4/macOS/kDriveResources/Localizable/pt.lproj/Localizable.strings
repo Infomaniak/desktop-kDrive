@@ -355,6 +355,10 @@
 /* loco:6989da5609f5a74cc30826c2 */
 "buttonUpgradeOffer" = "Atualizar";
 
+/* loco:6ae1df011c0fd1da8701c672
+ * Storage page, subscription card: link shown when the kDrive subscription storage is full, and tooltip and accessible name of the cart icon button otherwise. Opens the Infomaniak shop for the drive, admins only. */
+"buttonUpgradeSubscription" = "Melhorar a minha subscrição";
+
 /* loco:6af2db6c55197681a509f7d2 */
 "buttonUpgradeSubscriptionShort" = "Fazer evoluir";
 
@@ -437,7 +441,7 @@
 "dialogRemoveAccountTitle" = "Terminar sessão nesta conta?";
 
 /* loco:698c7bc013e8b5bced08e614 */
-"dialogSyncDeletionWarningContent" = "A pasta local permanecerá no seu computador, mas deixará de ser sincronizada com o kDrive.\nEsta ação é permanente.\nPara sincronizar a sua unidade novamente, terá de a reconectar mais tarde.\n\nAntes de continuar, certifique-se de que todos os seus ficheiros estão atualizados e totalmente sincronizados.";
+"dialogSyncDeletionWarningContent" = "A pasta local permanecerá no seu computador, mas deixará de ser sincronizada com o kDrive.\nEsta ação é permanente.\nPara sincronizar o seu kDrive novamente, terá de o reconectar mais tarde.\n\nAntes de continuar, certifique-se de que todos os seus ficheiros estão atualizados e totalmente sincronizados.";
 
 /* loco:698c7b5c30ae98f0e6043132 */
 "dialogSyncDeletionWarningTitle" = "Remover sincronização?";
@@ -917,6 +921,7 @@
 /* loco:6a16da43bc4d91f15c0416e2 */
 "kSuiteOfferUrl" = "https://www.infomaniak.com/en/ksuite";
 
+/* loco:6af2da3aae641c5af1064a12 */
 "ksuiteProBannerDescription" = "Criar e colaborar sem limites";
 
 /* loco:69a0079a3f0464f2af0a25d3 */
@@ -1165,8 +1170,6 @@
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Eliminar também online";
 
-"manyDeleteDialogOtherPlaceholder" = "e %@ outros elementos";
-
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Estes ficheiros continuam a poder ser recuperados na lixeira do kDrive.";
 
@@ -1267,7 +1270,7 @@
 "moveDeletedFilesToRecycleBinWarning" = "Alguns itens podem não poder ser movidos.";
 
 /* loco:6989d5a219b60c091f06e662 */
-"myksuitePlusBannerDescription" = "Mais espaço de armazenamento, mais funcionalidades com a minha kSuite+";
+"myksuitePlusBannerDescription" = "Mais espaço de armazenamento, mais funcionalidades com o my kSuite+";
 
 /* loco:6992e9f20953b626df05ffc2 */
 "needHelpSetting" = "Precisa de ajuda?";
@@ -1337,6 +1340,10 @@
 
 /* loco:693050bab2a2c1990a0d2f04 */
 "onboardingAuthorizationFullDiskTitle" = "Autorize o acesso às pastas";
+
+/* loco:6b1172f34a8e1f4eab0da8f2
+ * Native tooltip on the orange onboarding validation button when permission checks remain unconfirmed after the 10-second fallback. Release: macOS 12 and 13 only. Debug: all macOS versions. */
+"onboardingAuthorizationUnverifiedTooltip" = "Não foi possível verificar se foram concedidas as permissões necessárias. Verifique-as nas definições do macOS antes de continuar.";
 
 /* loco:692406b0258f5599bf01d113 */
 "onboardingDriveSelectionNoDriveDescription" = "Comece gratuitamente com a minha kSuite,\nou escolha um plano adequado às suas necessidades.";
@@ -1444,6 +1451,9 @@
 /* loco:69e9e6c1a3c665593e087513 */
 "releaseChannelTest" = "Teste";
 
+/* loco:6989f770846cf1434e073c83 */
+"searchBoxPlaceholder" = "Pesquisar em %@";
+
 /* loco:69eb8137c1ea8e116a0ba282
  * Search field placeholder in SearchSheetView. */
 "searchPlaceholder" = "Pesquisar…";
@@ -1523,6 +1533,10 @@
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Ficheiros kDrive armazenados online";
 
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Subscrição";
+
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Gira as pastas sincronizadas para libertar espaço no seu Mac.";
 
@@ -1567,6 +1581,12 @@
 
 /* loco:69ca84494136086fe60cebf2 */
 "syncShortStatusRunning" = "A sincronização está em curso";
+
+/* loco:6ad232f65d64577ad6084542 */
+"syncStatusAnalysing" = "Pesquisa de alterações";
+
+/* loco:6ad232ecab975477a3093ee2 */
+"syncStatusExploring" = "Listar ficheiros a sincronizar (%@ ficheiros percorridos)";
 
 /* loco:698a08137065b2ad54014e72 */
 "syncSuccessTooltip" = "Sincronizado";

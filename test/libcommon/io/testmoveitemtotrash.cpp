@@ -84,4 +84,20 @@ void TestIo::testMoveItemToTrash() {
     CPPUNIT_ASSERT(IoHelper::setRights(subdir, true, true, true, rightsError));
 }
 
+#if defined(KD_WINDOWS)
+void TestIo::testMoveShellFolderSuffixToTrash() {
+    LocalTemporaryDirectory tempDir;
+    const SyncPath suffixDir = tempDir.path() / Str("folder.{00000000-0000-0000-0000-000000000000}");
+    CPPUNIT_ASSERT(std::filesystem::create_directory(suffixDir));
+    const SyncPath child = suffixDir / Str("file.txt");
+    { std::ofstream file(child); }
+    CPPUNIT_ASSERT(std::filesystem::exists(child));
+
+    CPPUNIT_ASSERT(!IoHelper::moveItemToTrash(suffixDir, tempDir.path()));
+    CPPUNIT_ASSERT(!IoHelper::moveItemToTrash(child, tempDir.path()));
+    CPPUNIT_ASSERT(std::filesystem::exists(suffixDir));
+    CPPUNIT_ASSERT(std::filesystem::exists(child));
+}
+#endif
+
 } // namespace KDC

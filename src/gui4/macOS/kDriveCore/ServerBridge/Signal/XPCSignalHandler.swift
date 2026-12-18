@@ -39,6 +39,7 @@ enum SignalError: Error {
     case unableToGetSyncProgressFromSignal
     case unableToGetSyncFileItemFromSignal
     case unableToGetManyDeletesFromSignal
+    case unableToGetFileOpeningStatusFromSignal
     case unableToGetNotificationFromSignal
     case unableToGetErrorInfoFromSignal
     case unableToGetErrorRemovedFromSignal
@@ -56,6 +57,7 @@ struct XPCSignalHandler: XPCSignalHandlerProtocol {
     private let synchroHandler = SynchroSignalHandler()
     private let utilitySignalHandler = UtilitySignalHandler()
     private let updaterSignalHandler = UpdaterSignalHandler()
+    private let fileOpeningSignalHandler = FileOpeningSignalHandler()
 
     @LazyInjectService private var cacheReconciler: CacheReconciling
 
@@ -127,6 +129,9 @@ struct XPCSignalHandler: XPCSignalHandlerProtocol {
         case .SYNC_NOTIFY_MANY_DELETES:
             try await synchroHandler.handleNotifyManyDeletes(signal)
 
+        case .FILE_OPENING_STATUS:
+            try await fileOpeningSignalHandler.handleFileOpeningStatus(signal)
+
         case .UTILITY_SHOW_NOTIFICATION:
             try await utilitySignalHandler.handleShowNotification(signal)
 
@@ -135,9 +140,6 @@ struct XPCSignalHandler: XPCSignalHandlerProtocol {
 
         case .UTILITY_ERROR_REMOVED:
             try await utilitySignalHandler.handleErrorRemoved(signal)
-
-        case .UTILITY_ERRORS_CLEARED: // Soon legacy Signal
-            try await utilitySignalHandler.handleErrorCleared()
 
         case .UTILITY_LOG_UPLOAD_STATUS_UPDATED:
             try await utilitySignalHandler.handleLogUploadStatusUpdated(signal)
