@@ -34,10 +34,6 @@ qint32 toQmlItemCount(const int64_t count) {
     return static_cast<qint32>(std::clamp<int64_t>(count, 0, std::numeric_limits<qint32>::max()));
 }
 
-qint32 toQmlItemCount(const uint64_t count) {
-    return static_cast<qint32>(std::min<uint64_t>(count, std::numeric_limits<qint32>::max()));
-}
-
 // The step of a `Starting` synchronization is ignored: its status is set optimistically by the client, so its step and counters
 // still describe the previous run.
 SyncProgressState::Phase resolveSyncProgressPhase(const std::optional<SyncStatus> status, const SyncStep step,
@@ -97,7 +93,7 @@ void SyncProgressState::refresh() {
 
     // A `Starting` synchronization still carries the count of its previous run.
     const bool listing = nextPhase == Phase::Exploring && runtimeInfo->status == SyncStatus::Running;
-    const qint32 nextListedItems = listing ? toQmlItemCount(runtimeInfo->nbManagedItems) : 0;
+    const quint64 nextListedItems = listing ? runtimeInfo->nbManagedItems : 0;
 
     if (_phase == nextPhase && _completedItems == nextCompletedItems && _totalItems == nextTotalItems &&
         _listedItems == nextListedItems) {
