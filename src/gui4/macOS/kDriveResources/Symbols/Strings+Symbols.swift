@@ -834,8 +834,12 @@ public enum KDriveLocalizable {
   public static let labelSynchronisation = KDriveLocalizable.tr("Localizable", "labelSynchronisation", fallback: "Synchronization")
   /// loco:698c49120217e0fe6308b0c2
   public static let labelSyncLocation = KDriveLocalizable.tr("Localizable", "labelSyncLocation", fallback: "Location")
+  /// loco:69c27b2e42605e30f007df82
+  public static let labelSyncYourKDrive = KDriveLocalizable.tr("Localizable", "labelSyncYourKDrive", fallback: "Sync your kDrives on this device")
   /// loco:698aeefb604e522161001392
   public static let labelTime = KDriveLocalizable.tr("Localizable", "labelTime", fallback: "Time")
+  /// loco:69c2774e813277b70601f2c2
+  public static let labelWelcomeToKDrive = KDriveLocalizable.tr("Localizable", "labelWelcomeToKDrive", fallback: "Welcome to kDrive")
   /// loco:69a6994cc60d93f50404f812
   public static func labelXoverY(_ p1: Any, _ p2: Any) -> String {
     return KDriveLocalizable.tr("Localizable", "labelXoverY", String(describing: p1), String(describing: p2), fallback: "%@ of %@")

@@ -24,6 +24,7 @@ enum HomeState: Sendable {
     case synchroIsPaused
     case synchroIsRunning
     case offline
+    case noSync
 
     var isRedacted: Bool {
         switch self {
