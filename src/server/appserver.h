@@ -48,6 +48,8 @@
 #include <QQueue>
 #include <QTimer>
 
+#include <thread>
+
 namespace KDC {
 class UpdateManager;
 
@@ -290,6 +292,8 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsInstallationDone{false};
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
+        bool _liteSyncStatusCheckInProgress{false};
+        std::jthread _liteSyncStatusThread;
         bool _crashRecovered{false};
         bool _noUpdate{false};
 #if defined(KD_LINUX)
@@ -416,7 +420,9 @@ class AppServer : public SharedTools::QtSingleApplication {
 
 #if defined(KD_MACOS)
         bool noMacVfsSync();
-        ExitInfo checkMacVfsAuths() const;
+        void checkMacVfsAuthsAsync();
+        void onMacVfsAuthsChecked(bool extensionEnabled, bool authorized, bool ready, const std::string &errorDescr);
+        void setMacVfsPermissionError(ExitCause cause);
 #endif
 
         std::string appUID() const;

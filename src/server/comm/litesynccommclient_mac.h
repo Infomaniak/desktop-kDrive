@@ -22,9 +22,12 @@
 
 #include <sys/stat.h>
 
+#include <functional>
+
 namespace KDC {
 
 class LiteSyncCommClientPrivate;
+using LiteSyncEndpointSecurityStatusCallback = std::function<void(bool authorized, bool ready, const std::string &errorDescr)>;
 
 class LiteSyncCommClient {
     public:
@@ -32,7 +35,9 @@ class LiteSyncCommClient {
         void operator=(const LiteSyncCommClient &) = delete;
         static LiteSyncCommClient *_Nonnull instance(log4cplus::Logger logger, ExecuteCommand executeCommand);
         static bool vfsGetStatus(const SyncPath &absoluteFilePath, VfsStatus &vfsStatus, log4cplus::Logger &logger) noexcept;
-        static bool checkEndpointSecurityStatus(bool &authorized, bool &ready, std::string &errorDescr, log4cplus::Logger logger);
+        static void checkEndpointSecurityStatus(log4cplus::Logger logger, LiteSyncEndpointSecurityStatusCallback callback);
+        static bool waitForEndpointSecurityStatus(bool &authorized, bool &ready, std::string &errorDescr,
+                                                  log4cplus::Logger logger);
 
         ~LiteSyncCommClient();
 

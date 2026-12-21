@@ -53,7 +53,7 @@ ExitInfo UtilityCheckMacOsPermissionsJob::process() {
 
     bool ready = false;
     std::string errorDescr;
-    if (!LiteSyncCommClient::checkEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
+    if (!LiteSyncCommClient::waitForEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
         return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
     }
 

@@ -1042,22 +1042,114 @@ bool AppServer::noMacVfsSync() {
     return true;
 }
 
-ExitInfo AppServer::checkMacVfsAuths() const {
-    if (!CommonUtility::isLiteSyncExtEnabled()) {
-        LOG_WARN(_logger, "LiteSync extension is not enabled");
-        return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
+void AppServer::checkMacVfsAuthsAsync() {
+    if (_liteSyncStatusCheckInProgress) {
+        return;
     }
 
-    bool authorized = false;
-    bool ready = false;
-    if (std::string errorDescr; !LiteSyncCommClient::checkEndpointSecurityStatus(authorized, ready, errorDescr, _logger)) {
-        return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
+    _liteSyncStatusCheckInProgress = true;
+    QPointer<AppServer> weakThis = this;
+    const auto dispatchResult = [weakThis](const bool extensionEnabled, const bool authorized, const bool ready,
+                                           const std::string &errorDescr) {
+        auto *application = QCoreApplication::instance();
+        if (!application) {
+            return;
+        }
+        (void) QMetaObject::invokeMethod(
+                application,
+                [weakThis, extensionEnabled, authorized, ready, errorDescr] {
+                    if (weakThis) {
+                        weakThis->onMacVfsAuthsChecked(extensionEnabled, authorized, ready, errorDescr);
+                    }
+                },
+                Qt::QueuedConnection);
+    };
+    const auto logger = _logger;
+    _liteSyncStatusThread = std::jthread([logger, dispatchResult] {
+        if (!CommonUtility::isLiteSyncExtEnabled()) {
+            dispatchResult(false, false, false, {});
+            return;
+        }
+        LiteSyncCommClient::checkEndpointSecurityStatus(
+                logger, [dispatchResult](const bool authorized, const bool ready, const std::string &errorDescr) {
+                    dispatchResult(true, authorized, ready, errorDescr);
+                });
+    });
+}
+
+void AppServer::setMacVfsPermissionError(const ExitCause cause) {
+    const std::scoped_lock lock(vfsMapMutex);
+    for (const auto &[syncDbId, vfs]: vfsMap) {
+        if (vfs->mode() != VirtualFileMode::Mac) {
+            continue;
+        }
+
+        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
+        if (cause == ExitCause::LiteSyncNotAllowed) {
+            resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
+            addError(Error(syncDbId, ERR_ID, ExitCode::SystemError, cause));
+        }
+    }
+}
+
+void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool authorized, const bool ready,
+                                     const std::string &errorDescr) {
+    _liteSyncStatusCheckInProgress = false;
+
+    if (!extensionEnabled) {
+        LOG_WARN(_logger, "LiteSync extension is not enabled");
+        setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
+        return;
+    }
+    if (!errorDescr.empty()) {
+        LOG_WARN(_logger, errorDescr);
+        return;
     }
     if (!authorized) {
         LOG_WARN(_logger, "LiteSync extension requires Full Disk Access");
-        return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
+        setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
+        return;
     }
-    return ready ? ExitInfo(ExitCode::Ok) : ExitInfo(ExitCode::SystemError, ExitCause::LiteSyncExtNotReady);
+    if (!ready) {
+        return;
+    }
+
+    LOG_INFO(_logger, "LiteSync extension is ready");
+    _vfsActivationDone = true;
+
+    const std::scoped_lock lock(syncPalMapMutex);
+    for (const auto &[syncDbId, syncPal]: syncPalMap) {
+        const std::scoped_lock lock2(vfsMapMutex);
+        const auto vfsMapIt = vfsMap.find(syncDbId);
+        if (vfsMapIt == vfsMap.end() || vfsMapIt->second->mode() != VirtualFileMode::Mac) {
+            continue;
+        }
+
+        if (const auto exitInfo = vfsMapIt->second->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone);
+            !exitInfo) {
+            LOG_WARN(_logger, "Error in Vfs::start: " << exitInfo);
+            continue;
+        }
+
+        Sync sync;
+        bool found = false;
+        if (!ParmsDb::instance()->selectSync(syncDbId, sync, found)) {
+            LOG_WARN(_logger, "Error in ParmsDb::selectSync");
+            continue;
+        }
+        if (!found) {
+            LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncDbId);
+            continue;
+        }
+
+        if (!sync.paused()) {
+            syncPal->start();
+        }
+
+        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncNotAllowed);
+        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
+        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
+    }
 }
 #endif
 
@@ -2952,14 +3044,7 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
 #if defined(KD_MACOS)
         if (sync.virtualFileMode() == VirtualFileMode::Mac && _vfsInstallationDone &&
             (!_vfsActivationDone || !_vfsConnectionDone)) {
-            // Check LiteSync ext authorizations
-            if (const auto authInfo = checkMacVfsAuths(); !authInfo) {
-                return authInfo;
-            }
-            // Check LiteSync ext process
-            if (!Utility::isLiteSyncExtRunning()) {
-                return {ExitCode::SystemError, ExitCause::LiteSyncExtNotRunning};
-            }
+            return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
         }
 #endif
 
@@ -3593,46 +3678,8 @@ void AppServer::onSendFilesNotifications() {
 
 void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
-    if (!noMacVfsSync() && _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone) && checkMacVfsAuths()) {
-        LOG_INFO(Log::instance()->getLogger(), "LiteSync extension is ready");
-        _vfsActivationDone = true;
-
-        const std::scoped_lock lock(syncPalMapMutex);
-        for (const auto &[syncDbId, syncPal]: syncPalMap) {
-            const std::scoped_lock lock2(vfsMapMutex);
-            auto vfsMapIt = vfsMap.find(syncDbId);
-            if (vfsMapIt == vfsMap.end()) continue;
-            if (vfsMapIt->second->mode() == VirtualFileMode::Mac) {
-                // Start VFS
-                if (ExitInfo exitInfo = vfsMapIt->second->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone);
-                    !exitInfo) {
-                    LOG_WARN(Log::instance()->getLogger(), "Error in Vfs::start: " << exitInfo);
-                    continue;
-                }
-
-                // Start SyncPal if not paused
-                Sync sync;
-                bool found = false;
-                if (!ParmsDb::instance()->selectSync(syncDbId, sync, found)) {
-                    LOG_WARN(Log::instance()->getLogger(), "Error in ParmsDb::selectSync");
-                    continue;
-                }
-
-                if (!found) {
-                    LOG_WARN(Log::instance()->getLogger(), "Sync not found in sync table for syncDbId=" << syncDbId);
-                    continue;
-                }
-
-                if (!sync.paused()) {
-                    // Start sync
-                    syncPal->start();
-                }
-
-                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncNotAllowed);
-                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
-                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
-            }
-        }
+    if (!noMacVfsSync() && _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone)) {
+        checkMacVfsAuthsAsync();
     }
 #endif
 
