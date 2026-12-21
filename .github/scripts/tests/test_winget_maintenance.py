@@ -169,7 +169,7 @@ def test_submissions_are_left_as_drafts(monkeypatch, existing):
 def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeypatch):
     env = {
         "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
-        "WINGET_GPG_PRIVATE_KEY": "dummy", "WINGET_GPG_PASSPHRASE": "dummy",
+        "WINGET_GPG_PRIVATE_KEY": "dummy", "WINGET_GPG_PASSPHRASE": "dummy", "WINGET_APPROVERS": "reviewer",
         "WINGET_PACKAGE": "Vendor.Application", "WINGET_FORK": "publisher/winget-pkgs",
         "WINGET_MANUAL_INSTALLER_URL": "https://example.test/{version}.exe",
         "WINGET_KSTORE_URL": "https://example.test/feed", "WINGET_VERSION": "",
@@ -211,6 +211,38 @@ def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeyp
     monkeypatch.setenv("WINGET_VERSION", release.version)
     winget.main()
     publish.assert_called_once_with(release, ("tip", "4.0.4.1", []))
+
+
+def review(login, state, commit="tip"):
+    return {"user": {"login": login}, "state": state, "commit_id": commit}
+
+
+@pytest.mark.parametrize(("reviews", "ready"), [
+    ([review("Desktop-Dev", "APPROVED")], True),
+    ([review("outsider", "APPROVED")], False),
+    ([review("desktop-dev", "APPROVED", commit="old")], False),
+    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "CHANGES_REQUESTED")], False),
+    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "COMMENTED")], True),
+])
+def test_team_approval_of_current_head_marks_draft_ready(monkeypatch, reviews, ready):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs", ["desktop-dev"])
+    tag = f"refs/{publisher.tags}/pulls/100-1"
+    pull = {"number": 7, "node_id": "PR_7", "state": "open", "draft": True, "title": "New version",
+            "html_url": "https://example.test/pr", "head": {"sha": "tip"}}
+    monkeypatch.setattr(publisher, "refs", lambda _: [{"ref": tag}])
+    monkeypatch.setattr(winget, "items", lambda endpoint: reviews if endpoint.endswith("/reviews") else [pull])
+    api = Mock()
+    monkeypatch.setattr(winget, "api", api)
+    notify = Mock()
+    monkeypatch.setattr(winget, "notify", notify)
+
+    assert publisher.tracked_pulls() == [pull]
+
+    assert api.called is ready
+    assert notify.called is ready
+    assert pull["draft"] is not ready
+    if ready:
+        assert "markPullRequestReadyForReview" in api.call_args.kwargs["data"]["query"]
 
 
 def test_merge_receipt_is_retained_until_notification_succeeds(monkeypatch):

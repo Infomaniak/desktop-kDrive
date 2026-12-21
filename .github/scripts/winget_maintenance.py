@@ -213,7 +213,7 @@ def signed_commit(cwd, env, expected_sha, title, additions, deletions, private_k
 
 
 class Maintainer:
-    def __init__(self, package, fork):
+    def __init__(self, package, fork, approvers=()):
         if not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", package):
             raise ValueError("Invalid WinGet package identifier")
         if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", fork):
@@ -226,6 +226,7 @@ class Maintainer:
         self.branch_prefix = f"winget-ci/{package}/"
         self.upstream_api = f"repos/{UPSTREAM}"
         self.fork_api = f"repos/{fork}"
+        self.approvers = {login.lower() for login in approvers}
 
     def verify_fork(self):
         repo = api(self.fork_api)
@@ -257,12 +258,39 @@ class Maintainer:
                 raise ValueError(f"Expected a single tracked pull request for {branch}")
             pull = pulls[0]
             if pull["state"] == "open":
+                if pull["draft"]:
+                    self.mark_ready_if_approved(pull)
                 open_pulls.append(pull)
                 continue
             if pull["merged_at"]:
                 notify(f"**{self.package}**: WinGet merged [{pull['title']}]({pull['html_url']}).")
             self.delete_ref(ref)
         return open_pulls
+
+    def approver(self, pull):
+        """Return the approver of the pull request's current head, if any."""
+        latest = {}
+        for review in items(f"{self.upstream_api}/pulls/{pull['number']}/reviews"):
+            if review["user"] and review["state"] in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
+                latest[review["user"]["login"].lower()] = review
+        for login, review in latest.items():
+            if (login in self.approvers and review["state"] == "APPROVED"
+                    and review["commit_id"] == pull["head"]["sha"]):
+                return review["user"]["login"]
+        return None
+
+    def mark_ready_if_approved(self, pull):
+        reviewer = self.approver(pull)
+        if not reviewer:
+            return
+        api("graphql", method="POST", data={
+            "query": "mutation ($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) "
+                     "{ pullRequest { isDraft } } }",
+            "variables": {"id": pull["node_id"]},
+        })
+        pull["draft"] = False
+        notify(f"**{self.package}**: {reviewer} approved [{pull['title']}]({pull['html_url']}); "
+               f"it is now ready for review by the WinGet maintainers.")
 
     def catalog(self):
         head = api(f"{self.upstream_api}/git/ref/heads/{BASE}")["object"]["sha"]
@@ -391,7 +419,10 @@ def main():
     for name in required:
         if not os.environ.get(name):
             raise ValueError(f"Missing required secret: {name}")
-    maintainer = Maintainer(os.environ["WINGET_PACKAGE"], os.environ["WINGET_FORK"])
+    approvers = re.split(r"[\s,]+", os.environ["WINGET_APPROVERS"].strip())
+    if not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login) for login in approvers):
+        raise ValueError("WINGET_APPROVERS must list GitHub logins separated by commas or whitespace")
+    maintainer = Maintainer(os.environ["WINGET_PACKAGE"], os.environ["WINGET_FORK"], approvers)
     default_branch = maintainer.verify_fork()
     tracked = maintainer.tracked_pulls()
     feed_url = os.environ["WINGET_KSTORE_URL"]
@@ -430,8 +461,8 @@ def main():
     action, url = maintainer.publish(release, candidate)
     print(f"WinGet pull request {action}: {url}", flush=True)
     notify(f"**{maintainer.package} {release.version}**: WinGet draft pull request {action}. "
-           f"[Review the changes]({url}/files), then approve it with **Ready for review** on the "
-           f"[pull request]({url}).")
+           f"[Review the changes]({url}/files) and approve them with **Review changes > Approve**. "
+           f"The bot then marks the pull request ready for the WinGet maintainers.")
 
 
 if __name__ == "__main__":

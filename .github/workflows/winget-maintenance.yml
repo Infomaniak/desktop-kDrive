@@ -23,6 +23,10 @@ on:
         description: HTTPS installer URL template containing {version}, used only for explicitly selected versions
         required: true
         type: string
+      approvers:
+        description: GitHub logins (comma or whitespace separated) whose approval marks a draft WinGet PR ready for review
+        required: true
+        type: string
       display-version-components:
         description: Number of version components displayed by the installed app (0 uses the full version)
         type: number
@@ -77,5 +81,6 @@ jobs:
           WINGET_VERSION: ${{ inputs.version }}
           WINGET_KSTORE_URL: ${{ inputs.kstore-url }}
           WINGET_MANUAL_INSTALLER_URL: ${{ inputs.manual-installer-url }}
+          WINGET_APPROVERS: ${{ inputs.approvers }}
           WINGET_DISPLAY_COMPONENTS: ${{ inputs.display-version-components }}
         run: python .github/scripts/winget_maintenance.py
