@@ -295,15 +295,28 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
 #if defined(KD_MACOS)
-        struct LiteSyncStatusDispatch {
-                std::mutex mutex;
-                AppServer *target{nullptr};
+        struct LiteSyncState {
+                enum class PermissionStatus {
+                    Unconfirmed,
+                    Confirmed,
+                    Blocked
+                };
+
+                struct StatusDispatch {
+                        std::mutex mutex;
+                        AppServer *target{nullptr};
+                };
+
+                PermissionStatus permissionStatus{PermissionStatus::Unconfirmed};
+                bool statusCheckInProgress{false};
+                bool permissionStopInProgress{false};
+                std::recursive_mutex lifecycleMutex;
+                std::jthread statusThread;
+                std::shared_ptr<StatusDispatch> statusDispatch{std::make_shared<StatusDispatch>()};
+                std::jthread permissionStopThread;
         };
 
-        bool _liteSyncPermissionsConfirmed{false};
-        bool _liteSyncStatusCheckInProgress{false};
-        std::jthread _liteSyncStatusThread;
-        std::shared_ptr<LiteSyncStatusDispatch> _liteSyncStatusDispatch{std::make_shared<LiteSyncStatusDispatch>()};
+        LiteSyncState _liteSyncState;
 #endif
         bool _crashRecovered{false};
         bool _noUpdate{false};
@@ -435,6 +448,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         void onMacVfsAuthsChecked(const LiteSyncStatus &status);
         void reportMacVfsPermissionDenied();
         void stopMacVfsSyncs();
+        void onMacVfsSyncsStopped();
 #endif
 
         std::string appUID() const;
