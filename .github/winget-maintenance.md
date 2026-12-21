@@ -3,8 +3,8 @@
 [`winget-kdrive.yml`](workflows/winget-kdrive.yml) checks kStore production every 15 minutes, Monday to Friday from
 08:00 to 20:00 (Europe/Zurich), on the default branch. The
 **Run workflow** button accepts an exact installer version (including its build number); leave it blank for the current
-production release. Manual runs do not wait. An explicit version can submit an unpublished older release without
-replacing a newer submission.
+production release. Manual runs also submit versions previously rejected by the team. An explicit version can submit an
+unpublished older release without replacing a newer submission.
 
 ## Set up the publisher
 
@@ -14,8 +14,7 @@ replacing a newer submission.
    open and edit its pull requests in the public upstream repository. A classic PAT with `public_repo` from the
    publisher account can be used if permitted by organization policy. The caller repository's `GITHUB_TOKEN` cannot
    publish across repositories.
-3. Set `KCHAT_WEBHOOK_URL` to the notification channel's incoming webhook. People expected to cancel a run need write
-   access to the caller repository.
+3. Set `KCHAT_WEBHOOK_URL` to the notification channel's incoming webhook.
 4. Configure `INFOMANIAK_BOT_GPG_PRIVATE_KEY` (armored) and `INFOMANIAK_BOT_GPG_PASSPHRASE`. Register the matching
    public key and verify the key's primary email on the bot's GitHub account so commits show as Verified.
 
@@ -23,9 +22,8 @@ replacing a newer submission.
 
 - The workflow compares numeric versions with the published WinGet catalog and with manifest paths in open WinGet pull
   requests that name the package ID in the title or body. When there is no update it does not download the installer.
-- For a scheduled upgrade, kChat links to the Actions run. Use **Cancel workflow** within ten minutes to suppress that
-  exact version on future scheduled runs. A newer release still triggers a check; a manual run can override suppression.
-  At the end of the window, the workflow confirms that kStore still reports the same release and rechecks WinGet.
+- When a scheduled run finds a new release, it publishes it right away as a draft PR; the team review below decides
+  whether it goes forward. Versions rejected by the team are skipped by scheduled runs.
 - The publisher takes the production installer URL from kStore and uses the URL template only for explicitly selected
   versions. It verifies the downloaded installer against the `.sha256` sidecar next to it in storage.
   It regenerates manifests from the latest published version without rewriting the license URL.
@@ -33,18 +31,23 @@ replacing a newer submission.
   opens a separate PR. It does not change submissions from other publishers. It checks the current PR head before
   updating and GitHub rejects the push if that head has changed. New and updated submissions both use GPG-signed
   commits; signing failures stop the push.
-- Submissions are opened as draft PRs, and an updated submission is returned to draft. kChat links to the changes
-  for review. When one of the configured `approvers` approves the PR's current commit on `microsoft/winget-pkgs`,
-  the next check marks it ready for the WinGet maintainers and notifies kChat. Approved PRs are no longer updated; a
-  newer release opens a separate PR.
+- Submissions are opened as draft PRs, and an updated submission is returned to draft. The PR description and the
+  kChat message explain the review commands. The team's latest review on `microsoft/winget-pkgs` decides on the next
+  check:
+  - **Approve** on the current commit, by one of the configured `approvers`: the PR is marked ready for the WinGet
+    maintainers and kChat is notified.
+  - **Request changes**, by any configured approver: the PR is closed, the version is rejected, and kChat is told that
+    it will not be retried unless the workflow is run manually. A change request takes precedence over approvals;
+    dismissing it cancels it.
+  Reviewed PRs are no longer updated; a newer release opens a separate PR.
 - kChat reports PR creation and updates, then reports merges on a subsequent check. The fork's
   `winget-ci/<package>/pulls/*` tags are merge-notification receipts, removed after reporting the merge or detecting a
   closure without merge. Keep them even if the corresponding PR branch is deleted. Merge delivery is at least once
-  if a run is interrupted between posting and deleting a receipt. The `winget-ci/<package>/cancel/*` tags retain
-  canceled versions. To re-enable automatic submission of a suppressed version, delete just its cancellation tag.
+  if a run is interrupted between posting and deleting a receipt. The `winget-ci/<package>/cancel/*` tags record
+  rejected versions. To re-enable automatic submission of a rejected version, delete just its tag.
 
-GitHub schedules are best effort; they can be delayed. The ten-minute cancellation window starts after the kChat
-message is sent.
+GitHub schedules are best effort; they can be delayed. Reviews and merges are detected on the next scheduled check or
+manual run.
 
 ## Reuse for another project
 

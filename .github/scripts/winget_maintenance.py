@@ -7,7 +7,6 @@ import os
 import re
 import subprocess
 import tempfile
-import time
 from dataclasses import dataclass
 from email.utils import parseaddr
 from pathlib import Path
@@ -258,8 +257,8 @@ class Maintainer:
                 raise ValueError(f"Expected a single tracked pull request for {branch}")
             pull = pulls[0]
             if pull["state"] == "open":
-                if pull["draft"]:
-                    self.mark_ready_if_approved(pull)
+                if self.apply_team_review(pull, ref):
+                    continue
                 open_pulls.append(pull)
                 continue
             if pull["merged_at"]:
@@ -267,30 +266,57 @@ class Maintainer:
             self.delete_ref(ref)
         return open_pulls
 
-    def approver(self, pull):
-        """Return the approver of the pull request's current head, if any."""
+    def team_review(self, pull):
+        """Return the team's decision on the pull request as (state, reviewer), or (None, None)."""
         latest = {}
         for review in items(f"{self.upstream_api}/pulls/{pull['number']}/reviews"):
             if review["user"] and review["state"] in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
                 latest[review["user"]["login"].lower()] = review
-        for login, review in latest.items():
-            if (login in self.approvers and review["state"] == "APPROVED"
-                    and review["commit_id"] == pull["head"]["sha"]):
-                return review["user"]["login"]
-        return None
+        team = [review for login, review in latest.items() if login in self.approvers]
+        # A pending change request takes precedence over any approval.
+        for review in team:
+            if review["state"] == "CHANGES_REQUESTED":
+                return "CHANGES_REQUESTED", review["user"]["login"]
+        for review in team:
+            if review["state"] == "APPROVED" and review["commit_id"] == pull["head"]["sha"]:
+                return "APPROVED", review["user"]["login"]
+        return None, None
 
-    def mark_ready_if_approved(self, pull):
-        reviewer = self.approver(pull)
-        if not reviewer:
-            return
-        api("graphql", method="POST", data={
-            "query": "mutation ($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) "
-                     "{ pullRequest { isDraft } } }",
-            "variables": {"id": pull["node_id"]},
-        })
-        pull["draft"] = False
-        notify(f"**{self.package}**: {reviewer} approved [{pull['title']}]({pull['html_url']}); "
-               f"it is now ready for review by the WinGet maintainers.")
+    def apply_team_review(self, pull, tracking_ref):
+        """Act on the team's review; return True when the pull request was closed."""
+        state, reviewer = self.team_review(pull)
+        if state == "APPROVED" and pull["draft"]:
+            api("graphql", method="POST", data={
+                "query": "mutation ($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) "
+                         "{ pullRequest { isDraft } } }",
+                "variables": {"id": pull["node_id"]},
+            })
+            pull["draft"] = False
+            notify(f"**{self.package}**: {reviewer} approved [{pull['title']}]({pull['html_url']}); "
+                   f"it is now ready for review by the WinGet maintainers.")
+        if state != "CHANGES_REQUESTED":
+            return False
+
+        files = items(f"{self.upstream_api}/pulls/{pull['number']}/files")
+        versions = sorted({manifest_version(self.path, entry["filename"]) for entry in files} - {None},
+                          key=version_key)
+        for version in versions:
+            if not self.is_suppressed(version):
+                self.create_ref(self.suppression_ref(version), pull["head"]["sha"])
+        api(f"{self.upstream_api}/pulls/{pull['number']}", method="PATCH", data={"state": "closed"})
+        listed = ", ".join(versions) or "this version"
+        notify(f"**{self.package} {listed}**: {reviewer} requested changes on "
+               f"[{pull['title']}]({pull['html_url']}), so the pull request was closed. "
+               f"{listed} will not be retried automatically; run the workflow manually to submit it again.")
+        self.delete_ref(tracking_ref)
+        return True
+
+    def suppression_ref(self, version):
+        return f"{self.tags}/cancel/{version}"
+
+    def is_suppressed(self, version):
+        ref = self.suppression_ref(version)
+        return any(entry["ref"] == f"refs/{ref}" for entry in self.refs(ref))
 
     def catalog(self):
         head = api(f"{self.upstream_api}/git/ref/heads/{BASE}")["object"]["sha"]
@@ -365,6 +391,14 @@ class Maintainer:
             sources, release, installer_sha256(release), int(os.environ["WINGET_DISPLAY_COMPONENTS"]),
         )
         title = f"New version: {self.package} version {release.version}"
+        body = (
+            "Updates the previous published manifests and verifies the installer against its .sha256 sidecar.\n\n"
+            "---\n"
+            f"**Note for the {self.package} publishers:** this draft is managed by an automation. "
+            "On the latest commit, **Approve** to mark it ready for review by the WinGet maintainers, "
+            "or **Request changes** to close it. A closed version is not resubmitted automatically; "
+            "only a manual run of the publishing workflow can submit it again."
+        )
         for pull, files, versions in sorted(pending, key=lambda entry: entry[0]["number"], reverse=True):
             if max(map(version_key, versions)) >= version_key(release.version):
                 continue
@@ -377,7 +411,8 @@ class Maintainer:
                     })
                 self.commit(pull["head"]["ref"], pull["head"]["sha"], title, rendered, release.version,
                             [entry["filename"] for entry in files])
-                updated = api(f"{self.upstream_api}/pulls/{pull['number']}", method="PATCH", data={"title": title})
+                updated = api(f"{self.upstream_api}/pulls/{pull['number']}", method="PATCH",
+                              data={"title": title, "body": body})
                 return "updated", updated["html_url"]
 
         suffix = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
@@ -386,8 +421,7 @@ class Maintainer:
         self.commit(branch, base_sha, title, rendered, release.version, [])
         self.create_ref(f"{self.tags}/pulls/{suffix}", base_sha)
         pull = api(f"{self.upstream_api}/pulls", method="POST", data={
-            "base": BASE, "head": f"{self.owner}:{branch}", "title": title,
-            "body": "Updates the previous published manifests and verifies the installer against its .sha256 sidecar.",
+            "base": BASE, "head": f"{self.owner}:{branch}", "title": title, "body": body,
             "maintainer_can_modify": True,
             "draft": True,
         })
@@ -423,7 +457,7 @@ def main():
     if not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login) for login in approvers):
         raise ValueError("WINGET_APPROVERS must list GitHub logins separated by commas or whitespace")
     maintainer = Maintainer(os.environ["WINGET_PACKAGE"], os.environ["WINGET_FORK"], approvers)
-    default_branch = maintainer.verify_fork()
+    maintainer.verify_fork()
     tracked = maintainer.tracked_pulls()
     feed_url = os.environ["WINGET_KSTORE_URL"]
     requested = os.environ["WINGET_VERSION"].strip()
@@ -432,37 +466,17 @@ def main():
         release = Release(requested, os.environ["WINGET_MANUAL_INSTALLER_URL"].format(version=requested))
     else:
         release = production_release(feed_url)
+    if os.environ["GITHUB_EVENT_NAME"] == "schedule" and maintainer.is_suppressed(release.version):
+        print(f"{release.version} was rejected by the team; only a manual run can submit it.")
+        return
     candidate = maintainer.candidate(release, tracked, explicit=bool(requested))
     if not candidate:
         return
-    if os.environ["GITHUB_EVENT_NAME"] == "schedule":
-        gate = f"{maintainer.tags}/cancel/{release.version}"
-        if any(ref["ref"] == f"refs/{gate}" for ref in maintainer.refs(gate)):
-            print(f"Scheduled submission for {release.version} was canceled.")
-            return
-        fork_head = api(f"{maintainer.fork_api}/git/ref/heads/{quote(default_branch, safe='/')}")["object"]["sha"]
-        maintainer.create_ref(gate, fork_head)
-        run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-        try:
-            notify(f"**{maintainer.package} {release.version}**: Production upgrade detected. "
-                   f"A WinGet pull request will be submitted in 10 minutes. "
-                   f"[Click here to cancel]({run}) (use **Cancel workflow**). You have 10 minutes.")
-        except (OSError, ValueError):
-            maintainer.delete_ref(gate)
-            raise
-        time.sleep(600)
-        maintainer.delete_ref(gate)
-        if production_release(feed_url) != release:
-            print("Production changed during the cancellation window; leaving it for the next check.")
-            return
-        candidate = maintainer.candidate(release, maintainer.tracked_pulls(), explicit=False)
-        if not candidate:
-            return
     action, url = maintainer.publish(release, candidate)
     print(f"WinGet pull request {action}: {url}", flush=True)
     notify(f"**{maintainer.package} {release.version}**: WinGet draft pull request {action}. "
-           f"[Review the changes]({url}/files) and approve them with **Review changes > Approve**. "
-           f"The bot then marks the pull request ready for the WinGet maintainers.")
+           f"[Review the changes]({url}/files): **Approve** marks it ready for the WinGet maintainers, "
+           f"**Request changes** closes it and stops automatic retries of this version.")
 
 
 if __name__ == "__main__":

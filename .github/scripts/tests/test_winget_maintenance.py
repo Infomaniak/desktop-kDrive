@@ -158,7 +158,9 @@ def test_submissions_are_left_as_drafts(monkeypatch, existing):
 
     if existing is None:
         assert action == "opened"
-        assert next(call[2] for call in calls if call[1:2] == ("POST",))["draft"] is True
+        posted = next(call[2] for call in calls if call[1:2] == ("POST",))
+        assert posted["draft"] is True
+        assert "**Approve**" in posted["body"] and "**Request changes**" in posted["body"]
     else:
         assert action == "updated"
         converted = [i for i, call in enumerate(calls) if call[0] == "graphql"]
@@ -166,83 +168,91 @@ def test_submissions_are_left_as_drafts(monkeypatch, existing):
         assert not converted or converted[0] < calls.index(("commit",))
 
 
-def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeypatch):
+def test_rejected_version_is_skipped_on_schedule_but_manual_dispatch_can_publish(monkeypatch):
     env = {
         "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
         "WINGET_GPG_PRIVATE_KEY": "dummy", "WINGET_GPG_PASSPHRASE": "dummy", "WINGET_APPROVERS": "reviewer",
         "WINGET_PACKAGE": "Vendor.Application", "WINGET_FORK": "publisher/winget-pkgs",
         "WINGET_MANUAL_INSTALLER_URL": "https://example.test/{version}.exe",
         "WINGET_KSTORE_URL": "https://example.test/feed", "WINGET_VERSION": "",
-        "GITHUB_EVENT_NAME": "schedule", "GITHUB_SERVER_URL": "https://github.com",
-        "GITHUB_REPOSITORY": "publisher/source", "GITHUB_RUN_ID": "42",
+        "GITHUB_EVENT_NAME": "schedule",
     }
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     publisher = winget.Maintainer(env["WINGET_PACKAGE"], env["WINGET_FORK"])
     release = winget.Release("4.0.4.2", "https://example.test/4.0.4.2.exe")
-    refs = set()
     monkeypatch.setattr(winget, "Maintainer", lambda *_: publisher)
     monkeypatch.setattr(winget, "production_release", lambda *_: release)
-    monkeypatch.setattr(winget, "api", lambda _: {"object": {"sha": "tip"}})
     monkeypatch.setattr(publisher, "verify_fork", lambda: "master")
     monkeypatch.setattr(publisher, "tracked_pulls", list)
     monkeypatch.setattr(publisher, "candidate", lambda *_, **__: ("tip", "4.0.4.1", []))
-    monkeypatch.setattr(publisher, "refs", lambda _: [{"ref": f"refs/{ref}"} for ref in refs])
-    monkeypatch.setattr(publisher, "create_ref", lambda ref, _: refs.add(ref))
-    monkeypatch.setattr(publisher, "delete_ref", refs.remove)
+    rejected = {f"refs/{publisher.suppression_ref(release.version)}"}
+    monkeypatch.setattr(publisher, "refs", lambda prefix: [{"ref": ref} for ref in rejected if prefix in ref])
     publish = Mock(return_value=("opened", "https://example.test/pr"))
     monkeypatch.setattr(publisher, "publish", publish)
     notify = Mock()
     monkeypatch.setattr(winget, "notify", notify)
 
-    def cancel(wait):
-        assert wait == 600
-        assert "https://github.com/publisher/source/actions/runs/42" in notify.call_args.args[0]
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(winget.time, "sleep", cancel)
-    with pytest.raises(KeyboardInterrupt):
-        winget.main()
     winget.main()
     publish.assert_not_called()
-    assert notify.call_count == 1
+    notify.assert_not_called()
 
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
-    monkeypatch.setenv("WINGET_VERSION", release.version)
     winget.main()
     publish.assert_called_once_with(release, ("tip", "4.0.4.1", []))
+    notify.assert_called_once()
 
 
 def review(login, state, commit="tip"):
     return {"user": {"login": login}, "state": state, "commit_id": commit}
 
 
-@pytest.mark.parametrize(("reviews", "ready"), [
-    ([review("Desktop-Dev", "APPROVED")], True),
-    ([review("outsider", "APPROVED")], False),
-    ([review("desktop-dev", "APPROVED", commit="old")], False),
-    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "CHANGES_REQUESTED")], False),
-    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "COMMENTED")], True),
+@pytest.mark.parametrize(("reviews", "outcome"), [
+    ([review("Desktop-Dev", "APPROVED")], "ready"),
+    ([review("outsider", "APPROVED")], None),
+    ([review("outsider", "CHANGES_REQUESTED")], None),
+    ([review("desktop-dev", "APPROVED", commit="old")], None),
+    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "COMMENTED")], "ready"),
+    ([review("desktop-dev", "APPROVED"), review("desktop-dev", "CHANGES_REQUESTED")], "closed"),
+    ([review("desktop-dev", "CHANGES_REQUESTED", commit="old")], "closed"),
+    ([review("desktop-dev", "CHANGES_REQUESTED"), review("desktop-dev", "DISMISSED")], None),
+    ([review("desktop-dev", "APPROVED"), review("other-dev", "CHANGES_REQUESTED")], "closed"),
 ])
-def test_team_approval_of_current_head_marks_draft_ready(monkeypatch, reviews, ready):
-    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs", ["desktop-dev"])
-    tag = f"refs/{publisher.tags}/pulls/100-1"
+def test_team_review_marks_ready_or_closes_and_rejects_version(monkeypatch, reviews, outcome):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs", ["desktop-dev", "other-dev"])
+    tracking = f"{publisher.tags}/pulls/100-1"
     pull = {"number": 7, "node_id": "PR_7", "state": "open", "draft": True, "title": "New version",
             "html_url": "https://example.test/pr", "head": {"sha": "tip"}}
-    monkeypatch.setattr(publisher, "refs", lambda _: [{"ref": tag}])
-    monkeypatch.setattr(winget, "items", lambda endpoint: reviews if endpoint.endswith("/reviews") else [pull])
+    files = [{"filename": f"{publisher.path}/4.0.4.2/Vendor.Application.yaml", "status": "added"}]
+
+    def items(endpoint):
+        if endpoint.endswith("/reviews"):
+            return reviews
+        return files if endpoint.endswith("/files") else [pull]
+
+    refs = {f"refs/{tracking}"}
+    monkeypatch.setattr(winget, "items", items)
+    monkeypatch.setattr(publisher, "refs", lambda prefix: [{"ref": ref} for ref in refs if prefix in ref])
+    monkeypatch.setattr(publisher, "create_ref", lambda ref, sha: refs.add(f"refs/{ref}"))
+    monkeypatch.setattr(publisher, "delete_ref", lambda ref: refs.remove(f"refs/{ref}"))
     api = Mock()
     monkeypatch.setattr(winget, "api", api)
     notify = Mock()
     monkeypatch.setattr(winget, "notify", notify)
 
-    assert publisher.tracked_pulls() == [pull]
+    open_pulls = publisher.tracked_pulls()
 
-    assert api.called is ready
-    assert notify.called is ready
-    assert pull["draft"] is not ready
-    if ready:
+    assert open_pulls == ([] if outcome == "closed" else [pull])
+    assert notify.called is (outcome is not None)
+    assert pull["draft"] is (outcome != "ready")
+    if outcome == "ready":
         assert "markPullRequestReadyForReview" in api.call_args.kwargs["data"]["query"]
+    if outcome == "closed":
+        assert api.call_args.kwargs["data"] == {"state": "closed"}
+        assert refs == {f"refs/{publisher.suppression_ref('4.0.4.2')}"}
+        assert "will not be retried automatically" in notify.call_args.args[0]
+    else:
+        assert refs == {f"refs/{tracking}"}
 
 
 def test_merge_receipt_is_retained_until_notification_succeeds(monkeypatch):
