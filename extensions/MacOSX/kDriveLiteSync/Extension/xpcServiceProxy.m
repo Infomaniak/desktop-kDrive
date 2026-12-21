@@ -144,10 +144,6 @@
 
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path
 {
-    if (![_delegate endpointSecurityReady]) {
-        NSLog(@"[KD] Cannot register a folder before Endpoint Security is ready");
-        return;
-    }
     NSLog(@"[KD] registerFolder called");
     [_delegate registerFolder:appId folderPath:path];
 }
