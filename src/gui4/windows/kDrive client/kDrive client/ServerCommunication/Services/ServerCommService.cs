@@ -2249,9 +2249,9 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
         public async Task HandleFileOpeningStatusAsync(object? sender, SignalEventArgs args)
         {
             var signalData = args.SignalData;
-            if (signalData is null || !signalData.ContainsKey(JsonKeys.FileOpeningJobId) || !signalData.ContainsKey(JsonKeys.FileOpeningPhase) || !signalData.ContainsKey(JsonKeys.FileOpeningPercent) || !signalData.ContainsKey(JsonKeys.FileOpeningItemName))
+            if (signalData is null || !signalData.ContainsKey(JsonKeys.FileOpeningJobId) || !signalData.ContainsKey(JsonKeys.FileOpeningPhase) || !signalData.ContainsKey(JsonKeys.FileOpeningPercent) || !signalData.ContainsKey(JsonKeys.FileOpeningItemName) || !signalData.ContainsKey(JsonKeys.FileOpeningItemPath) || !signalData.ContainsKey(JsonKeys.FileOpeningReceivedBytes) || !signalData.ContainsKey(JsonKeys.FileOpeningTotalBytes))
             {
-                Logger.LogError($"One or more required parameters are missing in signal data: {JsonKeys.FileOpeningJobId}, {JsonKeys.FileOpeningPhase}, {JsonKeys.FileOpeningPercent}, {JsonKeys.FileOpeningItemName}. Signal data: {signalData}",
+                Logger.LogError($"One or more required parameters are missing in signal data: {JsonKeys.FileOpeningJobId}, {JsonKeys.FileOpeningPhase}, {JsonKeys.FileOpeningPercent}, {JsonKeys.FileOpeningItemName}, {JsonKeys.FileOpeningItemPath}, {JsonKeys.FileOpeningReceivedBytes}, {JsonKeys.FileOpeningTotalBytes}. Signal data: {signalData}",
                     "ServerCommService: Missing parameters for FILE_OPENING_STATUS signal");
                 return;
             }
@@ -2260,31 +2260,14 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
             FileOpeningPhase? phase = signalData[JsonKeys.FileOpeningPhase]?.AsValue().Deserialize<FileOpeningPhase>();
             Int32? percent = signalData[JsonKeys.FileOpeningPercent]?.AsValue().GetValue<Int32>();
             string? itemName = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemName]?.AsValue().GetValue<string>());
-            if (jobId is null || phase is null || percent is null || itemName is null)
+            string? itemPath = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemPath]?.AsValue().GetValue<string>());
+            Int64? receivedBytes = signalData[JsonKeys.FileOpeningReceivedBytes]?.AsValue().GetValue<Int64>();
+            Int64? totalBytes = signalData[JsonKeys.FileOpeningTotalBytes]?.AsValue().GetValue<Int64>();
+            if (jobId is null || phase is null || percent is null || itemName is null || itemPath is null || receivedBytes is null || totalBytes is null)
             {
-                Logger.LogError($"required parameter is null: jobId={jobId}, phase={phase}, percent={percent}",
+                Logger.LogError($"required parameter is null: jobId={jobId}, phase={phase}, percent={percent}, itemPath={itemPath}, receivedBytes={receivedBytes}, totalBytes={totalBytes}",
                     "ServerCommService: Null parameter for FILE_OPENING_STATUS signal");
                 return;
-            }
-
-            // The item path and the download progress in bytes were added later: they are absent from the signals of
-            // an older server, in which case the pop-up window simply shows no card path and no downloaded amount.
-            string itemPath = "";
-            if (signalData.ContainsKey(JsonKeys.FileOpeningItemPath))
-            {
-                itemPath = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemPath]?.AsValue().GetValue<string>()) ?? "";
-            }
-
-            Int64 receivedBytes = -1;
-            if (signalData.ContainsKey(JsonKeys.FileOpeningReceivedBytes))
-            {
-                receivedBytes = signalData[JsonKeys.FileOpeningReceivedBytes]?.AsValue().GetValue<Int64>() ?? -1;
-            }
-
-            Int64 totalBytes = -1;
-            if (signalData.ContainsKey(JsonKeys.FileOpeningTotalBytes))
-            {
-                totalBytes = signalData[JsonKeys.FileOpeningTotalBytes]?.AsValue().GetValue<Int64>() ?? -1;
             }
 
             await Utility.RunOnUIThread(() =>
@@ -2296,8 +2279,8 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                     Percent = percent.Value,
                     ItemName = itemName,
                     ItemPath = itemPath,
-                    ReceivedBytes = receivedBytes,
-                    TotalBytes = totalBytes,
+                    ReceivedBytes = receivedBytes.Value,
+                    TotalBytes = totalBytes.Value,
                 });
             });
         }
