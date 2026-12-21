@@ -21,11 +21,14 @@ namespace Infomaniak.kDrive.ViewModels
     {
         public ExclusionTemplate(string template, bool warning = true, bool isDefault = false)
         {
-
-            Template = template;
-            Warning = warning;
-            Default = isDefault;
-            IsSelected = false;
+            // Run the property assignments on the UI thread to avoid back and forth between threads when creating a new ExclusionTemplate from a background thread.
+            Utility.RunOnUIThread(() =>
+            {
+                Template = template;
+                Warning = warning;
+                Default = isDefault;
+                IsSelected = false;
+            });
         }
 
         public bool Warning

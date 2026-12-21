@@ -28,14 +28,18 @@ namespace Infomaniak.kDrive.ViewModels
     {
         public Node(NodeId nodeId, string name, Int64 size, NodeId parentNodeId, string path, DbId userDbId, DriveId driveId, bool accessDenied)
         {
-            NodeId = nodeId;
-            Name = name;
-            Size = size;
-            ParentNodeId = parentNodeId;
-            Path = path;
-            UserDbId = userDbId;
-            DriveId = driveId;
-            AccessDenied = accessDenied;
+            // Run the property assignments on the UI thread to avoid back and forth between threads when creating a new Node from a background thread.
+            Utility.RunOnUIThread(() =>
+            {
+                NodeId = nodeId;
+                Name = name;
+                Size = size;
+                ParentNodeId = parentNodeId;
+                Path = path;
+                UserDbId = userDbId;
+                DriveId = driveId;
+                AccessDenied = accessDenied;
+            });
         }
 
         public NodeId NodeId

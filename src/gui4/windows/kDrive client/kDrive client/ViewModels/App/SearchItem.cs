@@ -24,14 +24,18 @@ namespace Infomaniak.kDrive.ViewModels
     {
         public SearchItem(NodeId nodeId, string name, NodeType type, string path, string displayPath, DateTime modifiedTime, Int64 size, bool isAvailableLocally)
         {
-            NodeId = nodeId;
-            Name = name;
-            Type = type;
-            Path = path;
-            DisplayPath = displayPath;
-            ModifiedTime = modifiedTime;
-            Size = size;
-            IsAvailableLocally = isAvailableLocally;
+            // Run the property assignments on the UI thread to avoid back and forth between threads when creating a new SearchItem from a background thread.
+            Utility.RunOnUIThread(() =>
+            {
+                NodeId = nodeId;
+                Name = name;
+                Type = type;
+                Path = path;
+                DisplayPath = displayPath;
+                ModifiedTime = modifiedTime;
+                Size = size;
+                IsAvailableLocally = isAvailableLocally;
+            });
         }
 
         public NodeId NodeId
