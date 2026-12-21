@@ -1116,6 +1116,9 @@
 /* loco:698c49120217e0fe6308b0c2 */
 "labelSyncLocation" = "Plats";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Synkronisera dina kDrives på den här enheten";
+
 /* loco:69bbf39c8b5d154c9b0e76b2 */
 "labelSyncedFolders" = "Synkroniserade mappar";
 
@@ -1125,6 +1128,9 @@
 /* loco:698aeefb604e522161001392 */
 "labelTime" = "Tid";
 
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Välkommen till kDrive";
+
 /* loco:69a6994cc60d93f50404f812 */
 "labelXoverY" = "%@ av %@";
 
@@ -1133,12 +1139,6 @@
 
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Språk";
-
-/* loco:69c27b2e42605e30f007df82 */
-"labelSyncYourKDrive" = "Synkronisera dina kDrives på den här enheten";
-
-/* loco:69c2774e813277b70601f2c2 */
-"labelWelcomeToKDrive" = "Välkommen till kDrive";
 
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "Den fullständiga mappen är stor.\nFör att påskynda uppladdningen rekommenderar vi att du bara skickar den senaste kDrive-sessionen.";

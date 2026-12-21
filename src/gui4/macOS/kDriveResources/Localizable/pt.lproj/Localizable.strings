@@ -1116,6 +1116,9 @@
 /* loco:698c49120217e0fe6308b0c2 */
 "labelSyncLocation" = "Localização";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Sincronize os seus kDrives neste dispositivo";
+
 /* loco:69bbf39c8b5d154c9b0e76b2 */
 "labelSyncedFolders" = "Pastas sincronizadas";
 
@@ -1125,6 +1128,9 @@
 /* loco:698aeefb604e522161001392 */
 "labelTime" = "Tempo";
 
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Bem-vindo ao kDrive";
+
 /* loco:69a6994cc60d93f50404f812 */
 "labelXoverY" = "%@ de %@";
 
@@ -1133,12 +1139,6 @@
 
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Idioma";
-
-/* loco:69c27b2e42605e30f007df82 */
-"labelSyncYourKDrive" = "Sincronize os seus kDrives neste dispositivo";
-
-/* loco:69c2774e813277b70601f2c2 */
-"labelWelcomeToKDrive" = "Bem-vindo ao kDrive";
 
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "A pasta completa é grande.\nPara acelerar o envio, recomendamos enviar apenas a última sessão do kDrive.";
