@@ -97,6 +97,7 @@ class ComputeFSOperationWorker : public ISyncWorker {
         void deleteLocalDescendantOps(const NodeId &localNodeId);
 
         void updateUnsyncedList();
+        bool hasTmpBlacklistedItems() const;
         void logOperationGeneration(const ReplicaSide side, const FSOpPtr fsOp);
         void notifyIgnoredItem(const NodeId &nodeId, const SyncPath &relativePath, NodeType nodeType);
         ExitInfo blacklistItem(const SyncPath &relativeLocalPath);

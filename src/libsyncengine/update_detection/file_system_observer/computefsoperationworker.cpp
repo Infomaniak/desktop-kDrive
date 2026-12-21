@@ -152,20 +152,7 @@ void ComputeFSOperationWorker::execute() {
         // Do not update the revisions while items are temporarily blacklisted: their operations are not generated and
         // must be re-evaluated once the blacklist expires or the access is restored, which requires them to still be
         // detected as changed since the last recorded revision.
-        NodeSet tmpBlacklistedIds;
-        bool tmpBlacklistEmpty = true;
-        for (const auto blacklistType:
-             std::array<SyncNodeType, 2>{SyncNodeType::TmpLocalBlacklist, SyncNodeType::TmpRemoteBlacklist}) {
-            const ExitCode cacheExitCode = SyncNodeCache::instance()->syncNodes(syncDbId(), blacklistType, tmpBlacklistedIds);
-            if (cacheExitCode != ExitCode::Ok) {
-                LOGW_SYNCPAL_WARN(_logger, L"Error in SyncNodeCache::syncNodes: " << cacheExitCode);
-                tmpBlacklistEmpty = false; // Conservative: do not record the revisions if the check failed.
-                break;
-            }
-            tmpBlacklistEmpty = tmpBlacklistedIds.empty();
-            tmpBlacklistedIds.clear();
-            if (!tmpBlacklistEmpty) break;
-        }
+        const bool tmpBlacklistEmpty = !hasTmpBlacklistedItems();
 
         if (_syncPal->operationSet(ReplicaSide::Local)->nbOps() == 0 && tmpBlacklistEmpty) {
             _lastLocalSnapshotSyncedRevision = _syncPal->snapshot(ReplicaSide::Local)->revision();
@@ -948,6 +935,26 @@ void ComputeFSOperationWorker::updateUnsyncedList() {
 
     SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist,
                                          _localTmpUnsyncedList); // Only tmp list on local side
+}
+
+bool ComputeFSOperationWorker::hasTmpBlacklistedItems() const {
+    // The persisted temporary blacklist is the source of truth: it survives a sync restart and contains exactly the
+    // items the operation set computation skips.
+    NodeSet tmpBlacklistedIds;
+    for (const auto blacklistType:
+         std::array<SyncNodeType, 2>{SyncNodeType::TmpLocalBlacklist, SyncNodeType::TmpRemoteBlacklist}) {
+        const ExitCode cacheExitCode = SyncNodeCache::instance()->syncNodes(syncDbId(), blacklistType, tmpBlacklistedIds);
+        if (cacheExitCode != ExitCode::Ok) {
+            LOGW_SYNCPAL_WARN(_logger, L"Error in SyncNodeCache::syncNodes: " << cacheExitCode);
+            return true; // Fail closed: consider items blacklisted if the check failed.
+        }
+        if (!tmpBlacklistedIds.empty()) {
+            return true;
+        }
+        tmpBlacklistedIds.clear();
+    }
+
+    return false;
 }
 
 bool ComputeFSOperationWorker::addFolderToDelete(const SyncPath &path) {
