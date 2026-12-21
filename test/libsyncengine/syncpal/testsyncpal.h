@@ -39,6 +39,11 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testBlacklist);
         CPPUNIT_TEST(testWipeVirtualFiles);
         CPPUNIT_TEST(testHandleAccessUnknownErrorItem);
+        CPPUNIT_TEST(testItemSnapshotRevision);
+        CPPUNIT_TEST(testRefreshTmpBlacklist);
+        CPPUNIT_TEST(testRetryMissingLocalItem);
+        CPPUNIT_TEST(testClearTmpBlacklistPolicy);
+        CPPUNIT_TEST(testConcurrentTmpBlacklist);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -49,7 +54,6 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
     private:
         std::shared_ptr<SyncPal> _syncPal = nullptr;
         std::shared_ptr<MockVfs<VfsOff>> _mockVfs = nullptr;
-        std::shared_ptr<ParmsDb> _parmsDb = nullptr;
         LocalTemporaryDirectory _localTempDir = LocalTemporaryDirectory("TestSyncpal");
         LocalTemporaryDirectory _localParmsDbTempDir = LocalTemporaryDirectory("TestSyncpalParmsDbDir");
         int _driveDbId = 0;
@@ -66,6 +70,11 @@ class TestSyncPal : public CppUnit::TestFixture, public TestBase {
         void testBlacklist();
         void testWipeVirtualFiles();
         void testHandleAccessUnknownErrorItem();
+        void testItemSnapshotRevision();
+        void testRefreshTmpBlacklist();
+        void testRetryMissingLocalItem();
+        void testClearTmpBlacklistPolicy();
+        void testConcurrentTmpBlacklist();
 
         void testAll();
         void testConflictQueue();

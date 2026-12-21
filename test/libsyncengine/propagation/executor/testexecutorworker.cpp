@@ -1337,7 +1337,8 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedSubtree() {
     CPPUNIT_ASSERT(!ec);
 
     // Blacklist the child file, like the file system observer does on an access error.
-    _syncPal->_tmpBlacklistManager->blacklistItem("local_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local);
+    (void) _syncPal->_tmpBlacklistManager->blacklistItem("local_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local,
+                                                         std::nullopt);
 
     bool ignored = true;
     bool bypassProgressComplete = false;
@@ -1398,7 +1399,8 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedItemWithoutDatabasePa
     CPPUNIT_ASSERT(!ec);
 
     // The blacklisted child is recorded inside the deleted directory, through the production blacklisting.
-    _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local);
+    (void) _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local,
+                                                         std::nullopt);
 
     bool ignored = true;
     bool bypassProgressComplete = false;
@@ -1417,7 +1419,8 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedItemWithoutDatabasePa
     const SnapshotItem childItem("new_child_id", "snapshot_dir_id", Str("test_file.txt"), testhelpers::defaultTime,
                                  testhelpers::defaultTime, NodeType::File, testhelpers::defaultFileSize, false, true, true);
     CPPUNIT_ASSERT(liveSnapshot.updateItem(childItem));
-    _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("old_location/test_file.txt"), ReplicaSide::Local);
+    (void) _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("old_location/test_file.txt"), ReplicaSide::Local,
+                                                         std::nullopt);
 
     const ExitInfo exitInfo2 = _executorWorker->handleDeleteOp(syncOp, ignored, bypassProgressComplete);
     CPPUNIT_ASSERT(exitInfo2);
