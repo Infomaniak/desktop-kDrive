@@ -37,6 +37,7 @@
 
 @property(weak) id<XPCServiceProxyDelegate> delegate;
 @property(retain) NSMutableDictionary<NSString *, NSXPCConnection *> *connectionMap;
+@property(retain) NSLock *connectionMapLock;
 @property(retain) NSString *serviceName;
 @property(retain) NSXPCListener *listener;
 

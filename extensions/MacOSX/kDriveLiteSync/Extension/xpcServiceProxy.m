@@ -36,24 +36,38 @@
     newConnection.interruptionHandler = ^{
         // The app has exited or crashed
         NSLog(@"[KD] Connection with app interrupted");
+        NSString *removedAppId = nil;
+        [self.connectionMapLock lock];
         for (NSString *appId in self.connectionMap) {
             if ([self.connectionMap objectForKey:appId] == newConnection) {
-                [self.delegate connectionEnded:appId];
+                removedAppId = appId;
                 [self.connectionMap removeObjectForKey:appId];
                 break;
             }
+        }
+        [self.connectionMapLock unlock];
+
+        if (removedAppId) {
+            [self.delegate connectionEnded:removedAppId];
         }
     };
     
     newConnection.invalidationHandler = ^{
         // Connection can not be formed or has terminated and may not be re-established
         NSLog(@"[KD] Connection with app invalidated");
+        NSString *removedAppId = nil;
+        [self.connectionMapLock lock];
         for (NSString *appId in self.connectionMap) {
             if ([self.connectionMap objectForKey:appId] == newConnection) {
-                [self.delegate connectionEnded:appId];
+                removedAppId = appId;
                 [self.connectionMap removeObjectForKey:appId];
                 break;
             }
+        }
+        [self.connectionMapLock unlock];
+
+        if (removedAppId) {
+            [self.delegate connectionEnded:removedAppId];
         }
     };
             
@@ -68,7 +82,9 @@
           return;
       }
       NSLog(@"[KD] App id: %@", appId);
+      [self.connectionMapLock lock];
       [self.connectionMap setObject:newConnection forKey:appId];
+      [self.connectionMapLock unlock];
     }];
 
     return YES;
@@ -82,6 +98,7 @@
     _serviceName = serviceName;
     _listener = nil;
     _connectionMap =  [[NSMutableDictionary alloc] init];
+    _connectionMapLock = [[NSLock alloc] init];
 
 	return self;
 }
@@ -106,7 +123,9 @@
 - (void)sendMessage:(NSString *)appId filePath:(NSString *)path query:(NSString *)verb
 {
     NSLog(@"[KD] Send message to app %@: %@:%@", appId, verb, path);
+    [self.connectionMapLock lock];
     NSXPCConnection *connexion = [self.connectionMap objectForKey:appId];
+    [self.connectionMapLock unlock];
     if (connexion == nil) {
         NSLog(@"[KD] Connexion to app not found");
     }
