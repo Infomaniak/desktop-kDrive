@@ -168,7 +168,8 @@ bool PlatformInconsistencyCheckerUtility::isNameTooLong(const SyncName &name) co
 
 // return false if the file name is ok
 // true if the file name has been fixed
-bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &name) {
+bool PlatformInconsistencyCheckerUtility::checkReservedNames(
+        const SyncName &name, [[maybe_unused]] std::optional<bool> hasReservedNameExtensionRedirection) {
     if (name.empty()) {
         return false;
     }
@@ -192,18 +193,24 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
         return true;
     }
 
-    // Win32 redirects a final path component whose name matches a reserved device name to the corresponding device,
+    // Win32 resolves a final path component whose name matches a reserved device name as the corresponding device,
     // even when the name is followed by an extension: 'CON.xlsx' is resolved as the console device and can neither be
-    // created nor queried on Windows.
+    // created nor queried on the affected Windows versions.
     // See https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
-    // The reserved device names are therefore matched against the part of the name preceding the first dot.
+    // The reserved device names are therefore matched against the part of the name preceding the first dot. However,
+    // whether this redirection applies varies across Windows versions: recent versions create and query such files
+    // normally. Names with an extension are thus only rejected when the system actually resolves them as a device, to
+    // avoid rejecting files that the local file system handles fine.
     const SyncName baseName = name.substr(0, name.find(Str('.')));
-
-    for (const auto &reserved: reservedWinNames) {
-        if (CommonUtility::startsWithInsensitive(baseName, Str2SyncName(reserved)) && baseName.size() == reserved.size()) {
-            LOGW_INFO(Log::instance()->getLogger(), L"Name '" << SyncName2WStr(name) << L"' contains the reserved device name '"
-                                                              << Str2SyncName(reserved) << L"' on the filesystem");
-            return true;
+    const bool hasExtension = baseName.size() != name.size();
+    if (!hasExtension || hasReservedNameExtensionRedirection.value_or(IoHelper::reservedNamesWithExtensionAreRedirected())) {
+        for (const auto &reserved: reservedWinNames) {
+            if (CommonUtility::startsWithInsensitive(baseName, Str2SyncName(reserved)) && baseName.size() == reserved.size()) {
+                LOGW_INFO(Log::instance()->getLogger(), L"Name '" << SyncName2WStr(name)
+                                                                  << L"' contains the reserved device name '"
+                                                                  << Str2SyncName(reserved) << L"' on the filesystem");
+                return true;
+            }
         }
     }
 

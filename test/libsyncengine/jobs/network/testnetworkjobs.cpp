@@ -2296,12 +2296,12 @@ void TestNetworkJobs::testGetNetworkErrorCode() {
     // "file_already_exists_error" is returned by the backend for create operations refused because an item with the same
     // name already exists. It must map to DestinationAlreadyExists so that the executor handles it as ExitCause::FileExists
     // instead of treating it as an unhandled unknown error.
-    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::DestinationAlreadyExists, getNetworkErrorCode("destination_already_exists"));
-    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::DestinationAlreadyExists, getNetworkErrorCode("file_already_exists_error"));
-    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::ConflictError, getNetworkErrorCode("conflict_error"));
+    CPPUNIT_ASSERT(NetworkErrorCode::DestinationAlreadyExists == getNetworkErrorCode("destination_already_exists"));
+    CPPUNIT_ASSERT(NetworkErrorCode::DestinationAlreadyExists == getNetworkErrorCode("file_already_exists_error"));
+    CPPUNIT_ASSERT(NetworkErrorCode::ConflictError == getNetworkErrorCode("conflict_error"));
 
     // Unlisted codes must stay unknown so that they keep the default handling.
-    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::UnknownError, getNetworkErrorCode("file_already_exists"));
-    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::UnknownError, getNetworkErrorCode(""));
+    CPPUNIT_ASSERT(NetworkErrorCode::UnknownError == getNetworkErrorCode("file_already_exists"));
+    CPPUNIT_ASSERT(NetworkErrorCode::UnknownError == getNetworkErrorCode(""));
 }
 } // namespace KDC

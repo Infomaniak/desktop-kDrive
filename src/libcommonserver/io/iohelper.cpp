@@ -690,6 +690,37 @@ bool IoHelper::checkIfPathExists(const SyncPath &path, bool &exists, IoError &io
     return ioError == IoError::Success || ioError == IoError::FileNameTooLong || isExpectedError(ioError);
 }
 
+bool IoHelper::reservedNamesWithExtensionAreRedirected() noexcept {
+#if defined(KD_WINDOWS)
+    // Whether Win32 resolves a final path component made of a reserved device name followed by an extension as the
+    // corresponding device (e.g. 'CON.xlsx' resolved as the console device) varies across Windows versions: recent
+    // versions create and query such files normally. Detect it once with the same standard filesystem query used by
+    // checkIfPathExists: on systems without the redirection, the query reports that the nonexistent probe item does
+    // not exist, while on systems with the redirection, the query hits the device and reports any other status.
+    // Fail safe: if the probe cannot run, report the redirection as active so that items that could not be synced
+    // anyway on an affected system keep being rejected.
+    static const bool cached = [] {
+        SyncPath tempDirPath;
+        if (const auto exitInfo = CommonUtility::tempDirectoryPath(tempDirPath); !exitInfo) {
+            LOGW_WARN(logger(), L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
+            return true;
+        }
+
+        const SyncName probeFilename = Str2SyncName("CON.") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum(12)) +
+                                       Str2SyncName(".kdriveprobe");
+        std::error_code ec;
+        const auto status = std::filesystem::symlink_status(tempDirPath / probeFilename, ec);
+        const bool redirected = status.type() != std::filesystem::file_type::not_found;
+        LOGW_INFO(logger(), L"Reserved device names followed by an extension are " << (redirected ? L"" : L"not ")
+                                                                                   << L"redirected on this system");
+        return redirected;
+    }();
+    return cached;
+#else
+    return false;
+#endif
+}
+
 bool IoHelper::checkIfPathExistsWithSameNodeId(const SyncPath &path, const NodeId &nodeId, bool &existsWithSameId,
                                                NodeId &otherNodeId, IoError &ioError, PathCheckOption option) noexcept {
     existsWithSameId = false;

@@ -29,6 +29,8 @@ extension HomeState {
             return KDriveLocalizable.synchroInProgress
         case .synchroIsPaused:
             return KDriveLocalizable.synchroPaused
+        case .noSync:
+            return KDriveLocalizable.labelWelcomeToKDrive
         }
     }
 }
