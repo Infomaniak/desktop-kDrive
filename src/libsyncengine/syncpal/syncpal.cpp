@@ -803,41 +803,27 @@ ExitInfo SyncPal::addDlDirectJob(const SyncPath &relativePath, const SyncPath &a
     // the job feeding the fetch is registered here before it runs, so the check cannot race the priming. A second
     // request for the same item joins the in-flight download: its observers are attached to the running job, so its
     // window mirrors the shared progress and closes when the download completes.
-    {
-        const std::scoped_lock lock(_directDownloadJobsMapMutex);
-        if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath);
-            pathMapIt != _syncPathToDownloadJobMap.end()) {
-            LOGW_INFO(_logger,
-                      L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
-            attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
-            // The coalesced request must still count as a pending child of the folder being hydrated (if any): the
-            // folder is reported as hydrated only when the last pending child, this one included, terminates.
-            if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
-                (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
-            }
-            return ExitCode::Ok;
-        }
-    }
-
-    std::shared_ptr<DownloadJob> job = nullptr;
-    if (const auto exitInfo = prepareDirectDownloadJob(relativePath, absoluteLocalPath, primeHydrationFetch, job); !exitInfo) {
-        return exitInfo;
-    }
-
     const std::scoped_lock lock(_directDownloadJobsMapMutex);
-    // Another request may have started a download for the same item while this one was preparing its job: join the
-    // in-flight download instead of enqueueing a competing one. The re-check and the registration happen under the
-    // same lock, so exactly one of the two requests wins. The speculative job is destroyed without ever being queued.
     if (const auto pathMapIt = _syncPathToDownloadJobMap.find(absoluteLocalPath); pathMapIt != _syncPathToDownloadJobMap.end()) {
         LOGW_INFO(_logger,
                   L"A direct download is already in flight for this item - " << Utility::formatSyncPath(absoluteLocalPath));
         attachDirectDownloadObservers(pathMapIt->second, observer, progressObserver, progressSizeObserver);
-        // Same as above: keep the coalesced child in the folder's pending set.
+        // The coalesced request must still count as a pending child of the folder being hydrated (if any): the
+        // folder is reported as hydrated only when the last pending child, this one included, terminates.
         if (!parentFolderPath.empty() && _folderHydrationInProgress.contains(parentFolderPath)) {
             (void) _folderHydrationInProgress[parentFolderPath].emplace(absoluteLocalPath);
         }
         return ExitCode::Ok;
     }
+
+    // The job preparation runs under the lock: it only performs short file system and database reads and the
+    // construction of the job — nothing that acquires this mutex or waits on another thread — so holding the lock
+    // removes the need for a second in-flight check after the preparation.
+    std::shared_ptr<DownloadJob> job = nullptr;
+    if (const auto exitInfo = prepareDirectDownloadJob(relativePath, absoluteLocalPath, primeHydrationFetch, job); !exitInfo) {
+        return exitInfo;
+    }
+
     (void) _directDownloadJobsMap.try_emplace(job->jobId(), job);
     (void) _syncPathToDownloadJobMap.try_emplace(absoluteLocalPath, job->jobId());
     auto &observers = _directDownloadObserversMap[job->jobId()];
