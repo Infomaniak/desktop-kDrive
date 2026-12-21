@@ -945,8 +945,9 @@ void ComputeFSOperationWorker::updateUnsyncedList() {
 }
 
 bool ComputeFSOperationWorker::hasTmpBlacklistedItems() const {
-    // The persisted temporary blacklist is the source of truth: it survives a sync restart and contains exactly the
-    // items the operation set computation skips.
+    // The persisted temporary blacklist mirrors the in-memory error maps that the operation set computation skips:
+    // every blacklisted item is present in both structures. It does not survive a sync restart, as SyncPal::start()
+    // clears it.
     NodeSet tmpBlacklistedIds;
     for (const auto blacklistType:
          std::array<SyncNodeType, 2>{SyncNodeType::TmpLocalBlacklist, SyncNodeType::TmpRemoteBlacklist}) {
