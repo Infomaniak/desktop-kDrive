@@ -210,20 +210,26 @@ void TestPlatformInconsistencyCheckerWorker::testCheckReservedNames() {
     }
 
 #if defined(KD_WINDOWS)
-    std::array<SyncName, 7> reservedWinNames{
-            {Str("...."), Str("CON"), Str("LPT5"), Str("COM8"), Str("NUL"), Str("AUX"), Str("test.")}};
+    std::array<SyncName, 8> reservedWinNames{
+            {Str("...."), Str("CON"), Str("CoN"), Str("LPT5"), Str("COM8"), Str("NUL"), Str("AUX"), Str("test.")}};
 
     for (const auto &name: reservedWinNames) {
-        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+        // Bare reserved device names are rejected even on systems that do not redirect names with an extension.
+        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name, false));
     }
 
     // A reserved device name also applies when followed by an extension, and the match is made on the part of the name
     // preceding the first dot: 'CON.xlsx' is resolved as the console device by Win32 and cannot be created on Windows.
-    std::array<SyncName, 7> reservedWinNamesWithExtension{
-            {Str("CON.xlsx"), Str("con.XLSX"), Str("NUL.tar.gz"), Str("LPT1.log"), Str("Aux.pdf"), Str("COM1.dat"), Str("CoN")}};
+    std::array<SyncName, 6> reservedWinNamesWithExtension{
+            {Str("CON.xlsx"), Str("con.XLSX"), Str("NUL.tar.gz"), Str("LPT1.log"), Str("Aux.pdf"), Str("COM1.dat")}};
 
     for (const auto &name: reservedWinNamesWithExtension) {
-        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name));
+        CPPUNIT_ASSERT(PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name, true));
+    }
+
+    // On systems that do not redirect reserved device names followed by an extension, such files are allowed.
+    for (const auto &name: reservedWinNamesWithExtension) {
+        CPPUNIT_ASSERT(!PlatformInconsistencyCheckerUtility::instance()->checkReservedNames(name, false));
     }
 
     // Names whose part preceding the first dot is not a reserved device name are allowed, even if they start with a
