@@ -27,7 +27,20 @@
 namespace KDC {
 
 class LiteSyncCommClientPrivate;
-using LiteSyncEndpointSecurityStatusCallback = std::function<void(bool authorized, bool ready, const std::string &errorDescr)>;
+
+struct LiteSyncStatus {
+        enum class State : uint8_t {
+            ActivationUnavailable,
+            Disabled,
+            PermissionDenied,
+            ProbeUnavailable,
+            SubscriptionNotReady,
+            Ready
+        };
+
+        State state;
+        std::string error;
+};
 
 class LiteSyncCommClient {
     public:
@@ -35,9 +48,10 @@ class LiteSyncCommClient {
         void operator=(const LiteSyncCommClient &) = delete;
         static LiteSyncCommClient *_Nonnull instance(log4cplus::Logger logger, ExecuteCommand executeCommand);
         static bool vfsGetStatus(const SyncPath &absoluteFilePath, VfsStatus &vfsStatus, log4cplus::Logger &logger) noexcept;
-        static void checkEndpointSecurityStatus(log4cplus::Logger logger, LiteSyncEndpointSecurityStatusCallback callback);
-        static bool waitForEndpointSecurityStatus(bool &authorized, bool &ready, std::string &errorDescr,
-                                                  log4cplus::Logger logger);
+        using StatusCallback = std::function<void(LiteSyncStatus)>;
+        // The system extension listing is synchronous; call this from a worker thread.
+        static void checkStatus(const StatusCallback &callback);
+        static LiteSyncStatus waitForStatus();
 
         ~LiteSyncCommClient();
 

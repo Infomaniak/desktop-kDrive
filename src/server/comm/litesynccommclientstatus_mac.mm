@@ -24,10 +24,6 @@
 #import <EndpointSecurity/EndpointSecurity.h>
 
 #include "libcommon/utility/utility.h"
-#include "libcommonserver/log/log.h"
-
-#include <log4cplus/loggingmacros.h>
-
 #include <future>
 #include <mutex>
 
@@ -58,21 +54,13 @@ constexpr int64_t endpointSecurityStatusTimeoutSeconds = 2;
 
 struct EndpointSecurityStatusCompletion {
         std::mutex mutex;
-        bool completed{false};
         NSXPCConnection *connection{nil};
-        LiteSyncEndpointSecurityStatusCallback callback;
+        LiteSyncCommClient::StatusCallback callback;
 };
 
-} // namespace
+using State = LiteSyncStatus::State;
 
-// Built into the host rather than the VFS plugin so onboarding can query status before a sync exists.
-void LiteSyncCommClient::checkEndpointSecurityStatus(log4cplus::Logger logger,
-                                                     const LiteSyncEndpointSecurityStatusCallback callback) {
-    if (!callback) {
-        LOG_WARN(logger, "Missing LiteSync Endpoint Security status callback");
-        return;
-    }
-
+void probeEndpointSecurity(const LiteSyncCommClient::StatusCallback &callback) {
     @autoreleasepool {
         NSString *serviceName = [NSString stringWithUTF8String:CommonUtility::liteSyncExtBundleId().c_str()];
         NSXPCConnection *connection = [[NSXPCConnection alloc] initWithMachServiceName:serviceName options:0];
@@ -84,15 +72,14 @@ void LiteSyncCommClient::checkEndpointSecurityStatus(log4cplus::Logger logger,
         completionState->connection = connection;
         completionState->callback = callback;
 
-        void (^complete)(int32_t, BOOL, NSString *) = ^(int32_t value, BOOL subscriptionReady, NSString *failure) {
+        void (^complete)(LiteSyncStatus) = ^(LiteSyncStatus status) {
           NSXPCConnection *completedConnection = nil;
-          LiteSyncEndpointSecurityStatusCallback completedCallback;
+          LiteSyncCommClient::StatusCallback completedCallback;
           {
               const std::scoped_lock lock(completionState->mutex);
-              if (completionState->completed) {
+              if (!completionState->connection) {
                   return;
               }
-              completionState->completed = true;
               completedConnection = completionState->connection;
               completionState->connection = nil;
               completedCallback = std::move(completionState->callback);
@@ -102,56 +89,61 @@ void LiteSyncCommClient::checkEndpointSecurityStatus(log4cplus::Logger logger,
           completedConnection.invalidationHandler = nil;
           [completedConnection invalidate];
 
-          bool authorized = false;
-          bool ready = false;
-          std::string errorDescr;
-          if (failure) {
-              errorDescr = [failure UTF8String];
-          } else if (value == ES_NEW_CLIENT_RESULT_SUCCESS) {
-              authorized = true;
-              ready = subscriptionReady;
-              if (!ready) {
-                  errorDescr = "LiteSync Endpoint Security subscription is not ready";
-              }
-          } else if (value != ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED) {
-              errorDescr = "LiteSync Endpoint Security initialization failed: " + std::to_string(value);
-          }
-
-          completedCallback(authorized, ready, errorDescr);
+          completedCallback(std::move(status));
         };
-        connection.interruptionHandler = ^{ complete(-1, NO, @"LiteSync permission-check connection interrupted"); };
-        connection.invalidationHandler = ^{ complete(-1, NO, @"LiteSync permission-check connection invalidated"); };
+        connection.interruptionHandler =
+                ^{ complete({State::ProbeUnavailable, "LiteSync permission-check connection interrupted"}); };
+        connection.invalidationHandler =
+                ^{ complete({State::ProbeUnavailable, "LiteSync permission-check connection invalidated"}); };
         [connection resume];
-        [[connection remoteObjectProxyWithErrorHandler:^(NSError *error) { complete(-1, NO, error.localizedDescription); }]
-                getEndpointSecurityStatusWithReply:^(int32_t value, BOOL subscribed) { complete(value, subscribed, nil); }];
+        [[connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+          complete({State::ProbeUnavailable, error.localizedDescription.UTF8String});
+        }] getEndpointSecurityStatusWithReply:^(int32_t value, BOOL subscribed) {
+          switch (value) {
+              case ES_NEW_CLIENT_RESULT_SUCCESS:
+                  complete(subscribed ? LiteSyncStatus{State::Ready, {}}
+                                      : LiteSyncStatus{State::SubscriptionNotReady,
+                                                       "LiteSync Endpoint Security subscription is not ready"});
+                  break;
+              case ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED:
+                  complete({State::PermissionDenied, {}});
+                  break;
+              default:
+                  complete({State::ProbeUnavailable,
+                            "LiteSync Endpoint Security initialization failed: " + std::to_string(value)});
+                  break;
+          }
+        }];
 
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, endpointSecurityStatusTimeoutSeconds * NSEC_PER_SEC),
-                       dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-                         complete(
-                                 -1, NO,
-                                 @"Timed out checking LiteSync Endpoint Security status (extension unavailable or incompatible)");
-                       });
+        dispatch_after(
+                dispatch_time(DISPATCH_TIME_NOW, endpointSecurityStatusTimeoutSeconds * NSEC_PER_SEC),
+                dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                  complete({State::ProbeUnavailable,
+                            "Timed out checking LiteSync Endpoint Security status (extension unavailable or incompatible)"});
+                });
     }
 }
 
-// GUI jobs execute on a Poco worker, so this wrapper never waits on the AppServer event loop.
-bool LiteSyncCommClient::waitForEndpointSecurityStatus(bool &authorized, bool &ready, std::string &errorDescr,
-                                                       log4cplus::Logger logger) {
-    std::promise<std::tuple<bool, bool, std::string>> resultPromise;
-    auto resultFuture = resultPromise.get_future();
-    checkEndpointSecurityStatus(
-            logger, [&resultPromise](const bool resultAuthorized, const bool resultReady, const std::string &resultErrorDescr) {
-                resultPromise.set_value({resultAuthorized, resultReady, resultErrorDescr});
-            });
-    const auto [resultAuthorized, resultReady, resultErrorDescr] = resultFuture.get();
-    authorized = resultAuthorized;
-    ready = resultReady;
-    errorDescr = resultErrorDescr;
-    if (!errorDescr.empty()) {
-        LOG_WARN(logger, errorDescr);
-        return false;
+} // namespace
+
+// Built into the host rather than the VFS plugin so onboarding can query status before a sync exists.
+void LiteSyncCommClient::checkStatus(const StatusCallback &callback) {
+    bool enabled = false;
+    std::string error;
+    if (!CommonUtility::isLiteSyncExtEnabled(enabled, error)) {
+        callback({State::ActivationUnavailable, std::move(error)});
+    } else if (!enabled) {
+        callback({State::Disabled, {}});
+    } else {
+        probeEndpointSecurity(callback);
     }
-    return true;
+}
+
+LiteSyncStatus LiteSyncCommClient::waitForStatus() {
+    const auto resultPromise = std::make_shared<std::promise<LiteSyncStatus>>();
+    auto resultFuture = resultPromise->get_future();
+    checkStatus([resultPromise](LiteSyncStatus status) { resultPromise->set_value(std::move(status)); });
+    return resultFuture.get();
 }
 
 } // namespace KDC

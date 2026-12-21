@@ -1032,14 +1032,13 @@ std::string AppServer::appUID() const {
 }
 
 #if defined(KD_MACOS)
-bool AppServer::noMacVfsSync() {
-    const std::scoped_lock lock(vfsMapMutex);
+bool AppServer::hasMacVfsSyncLocked() const {
     for (const auto &[_, vfs]: vfsMap) {
         if (vfs->mode() == VirtualFileMode::Mac) {
-            return false;
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 void AppServer::checkMacVfsAuthsAsync() {
@@ -1049,41 +1048,24 @@ void AppServer::checkMacVfsAuthsAsync() {
 
     _liteSyncStatusCheckInProgress = true;
     QPointer<AppServer> weakThis = this;
-    const auto dispatchResult = [weakThis](const bool extensionEnabled, const bool authorized, const bool ready,
-                                           const std::string &errorDescr) {
-        auto *application = QCoreApplication::instance();
+    const auto dispatchResult = [weakThis](LiteSyncStatus status) {
+        auto *const application = QCoreApplication::instance();
         if (!application) {
             return;
         }
         (void) QMetaObject::invokeMethod(
                 application,
-                [weakThis, extensionEnabled, authorized, ready, errorDescr] {
+                [weakThis, status = std::move(status)] {
                     if (weakThis) {
-                        weakThis->onMacVfsAuthsChecked(extensionEnabled, authorized, ready, errorDescr);
+                        weakThis->onMacVfsAuthsChecked(status);
                     }
                 },
                 Qt::QueuedConnection);
     };
-    const auto logger = _logger;
-    _liteSyncStatusThread = std::jthread([logger, dispatchResult] {
-        bool extensionEnabled = false;
-        std::string errorDescr;
-        if (!CommonUtility::isLiteSyncExtEnabled(extensionEnabled, errorDescr)) {
-            dispatchResult(false, false, false, errorDescr);
-            return;
-        }
-        if (!extensionEnabled) {
-            dispatchResult(false, false, false, {});
-            return;
-        }
-        LiteSyncCommClient::checkEndpointSecurityStatus(
-                logger, [dispatchResult](const bool authorized, const bool ready, const std::string &errorDescr) {
-                    dispatchResult(true, authorized, ready, errorDescr);
-                });
-    });
+    _liteSyncStatusThread = std::jthread([dispatchResult] { LiteSyncCommClient::checkStatus(dispatchResult); });
 }
 
-void AppServer::setMacVfsPermissionError(const ExitCause cause) {
+void AppServer::reportMacVfsPermissionDenied() {
     const std::scoped_lock lock(vfsMapMutex);
     for (const auto &[syncDbId, vfs]: vfsMap) {
         if (vfs->mode() != VirtualFileMode::Mac) {
@@ -1091,10 +1073,8 @@ void AppServer::setMacVfsPermissionError(const ExitCause cause) {
         }
 
         resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
-        if (cause == ExitCause::LiteSyncNotAllowed) {
-            resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
-            addError(Error(syncDbId, ERR_ID, ExitCode::SystemError, cause));
-        }
+        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
+        addError(Error(syncDbId, ERR_ID, ExitCode::SystemError, ExitCause::LiteSyncNotAllowed));
     }
 }
 
@@ -1116,28 +1096,25 @@ void AppServer::stopMacVfsSyncs() {
     }
 }
 
-void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool authorized, const bool ready,
-                                     const std::string &errorDescr) {
+void AppServer::onMacVfsAuthsChecked(const LiteSyncStatus &status) {
     _liteSyncStatusCheckInProgress = false;
 
-    if (!errorDescr.empty()) {
-        LOG_WARN(_logger, errorDescr);
-        return;
-    }
-    if (!extensionEnabled) {
-        LOG_WARN(_logger, "LiteSync extension is not enabled");
-        stopMacVfsSyncs();
-        setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
-        return;
-    }
-    if (!authorized) {
-        LOG_WARN(_logger, "LiteSync extension requires Full Disk Access");
-        stopMacVfsSyncs();
-        setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
-        return;
-    }
-    if (!ready) {
-        return;
+    using State = LiteSyncStatus::State;
+    switch (status.state) {
+        case State::ActivationUnavailable:
+        case State::ProbeUnavailable:
+        case State::SubscriptionNotReady:
+            LOG_WARN(_logger, status.error);
+            return;
+        case State::Disabled:
+        case State::PermissionDenied:
+            LOG_WARN(_logger, (status.state == State::Disabled ? "LiteSync extension is not enabled"
+                                                               : "LiteSync extension requires Full Disk Access"));
+            stopMacVfsSyncs();
+            reportMacVfsPermissionDenied();
+            return;
+        case State::Ready:
+            break;
     }
 
     LOG_INFO(_logger, "LiteSync extension is ready");
@@ -2981,14 +2958,11 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
     // vfsMapMutex also guards the VFS flags shared with the AppServer thread.
     const std::scoped_lock lock(vfsMapMutex);
 #if defined(KD_MACOS)
-    if (sync.virtualFileMode() == VirtualFileMode::Mac) {
-        // If the sync is the first with Mac vfs mode, reset installation/activation/connection flags
-        if (noMacVfsSync()) {
-            _vfsInstallationDone = false;
-            _vfsActivationDone = false;
-            _vfsConnectionDone = false;
-            _liteSyncPermissionsConfirmed = false;
-        }
+    if (sync.virtualFileMode() == VirtualFileMode::Mac && !hasMacVfsSyncLocked()) {
+        _vfsInstallationDone = false;
+        _vfsActivationDone = false;
+        _vfsConnectionDone = false;
+        _liteSyncPermissionsConfirmed = false;
     }
 #endif
 
@@ -3717,9 +3691,10 @@ void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
     bool checkMacVfsAuths = false;
     // Never block the event loop: if a GUI job holds the lock (e.g. LiteSync installation), retry on the next tick.
-    if (std::unique_lock lock(vfsMapMutex, std::try_to_lock); lock.owns_lock()) {
-        checkMacVfsAuths = !noMacVfsSync() && _vfsInstallationDone &&
-                           (!_vfsActivationDone || !_vfsConnectionDone || !_liteSyncPermissionsConfirmed);
+    if (const std::unique_lock lock(vfsMapMutex, std::try_to_lock); lock.owns_lock()) {
+        checkMacVfsAuths = _vfsInstallationDone &&
+                           (!_vfsActivationDone || !_vfsConnectionDone || !_liteSyncPermissionsConfirmed) &&
+                           hasMacVfsSyncLocked();
     }
     if (checkMacVfsAuths) {
         checkMacVfsAuthsAsync();

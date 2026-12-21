@@ -30,11 +30,6 @@ public enum MacOSAuthorizationStatus: Int, Codable, Sendable {
     case unavailable = 2
 }
 
-protocol AuthorizationChecker: Sendable {
-    var systemPreferencesURL: URL { get }
-    func authorizationStatus() async -> MacOSAuthorizationStatus
-}
-
 public protocol MacOSPermissionHandling: Sendable {
     func isAuthorized(for permission: MacOSPermission) async -> Bool
     func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus
@@ -64,20 +59,29 @@ public final class MacOSPermissionHandler: MacOSPermissionHandling {
     }
 
     public func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
-        let checker = authorizationChecker(for: permission)
-        return await checker.authorizationStatus()
+        guard let permissions = await permissionsProvider.fetchPermissions() else {
+            return .unavailable
+        }
+
+        guard permissions.liteSyncExtEnabled else {
+            return permissions.liteSyncExtStatus == .unavailable ? .unavailable : .denied
+        }
+
+        switch permission {
+        case .endpointSecurityExtension:
+            return .authorized
+        case .fullDiskAccess:
+            // Older servers omit the probe status; preserve their authorization response.
+            return permissions.liteSyncExtStatus ?? (permissions.liteSyncExtFullDiskAccess ? .authorized : .denied)
+        }
     }
 
     public func systemPreferencesURL(for permission: MacOSPermission) -> URL? {
-        return authorizationChecker(for: permission).systemPreferencesURL
-    }
-
-    private func authorizationChecker(for permission: MacOSPermission) -> AuthorizationChecker {
         switch permission {
         case .endpointSecurityExtension:
-            return EndpointSecurityExtensionChecker(permissionsProvider: permissionsProvider)
+            return SystemPreferencesURL.endpointSecurityExtension
         case .fullDiskAccess:
-            return FullDiskChecker(permissionsProvider: permissionsProvider)
+            return SystemPreferencesURL.fullDiskAccess
         }
     }
 }
@@ -124,54 +128,5 @@ actor SingleFlightMacOSPermissionsProvider: MacOSPermissionsProviding {
         let permissions = await fetch.value
         currentFetch = nil
         return permissions
-    }
-}
-
-// MARK: - Full Disk Access
-
-/// Only the Lite Sync extension requires Full Disk Access for Endpoint Security.
-final class FullDiskChecker: AuthorizationChecker {
-    let systemPreferencesURL = SystemPreferencesURL.fullDiskAccess
-
-    private let permissionsProvider: MacOSPermissionsProviding
-
-    init(permissionsProvider: MacOSPermissionsProviding) {
-        self.permissionsProvider = permissionsProvider
-    }
-
-    func authorizationStatus() async -> MacOSAuthorizationStatus {
-        guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return .unavailable
-        }
-        if !permissions.liteSyncExtEnabled, permissions.liteSyncExtStatus == .unavailable {
-            return .unavailable
-        }
-        guard permissions.liteSyncExtEnabled else {
-            return .denied
-        }
-        // Older servers omit the probe status; preserve their authorization response.
-        return permissions.liteSyncExtStatus ?? (permissions.liteSyncExtFullDiskAccess ? .authorized : .denied)
-    }
-}
-
-// MARK: - Endpoint Security Extension
-
-final class EndpointSecurityExtensionChecker: AuthorizationChecker {
-    let systemPreferencesURL = SystemPreferencesURL.endpointSecurityExtension
-
-    private let permissionsProvider: MacOSPermissionsProviding
-
-    init(permissionsProvider: MacOSPermissionsProviding) {
-        self.permissionsProvider = permissionsProvider
-    }
-
-    func authorizationStatus() async -> MacOSAuthorizationStatus {
-        guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return .unavailable
-        }
-        if !permissions.liteSyncExtEnabled, permissions.liteSyncExtStatus == .unavailable {
-            return .unavailable
-        }
-        return permissions.liteSyncExtEnabled ? .authorized : .denied
     }
 }

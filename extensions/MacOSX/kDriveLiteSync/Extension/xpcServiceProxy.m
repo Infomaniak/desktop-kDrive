@@ -21,6 +21,25 @@
 
 @implementation XPCServiceProxy
 
+- (void)removeConnection:(NSXPCConnection *)connection {
+    NSString *removedAppId = nil;
+    [_connectionMapLock lock];
+    for (NSString *appId in _connectionMap) {
+        if (_connectionMap[appId] == connection) {
+            removedAppId = appId;
+            break;
+        }
+    }
+    if (removedAppId) {
+        [_connectionMap removeObjectForKey:removedAppId];
+    }
+    [_connectionMapLock unlock];
+
+    if (removedAppId) {
+        [_delegate connectionEnded:removedAppId];
+    }
+}
+
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     // Set exported interface
     NSLog(@"[KD] Set exported interface for connection with app");
@@ -33,42 +52,17 @@
         
     // Set connection handlers
     NSLog(@"[KD] Set connection handlers for connection with app");
+    __weak NSXPCConnection *weakConnection = newConnection;
     newConnection.interruptionHandler = ^{
         // The app has exited or crashed
         NSLog(@"[KD] Connection with app interrupted");
-        NSString *removedAppId = nil;
-        [self.connectionMapLock lock];
-        for (NSString *appId in self.connectionMap) {
-            if ([self.connectionMap objectForKey:appId] == newConnection) {
-                removedAppId = appId;
-                [self.connectionMap removeObjectForKey:appId];
-                break;
-            }
-        }
-        [self.connectionMapLock unlock];
-
-        if (removedAppId) {
-            [self.delegate connectionEnded:removedAppId];
-        }
+        [self removeConnection:weakConnection];
     };
     
     newConnection.invalidationHandler = ^{
         // Connection can not be formed or has terminated and may not be re-established
         NSLog(@"[KD] Connection with app invalidated");
-        NSString *removedAppId = nil;
-        [self.connectionMapLock lock];
-        for (NSString *appId in self.connectionMap) {
-            if ([self.connectionMap objectForKey:appId] == newConnection) {
-                removedAppId = appId;
-                [self.connectionMap removeObjectForKey:appId];
-                break;
-            }
-        }
-        [self.connectionMapLock unlock];
-
-        if (removedAppId) {
-            [self.delegate connectionEnded:removedAppId];
-        }
+        [self removeConnection:weakConnection];
     };
             
     // Resume connection

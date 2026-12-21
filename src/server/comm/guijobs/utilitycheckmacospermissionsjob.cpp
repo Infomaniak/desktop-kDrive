@@ -19,7 +19,6 @@
 #include "utilitycheckmacospermissionsjob.h"
 
 #include "libcommon/comm.h"
-#include "libcommon/utility/utility.h"
 #include "libcommonserver/log/log.h"
 #include "server/comm/litesynccommclient_mac.h"
 
@@ -48,24 +47,28 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::process() {
-    std::string errorDescr;
-    if (!CommonUtility::isLiteSyncExtEnabled(_liteSyncExtEnabled, errorDescr)) {
-        LOG_WARN(_logger, "Error in CommonUtility::isLiteSyncExtEnabled: " << errorDescr);
-        _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
-        return ExitCode::Ok;
-    }
-    if (!_liteSyncExtEnabled) {
-        return ExitCode::Ok;
+    const auto status = LiteSyncCommClient::waitForStatus();
+    if (!status.error.empty()) {
+        LOG_WARN(_logger, status.error);
     }
 
-    bool ready = false;
-    if (!LiteSyncCommClient::waitForEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
-        // A failed probe must not discard the independently known activation state.
-        _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
-        return ExitCode::Ok;
+    using State = LiteSyncStatus::State;
+    _liteSyncExtEnabled = status.state != State::Disabled && status.state != State::ActivationUnavailable;
+    _liteSyncExtFullDiskAccess = status.state == State::Ready || status.state == State::SubscriptionNotReady;
+    switch (status.state) {
+        case State::ActivationUnavailable:
+        case State::ProbeUnavailable:
+        case State::SubscriptionNotReady:
+            _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
+            break;
+        case State::Disabled:
+        case State::PermissionDenied:
+            _liteSyncExtStatus = EndpointSecurityStatus::Denied;
+            break;
+        case State::Ready:
+            _liteSyncExtStatus = EndpointSecurityStatus::Authorized;
+            break;
     }
-
-    _liteSyncExtStatus = _liteSyncExtFullDiskAccess ? EndpointSecurityStatus::Authorized : EndpointSecurityStatus::Denied;
     return ExitCode::Ok;
 }
 

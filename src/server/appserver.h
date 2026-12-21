@@ -52,6 +52,9 @@
 
 namespace KDC {
 class UpdateManager;
+#if defined(KD_MACOS)
+struct LiteSyncStatus;
+#endif
 
 class Theme;
 /**
@@ -292,9 +295,11 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsInstallationDone{false};
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
+#if defined(KD_MACOS)
         bool _liteSyncPermissionsConfirmed{false};
         bool _liteSyncStatusCheckInProgress{false};
         std::jthread _liteSyncStatusThread;
+#endif
         bool _crashRecovered{false};
         bool _noUpdate{false};
 #if defined(KD_LINUX)
@@ -420,10 +425,10 @@ class AppServer : public SharedTools::QtSingleApplication {
         void handleClientCrash(bool &quit);
 
 #if defined(KD_MACOS)
-        bool noMacVfsSync();
+        bool hasMacVfsSyncLocked() const;
         void checkMacVfsAuthsAsync();
-        void onMacVfsAuthsChecked(bool extensionEnabled, bool authorized, bool ready, const std::string &errorDescr);
-        void setMacVfsPermissionError(ExitCause cause);
+        void onMacVfsAuthsChecked(const LiteSyncStatus &status);
+        void reportMacVfsPermissionDenied();
         void stopMacVfsSyncs();
 #endif
 
