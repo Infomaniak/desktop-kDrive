@@ -34,8 +34,8 @@ namespace Infomaniak.kDrive.ViewModels
             get => field;
             set
             {
-                if (SetPropertyInUIThread(ref field, value))
-                    Localizer.Instance.SetLanguage(value);
+                SetPropertyInUIThread(ref field, value);
+                Localizer.Instance.SetLanguage(value);
             }
         } = Language.Default;
 
