@@ -545,6 +545,8 @@ void SyncPalWorker::execute() {
         }
 
         if (isStepInProgress) {
+            if (_step == SyncStep::Idle) _syncPal->refreshTmpBlacklist();
+
             // Check workers status
             if (hasSuccessfullyFinished(stepWorkers)) {
                 // Next step
@@ -677,7 +679,6 @@ void SyncPalWorker::initStep(SyncStep step, ReplicaWorkers &workers, ReplicaInpu
     switch (step) {
         case SyncStep::Idle:
             _syncPal->resetEstimateUpdates();
-            _syncPal->refreshTmpBlacklist();
             _syncPal->freeSnapshotsCopies();
             _syncPal->syncDb()->cache().clear();
             _syncPal->resetConsecutiveBackErrors();
