@@ -34,6 +34,8 @@ extension HomeState {
             return .cloudSync
         case .offline:
             return .offline
+        case .noSync:
+            return .kDriveLoader
         }
     }
 
@@ -56,6 +58,8 @@ extension HomeState {
             return KDriveLocalizable.synchroStatusInProgressTitle
         case .offline:
             return KDriveLocalizable.synchroStatusOfflineTitle
+        case .noSync:
+            return KDriveLocalizable.labelSyncYourKDrive
         }
     }
 
@@ -69,6 +73,8 @@ extension HomeState {
             return KDriveLocalizable.synchroStatusInProgressDescription
         case .offline:
             return KDriveLocalizable.synchroStatusOfflineDescription
+        case .noSync:
+            return "" // No description
         }
     }
 
@@ -80,6 +86,8 @@ extension HomeState {
             return KDriveLocalizable.buttonSeeActivities
         case .loading, .synchroIsUpToDate, .offline:
             return nil
+        case .noSync:
+            return KDriveLocalizable.buttonConfigure
         }
     }
 }
@@ -180,6 +188,9 @@ struct SynchroStatusView: View {
         case .synchroIsPaused:
             matomo.track(eventWithCategory: .homePage, name: "startSync")
             resumeSynchro()
+        case .noSync:
+            matomo.track(eventWithCategory: .homePage, name: "configureSync")
+            (NSApp.delegate as? AppDelegate)?.openPreferences(tab: .accounts)
         default:
             break
         }
@@ -220,4 +231,8 @@ struct SynchroStatusView: View {
 
 #Preview("Loading") {
     SynchroStatusView(state: .loading, progressDescription: nil, synchroDbId: nil, isConverting: false)
+}
+
+#Preview("No sync") {
+    SynchroStatusView(state: .noSync, progressDescription: nil, synchroDbId: nil, isConverting: false)
 }
