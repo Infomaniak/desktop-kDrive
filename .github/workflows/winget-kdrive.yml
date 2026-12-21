@@ -24,5 +24,7 @@ jobs:
       manual-installer-url: https://download.storage.infomaniak.com/drive/desktopclient/kDrive-{version}.exe
       display-version-components: 3
     secrets:
-      publisher-token: ${{ secrets.WINGET_PUBLISHER_TOKEN }}
+      publisher-token: ${{ secrets.WINGET_GITHUB_COM_TOKEN }}
       kchat-webhook: ${{ secrets.KCHAT_WEBHOOK_URL }}
+      gpg-private-key: ${{ secrets.INFOMANIAK_BOT_GPG_PRIVATE_KEY }}
+      gpg-passphrase: ${{ secrets.INFOMANIAK_BOT_GPG_PASSPHRASE }}

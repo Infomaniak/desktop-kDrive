@@ -6,8 +6,11 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
+from email.utils import parseaddr
+from pathlib import Path
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
@@ -143,6 +146,70 @@ def render_manifests(sources, release, checksum, components):
     if installer_count != 1:
         raise ValueError("Expected exactly one WinGet installer manifest")
     return rendered
+
+
+def git(cwd, env, *args):
+    return subprocess.run(
+        ["git", "-c", "core.hooksPath=/dev/null", *args], cwd=cwd, env=env,
+        check=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=120,
+    ).stdout.strip()
+
+
+def signing_identity(keyring, env):
+    listing = subprocess.run(
+        ["gpg", "--homedir", str(keyring), "--batch", "--with-colons", "--list-secret-keys"],
+        env=env, check=True, stdout=subprocess.PIPE, timeout=30,
+    ).stdout.splitlines()
+    records = [line.split(b":") for line in listing]
+    keys = [record for record in records if record[0] == b"sec"]
+    if len(keys) != 1:
+        raise ValueError("The WinGet signing secret must contain exactly one GPG private key")
+    fingerprint = next(record[9].decode("ascii") for record in records if record[0] == b"fpr")
+    for record in records:
+        if record[0] != b"uid":
+            continue
+        uid = re.sub(rb"\\x([0-9a-fA-F]{2})", lambda match: bytes.fromhex(match[1].decode("ascii")), record[9])
+        name, email = parseaddr(uid.decode("utf-8"))
+        if name and email:
+            return fingerprint, name, email
+    raise ValueError("The WinGet GPG signing key must have a user ID with a name and email")
+
+
+def signed_commit(cwd, env, expected_sha, title, additions, deletions, private_key, passphrase):
+    with tempfile.TemporaryDirectory(prefix="winget-gpg-") as directory:
+        keyring = Path(directory)
+        env = env | {"GNUPGHOME": directory}
+        try:
+            subprocess.run(["gpg", "--batch", "--import"], env=env, input=private_key.encode(),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=True, timeout=30)
+        except subprocess.CalledProcessError:
+            raise ValueError("Could not import the WinGet GPG signing key") from None
+        fingerprint, name, email = signing_identity(keyring, env)
+        wrapper = keyring / "gpg-sign"
+        wrapper.write_text(
+            '#!/bin/sh\nexec gpg --batch --pinentry-mode loopback --passphrase-fd 3 "$@" 3<<EOF\n'
+            '$WINGET_GPG_PASSPHRASE\nEOF\n',
+            encoding="utf-8", newline="\n",
+        )
+        wrapper.chmod(0o700)
+        git(cwd, env, "read-tree", expected_sha)
+        for path in deletions:
+            git(cwd, env, "update-index", "--force-remove", "--", path)
+        manifest = keyring / "manifest"
+        for path, text in additions.items():
+            manifest.write_text(text, encoding="utf-8", newline="\n")
+            blob = git(cwd, env, "hash-object", "-w", "--no-filters", str(manifest))
+            git(cwd, env, "update-index", "--add", "--cacheinfo", "100644", blob, path)
+        tree = git(cwd, env, "write-tree", "--missing-ok")
+        signing_env = env | {
+            "GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email,
+            "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email,
+            "WINGET_GPG_PASSPHRASE": passphrase,
+        }
+        commit = git(cwd, signing_env, "-c", "gpg.format=openpgp", "-c", f"gpg.program={wrapper.as_posix()}",
+                     "commit-tree", tree, "-p", expected_sha, f"-S{fingerprint}", "-m", title)
+        git(cwd, env, "-c", "gpg.format=openpgp", "-c", "gpg.program=gpg", "verify-commit", commit)
+        return commit
 
 
 class Maintainer:
@@ -292,26 +359,28 @@ class Maintainer:
         return "opened", pull["html_url"]
 
     def commit(self, branch, expected_sha, title, rendered, version, deletions):
-        query = """
-          mutation ($input: CreateCommitOnBranchInput!) {
-            createCommitOnBranch(input: $input) { commit { oid } }
-          }
-        """
-        api("graphql", method="POST", data={"query": query, "variables": {"input": {
-            "branch": {"repositoryNameWithOwner": self.fork, "branchName": branch},
-            "expectedHeadOid": expected_sha,
-            "message": {"headline": title},
-            "fileChanges": {
-                "additions": [{"path": f"{self.path}/{version}/{name}",
-                               "contents": base64.b64encode(text.encode()).decode()}
-                              for name, text in rendered.items()],
-                "deletions": [{"path": path} for path in deletions],
-            },
-        }}})
+        env = os.environ.copy()
+        private_key = env.pop("WINGET_GPG_PRIVATE_KEY")
+        passphrase = env.pop("WINGET_GPG_PASSPHRASE")
+        env.pop("KCHAT_WEBHOOK_URL", None)
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        credentials = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
+        ref = f"refs/heads/{branch}"
+        remote = f"https://github.com/{self.fork}.git"
+        additions = {f"{self.path}/{version}/{name}": text for name, text in rendered.items()}
+        with tempfile.TemporaryDirectory(prefix="winget-git-") as directory:
+            cwd = Path(directory)
+            git(cwd, env, "init", "--quiet")
+            git(cwd, env, *credentials, "fetch", "--no-tags", "--depth=1", "--filter=blob:none", remote, ref)
+            if git(cwd, env, "rev-parse", "FETCH_HEAD") != expected_sha:
+                raise ValueError(f"WinGet branch {branch} changed before signing")
+            signing_env = {key: value for key, value in env.items() if key != "GH_TOKEN"}
+            commit = signed_commit(cwd, signing_env, expected_sha, title, additions, deletions, private_key, passphrase)
+            git(cwd, env, *credentials, "push", f"--force-with-lease={ref}:{expected_sha}", remote, f"{commit}:{ref}")
 
 
 def main():
-    required = ("GH_TOKEN", "KCHAT_WEBHOOK_URL")
+    required = ("GH_TOKEN", "KCHAT_WEBHOOK_URL", "WINGET_GPG_PRIVATE_KEY", "WINGET_GPG_PASSPHRASE")
     for name in required:
         if not os.environ.get(name):
             raise ValueError(f"Missing required secret: {name}")

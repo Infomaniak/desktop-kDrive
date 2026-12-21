@@ -1,12 +1,44 @@
 import hashlib
 import io
 import json
+import os
+import shutil
+import subprocess
 from unittest.mock import Mock
 
 import pytest
 import yaml
 
 import winget_maintenance as winget
+
+
+@pytest.mark.skipif(os.name == "nt" or not shutil.which("gpg"), reason="requires the Linux workflow signing tools")
+def test_signed_commit_uses_bot_identity_and_preserves_parent(tmp_path):
+    env = os.environ.copy()
+    keyring = tmp_path / "test-keyring"
+    keyring.mkdir(mode=0o700)
+    identity = "Winget Test Bot <winget@example.test>"
+    gpg = ["gpg", "--homedir", str(keyring), "--batch", "--pinentry-mode", "loopback", "--passphrase", "test-passphrase"]
+    subprocess.run([*gpg, "--quick-generate-key", identity, "ed25519", "sign", "1d"], check=True)
+    private_key = subprocess.check_output([*gpg, "--armor", "--export-secret-keys"], text=True)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    winget.git(repo, env, "init", "--quiet")
+    (repo / "old.yaml").write_text("old\n", encoding="utf-8")
+    winget.git(repo, env, "add", "old.yaml")
+    winget.git(repo, env, "-c", "user.name=Test", "-c", "user.email=test@example.test",
+               "commit", "--no-gpg-sign", "-m", "Published manifest")
+    parent = winget.git(repo, env, "rev-parse", "HEAD")
+
+    commit = winget.signed_commit(repo, env, parent, "Update package", {"new.yaml": "new\n"}, ["old.yaml"],
+                                  private_key, "test-passphrase")
+    inspection_env = env | {"GNUPGHOME": str(keyring)}
+    winget.git(repo, inspection_env, "-c", "gpg.program=gpg", "verify-commit", commit)
+    assert winget.git(repo, env, "show", "-s", "--format=%P%n%an <%ae>%n%cn <%ce>", commit).splitlines() == [
+        parent, identity, identity,
+    ]
+    assert winget.git(repo, env, "ls-tree", "--name-only", commit) == "new.yaml"
+    assert winget.git(repo, env, "show", f"{commit}:new.yaml") == "new"
 
 
 @pytest.mark.parametrize(("explicit", "target", "pending", "expected"), [
@@ -102,6 +134,7 @@ def test_existing_pull_requires_no_reviews_or_inline_comments(monkeypatch, revie
 def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeypatch):
     env = {
         "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
+        "WINGET_GPG_PRIVATE_KEY": "dummy", "WINGET_GPG_PASSPHRASE": "dummy",
         "WINGET_PACKAGE": "Vendor.Application", "WINGET_FORK": "publisher/winget-pkgs",
         "WINGET_MANUAL_INSTALLER_URL": "https://example.test/{version}.exe",
         "WINGET_KSTORE_URL": "https://example.test/feed", "WINGET_VERSION": "",

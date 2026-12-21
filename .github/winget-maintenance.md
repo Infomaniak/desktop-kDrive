@@ -9,12 +9,14 @@ replacing a newer submission.
 
 1. Provision a public fork of `microsoft/winget-pkgs` under the publisher account and set `WINGET_PUBLISHER_FORK` in the
    caller repository's Actions variables to its `owner/repository`. The kDrive workflow is disabled until this is set.
-2. Set `WINGET_PUBLISHER_TOKEN` to a publisher credential that can create branches, commits and tags in the fork and
+2. Set `WINGET_GITHUB_COM_TOKEN` to a publisher credential that can create branches, commits and tags in the fork and
    open and edit its pull requests in the public upstream repository. A classic PAT with `public_repo` from the
    publisher account can be used if permitted by organization policy. The caller repository's `GITHUB_TOKEN` cannot
    publish across repositories.
 3. Set `KCHAT_WEBHOOK_URL` to the notification channel's incoming webhook. People expected to cancel a run need write
    access to the caller repository.
+4. Configure `INFOMANIAK_BOT_GPG_PRIVATE_KEY` (armored) and `INFOMANIAK_BOT_GPG_PASSPHRASE`. Register the matching
+   public key and verify the key's primary email on the bot's GitHub account so commits show as Verified.
 
 ## What happens on a run
 
@@ -28,7 +30,8 @@ replacing a newer submission.
   It regenerates manifests from the latest published version without rewriting the license URL.
   It can replace an older submission it owns if there have been no reviews or inline review comments; otherwise it
   opens a separate PR. It does not change submissions from other publishers. It checks the current PR head before
-  updating and GitHub rejects the commit if that head has changed.
+  updating and GitHub rejects the push if that head has changed. New and updated submissions both use GPG-signed
+  commits; signing failures stop the push.
 - kChat reports PR creation and updates, then reports merges on a subsequent check. The fork's
   `winget-ci/<package>/pulls/*` tags are merge-notification receipts, removed after reporting the merge or detecting a
   closure without merge. Keep them even if the corresponding PR branch is deleted. Merge delivery is at least once
@@ -44,7 +47,8 @@ Call [`winget-maintenance.yml`](workflows/winget-maintenance.yml) from the proje
 `workflow_dispatch` workflow. Use one caller per package. For cross-repository calls, pin the workflow to a commit
 SHA and pass that same SHA in `scripts-ref`. Supply the package ID, publisher fork, public kStore production URL,
 and manual installer URL template containing `{version}`. Each installer must have a sibling `.sha256` file
-containing its hexadecimal SHA-256 digest. Also pass the publisher token and kChat webhook as secrets.
+containing its hexadecimal SHA-256 digest. Pass the publisher token, kChat webhook, `gpg-private-key`, and
+`gpg-passphrase` as secrets.
 The optional `display-version-components` input can shorten the installed app's display version.
 
 The workflow supports existing packages with dotted numeric versions and a single installer without a separate

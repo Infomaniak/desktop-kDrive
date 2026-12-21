@@ -40,6 +40,10 @@ on:
         required: true
       kchat-webhook:
         required: true
+      gpg-private-key:
+        required: true
+      gpg-passphrase:
+        required: true
 
 permissions:
   contents: read
@@ -66,6 +70,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.publisher-token }}
           KCHAT_WEBHOOK_URL: ${{ secrets.kchat-webhook }}
+          WINGET_GPG_PRIVATE_KEY: ${{ secrets.gpg-private-key }}
+          WINGET_GPG_PASSPHRASE: ${{ secrets.gpg-passphrase }}
           WINGET_FORK: ${{ inputs.fork }}
           WINGET_PACKAGE: ${{ inputs.package }}
           WINGET_VERSION: ${{ inputs.version }}
