@@ -1,4 +1,4 @@
-name: Maintain kDrive on WinGet
+name: Dummy
 
 on:
   schedule:

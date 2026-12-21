@@ -32,6 +32,8 @@ replacing a newer submission.
   opens a separate PR. It does not change submissions from other publishers. It checks the current PR head before
   updating and GitHub rejects the push if that head has changed. New and updated submissions both use GPG-signed
   commits; signing failures stop the push.
+- Submissions are opened as draft PRs, and an updated submission is returned to draft. kChat links to the changes
+  for review. Approve by selecting **Ready for review** on the PR, which requires write access to the publisher fork.
 - kChat reports PR creation and updates, then reports merges on a subsequent check. The fork's
   `winget-ci/<package>/pulls/*` tags are merge-notification receipts, removed after reporting the merge or detecting a
   closure without merge. Keep them even if the corresponding PR branch is deleted. Merge delivery is at least once

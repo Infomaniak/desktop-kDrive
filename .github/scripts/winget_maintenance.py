@@ -341,6 +341,12 @@ class Maintainer:
             if max(map(version_key, versions)) >= version_key(release.version):
                 continue
             if self.review_free(pull, files, versions):
+                if not pull["draft"]:
+                    api("graphql", method="POST", data={
+                        "query": "mutation ($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id}) "
+                                 "{ pullRequest { isDraft } } }",
+                        "variables": {"id": pull["node_id"]},
+                    })
                 self.commit(pull["head"]["ref"], pull["head"]["sha"], title, rendered, release.version,
                             [entry["filename"] for entry in files])
                 updated = api(f"{self.upstream_api}/pulls/{pull['number']}", method="PATCH", data={"title": title})
@@ -355,6 +361,7 @@ class Maintainer:
             "base": BASE, "head": f"{self.owner}:{branch}", "title": title,
             "body": "Updates the previous published manifests and verifies the installer against its .sha256 sidecar.",
             "maintainer_can_modify": True,
+            "draft": True,
         })
         return "opened", pull["html_url"]
 
@@ -422,7 +429,9 @@ def main():
             return
     action, url = maintainer.publish(release, candidate)
     print(f"WinGet pull request {action}: {url}", flush=True)
-    notify(f"**{maintainer.package} {release.version}**: WinGet pull request {action}: [view pull request]({url}).")
+    notify(f"**{maintainer.package} {release.version}**: WinGet draft pull request {action}. "
+           f"[Review the changes]({url}/files), then approve it with **Ready for review** on the "
+           f"[pull request]({url}).")
 
 
 if __name__ == "__main__":

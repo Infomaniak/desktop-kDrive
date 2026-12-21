@@ -131,6 +131,41 @@ def test_existing_pull_requires_no_reviews_or_inline_comments(monkeypatch, revie
     assert publisher.review_free(pull, files, {"4.0.4.2"}) is editable
 
 
+@pytest.mark.parametrize("existing", [None, {"draft": True}, {"draft": False}])
+def test_submissions_are_left_as_drafts(monkeypatch, existing):
+    publisher = winget.Maintainer("Vendor.Application", "publisher/winget-pkgs")
+    monkeypatch.setenv("WINGET_DISPLAY_COMPONENTS", "0")
+    monkeypatch.setenv("GITHUB_RUN_ID", "100")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    calls = []
+
+    def api(endpoint, method="GET", data=None):
+        calls.append((endpoint, method, data))
+        return [] if endpoint.startswith(f"{publisher.upstream_api}/contents/") else {"html_url": "https://example.test/pr"}
+
+    monkeypatch.setattr(winget, "api", api)
+    monkeypatch.setattr(winget, "installer_sha256", lambda _: "SHA")
+    monkeypatch.setattr(winget, "render_manifests", lambda *_: {})
+    monkeypatch.setattr(publisher, "commit", lambda *_: calls.append(("commit",)))
+    monkeypatch.setattr(publisher, "create_ref", lambda *_: None)
+    monkeypatch.setattr(publisher, "review_free", lambda *_: True)
+    pending = []
+    if existing:
+        existing |= {"number": 7, "node_id": "PR_7", "head": {"ref": "branch", "sha": "tip"}}
+        pending = [(existing, [], {"4.0.4.1"})]
+
+    action, _ = publisher.publish(winget.Release("4.0.4.2", "https://example.test/app.exe"), ("base", "4.0.4.1", pending))
+
+    if existing is None:
+        assert action == "opened"
+        assert next(call[2] for call in calls if call[1:2] == ("POST",))["draft"] is True
+    else:
+        assert action == "updated"
+        converted = [i for i, call in enumerate(calls) if call[0] == "graphql"]
+        assert len(converted) == (0 if existing["draft"] else 1)
+        assert not converted or converted[0] < calls.index(("commit",))
+
+
 def test_canceled_schedule_is_suppressed_but_manual_dispatch_can_publish(monkeypatch):
     env = {
         "GH_TOKEN": "dummy", "KCHAT_WEBHOOK_URL": "https://example.test/hook",
