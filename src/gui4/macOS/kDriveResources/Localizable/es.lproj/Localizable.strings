@@ -1557,6 +1557,10 @@
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Archivos de kDrive almacenados en línea";
 
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Suscripción";
+
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Gestiona las carpetas sincronizadas para liberar espacio en tu Mac.";
 
