@@ -2413,21 +2413,6 @@ This data allows our team to quickly fix and optimize the application, resulting
             <source>Settings</source> 
             <translation>Ρυθμίσεις</translation> 
         </message> 
-        <message id="storageComputerFreeSpace"> 
-            <source>Free space on computer</source> 
-            <extracomment>Label for the free disk space segment in the local storage usage chart.</extracomment> 
-            <translation>Ελεύθερος χώρος στον υπολογιστή</translation> 
-        </message> 
-        <message id="storageComputerUsedByKDrive"> 
-            <source>kDrive files stored on computer</source> 
-            <extracomment>Label for the kDrive files segment in the local storage usage chart.</extracomment> 
-            <translation>Αρχεία kDrive αποθηκευμένα στον υπολογιστή</translation> 
-        </message> 
-        <message id="storageComputerUsedByOther"> 
-            <source>Other files on computer</source> 
-            <extracomment>Label for the other files segment in the local storage usage chart.</extracomment> 
-            <translation>Άλλα αρχεία στον υπολογιστή</translation> 
-        </message> 
         <message id="storageComputerUsedByOtherSyncs"> 
             <source>kDrive files from other syncs</source> 
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
@@ -2436,6 +2421,21 @@ This data allows our team to quickly fix and optimize the application, resulting
         <message id="storageDeviceNameMac"> 
             <source>Macintosh</source> 
             <translation>Macintosh</translation> 
+        </message> 
+        <message id="storageDiskFreeSpace"> 
+            <source>Free space on this disk</source> 
+            <extracomment>Storage page, local disk card: label for the free space segment of the disk holding the synchronization folder.</extracomment> 
+            <translation>Ελεύθερος χώρος σε αυτόν τον δίσκο</translation> 
+        </message> 
+        <message id="storageDiskUsedByKDrive"> 
+            <source>kDrive files stored on this disk</source> 
+            <extracomment>Storage page, local disk card: label for the kDrive files of this synchronization stored on its disk.</extracomment> 
+            <translation>Αρχεία kDrive αποθηκευμένα σε αυτόν τον δίσκο</translation> 
+        </message> 
+        <message id="storageDiskUsedByOther"> 
+            <source>Other files on this disk</source> 
+            <extracomment>Storage page, local disk card: label for the space used on the disk by files that are not kDrive files.</extracomment> 
+            <translation>Άλλα αρχεία σε αυτόν τον δίσκο</translation> 
         </message> 
         <message id="storageLoadingHint"> 
             <source>Loading space usage…</source> 

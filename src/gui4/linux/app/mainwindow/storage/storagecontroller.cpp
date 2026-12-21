@@ -43,34 +43,23 @@ Q_LOGGING_CATEGORY(lcStorageController, "gui.v4.storagecontroller", QtInfoMsg)
 constexpr int32_t minimumRetryIndicatorDurationMs = 300;
 constexpr int64_t minimumQuotaRefreshIntervalMs = 60000;
 
-/**
- * Product of a pack, from the pack ids of `libcommon/info/packinfo.cpp`. Every kSuite other than my kSuite is presented
- * as kSuite Pro.
- */
-StorageController::SubscriptionProduct subscriptionProductOf(const uint64_t packId) {
+StorageController::SubscriptionProduct subscriptionProductOf(const Subscription subscription) {
     using Product = StorageController::SubscriptionProduct;
 
-    switch (packId) {
-        case 1: // Solo
-        case 2: // Team
-        case 3: // Pro
-        case 6: // Free
-        case 22: // Solo special offer
+    switch (subscription) {
+        case Subscription::kDriveStandAlone:
             return Product::KDrive;
-        case 16: // my kSuite
+        case Subscription::mykSuite:
             return Product::MykSuite;
-        case 19: // my kSuite+
+        case Subscription::mykSuitePlus:
             return Product::MykSuitePlus;
-        case 8: // kSuite standard
-        case 11: // kSuite pro
-        case 14: // kSuite enterprise
-        case 23: // kSuite special offer 1
-        case 26: // kSuite special offer 2
-        case 29: // kSuite essential
+        case Subscription::kSuitePro:
             return Product::KSuitePro;
-        default:
-            return Product::Unknown;
+        case Subscription::Unknown:
+        case Subscription::EnumEnd:
+            break;
     }
+    return Product::Unknown;
 }
 
 } // namespace
@@ -240,7 +229,7 @@ StorageController::SubscriptionProduct StorageController::subscriptionProduct() 
         return SubscriptionProduct::Unknown;
     }
 
-    return subscriptionProductOf(drive->packInfo().id());
+    return subscriptionProductOf(drive->packInfo().subscription());
 }
 
 bool StorageController::storageWarning() const {

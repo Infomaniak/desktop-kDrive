@@ -39,7 +39,15 @@ struct HomeView: View {
         return mainViewModel.currentUser?.firstName ?? ""
     }
 
+    private var showsWebShortcuts: Bool {
+        state != .noSync
+    }
+
     private var state: HomeState {
+        if mainViewModel.currentSynchro == nil {
+            return .noSync
+        }
+
         guard networkObserver.isConnected else {
             return .offline
         }
@@ -84,15 +92,17 @@ struct HomeView: View {
                         synchroDbId: mainViewModel.currentSynchro?.id,
                         isConverting: mainViewModel.isCurrentSynchroConverting
                     )
-                    .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 2 / 3)
+                    .frame(maxWidth: showsWebShortcuts ? (proxy.size.width - HomeView.spacing / 2) * 2 / 3 : .infinity)
 
-                    DriveWebShortcutsView(
-                        avatar: avatar,
-                        drive: mainViewModel.currentDrive,
-                        userDbId: mainViewModel.currentUser?.id,
-                        remoteFolderId: mainViewModel.currentSynchro?.targetNodeId
-                    )
-                    .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
+                    if showsWebShortcuts {
+                        DriveWebShortcutsView(
+                            avatar: avatar,
+                            drive: mainViewModel.currentDrive,
+                            userDbId: mainViewModel.currentUser?.id,
+                            remoteFolderId: mainViewModel.currentSynchro?.targetNodeId
+                        )
+                        .frame(maxWidth: (proxy.size.width - HomeView.spacing / 2) * 1 / 3)
+                    }
                 }
             }
         }

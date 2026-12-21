@@ -141,20 +141,16 @@ struct DriveWebShortcutsView: View {
     }
 
     private func navigateToSettings(drive: UIDrive? = nil, userDbId: Int? = nil) {
-        (NSApp.delegate as? AppDelegate)?.openPreferencesWindow()
-
-        @InjectService var router: PreferencesViewRouter
-        router.setCurrentTab(.accounts)
-        router.popToRoot()
-        guard let drive, let userDbId else {
-            return
-        }
-
-        if isAdvancedSynchro {
-            router.append(.advancedSynchros(drive))
+        let detail: PreferencesViewDetail?
+        if let drive, let userDbId {
+            detail = isAdvancedSynchro
+                ? .advancedSynchros(drive)
+                : .syncedKDrive(drive, userDbId: userDbId)
         } else {
-            router.append(.syncedKDrive(drive, userDbId: userDbId))
+            detail = nil
         }
+
+        (NSApp.delegate as? AppDelegate)?.openPreferences(tab: .accounts, detail: detail)
     }
 }
 

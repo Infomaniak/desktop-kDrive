@@ -67,7 +67,9 @@ void addMainWindowEvents(QHash<QString, Event> &events) {
                {u"pauseAll"_s, u"pauseAllSyncs"_s},
                {u"resumeAll"_s, u"startAllSyncs"_s}});
     addEvents(events, u"main.sidebar.upsell"_s, u"upsell"_s,
-              {{u"myKsuitePlus"_s, u"myKsuitePlus"_s}, {u"kSuitePro"_s, u"kSuitePro"_s}});
+              {{u"myKsuitePlus"_s, u"myKsuitePlus"_s},
+               {u"kSuitePro"_s, u"kSuitePro"_s},
+               {u"kSuitePro.learnMore"_s, u"kSuiteProLearnMore"_s}});
     addEvents(events, u"main.sidebar.syncSelector"_s, u"syncSelector"_s, {{u"select"_s, u"syncSelected"_s}});
 
     addEvents(events, u"main.home"_s, u"homePage"_s,
