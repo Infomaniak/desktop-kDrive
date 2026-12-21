@@ -108,6 +108,7 @@ Rectangle {
             // Hidden while the selected synchronization is blocked: the blocking screen carries its own action.
             visible: root.navigationEnabled && root.controller.upsellOffer !== MainSidebarController.None
             offer: root.controller.upsellOffer
+            forMember: root.controller.upsellForMember
             Layout.fillWidth: true
 
             onUpgradeRequested: root.controller.openUpsellPage()

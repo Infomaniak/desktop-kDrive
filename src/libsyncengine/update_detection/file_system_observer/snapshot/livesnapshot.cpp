@@ -289,11 +289,20 @@ bool LiveSnapshot::forceUpdateLastChangeRevision(const NodeId &itemId) {
     const std::scoped_lock lock(_mutex);
     if (const auto item = findItem(itemId); item) {
         item->forceUpdateLastChangeRevision();
+        // Change detection may already have skipped all descendants while the directory was blacklisted.
+        for (const auto &descendantId: getDescendantIds(itemId)) {
+            _items.at(descendantId)->forceUpdateLastChangeRevision();
+        }
         if (!isOrphan(itemId)) {
             startUpdate();
         }
         return true;
     }
+
+    // Item not found, we still want to mark the snapshot as updated so a ComputeFSoperation will be triggered to detect the
+    // change.
+    startUpdate();
+
     return false;
 }
 

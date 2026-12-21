@@ -1113,6 +1113,12 @@
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Taal";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Synchroniseer uw kDrives op dit apparaat";
+
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Welkom bij kDrive";
+
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "De volledige map is groot.\nOm het uploaden te versnellen, raden we aan alleen de laatste kDrive-sessie te verzenden.";
 
@@ -1532,6 +1538,10 @@
 
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Online opgeslagen kDrive-bestanden";
+
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Abonnement";
 
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Beheer gesynchroniseerde mappen om ruimte vrij te maken op uw Mac.";

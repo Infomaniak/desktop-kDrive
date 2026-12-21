@@ -6,7 +6,7 @@ project(${APPLICATION_CLIENTV4_EXECUTABLE} LANGUAGES C CXX)
 
 
 find_package(Qt6 6.12 REQUIRED COMPONENTS
-        Core Concurrent DBus Gui Network Qml Quick Sql Widgets QuickControls2 QuickEffects LinguistTools)
+        Core Concurrent DBus Gui Network Qml Quick Sql Widgets QuickControls2 QuickEffects LinguistTools ShaderTools)
 # The Linux client runs on X11 and Wayland: without one of them, its window integration would silently drop.
 foreach (qt_feature IN ITEMS xcb wayland)
     if (NOT QT_FEATURE_${qt_feature})
@@ -64,6 +64,8 @@ set(GUI_SOURCE_FILES # C++ files for the GUI application
         app/cache/parametersstore.h
         app/cache/syncerrorsprojection.cpp
         app/cache/syncerrorsprojection.h
+        app/desktop/desktopenvironment.cpp
+        app/desktop/desktopenvironment.h
         app/desktop/filemanager.cpp
         app/desktop/filemanager.h
         app/desktop/notificationservice.cpp
@@ -616,6 +618,16 @@ qt_add_resources(${APPLICATION_CLIENTV4_EXECUTABLE} "linux_gui_assets"
         "ui/assets"
         FILES
         ${GUI_ASSETS}
+)
+
+# Fragment shaders of ShaderEffect items, compiled to .qsb and embedded under :/shaders.
+qt_add_shaders(${APPLICATION_CLIENTV4_EXECUTABLE} "linux_gui_shaders"
+        PREFIX
+        "/shaders"
+        BASE
+        "ui/shaders"
+        FILES
+        ui/shaders/homestatusglow.frag
 )
 
 target_link_libraries(${APPLICATION_CLIENTV4_EXECUTABLE} PRIVATE

@@ -834,8 +834,12 @@ public enum KDriveLocalizable {
   public static let labelSynchronisation = KDriveLocalizable.tr("Localizable", "labelSynchronisation", fallback: "Synchronization")
   /// loco:698c49120217e0fe6308b0c2
   public static let labelSyncLocation = KDriveLocalizable.tr("Localizable", "labelSyncLocation", fallback: "Location")
+  /// loco:69c27b2e42605e30f007df82
+  public static let labelSyncYourKDrive = KDriveLocalizable.tr("Localizable", "labelSyncYourKDrive", fallback: "Sync your kDrives on this device")
   /// loco:698aeefb604e522161001392
   public static let labelTime = KDriveLocalizable.tr("Localizable", "labelTime", fallback: "Time")
+  /// loco:69c2774e813277b70601f2c2
+  public static let labelWelcomeToKDrive = KDriveLocalizable.tr("Localizable", "labelWelcomeToKDrive", fallback: "Welcome to kDrive")
   /// loco:69a6994cc60d93f50404f812
   public static func labelXoverY(_ p1: Any, _ p2: Any) -> String {
     return KDriveLocalizable.tr("Localizable", "labelXoverY", String(describing: p1), String(describing: p2), fallback: "%@ of %@")
@@ -1146,6 +1150,9 @@ public enum KDriveLocalizable {
   public static let storageOnlineFree = KDriveLocalizable.tr("Localizable", "storageOnlineFree", fallback: "Available space on your subscription")
   /// loco:6ad372c478eb7e021a003dcc
   public static let storageOnlineUsed = KDriveLocalizable.tr("Localizable", "storageOnlineUsed", fallback: "kDrive files stored online")
+  /// loco:6b005b22689431b1cd0e5f37
+  ///  * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite).
+  public static let storageSubscriptionLabel = KDriveLocalizable.tr("Localizable", "storageSubscriptionLabel", fallback: "Subscription")
   /// loco:697a2640c1c052cea305d2d6
   public static let storageSyncBlockMacDescription = KDriveLocalizable.tr("Localizable", "storageSyncBlockMacDescription", fallback: "Manage synchronized folders to free up space on your Mac.")
   /// loco:697a26183f570e1362040242

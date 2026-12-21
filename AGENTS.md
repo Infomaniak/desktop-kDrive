@@ -78,6 +78,7 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 > immediately so you don't make the same mistake again.
 
 ### Local Norms
+- Avoid introducing Qt APIs in new server code when standard C++ suffices; remove Qt dependencies incrementally.
 - When making an updated AppImage executable, add only the owner's execute permission (`u+x`) and preserve existing permissions.
 - Shared macOS CI pool owners allow global DerivedData cleanup because SSD space is constrained; prefer project-scoped `xcodebuild clean` when sufficient, rather than assuming global cleanup is prohibited.
 - When Xcode discovery fails, inspect candidate paths and unsuppressed command errors before concluding Xcode is not installed on a runner.
@@ -111,6 +112,8 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
 - Keep `AGENTS.md` short and focused on user preferences and non-obvious guidance; do not repeat what can be derived from source code.
 - Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. Windows GUI4-only changes run `build-Windows` in GUI-only mode; the full Windows build takes precedence and currently compiles the legacy GUI instead. Linux GUI4-only changes run `build-Linux` in GUI-only mode (`build-ci-amd64.sh --gui-only`). All other paths retain full validation.
 - Prefer documentation for private implementation methods in the `.cpp` file rather than the header.
+- Preserve the local filesystem observer's root path as supplied, including any trailing separator.
+  Identify direct children using their sync-relative paths.
 - Do not introduce raw `int` in new code when a named fixed-width type fits the use case (e.g. `uint8_t`, `int32_t`, ...).
 - Do not run `clang-format` on `CMakeLists.txt` files (it can break formatting/structure unexpectedly in this project).
 - Linux v4 always bundles Qt, so it may use private Qt APIs (`Qt6::GuiPrivate`), as for the Wayland shadow margin;

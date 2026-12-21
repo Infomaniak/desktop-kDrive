@@ -1113,6 +1113,12 @@
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Idioma";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Sincronize os seus kDrives neste dispositivo";
+
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Bem-vindo ao kDrive";
+
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "A pasta completa é grande.\nPara acelerar o envio, recomendamos enviar apenas a última sessão do kDrive.";
 
@@ -1532,6 +1538,10 @@
 
 /* loco:6ad372c478eb7e021a003dcc */
 "storageOnlineUsed" = "Ficheiros kDrive armazenados online";
+
+/* loco:6b005b22689431b1cd0e5f37
+ * Storage page: title of the subscription card, followed by the product logo (kDrive, my kSuite, kSuite). */
+"storageSubscriptionLabel" = "Subscrição";
 
 /* loco:697a2640c1c052cea305d2d6 */
 "storageSyncBlockMacDescription" = "Gira as pastas sincronizadas para libertar espaço no seu Mac.";

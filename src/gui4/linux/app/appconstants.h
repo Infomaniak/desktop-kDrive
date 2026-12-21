@@ -57,6 +57,11 @@ namespace KDC::AppConstants::Drive {
     return supported ? languageCode : QStringLiteral("en");
 }
 
+// Sales page of kSuite Pro, for a kSuite member who cannot order for the drive.
+[[nodiscard]] inline QUrl kSuiteProSalesPageUri() {
+    return QUrl{QStringLiteral("https://www.infomaniak.com/gtl/ksuite.ksuite-pro#prices")};
+}
+
 // Shop page offering more storage for `drive`, chosen from its pack. It also renews a drive that is not renewed.
 [[nodiscard]] inline QUrl upsellUri(const KDC::Drive &drive) {
     switch (drive.packInfo().upsellTarget()) {

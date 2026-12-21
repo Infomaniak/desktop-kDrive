@@ -71,6 +71,12 @@ QtObject {
     readonly property real homeDriveNameMaxWidth: 140
     readonly property real homeDriveNameMaxHeight: 40
     readonly property real homeShortcutHeight: 34
+    // Accent glow of the Home status panel: an ellipse centered above the panel, with its center and radii relative to
+    // the panel size. It fades out at the same height whatever the panel proportions.
+    readonly property real homeStatusGlowCenterY: -0.5
+    readonly property real homeStatusGlowRadiusX: 1
+    readonly property real homeStatusGlowRadiusY: 1.2
+    readonly property real homeStatusGlowOpacity: 0.4
     // Fixed canvas so the Home layout does not shift when the status visual changes.
     readonly property real homeStatusVisualWidth: 228
     readonly property real homeStatusVisualHeight: 131

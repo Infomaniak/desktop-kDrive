@@ -20,7 +20,9 @@ import Foundation
 import SwiftUI
 
 public enum AppIconSize {
+    public static let iconSize20 = CGSize(width: 20, height: 20)
     public static let iconSize16 = CGSize(width: 16, height: 16)
+    public static let iconSize14 = CGSize(width: 14, height: 14)
     public static let iconSize12 = CGSize(width: 12, height: 12)
 }
 
