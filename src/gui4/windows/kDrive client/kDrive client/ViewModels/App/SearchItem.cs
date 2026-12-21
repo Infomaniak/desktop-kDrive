@@ -38,24 +38,26 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NodeId.Empty;
 
         public string Name
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = string.Empty;
 
         public NodeType Type
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NodeType.Unknown;
+
         public string? Path
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public string? DisplayPath
         {
             get => field;

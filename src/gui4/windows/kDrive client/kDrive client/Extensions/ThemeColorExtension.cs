@@ -12,7 +12,7 @@ namespace Infomaniak.kDrive
 {
     public sealed class ThemeColorExtension : MarkupExtension
     {
-        public string Key { get; set; } = String.Empty;
+        public string Key { get; set; } = string.Empty;
 
         private UISettings _uiSettings = new();
         private event Action ThemeChanged = delegate { };

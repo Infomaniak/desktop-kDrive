@@ -101,7 +101,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public SyncPath RemotePath
         {
@@ -115,13 +115,13 @@ namespace Infomaniak.kDrive.ViewModels
                 }
                 SetPropertyInUIThread(ref field, value);
             }
-        } = String.Empty;
+        } = string.Empty;
 
         public NodeId RemoteNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public bool SupportOnlineMode
         {

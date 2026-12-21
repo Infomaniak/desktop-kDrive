@@ -75,18 +75,18 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string FirstName
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
         public string Email
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public byte[]? Avatar
         {

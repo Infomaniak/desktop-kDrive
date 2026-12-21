@@ -34,8 +34,8 @@ namespace Infomaniak.kDrive.ViewModels
             get => field;
             set
             {
-                SetPropertyInUIThread(ref field, value);
-                Localizer.Instance.SetLanguage(value);
+                if (SetPropertyInUIThread(ref field, value))
+                    Localizer.Instance.SetLanguage(value);
             }
         } = Language.Default;
 
@@ -59,7 +59,8 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NotificationsDisabled.Never;
+
         public Logger.Level LogLevel
         {
             get => field;
@@ -69,19 +70,19 @@ namespace Infomaniak.kDrive.ViewModels
                 LogEnabled = value != Logger.Level.None;
                 ExtendedLogEnabled = value == Logger.Level.Extended;
             }
-        }
+        } = Logger.Level.Debug;
 
         public bool LogEnabled
         {
             get => field;
             private set => SetPropertyInUIThread(ref field, value);
-        }
+        } = true;
 
         public bool ExtendedLogEnabled
         {
             get => field;
             private set => SetPropertyInUIThread(ref field, value);
-        }
+        } = true;
 
         public bool PurgeOldLogs
         {
@@ -105,7 +106,7 @@ namespace Infomaniak.kDrive.ViewModels
                 App.ServiceProvider.GetRequiredService<UserDefaults>().SetValue(nameof(MatomoEnabled), value);
                 SetPropertyInUIThread(ref field, value);
             }
-        }
+        } = true;
 
         public bool SentryEnabled
         {
@@ -121,7 +122,6 @@ namespace Infomaniak.kDrive.ViewModels
             }
         }
         public AppNotificationAvailability AppNotificationAvailability => App.ServiceProvider.GetRequiredService<NotificationManager>().Availability;
-
         public bool ShowNotificationsSettings => AppNotificationAvailability != AppNotificationAvailability.NotSupportedByOS;
         public bool NotificationsAuthorizedInSystemSettings => AppNotificationAvailability == AppNotificationAvailability.Available;
 

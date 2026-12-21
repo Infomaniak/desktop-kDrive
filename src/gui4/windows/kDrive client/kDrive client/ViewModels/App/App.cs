@@ -24,8 +24,6 @@ using Infomaniak.kDrive.Types;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
@@ -38,11 +36,6 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class AppModel : UISafeObservableObject
     {
-        /** The list of users setup in the application.
-         *  This is an observable collection, so the UI can bind to it and be notified of changes.
-         */
-        private ObservableCollection<User> _users = [];
-
         /** The dispatcher queue for the UI thread.
          *  This is used to marshal calls to the UI thread when updating observable item.
          *  It must be set in the mainWindow constructor.
@@ -101,7 +94,7 @@ namespace Infomaniak.kDrive.ViewModels
         public AppModel()
         {
             // Create a read-only observable collection of active drives across all users
-            _users.ToObservableChangeSet()
+            Users.ToObservableChangeSet()
                 .AutoRefresh(u => u.Accounts.Count)
                 .TransformMany(a => a.Accounts)
                 .AutoRefresh(a => a.Drives.Count)
@@ -114,7 +107,7 @@ namespace Infomaniak.kDrive.ViewModels
             AllSyncs = allSyncs;
 
             // Create a read-only observable collection of all drives across all users
-            _users.ToObservableChangeSet()
+            Users.ToObservableChangeSet()
                .AutoRefresh(u => u.Accounts.Count)
                .TransformMany(a => a.Accounts)
                .AutoRefresh(a => a.Drives.Count)
@@ -194,6 +187,9 @@ namespace Infomaniak.kDrive.ViewModels
             }
         }
 
+        /** The list of users setup in the application.
+         *  This is an observable collection, so the UI can bind to it and be notified of changes.
+         */
         public ObservableCollection<User> Users
         {
             get => field;
@@ -201,9 +197,9 @@ namespace Infomaniak.kDrive.ViewModels
         } = new ObservableCollection<User>();
 
         /** Indicates if the model has been initialized (i.e. data loaded from the server)
-       *  This is only set to true after InitializeAsync() has been called and completed.
-       *  It is false by default.
-       */
+          *  This is only set to true after InitializeAsync() has been called and completed.
+          *  It is false by default.
+          */
         public bool IsInitialized
         {
             get => field;

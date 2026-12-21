@@ -42,29 +42,31 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public int Port
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public bool NeedsAuth
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public string User
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string Pwd
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         private void UpdateManualConfigurationRequired()
         {

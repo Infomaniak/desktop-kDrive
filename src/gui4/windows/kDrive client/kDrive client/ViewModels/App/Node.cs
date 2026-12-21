@@ -42,13 +42,13 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NodeId.Empty;
 
         public string Name
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = string.Empty;
 
         public Int64 Size
         {
@@ -60,13 +60,14 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NodeId.Empty;
 
         public string Path
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
-        }
+        } = string.Empty;
+
         public bool IsLoadingSize
         {
             get => field;
@@ -78,6 +79,7 @@ namespace Infomaniak.kDrive.ViewModels
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         } = -1;
+
         public DriveId DriveId
         {
             get => field;
@@ -89,6 +91,7 @@ namespace Infomaniak.kDrive.ViewModels
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public async Task LoadSize(CancellationToken cancellationToken)
         {
             if (UserDbId == -1 || DriveId == -1 || string.IsNullOrEmpty(NodeId))

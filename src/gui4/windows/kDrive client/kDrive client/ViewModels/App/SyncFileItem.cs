@@ -57,7 +57,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = NodeType.Unknown;
 
         public string Path
         {
@@ -72,30 +72,30 @@ namespace Infomaniak.kDrive.ViewModels
                 var result = converter.Convert(ParentFolderPath, typeof(string), "", "") as string;
                 ParentFolderName = result ?? "";
             }
-        } = String.Empty;
+        } = string.Empty;
 
         public string LocalPath
         {
             get => field;
             private set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string NewPath
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string LocalNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
         public string RemoteNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public SyncDirection Direction
         {
@@ -152,7 +152,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public Int64 Size
         {
@@ -164,7 +164,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = DateTime.MinValue;
+        } = DateTime.Now;
 
         public Int64 OperationId
         {
@@ -177,13 +177,13 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             private set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string ParentFolderName
         {
             get => field;
             private set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string RelevantFilePath
         {

@@ -60,18 +60,20 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public Color Color
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         } = Color.Blue;
+
         public bool IsAdmin
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public System.Int64 Size
         {
             get => field;
@@ -93,22 +95,26 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
+
         public string PackDisplayName
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
+
         public UInt64 PackId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public KSuiteId KSuiteId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
         }
+
         public UpsellTarget PackUpsellTarget
         {
             get => field;

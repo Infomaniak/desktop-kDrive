@@ -46,7 +46,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        }
+        } = string.Empty;
 
         public bool IsSelected
         {

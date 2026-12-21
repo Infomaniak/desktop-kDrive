@@ -98,7 +98,7 @@ namespace Infomaniak.kDrive.ViewModels
                     OnPropertyChangedInUIThread(nameof(HasItemName));
                 }
             }
-        }
+        } = string.Empty;
 
         /// Path of the parent folder of the item, relative to the home directory while it is being downloaded, and
         /// relative to the drive root while it is not synchronized yet. Empty when unknown.

@@ -50,7 +50,7 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             init => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public string LocalPath
         {
@@ -60,7 +60,7 @@ namespace Infomaniak.kDrive.ViewModels
                 SetPropertyInUIThread(ref field, value);
                 IsDefaultLocalPath = field == DefaultPath;
             }
-        } = String.Empty;
+        } = string.Empty;
 
         public bool IsDefaultLocalPath
         {
@@ -72,13 +72,13 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public NodeId RemoteNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public IDrive Drive
         {

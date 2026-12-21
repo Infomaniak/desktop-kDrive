@@ -129,25 +129,25 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
-        } = String.Empty;
+        } = string.Empty;
 
         public string DestinationPath
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
-        } = String.Empty;
+        } = string.Empty;
 
         public NodeId LocalNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public NodeId RemoteNodeId
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = String.Empty;
+        } = string.Empty;
 
         public ConflictType ConflictType
         {

@@ -29,13 +29,13 @@ namespace Infomaniak.kDrive.ViewModels
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = false;
+        }
 
         public bool AutoUpdateEnabled
         {
             get => field;
             set => SetPropertyInUIThread(ref field, value);
-        } = false;
+        }
 
         public DistributionChannel CurrentChannel
         {
@@ -46,10 +46,7 @@ namespace Infomaniak.kDrive.ViewModels
         public AppVersion? AvailableUpdate
         {
             get => field;
-            set
-            {
-                SetPropertyInUIThread(ref field, value);
-            }
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool FetchingUpdate

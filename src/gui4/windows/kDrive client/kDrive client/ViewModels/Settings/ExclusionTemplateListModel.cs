@@ -32,7 +32,6 @@ namespace Infomaniak.kDrive.ViewModels
     public partial class ExclusionTemplateListModel : UISafeObservableObject, IDisposable
     {
         // Collection of all the ExclusionTemplate objects
-        private ObservableCollection<ExclusionTemplate> _templates = [];
         private readonly ReadOnlyObservableCollection<ExclusionTemplate> _defaultTemplates;
         private readonly ReadOnlyObservableCollection<ExclusionTemplate> _userDefinedTemplates;
         private CancellationTokenSource? _saveDebounceCts;
@@ -43,8 +42,8 @@ namespace Infomaniak.kDrive.ViewModels
         private readonly IDisposable _userDefinedTemplatesSubscription;
         public ExclusionTemplateListModel()
         {
-            _defaultTemplatesSubscription = _templates.ToObservableChangeSet().Filter(t => t.Default).Bind(out _defaultTemplates).Subscribe();
-            _userDefinedTemplatesSubscription = _templates.ToObservableChangeSet().Filter(t => !t.Default).Bind(out _userDefinedTemplates).Subscribe();
+            _defaultTemplatesSubscription = Templates.ToObservableChangeSet().Filter(t => t.Default).Bind(out _defaultTemplates).Subscribe();
+            _userDefinedTemplatesSubscription = Templates.ToObservableChangeSet().Filter(t => !t.Default).Bind(out _userDefinedTemplates).Subscribe();
         }
 
         public void Dispose()
@@ -107,29 +106,29 @@ namespace Infomaniak.kDrive.ViewModels
                 Logger.LogError("Failed to load exclusion templates from server.");
                 return false;
             }
-            _templates.Clear();
-            _templates.AddRange(res);
+            Templates.Clear();
+            Templates.AddRange(res);
             UpdateSelectedCount();
             return true;
         }
 
         public async Task AddTemplate(ExclusionTemplate template)
         {
-            _templates.Add(template);
+            Templates.Add(template);
             UpdateSelectedCount();
             await SaveUserTemplates();
         }
 
         public async Task RemoveTemplate(ExclusionTemplate template)
         {
-            _templates.Remove(template);
+            Templates.Remove(template);
             UpdateSelectedCount();
             await SaveUserTemplates();
         }
 
         public async Task RemoveTemplates(IEnumerable<ExclusionTemplate> templates)
         {
-            _templates.RemoveMany(templates);
+            Templates.RemoveMany(templates);
             UpdateSelectedCount();
             await SaveUserTemplates();
         }
