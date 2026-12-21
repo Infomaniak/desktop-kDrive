@@ -185,6 +185,9 @@ AppServer::AppServer(int &argc, char **argv) :
     SharedTools::QtSingleApplication(QString::fromStdString(Theme::instance()->appName()), argc, argv) {
     _arguments = arguments();
     _theme = Theme::instance();
+#if defined(KD_MACOS)
+    _liteSyncStatusDispatch->target = this;
+#endif
 
 #ifndef KD_WINDOWS
     installEventFilter(&_eventFilter);
@@ -195,6 +198,13 @@ AppServer::AppServer(int &argc, char **argv) :
 }
 
 AppServer::~AppServer() {
+#if defined(KD_MACOS)
+    {
+        const std::scoped_lock lock(_liteSyncStatusDispatch->mutex);
+        _liteSyncStatusDispatch->target = nullptr;
+    }
+#endif
+
     if (_clientProcess && _clientProcess->isOpen()) {
         _clientProcess->kill();
     }
@@ -1047,20 +1057,15 @@ void AppServer::checkMacVfsAuthsAsync() {
     }
 
     _liteSyncStatusCheckInProgress = true;
-    QPointer<AppServer> weakThis = this;
-    const auto dispatchResult = [weakThis](LiteSyncStatus status) {
-        auto *const application = QCoreApplication::instance();
-        if (!application) {
+    const auto dispatchState = _liteSyncStatusDispatch;
+    const auto dispatchResult = [dispatchState](LiteSyncStatus status) {
+        const std::scoped_lock lock(dispatchState->mutex);
+        auto *const target = dispatchState->target;
+        if (!target) {
             return;
         }
         (void) QMetaObject::invokeMethod(
-                application,
-                [weakThis, status = std::move(status)] {
-                    if (weakThis) {
-                        weakThis->onMacVfsAuthsChecked(status);
-                    }
-                },
-                Qt::QueuedConnection);
+                target, [target, status = std::move(status)] { target->onMacVfsAuthsChecked(status); }, Qt::QueuedConnection);
     };
     _liteSyncStatusThread = std::jthread([dispatchResult] { LiteSyncCommClient::checkStatus(dispatchResult); });
 }

@@ -40,7 +40,6 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
-#include <QPointer>
 #include <memory>
 #include <mutex>
 #include <unordered_set>
@@ -296,9 +295,15 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
 #if defined(KD_MACOS)
+        struct LiteSyncStatusDispatch {
+                std::mutex mutex;
+                AppServer *target{nullptr};
+        };
+
         bool _liteSyncPermissionsConfirmed{false};
         bool _liteSyncStatusCheckInProgress{false};
         std::jthread _liteSyncStatusThread;
+        std::shared_ptr<LiteSyncStatusDispatch> _liteSyncStatusDispatch{std::make_shared<LiteSyncStatusDispatch>()};
 #endif
         bool _crashRecovered{false};
         bool _noUpdate{false};
