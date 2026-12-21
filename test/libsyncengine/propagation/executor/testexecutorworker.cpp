@@ -1332,7 +1332,7 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedSubtree() {
 
     // The item must be deletable for the test to be meaningful: create the directory on disk.
     std::error_code ec;
-    std::filesystem::create_directory(_syncPal->localPath() / Str("test_dir"), ec);
+    (void) std::filesystem::create_directory(_syncPal->localPath() / Str("test_dir"), ec);
     CPPUNIT_ASSERT(!ec);
 
     // Blacklist the child file, like the file system observer does on an access error.
