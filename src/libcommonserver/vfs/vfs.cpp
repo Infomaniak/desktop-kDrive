@@ -43,6 +43,10 @@ void Vfs::startVfsWorkers() {
     if (qApp) {
         // Start worker threads
         for (size_t i = 0; i < nbWorkers; i++) {
+            {
+                const QMutexLocker lock(&_workerInfo[i]._mutex);
+                _workerInfo[i]._stop = false;
+            }
             for (size_t j = 0; j < s_nb_threads[i]; j++) {
                 auto *workerThread = new QtLoggingThread();
                 _workerInfo[i]._threadList.append(workerThread);
@@ -127,6 +131,9 @@ ExitInfo Vfs::start(bool &installationDone, bool &activationDone, bool &connecti
     if (!_started) {
         ExitInfo exitInfo = startImpl(installationDone, activationDone, connectionDone);
         _started = exitInfo.code() == ExitCode::Ok;
+        if (_started && mode() == VirtualFileMode::Mac) {
+            startVfsWorkers();
+        }
         return exitInfo;
     }
     return ExitCode::Ok;

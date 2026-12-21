@@ -25,6 +25,7 @@ namespace KDC {
 class TestVfs : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST_SUITE(TestVfs);
         CPPUNIT_TEST(testFinishedWorkerThreadsRemainOwnedUntilStopped);
+        CPPUNIT_TEST(testMacWorkersRestartAfterStop);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -33,6 +34,7 @@ class TestVfs : public CppUnit::TestFixture, public TestBase {
 
     protected:
         void testFinishedWorkerThreadsRemainOwnedUntilStopped();
+        void testMacWorkersRestartAfterStop();
 };
 
 } // namespace KDC
