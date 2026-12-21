@@ -416,7 +416,7 @@
                                          Width="200" />
                             </toolKit:SettingsCard>
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('proxyHost'), Mode=OneWay}"
-                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}">
+                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}">
                                 <TextBox x:Name="ProxyHostTextBox"
                                          PlaceholderText="0.0.0.0"
                                          TextChanged="ProxyConfig_Changed"
@@ -424,7 +424,7 @@
                                          Width="200" />
                             </toolKit:SettingsCard>
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('proxyPort'), Mode=OneWay}"
-                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}">
+                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}">
                                 <TextBox x:Name="ProxyPortTextBox"
                                          PlaceholderText="443"
                                          Text="{x:Bind ViewModel.Settings.ProxyConfig.Port, Mode=OneWay}"
@@ -432,7 +432,7 @@
                                          Width="200" />
                             </toolKit:SettingsCard >
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('proxyNeedAuth'), Mode=OneWay}"
-                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}">
+                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}">
                                 <ToggleSwitch x:Name="ProxyNeedsAuthToggleSwitch"
                                               OnContent="{x:Bind kDrive:Localizer.Instance.GetString('labelActivated'), Mode=OneWay}"
                                               OffContent="{x:Bind kDrive:Localizer.Instance.GetString('labelDeactivated'), Mode=OneWay}"
@@ -441,7 +441,7 @@
                             </toolKit:SettingsCard>
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('proxyUser'), Mode=OneWay}"
                                                   Visibility="{x:Bind ProxyNeedsAuthToggleSwitch.IsOn, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}">
+                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}">
                                 <TextBox x:Name="ProxyUserTextBox"
                                          PlaceholderText="John"
                                          Text="{x:Bind ViewModel.Settings.ProxyConfig.User}"
@@ -450,7 +450,7 @@
                             </toolKit:SettingsCard >
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('proxyPassword'), Mode=OneWay}"
                                                   Visibility="{x:Bind ProxyNeedsAuthToggleSwitch.IsOn, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}">
+                                                  IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}">
                                 <PasswordBox x:Name="ProxyPwdPasswordBox"
                                              PlaceholderText="{x:Bind kDrive:Localizer.Instance.GetString('enterPasswordPlaceholder'), Mode=OneWay}"
                                              PasswordChanged="ProxyConfig_Changed"
@@ -466,10 +466,10 @@
                                                   Visibility="Collapsed" />
                                     <Button Content="{x:Bind kDrive:Localizer.Instance.GetString('buttonSave'), Mode=OneWay}"
                                             Style="{StaticResource AccentButtonStyle}"
-                                            IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}"
                                             Click="SaveProxySettingsButton_Click" />
                                     <Button Content="{x:Bind kDrive:Localizer.Instance.GetString('buttonCancel'), Mode=OneWay}"
-                                            IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigrationRequired, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.Settings.ProxyConfig.ManualConfigurationRequired, Mode=OneWay}"
                                             Click="CancelProxySettingsButton_Click" />
                                 </StackPanel>
                             </toolKit:SettingsCard >
@@ -514,7 +514,7 @@
                                               OnContent="{x:Bind kDrive:Localizer.Instance.GetString('labelActivated'), Mode=OneWay}"
                                               OffContent="{x:Bind kDrive:Localizer.Instance.GetString('labelDeactivated'), Mode=OneWay}"
                                               Toggled="ExtendedLogToggleSwitch_Toggled"
-                                              IsOn="{x:Bind ViewModel.Settings.ExtendedLogEnbaled, Mode=OneWay}" />
+                                              IsOn="{x:Bind ViewModel.Settings.ExtendedLogEnabled, Mode=OneWay}" />
                             </toolKit:SettingsCard>
                             <toolKit:SettingsCard Header="{x:Bind kDrive:Localizer.Instance.GetString('debugLevelSetting'), Mode=OneWay}"
                                                   Description="{x:Bind kDrive:Localizer.Instance.GetString('debugLevelDescription'), Mode=OneWay}"

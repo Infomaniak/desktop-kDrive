@@ -26,95 +26,94 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Settings : UISafeObservableObject
     {
-        private Language _language = Language.Default;
-        private bool _restartRequiredForLanguageChange = false;
-        private bool _autoStart = false;
-        private bool _moveToTrash = false;
-        private NotificationsDisabled _notificationsDisabled;
-        private Logger.Level _logLevel = Logger.Level.Extended;
-        private bool _purgeOldLogs = true;
-        private bool _logEnbaled = false;
-        private bool _extendedLogEnabled = false;
-        private ProxyConfig _proxyConfig = new ProxyConfig();
-        private bool _matomoEnabled = false;
-        private bool _sentryEnabled = false;
         public UpdateManager UpdateManager { get; } = new UpdateManager();
         public LogUploadManager LogUploadManager { get; } = new LogUploadManager();
 
         public Language Language
         {
-            get => _language;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _language, value);
+                SetPropertyInUIThread(ref field, value);
                 Localizer.Instance.SetLanguage(value);
             }
-        }
+        } = Language.Default;
 
         public bool RestartRequiredForLanguageChange
         {
-            get => _restartRequiredForLanguageChange;
-            set => SetPropertyInUIThread(ref _restartRequiredForLanguageChange, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool AutoStart
         {
-            get => _autoStart;
-            set => SetPropertyInUIThread(ref _autoStart, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public bool MoveToTrash
         {
-            get => _moveToTrash;
-            set => SetPropertyInUIThread(ref _moveToTrash, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public NotificationsDisabled NotificationsDisabled
         {
-            get => _notificationsDisabled;
-            set => SetPropertyInUIThread(ref _notificationsDisabled, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public Logger.Level LogLevel
         {
-            get => _logLevel;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _logLevel, value);
-                SetPropertyInUIThread(ref _logEnbaled, value != Logger.Level.None, nameof(LogEnabled));
-                SetPropertyInUIThread(ref _extendedLogEnabled, value == Logger.Level.Extended, nameof(ExtendedLogEnbaled));
+                SetPropertyInUIThread(ref field, value);
+                LogEnabled = value != Logger.Level.None;
+                ExtendedLogEnabled = value == Logger.Level.Extended;
             }
         }
 
-        public bool LogEnabled => _logEnbaled;
-        public bool ExtendedLogEnbaled => _extendedLogEnabled;
+        public bool LogEnabled
+        {
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public bool ExtendedLogEnabled
+        {
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        }
 
         public bool PurgeOldLogs
         {
-            get => _purgeOldLogs;
-            set => SetPropertyInUIThread(ref _purgeOldLogs, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = true;
+
         public ProxyConfig ProxyConfig
         {
-            get => _proxyConfig;
-            set => SetPropertyInUIThread(ref _proxyConfig, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = new ProxyConfig();
+
         public AppVersion AppVersion { get; } = AppVersion.Current();
 
         public bool MatomoEnabled
         {
-            get => _matomoEnabled;
+            get => field;
             set
             {
                 App.ServiceProvider.GetRequiredService<UserDefaults>().SetValue(nameof(MatomoEnabled), value);
-                SetPropertyInUIThread(ref _matomoEnabled, value);
+                SetPropertyInUIThread(ref field, value);
             }
         }
 
         public bool SentryEnabled
         {
-            get => _sentryEnabled;
+            get => field;
             set
             {
                 App.ServiceProvider.GetRequiredService<UserDefaults>().SetValue(nameof(SentryEnabled), value);
-                if (SetPropertyInUIThread(ref _sentryEnabled, value))
+                if (SetPropertyInUIThread(ref field, value))
                     if (value)
                         App.ServiceProvider.GetRequiredService<IMonitoringService>().Start();
                     else

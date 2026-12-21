@@ -19,8 +19,6 @@ using Infomaniak.kDrive.Converters;
 using Infomaniak.kDrive.ServerCommunication.CommStruct;
 using Infomaniak.kDrive.Types;
 using System;
-using System.IO;
-using System.Linq;
 
 namespace Infomaniak.kDrive.ViewModels
 {
@@ -28,28 +26,7 @@ namespace Infomaniak.kDrive.ViewModels
     public class SyncFileItem : UISafeObservableObject
     {
         // SyncFileItem properties
-        private NodeType _type;
-        private string _path = "";
-        private string _newPath = "";
-        private string _localNodeId = "";
-        private string _remoteNodeId = "";
-        private SyncDirection _direction;
-        private SyncFileInstruction _instruction;
-        private SyncFileStatus _status;
-        private ConflictType _conflict;
-        private InconsistencyType _inconsistency;
-        private CancelType _cancelType;
-        private Int64 _size = 0;
-        private string _error = "";
-        private DateTime _timestamp = DateTime.Now;
-        private string _localPath = "";
-        private string _parentFolderPath = "";
-        private string _parentFolderName = "";
-        private int _progressPercent = 0;
-        public Int64 _operationId = 0;
-
         public Sync Sync { get; }
-
 
         public SyncFileItem(Sync sync)
         {
@@ -59,73 +36,78 @@ namespace Infomaniak.kDrive.ViewModels
         public SyncFileItem(Sync sync, SyncFileItemInfo info)
         {
             Sync = sync;
-            _type = info.Type ?? NodeType.File;
+            Type = info.Type ?? NodeType.File;
             Path = info.Path ?? string.Empty;
-            _newPath = info.NewPath ?? string.Empty;
-            _localNodeId = info.LocalNodeId ?? string.Empty;
-            _remoteNodeId = info.RemoteNodeId ?? string.Empty;
-            _direction = info.Direction ?? SyncDirection.Unknown;
-            _instruction = info.Instruction ?? SyncFileInstruction.None;
-            _status = info.Status ?? SyncFileStatus.Unknown;
-            _conflict = info.Conflict ?? ConflictType.None;
-            _inconsistency = info.Inconsistency ?? InconsistencyType.None;
-            _cancelType = info.CancelType ?? CancelType.None;
-            _size = info.Size ?? 0;
-            _error = info.Error ?? string.Empty;
-            _progressPercent = info.Progress ?? 0;
-            _operationId = info.OperationId ?? 0;
+            NewPath = info.NewPath ?? string.Empty;
+            LocalNodeId = info.LocalNodeId ?? string.Empty;
+            RemoteNodeId = info.RemoteNodeId ?? string.Empty;
+            Direction = info.Direction ?? SyncDirection.Unknown;
+            Instruction = info.Instruction ?? SyncFileInstruction.None;
+            Status = info.Status ?? SyncFileStatus.Unknown;
+            Conflict = info.Conflict ?? ConflictType.None;
+            Inconsistency = info.Inconsistency ?? InconsistencyType.None;
+            CancelType = info.CancelType ?? CancelType.None;
+            Size = info.Size ?? 0;
+            Error = info.Error ?? string.Empty;
+            ProgressPercent = info.Progress ?? 0;
+            OperationId = info.OperationId ?? 0;
         }
 
         public NodeType Type
         {
-            get => _type;
-            set => SetPropertyInUIThread(ref _type, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public string Path
         {
-            get => _path;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _path, value);
-                SetPropertyInUIThread(ref _localPath, System.IO.Path.Combine(Sync.LocalPath, _path.TrimStart(System.IO.Path.DirectorySeparatorChar)), nameof(LocalPath));
-                SetPropertyInUIThread(ref _parentFolderPath, System.IO.Path.GetDirectoryName(LocalPath) ?? "", nameof(ParentFolderPath));
+                SetPropertyInUIThread(ref field, value);
+                LocalPath = System.IO.Path.Combine(Sync.LocalPath, field.TrimStart(System.IO.Path.DirectorySeparatorChar));
+                ParentFolderPath = System.IO.Path.GetDirectoryName(LocalPath) ?? "";
 
                 StringPathToFileNameConverter converter = new StringPathToFileNameConverter();
-                var result = converter.Convert(_parentFolderPath, typeof(string), "", "") as string;
-                SetPropertyInUIThread(ref _parentFolderName, result ?? "", nameof(ParentFolderName));
+                var result = converter.Convert(ParentFolderPath, typeof(string), "", "") as string;
+                ParentFolderName = result ?? "";
             }
-        }
+        } = String.Empty;
+
         public string LocalPath
         {
-            get => _localPath;
-        }
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public string NewPath
         {
-            get => _newPath;
-            set => SetPropertyInUIThread(ref _newPath, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public string LocalNodeId
         {
-            get => _localNodeId;
-            set => SetPropertyInUIThread(ref _localNodeId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
         public string RemoteNodeId
         {
-            get => _remoteNodeId;
-            set => SetPropertyInUIThread(ref _remoteNodeId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public SyncDirection Direction
         {
-            get => _direction;
-            set => SetPropertyInUIThread(ref _direction, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = SyncDirection.Unknown;
 
         public SyncFileInstruction Instruction
         {
-            get => _instruction;
-            set => SetPropertyInUIThread(ref _instruction, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = SyncFileInstruction.None;
 
         public bool IsDeletion
         {
@@ -134,76 +116,80 @@ namespace Infomaniak.kDrive.ViewModels
 
         public SyncFileStatus Status
         {
-            get => _status;
-            set => SetPropertyInUIThread(ref _status, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = SyncFileStatus.Unknown;
 
         public int ProgressPercent
         {
-            get => _progressPercent;
+            get => field;
             set
             {
-                if (SetPropertyInUIThread(ref _progressPercent, value))
+                if (SetPropertyInUIThread(ref field, value))
                     OnPropertyChanged(nameof(HasIndeterminateProgress));
             }
         }
 
-        public bool HasIndeterminateProgress => _progressPercent < 0;
+        public bool HasIndeterminateProgress => ProgressPercent < 0;
 
         public ConflictType Conflict
         {
-            get => _conflict;
-            set => SetPropertyInUIThread(ref _conflict, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = ConflictType.None;
+
         public InconsistencyType Inconsistency
         {
-            get => _inconsistency;
-            set => SetPropertyInUIThread(ref _inconsistency, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = InconsistencyType.None;
         public CancelType CancelType
         {
-            get => _cancelType;
-            set => SetPropertyInUIThread(ref _cancelType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = CancelType.None;
         public string Error
         {
-            get => _error;
-            set => SetPropertyInUIThread(ref _error, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public Int64 Size
         {
-            get => _size;
-            set => SetPropertyInUIThread(ref _size, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public DateTime Timestamp
         {
-            get => _timestamp;
-            set => SetPropertyInUIThread(ref _timestamp, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = DateTime.MinValue;
 
         public Int64 OperationId
         {
-            get => _operationId;
-            set => SetPropertyInUIThread(ref _operationId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         // Calculated properties
         public string ParentFolderPath
         {
-            get => _parentFolderPath;
-        }
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public string ParentFolderName
         {
-            get => _parentFolderName;
-        }
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public string RelevantFilePath
         {
-            get => String.IsNullOrEmpty(_newPath) ? _path : _newPath;
+            get => String.IsNullOrEmpty(NewPath) ? Path : NewPath;
         }
+
         public string RelevantParentFolderPath
         {
             get => System.IO.Path.Combine(Sync.LocalPath, System.IO.Path.GetDirectoryName(RelevantFilePath) ?? "");

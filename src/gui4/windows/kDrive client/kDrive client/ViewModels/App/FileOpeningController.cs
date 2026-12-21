@@ -31,34 +31,25 @@ namespace Infomaniak.kDrive.ViewModels
     /// View model backing the pop-up window of a single file opening request.
     public class FileOpeningRequest : UISafeObservableObject
     {
-        private static readonly BytesToHumanReadableStringConverter BytesConverter = new();
-
-        private FileOpeningPhase _phase;
-        private int _percent;
-        private string _itemName;
-        private string _itemPath;
-        private long _receivedBytes;
-        private long _totalBytes;
-
         public FileOpeningRequest(FileOpeningStatusUpdate update)
         {
-            JobId = update.JobId;
-            _phase = update.Phase;
-            _percent = update.Percent;
-            _itemName = update.ItemName;
-            _itemPath = update.ItemPath;
-            _receivedBytes = update.ReceivedBytes;
-            _totalBytes = update.TotalBytes;
+            JobId = update.jobId;
+            Phase = update.phase;
+            Percent = update.percent;
+            ItemName = update.itemName;
+            ItemPath = update.ItemPath;
+            ReceivedBytes = update.ReceivedBytes;
+            TotalBytes = update.TotalBytes;
         }
 
         public ulong JobId { get; }
 
         public FileOpeningPhase Phase
         {
-            get => _phase;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _phase, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(IsDownloading));
                     OnPropertyChangedInUIThread(nameof(IsWaitingSync));
@@ -73,10 +64,10 @@ namespace Infomaniak.kDrive.ViewModels
         /// while the total size of the item is unknown.
         public int Percent
         {
-            get => _percent;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _percent, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(IsIndeterminate));
                     OnPropertyChangedInUIThread(nameof(GaugeValue));
@@ -99,10 +90,10 @@ namespace Infomaniak.kDrive.ViewModels
         /// Name of the item being opened. Empty while the item has not been resolved by the engine (WaitingSync phase).
         public string ItemName
         {
-            get => _itemName;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _itemName, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(HasItemName));
                 }
@@ -113,10 +104,10 @@ namespace Infomaniak.kDrive.ViewModels
         /// relative to the drive root while it is not synchronized yet. Empty when unknown.
         public string ItemPath
         {
-            get => _itemPath;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _itemPath, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(HasItemPath));
                 }
@@ -126,10 +117,10 @@ namespace Infomaniak.kDrive.ViewModels
         /// Number of bytes downloaded so far, -1 while unknown.
         public long ReceivedBytes
         {
-            get => _receivedBytes;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _receivedBytes, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(GaugeValue));
                     OnPropertyChangedInUIThread(nameof(HasDownloadProgress));
@@ -142,10 +133,10 @@ namespace Infomaniak.kDrive.ViewModels
         /// Total size of the item in bytes, -1 while unknown.
         public long TotalBytes
         {
-            get => _totalBytes;
+            get => field;
             private set
             {
-                if (SetPropertyInUIThread(ref _totalBytes, value))
+                if (SetPropertyInUIThread(ref field, value))
                 {
                     OnPropertyChangedInUIThread(nameof(GaugeValue));
                     OnPropertyChangedInUIThread(nameof(GaugeMaximum));

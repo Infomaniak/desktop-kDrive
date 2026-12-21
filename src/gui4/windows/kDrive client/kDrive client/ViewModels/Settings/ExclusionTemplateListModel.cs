@@ -35,8 +35,6 @@ namespace Infomaniak.kDrive.ViewModels
         private ObservableCollection<ExclusionTemplate> _templates = [];
         private readonly ReadOnlyObservableCollection<ExclusionTemplate> _defaultTemplates;
         private readonly ReadOnlyObservableCollection<ExclusionTemplate> _userDefinedTemplates;
-        private int _selectedCount;
-        private bool _hasSelectedTemplates;
         private CancellationTokenSource? _saveDebounceCts;
         private readonly object _saveDebounceLock = new();
 
@@ -80,23 +78,23 @@ namespace Infomaniak.kDrive.ViewModels
         // Public property to access the collection
         public ObservableCollection<ExclusionTemplate> Templates
         {
-            get => _templates;
-            set => SetPropertyInUIThread(ref _templates, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = new ObservableCollection<ExclusionTemplate>();
 
         public ReadOnlyObservableCollection<ExclusionTemplate> DefaultTemplates => _defaultTemplates;
         public ReadOnlyObservableCollection<ExclusionTemplate> UserDefinedTemplates => _userDefinedTemplates;
 
         public int SelectedCount
         {
-            get => _selectedCount;
-            set => SetPropertyInUIThread(ref _selectedCount, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool HasSelectedTemplates
         {
-            get => _hasSelectedTemplates;
-            set => SetPropertyInUIThread(ref _hasSelectedTemplates, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         // Method to load/add/remove templates

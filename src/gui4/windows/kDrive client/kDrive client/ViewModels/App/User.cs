@@ -37,25 +37,14 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class User : UISafeObservableObject, IDisposable
     {
-        private DbId _dbId = -1;
-        private UserId _userId = -1;
-        private string _name = "";
-        private string _firstName = "";
-        private string _email = "";
-        private byte[]? _avatar;
-        private bool _isConnected = false;
-        private bool _isStaff = false;
-        private readonly ObservableCollection<Account> _accounts = [];
-        private readonly ObservableCollection<DriveAvailable> _drivesAvailable = [];
         private readonly AppModel _appModel = App.ServiceProvider.GetRequiredService<AppModel>();
-        private bool _driveRefreshInProgress = false;
         private Task<bool>? _refreshAvailableDrivesTask;
         private readonly IDisposable _allDriveSubscribtion;
         public User(DbId dbId)
         {
             DbId = dbId;
             // Listen to changes in the accounts collection to update the drives collection
-            _allDriveSubscribtion = _accounts.ToObservableChangeSet()
+            _allDriveSubscribtion = Accounts.ToObservableChangeSet()
                      .TransformMany(a => a.Drives)
                      .Bind(out var allDrives)
                      .Subscribe();
@@ -72,48 +61,49 @@ namespace Infomaniak.kDrive.ViewModels
 
         public DbId DbId
         {
-            get => _dbId;
-            set => SetPropertyInUIThread(ref _dbId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public UserId UserId
         {
-            get => _userId;
-            set => SetPropertyInUIThread(ref _userId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public string Name
         {
-            get => _name;
-            set => SetPropertyInUIThread(ref _name, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public string FirstName
         {
-            get => _firstName;
-            set => SetPropertyInUIThread(ref _firstName, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
         public string Email
         {
-            get => _email;
-            set => SetPropertyInUIThread(ref _email, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public byte[]? Avatar
         {
-            get => _avatar;
+            get => field;
             set
             {
-                if (SetPropertyInUIThread(ref _avatar, value))
+                if (SetPropertyInUIThread(ref field, value))
                     OnPropertyChangedInUIThread(nameof(GetAvatarImageSource));
             }
         }
 
         public bool IsConnected
         {
-            get => _isConnected;
+            get => field;
             set
             {
-                if (SetPropertyInUIThread(ref _isConnected, value))
+                if (SetPropertyInUIThread(ref field, value))
                     foreach (var drive in Drives)
                         drive.RefreshSyncsErrorState();
             }
@@ -121,24 +111,24 @@ namespace Infomaniak.kDrive.ViewModels
 
         public bool IsStaff
         {
-            get => _isStaff;
-            set => SetPropertyInUIThread(ref _isStaff, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public ObservableCollection<Account> Accounts
         {
-            get => _accounts;
-        }
+            get => field;
+        } = [];
 
         public ObservableCollection<DriveAvailable> DrivesAvailable
         {
-            get => _drivesAvailable;
-        }
+            get => field;
+        } = [];
 
         public bool DriveRefreshInProgress
         {
-            get => _driveRefreshInProgress;
-            private set => SetPropertyInUIThread(ref _driveRefreshInProgress, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public ReadOnlyObservableCollection<Drive> Drives
@@ -151,7 +141,7 @@ namespace Infomaniak.kDrive.ViewModels
 
         public ImageSource? GetAvatarImageSource(int size)
         {
-            return ByteArrayToImageSource(_avatar, size);
+            return ByteArrayToImageSource(Avatar, size);
         }
 
         public static ImageSource? ByteArrayToImageSource(byte[]? imageData, int decodePixelWidth)

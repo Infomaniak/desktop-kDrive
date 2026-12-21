@@ -19,6 +19,7 @@
 using Infomaniak.kDrive.ServerCommunication.Interfaces;
 using Infomaniak.kDrive.Types;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
@@ -28,20 +29,9 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class NewSync : UISafeObservableObject, ISync
     {
-        // Sync properties
-        private string _defaultPath = "";
-        private string _localPath = "";
-        private bool _isDefaultLocalPath = false;
-        private string _remotePath = "";
-        private NodeId _remoteNodeId = "";
-        private SyncType _syncType = SyncType.Unknown;
-        private bool _supportsLiteSync = false;
-        private IDrive _drive;
-        private ObservableCollection<NodeId> _excludedNodeIds = [];
-
         public NewSync(IDrive drive)
         {
-            _drive = drive;
+            Drive = drive;
         }
 
         public NewSync(NewSync other)
@@ -52,65 +42,67 @@ namespace Infomaniak.kDrive.ViewModels
             RemoteNodeId = other.RemoteNodeId;
             SyncType = other.SyncType;
             SupportsLiteSync = other.SupportsLiteSync;
-            _drive = other.Drive;
+            Drive = other.Drive;
             ExcludedNodeIds = new ObservableCollection<NodeId>(other.ExcludedNodeIds);
         }
 
         public string DefaultPath
         {
-            get => _defaultPath;
-            init => SetPropertyInUIThread(ref _defaultPath, value);
-        }
+            get => field;
+            init => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public string LocalPath
         {
-            get => _localPath;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _localPath, value);
-                IsDefaultLocalPath = _localPath == _defaultPath;
+                SetPropertyInUIThread(ref field, value);
+                IsDefaultLocalPath = field == DefaultPath;
             }
-        }
+        } = String.Empty;
 
         public bool IsDefaultLocalPath
         {
-            get => _isDefaultLocalPath;
-            set => SetPropertyInUIThread(ref _isDefaultLocalPath, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public string RemotePath
         {
-            get => _remotePath;
-            set => SetPropertyInUIThread(ref _remotePath, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public NodeId RemoteNodeId
         {
-            get => _remoteNodeId;
-            set => SetPropertyInUIThread(ref _remoteNodeId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
+
         public IDrive Drive
         {
-            get => _drive;
-            init => SetPropertyInUIThread(ref _drive, value);
+            get => field;
+            init => SetPropertyInUIThread(ref field, value);
         }
 
         public SyncType SyncType
         {
-            get => _syncType;
-            set => SetPropertyInUIThread(ref _syncType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = SyncType.Unknown;
 
         public bool SupportsLiteSync
         {
-            get => _supportsLiteSync;
-            set => SetPropertyInUIThread(ref _supportsLiteSync, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public ObservableCollection<NodeId> ExcludedNodeIds
         {
-            get => _excludedNodeIds;
-            set => SetPropertyInUIThread(ref _excludedNodeIds, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = [];
 
         public async Task SelectBestVfsMode()
         {

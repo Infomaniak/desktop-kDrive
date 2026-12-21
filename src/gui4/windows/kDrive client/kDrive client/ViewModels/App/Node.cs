@@ -26,77 +26,68 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Node : UISafeObservableObject
     {
-        private NodeId _nodeId;
-        private string _name;
-        private Int64 _size = 0;
-        private NodeId _parentNodeId;
-        private string _path;
-        private bool _isLoadingSize = false;
-        private DbId _userDbId = -1;
-        private DriveId _driveId = -1;
-        private bool _accessDenied = false;
         public Node(NodeId nodeId, string name, Int64 size, NodeId parentNodeId, string path, DbId userDbId, DriveId driveId, bool accessDenied)
         {
-            _nodeId = nodeId;
-            _name = name;
-            _size = size;
-            _parentNodeId = parentNodeId;
-            _path = path;
-            _userDbId = userDbId;
-            _driveId = driveId;
-            _accessDenied = accessDenied;
+            NodeId = nodeId;
+            Name = name;
+            Size = size;
+            ParentNodeId = parentNodeId;
+            Path = path;
+            UserDbId = userDbId;
+            DriveId = driveId;
+            AccessDenied = accessDenied;
         }
 
         public NodeId NodeId
         {
-            get => _nodeId;
-            set => SetPropertyInUIThread(ref _nodeId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public string Name
         {
-            get => _name;
-            set => SetPropertyInUIThread(ref _name, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public Int64 Size
         {
-            get => _size;
-            set => SetPropertyInUIThread(ref _size, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public NodeId ParentNodeId
         {
-            get => _parentNodeId;
-            set => SetPropertyInUIThread(ref _parentNodeId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public string Path
         {
-            get => _path;
-            set => SetPropertyInUIThread(ref _path, value.Replace('\\', '/'));
+            get => field;
+            set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
         }
         public bool IsLoadingSize
         {
-            get => _isLoadingSize;
-            set => SetPropertyInUIThread(ref _isLoadingSize, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public DbId UserDbId
         {
-            get => _userDbId;
-            set => SetPropertyInUIThread(ref _userDbId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
         public DriveId DriveId
         {
-            get => _driveId;
-            set => SetPropertyInUIThread(ref _driveId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public bool AccessDenied
         {
-            get => _accessDenied;
-            set => SetPropertyInUIThread(ref _accessDenied, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public async Task LoadSize(CancellationToken cancellationToken)
         {
@@ -111,7 +102,7 @@ namespace Infomaniak.kDrive.ViewModels
             }
             IsLoadingSize = true;
             var commService = App.ServiceProvider.GetRequiredService<IServerCommService>();
-            var res = await commService.GetFolderSize(_userDbId, _driveId, _nodeId, cancellationToken);
+            var res = await commService.GetFolderSize(UserDbId, DriveId, NodeId, cancellationToken);
             if (res is null)
                 Logger.LogWarning($"Failed to fetch size for NodeId: {NodeId} ",
                     "Node: Failed to fetch node size");

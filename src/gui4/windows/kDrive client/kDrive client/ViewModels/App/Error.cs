@@ -29,22 +29,6 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Error : UISafeObservableObject
     {
-        private DbId _DbId = -1;
-        private DateTime _timestamp = DateTime.MinValue;
-        private ErrorLevel _errorLevel = ErrorLevel.Unknown;
-        private Sync? _sync;
-        private ExitCode _exitCode = ExitCode.Unknown;
-        private ExitCause _exitCause = ExitCause.Unknown;
-        NodeType _nodeType = NodeType.Unknown;
-        private string _path = "";
-        private string _destinationPath = "";
-        private NodeId _localNodeId = "";
-        private NodeId _remoteNodeId = "";
-        private ConflictType _conflictType = ConflictType.None;
-        private InconsistencyType _inconsistencyType = InconsistencyType.None;
-        private CancelType _cancelType = CancelType.None;
-        bool _autoResolved = false;
-
         // UI properties
         public string NodeTypeTranslationKey => NodeType switch
         {
@@ -55,43 +39,43 @@ namespace Infomaniak.kDrive.ViewModels
 
         public Error(Sync sync)
         {
-            _sync = sync;
+            Sync = sync;
         }
 
         public Error(Sync sync, ErrorInfo errorInfo)
         {
-            _DbId = errorInfo.DbId ?? _DbId;
-            _timestamp = errorInfo.Time ?? _timestamp;
-            _errorLevel = errorInfo.Level ?? _errorLevel;
-            _exitCode = errorInfo.ExitCode ?? _exitCode;
-            _exitCause = errorInfo.ExitCause ?? _exitCause;
-            _nodeType = errorInfo.NodeType ?? _nodeType;
-            _path = errorInfo.Path ?? _path;
-            _destinationPath = errorInfo.DestinationPath ?? _destinationPath;
-            _localNodeId = errorInfo.LocalNodeId ?? _localNodeId;
-            _remoteNodeId = errorInfo.RemoteNodeId ?? _remoteNodeId;
-            _conflictType = errorInfo.ConflictType ?? _conflictType;
-            _inconsistencyType = errorInfo.InconsistencyType ?? _inconsistencyType;
-            _cancelType = errorInfo.CancelType ?? _cancelType;
-            _autoResolved = errorInfo.AutoResolved ?? _autoResolved;
-            _sync = sync;
+            DbId = errorInfo.DbId ?? DbId;
+            Timestamp = errorInfo.Time ?? Timestamp;
+            ErrorLevel = errorInfo.Level ?? ErrorLevel;
+            ExitCode = errorInfo.ExitCode ?? ExitCode;
+            ExitCause = errorInfo.ExitCause ?? ExitCause;
+            NodeType = errorInfo.NodeType ?? NodeType;
+            Path = errorInfo.Path ?? Path;
+            DestinationPath = errorInfo.DestinationPath ?? DestinationPath;
+            LocalNodeId = errorInfo.LocalNodeId ?? LocalNodeId;
+            RemoteNodeId = errorInfo.RemoteNodeId ?? RemoteNodeId;
+            ConflictType = errorInfo.ConflictType ?? ConflictType;
+            InconsistencyType = errorInfo.InconsistencyType ?? InconsistencyType;
+            CancelType = errorInfo.CancelType ?? CancelType;
+            AutoResolved = errorInfo.AutoResolved ?? AutoResolved;
+            Sync = sync;
         }
         public Error(ErrorInfo errorInfo)
         {
-            _DbId = errorInfo.DbId ?? _DbId;
-            _timestamp = errorInfo.Time ?? _timestamp;
-            _errorLevel = errorInfo.Level ?? _errorLevel;
-            _exitCode = errorInfo.ExitCode ?? _exitCode;
-            _exitCause = errorInfo.ExitCause ?? _exitCause;
-            _nodeType = errorInfo.NodeType ?? _nodeType;
-            _path = errorInfo.Path ?? _path;
-            _destinationPath = errorInfo.DestinationPath ?? _destinationPath;
-            _localNodeId = errorInfo.LocalNodeId ?? _localNodeId;
-            _remoteNodeId = errorInfo.RemoteNodeId ?? _remoteNodeId;
-            _conflictType = errorInfo.ConflictType ?? _conflictType;
-            _inconsistencyType = errorInfo.InconsistencyType ?? _inconsistencyType;
-            _cancelType = errorInfo.CancelType ?? _cancelType;
-            _autoResolved = errorInfo.AutoResolved ?? _autoResolved;
+            DbId = errorInfo.DbId ?? DbId;
+            Timestamp = errorInfo.Time ?? Timestamp;
+            ErrorLevel = errorInfo.Level ?? ErrorLevel;
+            ExitCode = errorInfo.ExitCode ?? ExitCode;
+            ExitCause = errorInfo.ExitCause ?? ExitCause;
+            NodeType = errorInfo.NodeType ?? NodeType;
+            Path = errorInfo.Path ?? Path;
+            DestinationPath = errorInfo.DestinationPath ?? DestinationPath;
+            LocalNodeId = errorInfo.LocalNodeId ?? LocalNodeId;
+            RemoteNodeId = errorInfo.RemoteNodeId ?? RemoteNodeId;
+            ConflictType = errorInfo.ConflictType ?? ConflictType;
+            InconsistencyType = errorInfo.InconsistencyType ?? InconsistencyType;
+            CancelType = errorInfo.CancelType ?? CancelType;
+            AutoResolved = errorInfo.AutoResolved ?? AutoResolved;
         }
 
         public override string ToString()
@@ -101,92 +85,92 @@ namespace Infomaniak.kDrive.ViewModels
 
         public DbId DbId
         {
-            get => _DbId;
-            set => SetPropertyInUIThread(ref _DbId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public DateTime Timestamp
         {
-            get => _timestamp;
-            set => SetPropertyInUIThread(ref _timestamp, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = DateTime.MinValue;
 
         public ErrorLevel ErrorLevel
         {
-            get => _errorLevel;
-            set => SetPropertyInUIThread(ref _errorLevel, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = ErrorLevel.Unknown;
 
         public Sync? Sync
         {
-            get => _sync;
-            private set => SetPropertyInUIThread(ref _sync, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public ExitCode ExitCode
         {
-            get => _exitCode;
-            set => SetPropertyInUIThread(ref _exitCode, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = ExitCode.Unknown;
 
         public ExitCause ExitCause
         {
-            get => _exitCause;
-            set => SetPropertyInUIThread(ref _exitCause, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = ExitCause.Unknown;
 
         public NodeType NodeType
         {
-            get => _nodeType;
-            set => SetPropertyInUIThread(ref _nodeType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = NodeType.Unknown;
 
         public string Path
         {
-            get => _path;
-            set => SetPropertyInUIThread(ref _path, value.Replace('\\', '/'));
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
+        } = String.Empty;
 
         public string DestinationPath
         {
-            get => _destinationPath;
-            set => SetPropertyInUIThread(ref _destinationPath, value.Replace('\\', '/'));
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value.Replace('\\', '/'));
+        } = String.Empty;
 
         public NodeId LocalNodeId
         {
-            get => _localNodeId;
-            set => SetPropertyInUIThread(ref _localNodeId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public NodeId RemoteNodeId
         {
-            get => _remoteNodeId;
-            set => SetPropertyInUIThread(ref _remoteNodeId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = String.Empty;
 
         public ConflictType ConflictType
         {
-            get => _conflictType;
-            set => SetPropertyInUIThread(ref _conflictType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = ConflictType.None;
 
         public InconsistencyType InconsistencyType
         {
-            get => _inconsistencyType;
-            set => SetPropertyInUIThread(ref _inconsistencyType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = InconsistencyType.None;
 
         public CancelType CancelType
         {
-            get => _cancelType;
-            set => SetPropertyInUIThread(ref _cancelType, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = CancelType.None;
 
         public bool AutoResolved
         {
-            get => _autoResolved;
-            set => SetPropertyInUIThread(ref _autoResolved, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public async Task<NodeConflictInfo?> GetConflictNodeVersionInfo(ReplicaSide side, CancellationToken cancellationToken)
