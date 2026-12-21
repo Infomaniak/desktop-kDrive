@@ -1743,10 +1743,6 @@ ExitInfo SyncPal::resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, 
             !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
             return exitInfo;
         }
-        if (const auto exitInfo = liveSnapshot(ReplicaSide::Remote).getItemId(relativeLocalPath, remoteNodeId);
-            !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
-            return exitInfo;
-        }
 
         // The live snapshots report the identity currently seen on the file system, which may differ from the
         // database one, e.g. for a locally replaced file. The database is authoritative: blacklisting under the
@@ -1764,6 +1760,17 @@ ExitInfo SyncPal::resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, 
             if (found && localId) {
                 localNodeId = *localId;
             }
+        }
+
+        // The remote identity is derived from the database correspondence when the local item is known: the same
+        // path on the remote replica can have been taken by another item, e.g. after a remote rename, and
+        // blacklisting it would silence an innocent item. The same path match is only used as a fallback when the
+        // local item is unknown to the database.
+        if (!localNodeId.empty()) return ExitCode::Ok;
+
+        if (const auto exitInfo = liveSnapshot(ReplicaSide::Remote).getItemId(relativeLocalPath, remoteNodeId);
+            !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
+            return exitInfo;
         }
     }
 

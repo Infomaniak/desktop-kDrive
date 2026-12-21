@@ -1246,13 +1246,14 @@ ExitInfo ExecutorWorker::generateDeleteJob(SyncOpPtr syncOp, bool &ignored, bool
         if (containsBlacklistedItem) {
             LOGW_SYNCPAL_INFO(_logger, L"Deletion deferred for " << Utility::formatSyncPath(absoluteLocalFilePath)
                                                                  << L": it contains temporarily blacklisted items.");
-            // Report the deferral as an item level error and continue the execution.
-            if (SyncFileItem syncItem; _syncPal->getSyncFileItem(relativeLocalFilePath, syncItem)) {
-                const Error err(_syncPal->syncDbId(), syncItem.localNodeId().value_or(""), syncItem.remoteNodeId().value_or(""),
-                                syncItem.type(), syncItem.path(), syncItem.conflict(), syncItem.inconsistency(), CancelType::None,
-                                "");
-                _syncPal->addError(err);
-            }
+            // Report the deferral as an item level error and continue the execution. The error is built from the
+            // operation nodes: the local and remote paths of a pending rename can differ, and a path based lookup
+            // could then fail to report the error at all.
+            const Error err(_syncPal->syncDbId(),
+                            syncOp->correspondingNode() ? syncOp->correspondingNode()->id().value_or("") : NodeId(),
+                            syncOp->affectedNode()->id().value_or(""), syncOp->affectedNode()->type(), relativeLocalFilePath,
+                            ConflictType::None, InconsistencyType::None, CancelType::TmpBlacklisted);
+            _syncPal->addError(err);
             ignored = false;
             return ExitInfo(ExitCode::Ok, ExitCause::OperationCanceled);
         }

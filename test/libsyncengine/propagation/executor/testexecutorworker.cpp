@@ -1348,13 +1348,12 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedSubtree() {
     CPPUNIT_ASSERT(!ignored);
     CPPUNIT_ASSERT(std::filesystem::exists(_syncPal->localPath() / Str("test_dir")));
 
-    // Without a blacklisted item in the subtree, the deletion is not deferred (the deferral signature is the
-    // OperationCanceled cause with a successful exit info; the job itself may fail in the fixture environment, e.g.
-    // on the mock API, which does not invalidate the check).
+    // Without a blacklisted item in the subtree, the deletion is not deferred. The exact deferral result
+    // ({Ok, OperationCanceled}) must be ruled out, hence the compound assertion.
     _syncPal->_tmpBlacklistManager->removeItemFromTmpBlacklist("local_child_id", ReplicaSide::Local);
     bool notIgnored = false;
     const ExitInfo exitInfo2 = _executorWorker->handleDeleteOp(syncOp, notIgnored, bypassProgressComplete);
-    CPPUNIT_ASSERT(exitInfo2.cause() != ExitCause::OperationCanceled || exitInfo2);
+    CPPUNIT_ASSERT(!(exitInfo2 && exitInfo2.cause() == ExitCause::OperationCanceled));
 }
 
 } // namespace KDC
