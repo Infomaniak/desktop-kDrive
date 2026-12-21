@@ -182,11 +182,6 @@ ExitCode ComputeFSOperationWorker::inferChangeFromDbNode(const ReplicaSide side,
     const auto snapshot = _syncPal->snapshot(side);
     const auto opSet = _syncPal->operationSet(side);
 
-    // Exits if the item is temporarily blacklisted (e.g. by the file system observer after an access error): the item
-    // must not generate any operation, whichever branch processes it, else an operation would be propagated with a
-    // stale identity, e.g. a deletion of an item whose file is still on disk.
-    if (_syncPal->isTmpBlacklisted(dbPath, side)) return ExitCode::Ok;
-
     NodeId parentNodeId;
     bool parentNodeIsFoundInDb = false;
     if (!_syncDbReadOnlyCache.parentId(side, nodeId, parentNodeId, parentNodeIsFoundInDb)) {
@@ -262,14 +257,7 @@ ExitCode ComputeFSOperationWorker::inferChangeFromDbNode(const ReplicaSide side,
                     ioError == IoError::AccessDenied) {
                     LOGW_SYNCPAL_WARN(_logger,
                                       L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(localPath, ioError));
-                    // The item cannot be accessed: report it and blacklist it temporarily instead of failing the whole
-                    // operation set computation with a worker error.
-                    if (const ExitInfo exitInfo = blacklistItem(dbPath); !exitInfo) {
-                        LOGW_SYNCPAL_WARN(_logger, L"Error in ComputeFSOperationWorker::blacklistItem: "
-                                                           << Utility::formatSyncPath(dbPath) << L" " << exitInfo);
-                        return exitInfo;
-                    }
-                    return ExitCode::Ok;
+                    return ExitCode::SystemError;
                 }
                 checkTemplate = exists;
             }
