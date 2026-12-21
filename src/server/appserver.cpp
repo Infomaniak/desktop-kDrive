@@ -1092,12 +1092,32 @@ void AppServer::setMacVfsPermissionError(const ExitCause cause) {
     }
 }
 
+void AppServer::stopMacVfsSyncs() {
+    _liteSyncPermissionsConfirmed = false;
+
+    // Stop the Mac VFS syncs that started before the permissions were confirmed. They are restarted once both the
+    // Endpoint Security and Full Disk Access permissions are granted.
+    const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
+    for (const auto &[syncDbId, vfs]: vfsMap) {
+        if (!vfs || vfs->mode() != VirtualFileMode::Mac) {
+            continue;
+        }
+
+        if (const auto syncPalMapIt = syncPalMap.find(syncDbId);
+            syncPalMapIt != syncPalMap.end() && syncPalMapIt->second && syncPalMapIt->second->isRunning()) {
+            syncPalMapIt->second->stop();
+        }
+        vfs->stop(false);
+    }
+}
+
 void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool authorized, const bool ready,
                                      const std::string &errorDescr) {
     _liteSyncStatusCheckInProgress = false;
 
     if (!extensionEnabled) {
         LOG_WARN(_logger, "LiteSync extension is not enabled");
+        stopMacVfsSyncs();
         setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
         return;
     }
@@ -1107,6 +1127,7 @@ void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool aut
     }
     if (!authorized) {
         LOG_WARN(_logger, "LiteSync extension requires Full Disk Access");
+        stopMacVfsSyncs();
         setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
         return;
     }
@@ -1116,6 +1137,7 @@ void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool aut
 
     LOG_INFO(_logger, "LiteSync extension is ready");
     _vfsActivationDone = true;
+    _liteSyncPermissionsConfirmed = true;
 
     const std::scoped_lock lock(syncPalMapMutex);
     for (const auto &[syncDbId, syncPal]: syncPalMap) {
@@ -1142,7 +1164,7 @@ void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool aut
             continue;
         }
 
-        if (!sync.paused()) {
+        if (!sync.paused() && !syncPal->isRunning()) {
             syncPal->start();
         }
 
@@ -2957,6 +2979,7 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
             _vfsInstallationDone = false;
             _vfsActivationDone = false;
             _vfsConnectionDone = false;
+            _liteSyncPermissionsConfirmed = false;
         }
     }
 #endif
@@ -3051,6 +3074,13 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
         LOG_WARN(_logger, "Error in Vfs::start: " << exitInfo);
         return exitInfo;
     }
+
+#if defined(KD_MACOS)
+    if (sync.virtualFileMode() == VirtualFileMode::Mac && !_liteSyncPermissionsConfirmed) {
+        // The extension connection does not prove that the permissions are granted: check them as soon as possible.
+        (void) QMetaObject::invokeMethod(this, [this] { checkMacVfsAuthsAsync(); }, Qt::QueuedConnection);
+    }
+#endif
 
 #if defined(KD_WINDOWS)
     // Save sync
@@ -3678,7 +3708,8 @@ void AppServer::onSendFilesNotifications() {
 
 void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
-    if (!noMacVfsSync() && _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone)) {
+    if (!noMacVfsSync() && _vfsInstallationDone &&
+        (!_vfsActivationDone || !_vfsConnectionDone || !_liteSyncPermissionsConfirmed)) {
         checkMacVfsAuthsAsync();
     }
 #endif

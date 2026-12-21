@@ -292,6 +292,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsInstallationDone{false};
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
+        bool _liteSyncPermissionsConfirmed{false};
         bool _liteSyncStatusCheckInProgress{false};
         std::jthread _liteSyncStatusThread;
         bool _crashRecovered{false};
@@ -423,6 +424,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         void checkMacVfsAuthsAsync();
         void onMacVfsAuthsChecked(bool extensionEnabled, bool authorized, bool ready, const std::string &errorDescr);
         void setMacVfsPermissionError(ExitCause cause);
+        void stopMacVfsSyncs();
 #endif
 
         std::string appUID() const;
