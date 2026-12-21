@@ -68,7 +68,9 @@ extension MacOSPermission {
         case openLoginItems
         case enableBackgroundActivity
 
-        var id: String { value }
+        var id: String {
+            value
+        }
 
         var value: String {
             switch self {
@@ -320,7 +322,14 @@ final class PermissionsViewController: OnboardingStepViewController {
         }
 
         secondaryButton.isHidden = state == .done
-        primaryButton.isEnabled = state == .done || hasValidationTimedOut
+        primaryButton.isEnabled = state == .done || state == .unavailable || hasValidationTimedOut
+        if state == .unavailable {
+            primaryButton.title = KDriveLocalizable.buttonRetry
+        } else {
+            primaryButton.title = viewModel.currentPermission == .endpointSecurityExtension
+                ? KDriveLocalizable.buttonKDriveIsActivated
+                : KDriveLocalizable.buttonFinishInstallation
+        }
         let isPermissionUnverified = hasValidationTimedOut && state != .done
         primaryButton.bezelColor = isPermissionUnverified
             ? ColorToken.Status.Strong.warning.asNSColor
@@ -331,6 +340,9 @@ final class PermissionsViewController: OnboardingStepViewController {
 
         switch state {
         case .neutral:
+            cell.state = .neutral
+            cell.hintLabel.isHidden = true
+        case .unavailable:
             cell.state = .neutral
             cell.hintLabel.isHidden = true
         case .warning:
@@ -381,6 +393,10 @@ final class PermissionsViewController: OnboardingStepViewController {
     }
 
     @objc private func didClickValidate() {
+        if viewModel.currentState == .unavailable {
+            viewModel.updatePermissionStatus()
+            return
+        }
         Task {
             await viewModel.navigateIfPossible(allowUncheckedPermission: hasValidationTimedOut)
         }

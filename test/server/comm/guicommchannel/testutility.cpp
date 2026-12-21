@@ -211,6 +211,7 @@ void TestGuiCommChannel::testUtilityCheckMacOsPermissionsJob() {
     (void) paramsObj.set("fullDiskAccess", true);
     (void) paramsObj.set("liteSyncExtEnabled", true);
     (void) paramsObj.set("liteSyncExtFullDiskAccess", false);
+    (void) paramsObj.set("liteSyncExtStatus", 2);
     (void) answerObj.set("params", paramsObj);
 
     Poco::JSON::Object answerObjWithNumAndType = answerObj;
@@ -227,6 +228,8 @@ void TestGuiCommChannel::testUtilityCheckMacOsPermissionsJob() {
         utilityCheckMacOsPermissionsJob->_fullDiskAccess = true;
         utilityCheckMacOsPermissionsJob->_liteSyncExtEnabled = true;
         utilityCheckMacOsPermissionsJob->_liteSyncExtFullDiskAccess = false;
+        utilityCheckMacOsPermissionsJob->_liteSyncExtStatus =
+                UtilityCheckMacOsPermissionsJob::EndpointSecurityStatus::Unavailable;
     };
 
     const auto cbkAnswerStr = stringifyCbkAnswerObj(answerObj);

@@ -153,6 +153,45 @@ struct MacOSPermissionHandlerTests {
 
     // MARK: - Endpoint Security Extension
 
+    @Test("Probe failures preserve activation and remain distinct from denied Full Disk Access", arguments: [false, true])
+    func probeFailurePreservesEnabledState(authorizedBeforeProbeFailure: Bool) async throws {
+        // Timeout and failed subscription respectively leave authorization unknown or known.
+        let data = Data("""
+        {"fullDiskAccess":false,"liteSyncExtEnabled":true,
+         "liteSyncExtFullDiskAccess":\(authorizedBeforeProbeFailure),"liteSyncExtStatus":2}
+        """.utf8)
+        let decoded = try JSONDecoder().decode(
+            UtilityCheckMacOsPermissionsResponse.self, from: data
+        )
+        let handler = makeHandler(with: decoded)
+
+        #expect(await handler.authorizationStatus(for: .endpointSecurityExtension) == .authorized)
+        #expect(await handler.authorizationStatus(for: .fullDiskAccess) == .unavailable)
+        #expect(await !handler.isAuthorized(for: .fullDiskAccess))
+    }
+
+    @Test("A denied probe keeps activation authorized but requires Full Disk Access")
+    func deniedProbePreservesEnabledState() async {
+        let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(
+            fullDiskAccess: false,
+            liteSyncExtEnabled: true,
+            liteSyncExtFullDiskAccess: false,
+            liteSyncExtStatus: .denied
+        ))
+
+        #expect(await handler.authorizationStatus(for: .endpointSecurityExtension) == .authorized)
+        #expect(await handler.authorizationStatus(for: .fullDiskAccess) == .denied)
+    }
+
+    @Test("Older server replies without a probe status still decode")
+    func legacyPermissionsResponse() async throws {
+        let data = Data(#"{"fullDiskAccess":false,"liteSyncExtEnabled":true,"liteSyncExtFullDiskAccess":true}"#.utf8)
+        let response = try JSONDecoder().decode(UtilityCheckMacOsPermissionsResponse.self, from: data)
+        let handler = makeHandler(with: response)
+
+        #expect(await handler.authorizationStatus(for: .fullDiskAccess) == .authorized)
+    }
+
     @Test("Endpoint security extension is authorized when the Lite Sync extension is enabled")
     func endpointSecurityAuthorizedWhenExtensionEnabled() async {
         // GIVEN

@@ -32,10 +32,17 @@ class UtilityCheckMacOsPermissionsJob : public AbstractGuiJob {
                                         const Poco::DynamicStruct &inParams, std::shared_ptr<AbstractCommChannel> channel);
 
     private:
+        enum class EndpointSecurityStatus : int32_t {
+            Authorized,
+            Denied,
+            Unavailable
+        };
+
         // Output parameters
         bool _fullDiskAccess{false}; //!< Legacy wire field; no longer checked or required.
         bool _liteSyncExtEnabled{false}; //!< The Lite Sync extension is installed and enabled.
         bool _liteSyncExtFullDiskAccess{false}; //!< The Lite Sync extension has been granted the Full Disk Access authorization.
+        EndpointSecurityStatus _liteSyncExtStatus{EndpointSecurityStatus::Denied};
 
         ExitInfo deserializeInputParms() override { return ExitCode::Ok; };
         ExitInfo serializeOutputParms() override;

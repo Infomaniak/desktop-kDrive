@@ -23,7 +23,7 @@ import kDriveResources
 extension MacOSPermissionState {
     var color: NSColor {
         switch self {
-        case .neutral:
+        case .neutral, .unavailable:
             return ColorToken.Status.Medium.security.asNSColor
         case .warning:
             return ColorToken.Status.Medium.warning.asNSColor
@@ -131,7 +131,7 @@ class PermissionInstructionCell: NSView {
         iconCircleView.color = state.color
 
         switch state {
-        case .neutral, .warning:
+        case .neutral, .warning, .unavailable:
             stepCircleView.isHidden = false
             iconCircleView.isHidden = true
         case .done:

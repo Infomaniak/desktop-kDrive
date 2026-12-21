@@ -27,6 +27,7 @@
 static const auto outParamsFullDiskAccess = "fullDiskAccess";
 static const auto outParamsLiteSyncExtEnabled = "liteSyncExtEnabled";
 static const auto outParamsLiteSyncExtFullDiskAccess = "liteSyncExtFullDiskAccess";
+static const auto outParamsLiteSyncExtStatus = "liteSyncExtStatus";
 
 namespace KDC {
 
@@ -41,6 +42,7 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
     writeParamValue(outParamsFullDiskAccess, _fullDiskAccess);
     writeParamValue(outParamsLiteSyncExtEnabled, _liteSyncExtEnabled);
     writeParamValue(outParamsLiteSyncExtFullDiskAccess, _liteSyncExtFullDiskAccess);
+    writeParamValue(outParamsLiteSyncExtStatus, _liteSyncExtStatus);
 
     return ExitCode::Ok;
 }
@@ -54,9 +56,12 @@ ExitInfo UtilityCheckMacOsPermissionsJob::process() {
     bool ready = false;
     std::string errorDescr;
     if (!LiteSyncCommClient::waitForEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
-        return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
+        // A failed probe must not discard the independently known activation state.
+        _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
+        return ExitCode::Ok;
     }
 
+    _liteSyncExtStatus = _liteSyncExtFullDiskAccess ? EndpointSecurityStatus::Authorized : EndpointSecurityStatus::Denied;
     return ExitCode::Ok;
 }
 

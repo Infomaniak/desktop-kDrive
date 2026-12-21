@@ -21,13 +21,14 @@ import Foundation
 @testable import InfomaniakDI
 @testable import kDrive
 import kDriveCore
+import kDriveResources
 import Testing
 
 @MainActor
 struct OnboardingFlowCoordinatorTests {
     @Test(
         "Unchecked permissions only allow navigation after the validation timeout",
-        arguments: [MacOSPermissionState.neutral, .warning, .done], [false, true]
+        arguments: [MacOSPermissionState.neutral, .warning, .unavailable, .done], [false, true]
     )
     func permissionValidationNavigation(state: MacOSPermissionState, hasTimedOut: Bool) async {
         let coordinator = OnboardingFlowCoordinator(
@@ -45,7 +46,7 @@ struct OnboardingFlowCoordinatorTests {
         #expect(viewModel.currentState == state)
     }
 
-    @Test()
+    @Test
     func permissionsFirstStepsWithoutLoggedInUserProposesLoginAfterPermissions() {
         // WHEN
         let steps = OnboardingFlowCoordinator.permissionsFirstSteps(
@@ -64,7 +65,7 @@ struct OnboardingFlowCoordinatorTests {
         ])
     }
 
-    @Test()
+    @Test
     func permissionsFirstStepsWithSingleMissingPermissionAndNoUserProposesLogin() {
         // WHEN
         let steps = OnboardingFlowCoordinator.permissionsFirstSteps(
@@ -82,7 +83,7 @@ struct OnboardingFlowCoordinatorTests {
         ])
     }
 
-    @Test()
+    @Test
     func permissionsFirstStepsWithLoggedInUserOnlyShowsPermissions() {
         // WHEN
         let steps = OnboardingFlowCoordinator.permissionsFirstSteps(
@@ -97,7 +98,7 @@ struct OnboardingFlowCoordinatorTests {
         ])
     }
 
-    @Test()
+    @Test
     func permissionsFirstStepsWithNoMissingPermissionAndNoUserProposesLoginOnly() {
         // WHEN
         let steps = OnboardingFlowCoordinator.permissionsFirstSteps(
@@ -109,7 +110,7 @@ struct OnboardingFlowCoordinatorTests {
         #expect(steps == [.login, .drivesSelection, .synchronization, .appReady])
     }
 
-    @Test()
+    @Test
     func permissionsFirstStepsWithNoMissingPermissionAndLoggedInUserIsEmpty() {
         // WHEN
         let steps = OnboardingFlowCoordinator.permissionsFirstSteps(
@@ -126,6 +127,7 @@ private actor RefreshPermissionHandler: MacOSPermissionHandling {
     private var checks = 0
     private var pendingCheck: CheckedContinuation<Bool, Never>?
     private var isRevoked = false
+    private var isUnavailable = false
     let suspendFirstCheck: Bool
 
     init(suspendFirstCheck: Bool = false) {
@@ -140,9 +142,28 @@ private actor RefreshPermissionHandler: MacOSPermissionHandling {
         return checks > 1 && !isRevoked
     }
 
-    nonisolated func systemPreferencesURL(for permission: MacOSPermission) -> URL? { nil }
+    func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
+        if isUnavailable {
+            return .unavailable
+        }
+        return await isAuthorized(for: permission) ? .authorized : .denied
+    }
 
-    func checkCount() -> Int { checks }
+    func failProbe() {
+        isUnavailable = true
+    }
+
+    func restoreProbe() {
+        isUnavailable = false
+    }
+
+    nonisolated func systemPreferencesURL(for permission: MacOSPermission) -> URL? {
+        nil
+    }
+
+    func checkCount() -> Int {
+        checks
+    }
 
     func revokeAuthorization() {
         isRevoked = true
@@ -158,6 +179,55 @@ extension SharedDITests {
     @MainActor
     @Suite(.timeLimit(.minutes(1)))
     struct PermissionsRefreshTests {
+        @Test("A failed probe offers retry without navigating or showing denied permission")
+        func retriesFailedProbe() async throws {
+            let handler = RefreshPermissionHandler()
+            _ = await handler.isAuthorized(for: .fullDiskAccess)
+            await handler.failProbe()
+            try await withHandler(handler) {
+                let coordinator = OnboardingFlowCoordinator(
+                    user: nil,
+                    steps: [.permissions(.fullDiskAccess), .login],
+                    initialStep: .permissions(.fullDiskAccess)
+                )
+                let controller = PermissionsViewController(flowCoordinator: coordinator)
+                _ = controller.view
+                controller.viewWillAppear()
+                defer { controller.viewWillDisappear() }
+
+                for _ in 0 ..< 100 {
+                    if controller.primaryButton.title == KDriveLocalizable.buttonRetry {
+                        break
+                    }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(controller.primaryButton.title == KDriveLocalizable.buttonRetry)
+                #expect(controller.primaryButton.isEnabled)
+                controller.primaryButton.performClick(nil)
+                #expect(coordinator.currentStep == .permissions(.fullDiskAccess))
+
+                await handler.restoreProbe()
+                controller.primaryButton.performClick(nil)
+                for _ in 0 ..< 100 {
+                    if controller.primaryButton.title == KDriveLocalizable.buttonFinishInstallation {
+                        break
+                    }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(controller.primaryButton.title == KDriveLocalizable.buttonFinishInstallation)
+                #expect(await handler.checkCount() > 1)
+                #expect(coordinator.currentStep == .permissions(.fullDiskAccess))
+                controller.primaryButton.performClick(nil)
+                for _ in 0 ..< 100 {
+                    if coordinator.currentStep == .login {
+                        break
+                    }
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+                #expect(coordinator.currentStep == .login)
+            }
+        }
+
         #if DEBUG
         @Test("Debug builds allow manual validation after ten seconds on every macOS version")
         func debugValidationTimeoutAllowsNavigation() async throws {
@@ -176,13 +246,17 @@ extension SharedDITests {
                 defer { controller.viewWillDisappear() }
 
                 for _ in 0 ..< 100 {
-                    if !controller.primaryButton.isEnabled { break }
+                    if !controller.primaryButton.isEnabled {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(!controller.primaryButton.isEnabled)
 
                 for _ in 0 ..< 1500 {
-                    if controller.primaryButton.isEnabled { break }
+                    if controller.primaryButton.isEnabled {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(controller.primaryButton.isEnabled)
@@ -190,7 +264,9 @@ extension SharedDITests {
                 #expect(controller.primaryButton.toolTip != nil)
                 controller.primaryButton.performClick(nil)
                 for _ in 0 ..< 100 {
-                    if coordinator.currentStep == .login { break }
+                    if coordinator.currentStep == .login {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(coordinator.currentStep == .login)
@@ -226,7 +302,9 @@ extension SharedDITests {
                 defer { viewModel.stopRefreshing() }
                 viewModel.startRefreshing()
                 for _ in 0 ..< 500 {
-                    if viewModel.currentState == .done { break }
+                    if viewModel.currentState == .done {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(viewModel.currentState == .done)
@@ -241,14 +319,18 @@ extension SharedDITests {
                 defer { viewModel.stopRefreshing() }
                 viewModel.startRefreshing()
                 for _ in 0 ..< 500 {
-                    if viewModel.currentState == .done { break }
+                    if viewModel.currentState == .done {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(viewModel.currentState == .done)
 
                 await handler.revokeAuthorization()
                 for _ in 0 ..< 500 {
-                    if viewModel.currentState == .warning { break }
+                    if viewModel.currentState == .warning {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(viewModel.currentState == .warning)
@@ -262,7 +344,9 @@ extension SharedDITests {
                 let viewModel = makeViewModel()
                 viewModel.startRefreshing()
                 for _ in 0 ..< 100 {
-                    if await handler.checkCount() == 1 { break }
+                    if await handler.checkCount() == 1 {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(await handler.checkCount() == 1)
@@ -276,7 +360,9 @@ extension SharedDITests {
                 viewModel.startRefreshing()
                 defer { viewModel.stopRefreshing() }
                 for _ in 0 ..< 100 {
-                    if viewModel.currentState == .done { break }
+                    if viewModel.currentState == .done {
+                        break
+                    }
                     try await Task.sleep(nanoseconds: 10_000_000)
                 }
                 #expect(viewModel.currentState == .done)

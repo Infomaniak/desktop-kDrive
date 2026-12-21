@@ -24,14 +24,27 @@ public enum MacOSPermission: Sendable {
     case fullDiskAccess
 }
 
+public enum MacOSAuthorizationStatus: Int, Codable, Sendable {
+    case authorized = 0
+    case denied = 1
+    case unavailable = 2
+}
+
 protocol AuthorizationChecker: Sendable {
     var systemPreferencesURL: URL { get }
-    func hasAccess() async -> Bool
+    func authorizationStatus() async -> MacOSAuthorizationStatus
 }
 
 public protocol MacOSPermissionHandling: Sendable {
     func isAuthorized(for permission: MacOSPermission) async -> Bool
+    func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus
     func systemPreferencesURL(for permission: MacOSPermission) -> URL?
+}
+
+public extension MacOSPermissionHandling {
+    func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
+        return await isAuthorized(for: permission) ? .authorized : .denied
+    }
 }
 
 public final class MacOSPermissionHandler: MacOSPermissionHandling {
@@ -47,8 +60,12 @@ public final class MacOSPermissionHandler: MacOSPermissionHandling {
     }
 
     public func isAuthorized(for permission: MacOSPermission) async -> Bool {
+        return await authorizationStatus(for: permission) == .authorized
+    }
+
+    public func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
         let checker = authorizationChecker(for: permission)
-        return await checker.hasAccess()
+        return await checker.authorizationStatus()
     }
 
     public func systemPreferencesURL(for permission: MacOSPermission) -> URL? {
@@ -122,11 +139,15 @@ final class FullDiskChecker: AuthorizationChecker {
         self.permissionsProvider = permissionsProvider
     }
 
-    func hasAccess() async -> Bool {
+    func authorizationStatus() async -> MacOSAuthorizationStatus {
         guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return false
+            return .unavailable
         }
-        return permissions.liteSyncExtEnabled && permissions.liteSyncExtFullDiskAccess
+        guard permissions.liteSyncExtEnabled else {
+            return .denied
+        }
+        // Older servers omit the probe status; preserve their authorization response.
+        return permissions.liteSyncExtStatus ?? (permissions.liteSyncExtFullDiskAccess ? .authorized : .denied)
     }
 }
 
@@ -141,10 +162,10 @@ final class EndpointSecurityExtensionChecker: AuthorizationChecker {
         self.permissionsProvider = permissionsProvider
     }
 
-    func hasAccess() async -> Bool {
+    func authorizationStatus() async -> MacOSAuthorizationStatus {
         guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return false
+            return .unavailable
         }
-        return permissions.liteSyncExtEnabled
+        return permissions.liteSyncExtEnabled ? .authorized : .denied
     }
 }

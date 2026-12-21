@@ -67,4 +67,17 @@ public struct UtilityCheckMacOsPermissionsResponse: Codable, Sendable {
     let fullDiskAccess: Bool
     let liteSyncExtEnabled: Bool
     let liteSyncExtFullDiskAccess: Bool
+    let liteSyncExtStatus: MacOSAuthorizationStatus?
+
+    public init(
+        fullDiskAccess: Bool,
+        liteSyncExtEnabled: Bool,
+        liteSyncExtFullDiskAccess: Bool,
+        liteSyncExtStatus: MacOSAuthorizationStatus? = nil
+    ) {
+        self.fullDiskAccess = fullDiskAccess
+        self.liteSyncExtEnabled = liteSyncExtEnabled
+        self.liteSyncExtFullDiskAccess = liteSyncExtFullDiskAccess
+        self.liteSyncExtStatus = liteSyncExtStatus
+    }
 }
