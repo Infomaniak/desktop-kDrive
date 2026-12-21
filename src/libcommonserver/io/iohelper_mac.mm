@@ -359,7 +359,14 @@ IoError IoHelper::setFileDates(const SyncPath &filePath, SyncTime creationDate, 
     // SyncTime stores a int64_t number in seconds relative to the reference date: January 1, 1970, 00:00:00 UTC
     // => SyncTime can represent a date in [1970-01-01 - 2^63 sec, 1970-01-01 + 2^63 - 1 sec], interval included within that of
     // NSDate
-    NSDate *_Nonnull cDate = [[NSDate alloc] initWithTimeIntervalSince1970:creationDate];
+    // Never apply invalid creation dates (e.g. epoch zero or the macOS placeholder date of January 24, 1984, 08:00:00 UTC):
+    // Finder would then display the item as greyed out. The item keeps its current creation date.
+    NSDate *cDate = nil;
+    if (Utility::isCreationDateValid(creationDate)) {
+        cDate = [[NSDate alloc] initWithTimeIntervalSince1970:creationDate];
+    } else {
+        LOGW_WARN(logger(), L"Ignoring invalid creation date: " << creationDate << L" for " << Utility::formatSyncPath(filePath));
+    }
     NSDate *_Nonnull mDate = [[NSDate alloc] initWithTimeIntervalSince1970:modificationDate];
     NSString *_Nonnull filePathStr = (NSString *_Nonnull) [NSString stringWithUTF8String:filePath.native().c_str()];
     NSError *error = nil;
