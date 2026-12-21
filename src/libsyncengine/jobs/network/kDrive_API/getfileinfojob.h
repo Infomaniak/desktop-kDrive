@@ -29,9 +29,6 @@ class GetFileInfoJob : public AbstractTokenNetworkJob {
 
         const RemoteNodeId &nodeId() const { return _nodeId; }
         const RemoteNodeId &parentNodeId() const { return _parentNodeId; }
-        //! The name of the item, as extracted from the reply. The only consumer is OpenFileJob::fetchRemoteItemInfo,
-        //! which shows the identity of an item that is not synchronized yet in the waiting pop-up of the file opening
-        //! flow.
         const std::string &name() const { return _name; }
         SyncTime creationTime() const { return _creationTime; }
         SyncTime modificationTime() const { return _modificationTime; }
