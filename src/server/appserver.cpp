@@ -692,7 +692,8 @@ void AppServer::quitLater(const int32_t delayMs) {
 
 // This task can be long and block the GUI
 ExitInfo AppServer::stopSyncTask(const SyncDbId syncDbId,
-                                 const SyncPal::DbBehaviorAfterStop behavior /*= SyncPal::DbBehaviorAfterStop::Keep*/) {
+                                 const SyncPal::DbBehaviorAfterStop behavior /*= SyncPal::DbBehaviorAfterStop::Keep*/,
+                                 const uint8_t callerSyncPalRefCount /*= 0*/) {
     if (behavior == SyncPal::DbBehaviorAfterStop::Remove) {
         // Mark the sync for deletion in the parameters DB.
         if (bool found = false; !ParmsDb::instance()->setSyncToDelete(syncDbId, true, found)) {
@@ -718,7 +719,8 @@ ExitInfo AppServer::stopSyncTask(const SyncDbId syncDbId,
         const std::scoped_lock lock(syncPalMapMutex);
         // The SyncPal count can be 2 if its Remote File System Observer Worker still exists as it has a reference to the
         // SyncPal. It can be 1 if the SyncPal is scheduled for destruction since it has a reference to itself.
-        LOG_IF_FAIL(!syncPalMap[syncDbId] || syncPalMap[syncDbId].use_count() <= 2)
+        // `callerSyncPalRefCount` counts the references the caller still holds, e.g. to keep the user action lock.
+        LOG_IF_FAIL(!syncPalMap[syncDbId] || syncPalMap[syncDbId].use_count() <= 2 + callerSyncPalRefCount)
         (void) syncPalMap.erase(syncDbId);
     }
 
