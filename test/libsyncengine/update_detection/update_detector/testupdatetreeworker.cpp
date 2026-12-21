@@ -354,6 +354,7 @@ void TestUpdateTreeWorker::setUpUpdateTree(ReplicaSide side) {
 
 void TestUpdateTreeWorker::testUtilsFunctions() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // test _localUpdateTree->getNodeByPath
     CPPUNIT_ASSERT(_localUpdateTree->getNodeByPath("")->id() == _syncDb->rootNode().nodeIdLocal());
@@ -429,6 +430,7 @@ void TestUpdateTreeWorker::testUpdateTmpFileNode() {
 
 void TestUpdateTreeWorker::testHandleCreateOperationsWithSamePath() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     { // Regular case: success
         _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Create, "id51", NodeType::File,
@@ -465,6 +467,7 @@ void TestUpdateTreeWorker::testHandleCreateOperationsWithSamePath() {
 
 void TestUpdateTreeWorker::testSearchForAncestorNode() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     std::shared_ptr<Node> ancestorNode;
 
@@ -502,6 +505,7 @@ void TestUpdateTreeWorker::testGetNewPathAfterMove() {
 
 void TestUpdateTreeWorker::testCreateMissingNodesFromPath() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     auto ancestorNode = _localUpdateTree->getNodeByPath("Dir 4/Dir 4.1");
     CPPUNIT_ASSERT(ancestorNode);
@@ -542,6 +546,8 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
     // The parent already exists in the update tree: no node is created.
     {
         setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
         const auto expectedParent = _localUpdateTree->getNodeByPath("Dir 4/Dir 4.1/Dir 4.1.1");
         CPPUNIT_ASSERT(expectedParent);
         const auto nbNodes = expectedParent->children().size();
@@ -556,6 +562,8 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
     // The item is located at the root of the synchronization.
     {
         setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
         std::shared_ptr<Node> parentNode;
         CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->createMissingNodesForDeletedItem("File 6", parentNode));
         CPPUNIT_ASSERT(parentNode == _localUpdateTree->rootNode());
@@ -564,6 +572,8 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
     // The parent is missing: a temporary node is created.
     {
         setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
         CPPUNIT_ASSERT(_localUpdateTree->getNodeByPath("Dir 5") == nullptr);
 
         std::shared_ptr<Node> parentNode;
@@ -579,6 +589,8 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
     // Several parents are missing because an ancestor was moved to a non-existing location.
     {
         setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
         _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id5", NodeType::Directory,
                                                               testhelpers::defaultTime, testhelpers::defaultTime,
                                                               testhelpers::defaultFileSize, "Dir 5", "Dir 9/Dir 9.1/Dir 5"));
@@ -600,38 +612,48 @@ void TestUpdateTreeWorker::testCreateMissingNodesForDeletedItem() {
         CPPUNIT_ASSERT(node == _localUpdateTree->rootNode());
     }
 
-    // A rename of the parent directory is taken into account.
-    {
-        setUpUpdateTree(ReplicaSide::Local);
-        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id11", NodeType::Directory,
-                                                              testhelpers::defaultTime, testhelpers::defaultTime,
-                                                              testhelpers::defaultFileSize, "Dir 1/Dir 1.1", "Dir 1/Dir 1.1*"));
-        const auto node1 = _localUpdateTree->getNodeByPath("Dir 1");
-        const auto node11 = _localUpdateTree->getNodeByPath("Dir 1/Dir 1.1");
-        CPPUNIT_ASSERT(node1 && node11);
-
-        std::shared_ptr<Node> parentNode;
-        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok,
-                             _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 1/Dir 1.1/File 1.1.2", parentNode));
-        CPPUNIT_ASSERT(parentNode);
-        CPPUNIT_ASSERT(parentNode != node11);
-        CPPUNIT_ASSERT(parentNode->isTmp());
-        CPPUNIT_ASSERT(SyncName(Str("Dir 1.1*")) == parentNode->name());
-        CPPUNIT_ASSERT(parentNode->parentNode() == node1);
-        CPPUNIT_ASSERT(isChildOfItsParent(parentNode));
-    }
-
     // An item (or one of its ancestors) unknown to the DB cannot be resolved.
     {
         setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
         std::shared_ptr<Node> parentNode;
         CPPUNIT_ASSERT_EQUAL(ExitCode::DataError,
                              _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 8/Dir 8.1/File 8.1.1", parentNode));
+    }
+
+    // Chained moves B -> C and A -> B
+    {
+        setUpUpdateTree(ReplicaSide::Local);
+        _operationSet->clear();
+
+        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id2", NodeType::Directory,
+                                                              testhelpers::defaultTime, testhelpers::defaultTime,
+                                                              testhelpers::defaultFileSize, "Dir 2", "Dir 9"));
+        _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id5", NodeType::Directory,
+                                                              testhelpers::defaultTime, testhelpers::defaultTime,
+                                                              testhelpers::defaultFileSize, "Dir 5", "Dir 2"));
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->step1MoveDirectory());
+
+        const auto nodeB = _localUpdateTree->getNodeByPath("Dir 9");
+        const auto nodeA = _localUpdateTree->getNodeByPath("Dir 2");
+        CPPUNIT_ASSERT(nodeB && nodeA);
+        CPPUNIT_ASSERT_EQUAL(NodeId("id2"), *nodeB->id());
+        CPPUNIT_ASSERT_EQUAL(NodeId("id5"), *nodeA->id());
+
+        // "Dir 5/File 5.1" is deleted and absent from the update tree: its parent is now at "Dir 2" (former A).
+        std::shared_ptr<Node> parentNode;
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok,
+                             _localUpdateTreeWorker->createMissingNodesForDeletedItem("Dir 5/File 5.1", parentNode));
+        CPPUNIT_ASSERT(parentNode);
+        CPPUNIT_ASSERT(parentNode == nodeA);
+        CPPUNIT_ASSERT(parentNode != nodeB);
     }
 }
 
 void TestUpdateTreeWorker::testStep1() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 1 : move into non-existing & existing folder
     _operationSet->insertOp(std::make_shared<FSOperation>(
@@ -654,6 +676,7 @@ void TestUpdateTreeWorker::testStep1() {
 
 void TestUpdateTreeWorker::testStep2() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 2 :Move files
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id1111", NodeType::File, testhelpers::defaultTime,
@@ -671,6 +694,7 @@ void TestUpdateTreeWorker::testStep2() {
 
 void TestUpdateTreeWorker::testStep3() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 3 : special delete case with move parent & delete child
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id3", NodeType::Directory,
@@ -698,6 +722,9 @@ void TestUpdateTreeWorker::testStep3() {
 }
 
 void TestUpdateTreeWorker::testStep3b() {
+    _localUpdateTree->clear();
+    _operationSet->clear();
+
     // Step 3 : delete then recreate folder when sync is stopped (update tree is empty)
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id1111", NodeType::File,
                                                           testhelpers::defaultTime, testhelpers::defaultTime,
@@ -731,6 +758,7 @@ void TestUpdateTreeWorker::testStep3b() {
 
 void TestUpdateTreeWorker::testStep4() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 4 :
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id4111", NodeType::File,
@@ -818,11 +846,28 @@ void TestUpdateTreeWorker::createSyncPalWithItemSnapshots(bool deletedItemIsLink
     _localUpdateTreeWorker->setSyncPal(_syncPal);
 }
 
+DbNodeId TestUpdateTreeWorker::insertDirNode(const DbNodeId parentDbId, const SyncName &name, const NodeId &id) {
+    DbNodeId dbId = 0;
+    bool constraintError = false;
+    const DbNode dbNode(0, parentDbId, name, name, id, "drive " + id, testhelpers::defaultTime, testhelpers::defaultTime,
+                        testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultFileSize, std::nullopt);
+    CPPUNIT_ASSERT(_syncDb->insertNode(dbNode, dbId, constraintError));
+    return dbId;
+}
+
+void TestUpdateTreeWorker::insertOp(const OperationType type, const NodeId &id, const SyncPath &path, const SyncPath &destPath) {
+    _operationSet->insertOp(std::make_shared<FSOperation>(type, id, NodeType::Directory, testhelpers::defaultTime,
+                                                          testhelpers::defaultTime, testhelpers::defaultFileSize, path,
+                                                          destPath));
+}
+
 void TestUpdateTreeWorker::testStep4ItemTypeChanged() {
     // A synchronized symbolic link is replaced by a regular file reusing the same path.
     createSyncPalWithItemSnapshots(/*deletedItemIsLink=*/true, /*createdItemIsLink=*/false);
 
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
+
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id51", NodeType::File, testhelpers::defaultTime,
                                                           testhelpers::defaultTime, testhelpers::defaultFileSize,
                                                           "Dir 5/File 5.1"));
@@ -851,6 +896,8 @@ void TestUpdateTreeWorker::testStep4ItemTypeUnchanged() {
     createSyncPalWithItemSnapshots(/*deletedItemIsLink=*/false, /*createdItemIsLink=*/false);
 
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
+
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id51", NodeType::File, testhelpers::defaultTime,
                                                           testhelpers::defaultTime, testhelpers::defaultFileSize,
                                                           "Dir 5/File 5.1"));
@@ -871,6 +918,7 @@ void TestUpdateTreeWorker::testStep4ItemTypeUnchanged() {
 
 void TestUpdateTreeWorker::testStep5() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 5 :create for Dir
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Create, "id121", NodeType::Directory,
@@ -899,6 +947,7 @@ void TestUpdateTreeWorker::testStep5() {
 
 void TestUpdateTreeWorker::testStep6() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 4 : delete files
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id4111", NodeType::File,
@@ -958,6 +1007,7 @@ void TestUpdateTreeWorker::testStep6ReusesRenamedNode() {
 
 void TestUpdateTreeWorker::testStep7() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Step 7 : Edit
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Edit, "id4112", NodeType::File, testhelpers::defaultTime,
@@ -971,6 +1021,7 @@ void TestUpdateTreeWorker::testStep7() {
 
 void TestUpdateTreeWorker::testStep8() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->step8CompleteUpdateTree());
     CPPUNIT_ASSERT(_localUpdateTree->getNodeByPath("Dir 5")->id() == "id5");
@@ -984,6 +1035,7 @@ void TestUpdateTreeWorker::testStep8() {
 
 void TestUpdateTreeWorker::testStep8b() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Moving a directory to a Dir1 will create tmpNode for Dir1
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Move, "id41", NodeType::Directory,
@@ -1178,6 +1230,7 @@ void TestUpdateTreeWorker::testClearTreeStep8() {
 
 void TestUpdateTreeWorker::testGetOriginPath() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Test without move operation
     const auto node = _localUpdateTree->getNodeById("id4111");
@@ -1198,6 +1251,7 @@ void TestUpdateTreeWorker::testGetOriginPath() {
 
 void TestUpdateTreeWorker::testGetOriginPath2() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Test with move operation on some parents
     auto node = _localUpdateTree->getNodeById("id411");
@@ -1219,6 +1273,7 @@ void TestUpdateTreeWorker::testGetOriginPath2() {
 
 void TestUpdateTreeWorker::testGetOriginPath3() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Test with move operation on parent AND child (rename children THEN move parent)
     std::shared_ptr<Node> node4111 = _localUpdateTree->getNodeById("id4111");
@@ -1240,6 +1295,7 @@ void TestUpdateTreeWorker::testGetOriginPath3() {
 
 void TestUpdateTreeWorker::testGetOriginPath4() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     // Test with move operation on parent AND child (move parent THEN rename children)
     std::shared_ptr<Node> node4111 = _localUpdateTree->getNodeById("id4111");
@@ -1277,6 +1333,7 @@ void TestUpdateTreeWorker::testGetOriginPath5() {
 
 void TestUpdateTreeWorker::testDeleteMove() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     /**
      *  - Delete 6a
@@ -1311,6 +1368,7 @@ void TestUpdateTreeWorker::testDeleteMove() {
 
 void TestUpdateTreeWorker::testDeleteRecreateBranch() {
     setUpUpdateTree(ReplicaSide::Local);
+    _operationSet->clear();
 
     _operationSet->insertOp(std::make_shared<FSOperation>(OperationType::Delete, "id1", NodeType::Directory,
                                                           testhelpers::defaultTime, testhelpers::defaultTime,
@@ -1369,6 +1427,115 @@ void TestUpdateTreeWorker::testDeleteRecreateBranch() {
     CPPUNIT_ASSERT(node1111new->parentNode() == node111new);
 }
 
+void TestUpdateTreeWorker::testDeleteNestedDirectoriesAndMoveToDeletedLocation() {
+    /**
+     * DB:
+     *   Root
+     *   ├── A
+     *   │   ├── B
+     *   │   │   └── C
+     *   │   └── E
+     *   │       └── F
+     *   └── D
+     *
+     * Local operations:
+     *  - Delete A/B/C, Delete A/B
+     *  - Delete A/E/F, Delete A/E
+     *  - Move D -> A/B (D takes the place of the deleted B)
+     * The parent Delete B is processed before Delete C: C must be attached to B, not to D which now carries the name B.
+     */
+    const auto dbIdA = insertDirNode(_syncDb->rootNode().nodeId(), Str("A"), "idA");
+    const auto dbIdB = insertDirNode(dbIdA, Str("B"), "idB");
+    (void) insertDirNode(dbIdB, Str("C"), "idC");
+    const auto dbIdE = insertDirNode(dbIdA, Str("E"), "idE");
+    (void) insertDirNode(dbIdE, Str("F"), "idF");
+    (void) insertDirNode(_syncDb->rootNode().nodeId(), Str("D"), "idD");
+    (void) _syncDb->cache().reloadIfNeeded();
+
+    _localUpdateTree->clear();
+
+    insertOp(OperationType::Delete, "idB", "A/B");
+    insertOp(OperationType::Delete, "idC", "A/B/C");
+    insertOp(OperationType::Delete, "idE", "A/E");
+    insertOp(OperationType::Delete, "idF", "A/E/F");
+    insertOp(OperationType::Move, "idD", "D", "A/B");
+
+    _localUpdateTreeWorker->execute();
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->exitCode());
+
+    const auto nodeB = _localUpdateTree->getNodeById("idB");
+    const auto nodeC = _localUpdateTree->getNodeById("idC");
+    const auto nodeD = _localUpdateTree->getNodeById("idD");
+    CPPUNIT_ASSERT(nodeB && nodeC && nodeD);
+    CPPUNIT_ASSERT(nodeB->hasChangeEvent(OperationType::Delete));
+    CPPUNIT_ASSERT(nodeC->hasChangeEvent(OperationType::Delete));
+    CPPUNIT_ASSERT(nodeC->parentNode() == nodeB);
+    CPPUNIT_ASSERT(nodeD->hasChangeEvent(OperationType::Move));
+
+    // No temporary node must remain in the tree.
+    std::vector<std::shared_ptr<Node>> nodesToVisit{_localUpdateTree->rootNode()};
+    while (!nodesToVisit.empty()) {
+        const auto node = nodesToVisit.back();
+        nodesToVisit.pop_back();
+        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + node->id().value_or(""), !node->isTmp());
+        for (const auto &[_, child]: node->children()) {
+            nodesToVisit.push_back(child);
+        }
+    }
+}
+
+void TestUpdateTreeWorker::testMoveParentAndDeleteChild() {
+    /*
+     * DB:
+     *   Root
+     *   └── A
+     *       └── B
+     *           ├── C
+     *           └── D
+     *
+     * Local operations:
+     *  - Delete A/B/C
+     *  - Move B -> B*
+     */
+    const auto dbIdA = insertDirNode(_syncDb->rootNode().nodeId(), Str("A"), "idA");
+    const auto dbIdB = insertDirNode(dbIdA, Str("B"), "idB");
+    (void) insertDirNode(dbIdB, Str("C"), "idC");
+    (void) insertDirNode(dbIdB, Str("D"), "idD");
+    (void) _syncDb->cache().reloadIfNeeded();
+
+    _localUpdateTree->clear();
+
+    insertOp(OperationType::Delete, "idC", "A/B/C");
+    insertOp(OperationType::Move, "idB", "A/B", "A/B*");
+
+    _localUpdateTreeWorker->execute();
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _localUpdateTreeWorker->exitCode());
+
+    const auto nodeB = _localUpdateTree->getNodeById("idB");
+    const auto nodeC = _localUpdateTree->getNodeById("idC");
+    const auto nodeD = _localUpdateTree->getNodeById("idD");
+    CPPUNIT_ASSERT(nodeB && nodeC && nodeD);
+    CPPUNIT_ASSERT(nodeB->hasChangeEvent(OperationType::Move));
+    CPPUNIT_ASSERT(nodeC->hasChangeEvent(OperationType::Delete));
+    CPPUNIT_ASSERT(nodeC->parentNode() == nodeB);
+    CPPUNIT_ASSERT(nodeD->parentNode() == nodeB);
+
+    // No temporary node must remain in the tree.
+    std::vector<std::shared_ptr<Node>> nodesToVisit{_localUpdateTree->rootNode()};
+    while (!nodesToVisit.empty()) {
+        const auto node = nodesToVisit.back();
+        nodesToVisit.pop_back();
+        CPPUNIT_ASSERT_MESSAGE("Unexpected temporary node: " + node->id().value_or(""), !node->isTmp());
+        for (const auto &[_, child]: node->children()) {
+            nodesToVisit.push_back(child);
+        }
+    }
+
+    _localUpdateTree->drawUpdateTree(0);
+}
+
 void TestUpdateTreeWorker::testGetNodeFromDeletedPath() {
     {
         // Simple case where a branch is deleted and re-created.
@@ -1416,7 +1583,6 @@ void TestUpdateTreeWorker::testGetNodeFromDeletedPath() {
         (void) updateTreeWorker->getOrCreateNodeFromPath(SyncPath("/A/AA/AAA"), node);
         CPPUNIT_ASSERT_EQUAL(nodeAAAcreate->id().value(), node->id().value());
     }
-
 
     {
         // More complex case where a branch is deleted and re-created, and a file is moved inside the newly created branch.
