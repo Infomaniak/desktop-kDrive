@@ -690,44 +690,48 @@ bool IoHelper::checkIfPathExists(const SyncPath &path, bool &exists, IoError &io
     return ioError == IoError::Success || ioError == IoError::FileNameTooLong || isExpectedError(ioError);
 }
 
+#if defined(KD_WINDOWS)
+// Whether Win32 resolves a final path component made of a reserved device name followed by an extension as the
+// corresponding device (e.g. 'CON.xlsx' resolved as the console device) varies across Windows versions: recent
+// versions create and query such files normally. Detect it with the same standard filesystem query used by
+// checkIfPathExists: on systems without the redirection, the query reports that the nonexistent probe item does
+// not exist, while on systems with the redirection, the query hits the device and reports any other status.
+// Fail safe: if the probe cannot run, report the redirection as active so that items that could not be synced
+// anyway on an affected system keep being rejected.
+bool probeReservedNamesWithExtensionRedirection() noexcept {
+    SyncPath tempDirPath;
+    if (const auto exitInfo = CommonUtility::tempDirectoryPath(tempDirPath); !exitInfo) {
+        LOGW_WARN(IoHelper::logger(), L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
+        return true;
+    }
+
+    // An extended-length or device namespace prefix (e.g. '\\?\C:\Temp') bypasses the DOS-device name resolution
+    // performed on ordinary paths: probing with such a path would report false even on affected systems, silently
+    // re-enabling the recurring sync failures this check prevents. Such a prefix can only come from the
+    // KDRIVE_TMP_PATH override, as the default temporary path returned by the system is a plain drive path. Fail
+    // safe and report the redirection as active: on an affected system the file could not be synced anyway, while
+    // over-rejecting on an unaffected system with such an override is the lesser evil.
+    const auto &tempDirName = tempDirPath.native();
+    if (tempDirName.size() >= 4 && tempDirName[0] == Str('\\') && tempDirName[1] == Str('\\') &&
+        (tempDirName[2] == Str('?') || tempDirName[2] == Str('.')) && tempDirName[3] == Str('\\')) {
+        LOGW_INFO(IoHelper::logger(), L"The temporary directory path bypasses DOS-device name redirection");
+        return true;
+    }
+
+    const SyncName probeFilename =
+            Str2SyncName("CON.") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum(12)) + Str2SyncName(".kdriveprobe");
+    std::error_code ec;
+    const auto status = std::filesystem::symlink_status(tempDirPath / probeFilename, ec);
+    const bool redirected = status.type() != std::filesystem::file_type::not_found;
+    LOGW_INFO(IoHelper::logger(), L"Reserved device names followed by an extension are " << (redirected ? L"" : L"not ")
+                                                                                         << L"redirected on this system");
+    return redirected;
+}
+#endif
+
 bool IoHelper::reservedNamesWithExtensionAreRedirected() noexcept {
 #if defined(KD_WINDOWS)
-    // Whether Win32 resolves a final path component made of a reserved device name followed by an extension as the
-    // corresponding device (e.g. 'CON.xlsx' resolved as the console device) varies across Windows versions: recent
-    // versions create and query such files normally. Detect it once with the same standard filesystem query used by
-    // checkIfPathExists: on systems without the redirection, the query reports that the nonexistent probe item does
-    // not exist, while on systems with the redirection, the query hits the device and reports any other status.
-    // Fail safe: if the probe cannot run, report the redirection as active so that items that could not be synced
-    // anyway on an affected system keep being rejected.
-    static const bool cached = [] {
-        SyncPath tempDirPath;
-        if (const auto exitInfo = CommonUtility::tempDirectoryPath(tempDirPath); !exitInfo) {
-            LOGW_WARN(logger(), L"Error in CommonUtility::tempDirectoryPath: " << exitInfo);
-            return true;
-        }
-
-        // An extended-length or device namespace prefix (e.g. '\\?\C:\Temp') bypasses the DOS-device name resolution
-        // performed on ordinary paths: probing with such a path would report false even on affected systems, silently
-        // re-enabling the recurring sync failures this check prevents. Such a prefix can only come from the
-        // KDRIVE_TMP_PATH override, as the default temporary path returned by the system is a plain drive path. Fail
-        // safe and report the redirection as active: on an affected system the file could not be synced anyway, while
-        // over-rejecting on an unaffected system with such an override is the lesser evil.
-        const auto tempDirName = tempDirPath.native();
-        if (tempDirName.size() >= 4 && tempDirName[0] == Str('\\') && tempDirName[1] == Str('\\') &&
-            (tempDirName[2] == Str('?') || tempDirName[2] == Str('.')) && tempDirName[3] == Str('\\')) {
-            LOGW_INFO(logger(), L"The temporary directory path bypasses DOS-device name redirection");
-            return true;
-        }
-
-        const SyncName probeFilename = Str2SyncName("CON.") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum(12)) +
-                                       Str2SyncName(".kdriveprobe");
-        std::error_code ec;
-        const auto status = std::filesystem::symlink_status(tempDirPath / probeFilename, ec);
-        const bool redirected = status.type() != std::filesystem::file_type::not_found;
-        LOGW_INFO(logger(), L"Reserved device names followed by an extension are " << (redirected ? L"" : L"not ")
-                                                                                   << L"redirected on this system");
-        return redirected;
-    }();
+    static const bool cached = probeReservedNamesWithExtensionRedirection();
     return cached;
 #else
     return false;

@@ -452,8 +452,11 @@ void SyncPal::createSharedObjects() {
 
 void SyncPal::freeSharedObjects() {
     LOG_SYNCPAL_DEBUG(_logger, "Free shared objects");
-    _localSnapshot.reset();
-    _remoteSnapshot.reset();
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        _localSnapshot.reset();
+        _remoteSnapshot.reset();
+    }
     _localOperationSet.reset();
     _remoteOperationSet.reset();
     _localUpdateTree.reset();
@@ -463,8 +466,11 @@ void SyncPal::freeSharedObjects() {
     clearProgressInfo();
 
     // Check that there is no memory leak
-    LOG_IF_FAIL(_localSnapshot.use_count() == 0);
-    LOG_IF_FAIL(_remoteSnapshot.use_count() == 0);
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        LOG_IF_FAIL(_localSnapshot.use_count() == 0);
+        LOG_IF_FAIL(_remoteSnapshot.use_count() == 0);
+    }
     LOG_IF_FAIL(_localOperationSet.use_count() == 0);
     LOG_IF_FAIL(_remoteOperationSet.use_count() == 0);
     // LOG_IF_FAIL(_localUpdateTree.use_count() == 0); // Can happen if handleAccessDeniedItem is deleting a node
@@ -547,6 +553,10 @@ void SyncPal::freeWorkers() {
     // The remote FS observer will be freed when the SyncPal is destroyed.
     if (_remoteFSObserverWorker) {
         _remoteFSObserverWorker->stop();
+        if (_tmpBlacklistManager && _tmpBlacklistManager->hasNonExpiringItems()) {
+            // The replacement blacklist must never start empty against a snapshot that omitted protected items.
+            _remoteFSObserverWorker->invalidateSnapshot();
+        }
         // Break the SyncPal <-> remote FS observer shared_ptr reference cycle: the worker object is kept alive but must not keep
         // the SyncPal alive. Its reference to the SyncPal is restored in createWorkers() when the SyncPal is restarted.
         _remoteFSObserverWorker->setSyncPal(nullptr);
@@ -1041,6 +1051,7 @@ std::shared_ptr<ConstSnapshot> SyncPal::snapshot(const ReplicaSide side) const {
         LOG_ERROR(_logger, "Call to SyncPal::snapshot with 'ReplicaSide::Unknown').");
         return nullptr;
     }
+    const auto lock = std::scoped_lock(_snapshotsMutex);
     LOG_IF_FAIL(_localSnapshot);
     LOG_IF_FAIL(_remoteSnapshot);
     return (side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot);
@@ -1659,11 +1670,18 @@ void SyncPal::fixNodeTableDeleteItemsWithNullParentNodeId() {
 
 void SyncPal::increaseErrorCount(const NodeId &nodeId, const NodeType type, const SyncPath &relativePath, const ReplicaSide side,
                                  const ExitInfo exitInfo /*= ExitInfo()*/) {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->increaseErrorCount(nodeId, type, relativePath, side, exitInfo);
+    if (_tmpBlacklistManager)
+        _tmpBlacklistManager->increaseErrorCount(nodeId, type, relativePath, side, itemSnapshotRevision(nodeId, side), exitInfo);
 }
 
-void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side) {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side);
+void SyncPal::blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, const ReplicaSide side,
+                                   const TmpBlacklistManager::TmpBlacklistPolicy policy) {
+    if (!_tmpBlacklistManager) {
+        LOG_SYNCPAL_WARN(_logger, "Cannot blacklist node " << nodeId << " without a temporary blacklist manager");
+        return;
+    }
+
+    (void) _tmpBlacklistManager->blacklistItem(nodeId, relativePath, side, itemSnapshotRevision(nodeId, side), policy);
 }
 
 bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide side) const {
@@ -1671,12 +1689,24 @@ bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide s
     return false;
 }
 
-void SyncPal::clearTmpBlacklist() {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->clear();
+void SyncPal::clearTmpBlacklist(const TmpBlacklistManager::TmpBlacklistClearPolicy policy) {
+    if (_tmpBlacklistManager) _tmpBlacklistManager->clear(policy);
 }
 
 void SyncPal::refreshTmpBlacklist() {
-    if (_tmpBlacklistManager) _tmpBlacklistManager->refreshBlacklist();
+    // Refresh the temporary blacklist every 15 seconds, provided the local FS observer is valid and not updating.
+    // The snapshots are needed to determine whether blacklisted items still exist in the live snapshot
+    // and whether their revisions have changed.
+    if (!_tmpBlacklistManager || !_localFSObserverWorker || _localFSObserverWorker->updating() || !_remoteFSObserverWorker ||
+        _remoteFSObserverWorker->updating()) {
+        return;
+    }
+
+    if (std::chrono::steady_clock::now() - _lastTmpBlacklistRefreshTime < std::chrono::seconds(15)) return;
+
+    _lastTmpBlacklistRefreshTime = std::chrono::steady_clock::now();
+
+    _tmpBlacklistManager->refreshBlacklist();
 }
 
 void SyncPal::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide side) {
@@ -1685,6 +1715,18 @@ void SyncPal::removeItemFromTmpBlacklist(const NodeId &nodeId, const ReplicaSide
 
 void SyncPal::removeItemFromTmpBlacklist(const SyncPath &relativePath) {
     if (_tmpBlacklistManager) _tmpBlacklistManager->removeItemFromTmpBlacklist(relativePath);
+}
+
+void SyncPal::rediscoverLocalItems(const std::list<std::pair<SyncPath, OperationType>> &events) {
+    if (events.empty()) return;
+
+    const auto observer = std::dynamic_pointer_cast<LocalFileSystemObserverWorker>(_localFSObserverWorker);
+    if (!observer) {
+        LOG_SYNCPAL_WARN(_logger, "Cannot reread expired local items without a local observer");
+    } else if (const auto exitInfo = observer->changesDetected(events); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Failed to reread expired local items: " << exitInfo);
+        observer->invalidateSnapshot();
+    }
 }
 
 bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide side) {
@@ -1704,6 +1746,26 @@ bool SyncPal::forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide si
     }
     return false;
 }
+
+std::optional<SnapshotRevision> SyncPal::itemSnapshotRevision(const NodeId &nodeId, const ReplicaSide side) const {
+    if (side == ReplicaSide::Unknown || nodeId.empty()) return std::nullopt;
+
+    // If a sync is in progress, use the frozen snapshot
+    {
+        const auto lock = std::scoped_lock(_snapshotsMutex);
+        if (const auto &frozenSnapshot = side == ReplicaSide::Local ? _localSnapshot : _remoteSnapshot; frozenSnapshot) {
+            if (!frozenSnapshot->exists(nodeId)) return std::nullopt;
+            return frozenSnapshot->lastChangeRevision(nodeId);
+        }
+    }
+
+    const auto fsoWorker = side == ReplicaSide::Local ? _localFSObserverWorker : _remoteFSObserverWorker;
+    if (!fsoWorker) return std::nullopt;
+    const auto &live = fsoWorker->liveSnapshot();
+    if (!live.isValid() || !live.exists(nodeId)) return std::nullopt;
+    return live.lastChangeRevision(nodeId);
+}
+
 
 namespace {
 
@@ -1856,11 +1918,13 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
 
     // Tmp blacklist the item
     if (!localNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local);
+        (void) _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                                   itemSnapshotRevision(localNodeId, ReplicaSide::Local));
     }
 
     if (!remoteNodeId.empty()) {
-        _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
+        (void) _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                                   itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
     }
 
     BlacklistedSubtreeIds *const detachedIdsPtr = detachedIds ? &detachedIds->get() : nullptr;
@@ -1972,11 +2036,13 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
         }
 
         if (!localNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local);
+            (void) _tmpBlacklistManager->blacklistItem(localNodeId, relativeLocalPath, ReplicaSide::Local,
+                                                       itemSnapshotRevision(localNodeId, ReplicaSide::Local));
         }
 
         if (!remoteNodeId.empty()) {
-            _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote);
+            (void) _tmpBlacklistManager->blacklistItem(remoteNodeId, relativeLocalPath, ReplicaSide::Remote,
+                                                       itemSnapshotRevision(remoteNodeId, ReplicaSide::Remote));
         }
 
         LOGW_SYNCPAL_DEBUG(_logger, L"Item " << Utility::formatSyncPath(relativeLocalPath) << L" (NodeId: "
@@ -2097,17 +2163,20 @@ void SyncPal::copySnapshots() {
 
     const auto lock = std::scoped_lock(localSnapshot.mutex(), remoteSnapshot.mutex());
 
-    _localSnapshot = std::make_shared<ConstSnapshot>(localSnapshot);
-    _remoteSnapshot = std::make_shared<ConstSnapshot>(remoteSnapshot);
+    {
+        const auto snapshotsLock = std::scoped_lock(_snapshotsMutex);
+        _localSnapshot = std::make_shared<ConstSnapshot>(localSnapshot);
+        _remoteSnapshot = std::make_shared<ConstSnapshot>(remoteSnapshot);
+    }
     localSnapshot.startRead();
     remoteSnapshot.startRead();
 }
 
 void SyncPal::freeSnapshotsCopies() {
-    assert(_localSnapshot.use_count() == 1);
+    const auto lock = std::scoped_lock(_snapshotsMutex);
+    assert(_localSnapshot.use_count() <= 1);
+    assert(_remoteSnapshot.use_count() <= 1);
     _localSnapshot.reset();
-
-    assert(_remoteSnapshot.use_count() == 1);
     _remoteSnapshot.reset();
 }
 
