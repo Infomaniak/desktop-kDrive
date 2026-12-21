@@ -179,6 +179,32 @@ bool TmpBlacklistManager::isTmpBlacklisted(const SyncPath &path, const ReplicaSi
     return false;
 }
 
+void TmpBlacklistManager::subtreeContainsTmpBlacklistedItem(const SyncPath &relativeLocalPath, bool &contains) const {
+    contains = false;
+
+    // Check the persisted temporary blacklist rather than the in-memory error maps: the persisted entries survive a
+    // sync restart and are exactly the ones the operation set computation skips.
+    NodeSet tmpIds;
+    if (SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist, tmpIds) != ExitCode::Ok) {
+        LOG_WARN(Log::instance()->getLogger(), "Error in SyncNodeCache::syncNodes");
+        contains = true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
+        return;
+    }
+
+    for (const auto &nodeId: tmpIds) {
+        SyncPath path;
+        bool found = false;
+        if (!_syncPal->syncDb()->path(ReplicaSide::Local, nodeId, path, found)) {
+            contains = true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
+            return;
+        }
+        if (found && CommonUtility::isDescendantOrEqual(path, relativeLocalPath)) {
+            contains = true;
+            return;
+        }
+    }
+}
+
 void TmpBlacklistManager::insertInBlacklist(const NodeId &nodeId, const ReplicaSide side) const {
     const auto blacklistType_ = blackListType(side);
 

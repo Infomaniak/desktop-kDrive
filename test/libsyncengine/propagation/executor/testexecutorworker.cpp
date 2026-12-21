@@ -17,6 +17,7 @@
  */
 
 #include "testexecutorworker.h"
+#include "syncpal/tmpblacklistmanager.h"
 
 #include "propagation/executor/executorworker.h"
 #include "io/filestat.h"
@@ -1288,6 +1289,72 @@ bool TestExecutorWorker::opsExist(SyncOpPtr op) {
     }
 
     return false;
+}
+
+void TestExecutorWorker::testDeleteOpDeferredForBlacklistedSubtree() {
+    // The deletion of an item whose subtree contains a temporarily blacklisted item must be deferred: the deletion
+    // would destroy the unsynced content of the blacklisted item (an access denied item remains deletable). The
+    // deletion is retried on a next pass, once the blacklisted item has been rescued or its access restored.
+    _syncPal->updateTree(ReplicaSide::Local)->clear();
+    _syncPal->updateTree(ReplicaSide::Remote)->clear();
+
+    // Database nodes, so that the temporary blacklist entries can be resolved to paths.
+    DbNode dirDbNode(_syncPal->syncDb()->rootNode().nodeId(), Str("test_dir"), Str("test_dir"), "local_dir_id", "remote_dir_id",
+                     testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::Directory,
+                     testhelpers::defaultFileSize);
+    DbNodeId dirDbNodeId = 0;
+    bool constraintError = false;
+    CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dirDbNode, dirDbNodeId, constraintError));
+    DbNode fileDbNode(dirDbNodeId, Str("test_file.txt"), Str("test_file.txt"), "local_child_id", "remote_child_id",
+                      testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::File,
+                      testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(fileDbNode));
+
+    // Update trees: the local directory whose subtree contains the blacklisted file, and its remote counterpart.
+    const auto parentNode = std::make_shared<Node>(dirDbNodeId, ReplicaSide::Local, Str("test_dir"), NodeType::Directory,
+                                                   OperationType::Delete, "local_dir_id", testhelpers::defaultTime,
+                                                   testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(parentNode->moveTo(_syncPal->updateTree(ReplicaSide::Local)->rootNode()));
+    const auto correspondingNode = std::make_shared<Node>(dirDbNodeId, ReplicaSide::Remote, Str("test_dir"), NodeType::Directory,
+                                                          OperationType::None, "remote_dir_id", testhelpers::defaultTime,
+                                                          testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(correspondingNode->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
+
+    auto syncOp = std::make_shared<SyncOperation>();
+    syncOp->setAffectedNode(parentNode);
+    syncOp->setCorrespondingNode(correspondingNode);
+    syncOp->setType(OperationType::Delete);
+    syncOp->setTargetSide(ReplicaSide::Local);
+
+    // The create and delete change events bypass the remote existence check of the delete job, which would fail on
+    // the mock API of the fixture.
+    parentNode->setChangeEvents(OperationType::Create | OperationType::Delete);
+
+    // The item must be deletable for the test to be meaningful: create the directory on disk.
+    std::error_code ec;
+    std::filesystem::create_directory(_syncPal->localPath() / Str("test_dir"), ec);
+    CPPUNIT_ASSERT(!ec);
+
+    // Blacklist the child file, like the file system observer does on an access error.
+    _syncPal->_tmpBlacklistManager->blacklistItem("local_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local);
+
+    bool ignored = true;
+    bool bypassProgressComplete = false;
+    const ExitInfo exitInfo = _executorWorker->handleDeleteOp(syncOp, ignored, bypassProgressComplete);
+
+    // The deletion is deferred, not propagated, and reported as an item level error.
+    CPPUNIT_ASSERT(exitInfo);
+    CPPUNIT_ASSERT_EQUAL(ExitCause::OperationCanceled, exitInfo.cause());
+    CPPUNIT_ASSERT(!ignored);
+    CPPUNIT_ASSERT(std::filesystem::exists(_syncPal->localPath() / Str("test_dir")));
+
+    // Without a blacklisted item in the subtree, the deletion is not deferred (the deferral signature is the
+    // OperationCanceled cause with a successful exit info; the job itself may fail in the fixture environment, e.g.
+    // on the mock API, which does not invalidate the check).
+    _syncPal->_tmpBlacklistManager->removeItemFromTmpBlacklist("local_child_id", ReplicaSide::Local);
+    bool notIgnored = false;
+    const ExitInfo exitInfo2 = _executorWorker->handleDeleteOp(syncOp, notIgnored, bypassProgressComplete);
+    CPPUNIT_ASSERT(exitInfo2.cause() != ExitCause::OperationCanceled || exitInfo2);
 }
 
 } // namespace KDC

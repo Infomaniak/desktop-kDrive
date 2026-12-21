@@ -1671,6 +1671,14 @@ bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide s
     return false;
 }
 
+void SyncPal::isSubtreeTmpBlacklisted(const SyncPath &relativeLocalPath, bool &contains) const {
+    if (_tmpBlacklistManager) {
+        _tmpBlacklistManager->subtreeContainsTmpBlacklistedItem(relativeLocalPath, contains);
+        return;
+    }
+    contains = false;
+}
+
 void SyncPal::clearTmpBlacklist() {
     if (_tmpBlacklistManager) _tmpBlacklistManager->clear();
 }

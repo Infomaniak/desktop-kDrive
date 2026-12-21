@@ -312,6 +312,10 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                                         ExitInfo exitInfo = ExitInfo());
         virtual void blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side);
         virtual bool isTmpBlacklisted(const SyncPath &relativePath, ReplicaSide side) const;
+
+        //! Sets `contains` to true when the subtree rooted at `relativeLocalPath` contains a temporarily blacklisted
+        //! item (fail-closed on lookup errors).
+        virtual void isSubtreeTmpBlacklisted(const SyncPath &relativeLocalPath, bool &contains) const;
         virtual void clearTmpBlacklist();
         virtual void refreshTmpBlacklist();
         virtual void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);

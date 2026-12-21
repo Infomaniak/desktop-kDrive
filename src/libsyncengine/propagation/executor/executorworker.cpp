@@ -1236,6 +1236,28 @@ ExitInfo ExecutorWorker::generateDeleteJob(SyncOpPtr syncOp, bool &ignored, bool
     std::shared_ptr<SyncJob> job = nullptr;
     SyncPath relativeLocalFilePath = syncOp->nodePath(ReplicaSide::Local);
     SyncPath absoluteLocalFilePath = _syncPal->localPath() / relativeLocalFilePath;
+
+    // Defer the deletion of an item whose subtree contains temporarily blacklisted items: the deletion would destroy
+    // their unsynced content (an access denied item remains deletable). The deletion is retried on a next pass, once
+    // the blacklisted items have been rescued or their access restored.
+    if (syncOp->targetSide() == ReplicaSide::Local) {
+        bool containsBlacklistedItem = false;
+        _syncPal->isSubtreeTmpBlacklisted(relativeLocalFilePath, containsBlacklistedItem);
+        if (containsBlacklistedItem) {
+            LOGW_SYNCPAL_INFO(_logger, L"Deletion deferred for " << Utility::formatSyncPath(absoluteLocalFilePath)
+                                                                 << L": it contains temporarily blacklisted items.");
+            // Report the deferral as an item level error and continue the execution.
+            if (SyncFileItem syncItem; _syncPal->getSyncFileItem(relativeLocalFilePath, syncItem)) {
+                const Error err(_syncPal->syncDbId(), syncItem.localNodeId().value_or(""), syncItem.remoteNodeId().value_or(""),
+                                syncItem.type(), syncItem.path(), syncItem.conflict(), syncItem.inconsistency(), CancelType::None,
+                                "");
+                _syncPal->addError(err);
+            }
+            ignored = false;
+            return ExitInfo(ExitCode::Ok, ExitCause::OperationCanceled);
+        }
+    }
+
     bool isDehydratedPlaceholder = false;
     if (syncOp->targetSide() == ReplicaSide::Local) {
         if (_syncPal->vfsMode() != VirtualFileMode::Off && syncOp->localNode()->type() == NodeType::File) {
