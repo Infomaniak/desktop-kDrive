@@ -88,12 +88,6 @@ ExitInfo AbstractGuiJob::runJob() {
         }
     }
 
-    if (_type == GuiJobType::Query && exitInfo) {
-        // The reply has been sent to all the channels of the job: the background work of the job can now be started.
-        if (const auto afterReplyExitInfo = processAfterReply(); !afterReplyExitInfo) {
-            LOG_WARN(_logger, "Error in processAfterReply for job=" << jobId() << " : " << afterReplyExitInfo);
-        }
-    }
     return exitInfo;
 }
 
