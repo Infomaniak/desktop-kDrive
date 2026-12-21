@@ -76,6 +76,7 @@ class FileSystemObserverWorker : public ISyncWorker {
         // These test classes need to simulate changes in the snapshot and therefore require non-const access to the live
         // snapshot.
         friend class TestComputeFSOperationWorker;
+        friend class TestExecutorWorker;
         friend class TestOperationProcessor;
         friend class TestSituationGenerator;
         friend class TestSyncPal;

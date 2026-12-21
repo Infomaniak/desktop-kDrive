@@ -18,6 +18,7 @@
 
 #include "testexecutorworker.h"
 #include "syncpal/tmpblacklistmanager.h"
+#include "update_detection/file_system_observer/filesystemobserverworker.h"
 
 #include "propagation/executor/executorworker.h"
 #include "io/filestat.h"
@@ -1354,6 +1355,74 @@ void TestExecutorWorker::testDeleteOpDeferredForBlacklistedSubtree() {
     bool notIgnored = false;
     const ExitInfo exitInfo2 = _executorWorker->handleDeleteOp(syncOp, notIgnored, bypassProgressComplete);
     CPPUNIT_ASSERT(!(exitInfo2 && exitInfo2.cause() == ExitCause::OperationCanceled));
+}
+
+void TestExecutorWorker::testDeleteOpDeferredForBlacklistedItemWithoutDatabasePath() {
+    // A blacklisted item that the database cannot locate inside the deleted subtree must still defer its deletion:
+    // a new file is unknown to the database, and the recorded path of a locally moved file predates the move. The
+    // deletion would otherwise destroy the only copy of the unsynced content of the item.
+    _syncPal->updateTree(ReplicaSide::Local)->clear();
+    _syncPal->updateTree(ReplicaSide::Remote)->clear();
+
+    // Database nodes for the deleted directory only; the blacklisted child is deliberately unknown to the
+    // database, like a new file that was never synced.
+    DbNode dirDbNode(_syncPal->syncDb()->rootNode().nodeId(), Str("test_dir"), Str("test_dir"), "local_dir_id", "remote_dir_id",
+                     testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::Directory,
+                     testhelpers::defaultFileSize);
+    DbNodeId dirDbNodeId = 0;
+    bool constraintError = false;
+    CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dirDbNode, dirDbNodeId, constraintError));
+
+    const auto parentNode = std::make_shared<Node>(dirDbNodeId, ReplicaSide::Local, Str("test_dir"), NodeType::Directory,
+                                                   OperationType::Delete, "local_dir_id", testhelpers::defaultTime,
+                                                   testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(parentNode->moveTo(_syncPal->updateTree(ReplicaSide::Local)->rootNode()));
+    const auto correspondingNode = std::make_shared<Node>(dirDbNodeId, ReplicaSide::Remote, Str("test_dir"), NodeType::Directory,
+                                                          OperationType::None, "remote_dir_id", testhelpers::defaultTime,
+                                                          testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(correspondingNode->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
+
+    auto syncOp = std::make_shared<SyncOperation>();
+    syncOp->setAffectedNode(parentNode);
+    syncOp->setCorrespondingNode(correspondingNode);
+    syncOp->setType(OperationType::Delete);
+    syncOp->setTargetSide(ReplicaSide::Local);
+
+    // The create and delete change events bypass the remote existence check of the delete job, which would fail on
+    // the mock API of the fixture.
+    parentNode->setChangeEvents(OperationType::Create | OperationType::Delete);
+
+    // The item must be deletable for the test to be meaningful: create the directory on disk.
+    std::error_code ec;
+    (void) std::filesystem::create_directory(_syncPal->localPath() / Str("test_dir"), ec);
+    CPPUNIT_ASSERT(!ec);
+
+    // The blacklisted child is recorded inside the deleted directory, through the production blacklisting.
+    _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("test_dir/test_file.txt"), ReplicaSide::Local);
+
+    bool ignored = true;
+    bool bypassProgressComplete = false;
+    const ExitInfo exitInfo = _executorWorker->handleDeleteOp(syncOp, ignored, bypassProgressComplete);
+    CPPUNIT_ASSERT(exitInfo);
+    CPPUNIT_ASSERT_EQUAL(ExitCause::OperationCanceled, exitInfo.cause());
+    CPPUNIT_ASSERT(std::filesystem::exists(_syncPal->localPath() / Str("test_dir")));
+
+    // The live snapshot layer: the recorded path is stale, but the file system observer reports the current
+    // location of the item inside the deleted directory, e.g. after a local move of the item.
+    _syncPal->_tmpBlacklistManager->removeItemFromTmpBlacklist("new_child_id", ReplicaSide::Local);
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+    const SnapshotItem dirItem("snapshot_dir_id", liveSnapshot.rootFolderId(), Str("test_dir"), testhelpers::defaultTime,
+                               testhelpers::defaultTime, NodeType::Directory, testhelpers::defaultFileSize, false, true, true);
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(dirItem));
+    const SnapshotItem childItem("new_child_id", "snapshot_dir_id", Str("test_file.txt"), testhelpers::defaultTime,
+                                 testhelpers::defaultTime, NodeType::File, testhelpers::defaultFileSize, false, true, true);
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(childItem));
+    _syncPal->_tmpBlacklistManager->blacklistItem("new_child_id", Str("old_location/test_file.txt"), ReplicaSide::Local);
+
+    const ExitInfo exitInfo2 = _executorWorker->handleDeleteOp(syncOp, ignored, bypassProgressComplete);
+    CPPUNIT_ASSERT(exitInfo2);
+    CPPUNIT_ASSERT_EQUAL(ExitCause::OperationCanceled, exitInfo2.cause());
+    CPPUNIT_ASSERT(std::filesystem::exists(_syncPal->localPath() / Str("test_dir")));
 }
 
 } // namespace KDC

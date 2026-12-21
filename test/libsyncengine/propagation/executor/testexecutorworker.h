@@ -44,6 +44,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithMovedDestination);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
         CPPUNIT_TEST(testDeleteOpDeferredForBlacklistedSubtree);
+        CPPUNIT_TEST(testDeleteOpDeferredForBlacklistedItemWithoutDatabasePath);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
         CPPUNIT_TEST_SUITE_END();
 
@@ -69,6 +70,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testHandleLocalCreateAccessErrorWithMovedDestination();
         void testCheckAlreadyExcluded();
         void testDeleteOpDeferredForBlacklistedSubtree();
+        void testDeleteOpDeferredForBlacklistedItemWithoutDatabasePath();
         void testLateJobCallbacksAfterStop();
 
         bool opsExist(SyncOpPtr op);
