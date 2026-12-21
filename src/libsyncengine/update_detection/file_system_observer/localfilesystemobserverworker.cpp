@@ -279,11 +279,11 @@ ExitInfo LocalFileSystemObserverWorker::processDetectedChanges(const std::list<s
         }
 
         // Get parent node ID
-        const auto parentPath = absolutePath.parent_path();
         NodeId parentNodeId;
-        if (parentPath == _rootFolder) {
+        if (relativePath.has_filename() && !relativePath.has_parent_path()) {
             parentNodeId = *_syncPal->syncDb()->rootNode().nodeIdLocal();
         } else {
+            const auto parentPath = absolutePath.parent_path();
             if (!IoHelper::getNodeId(parentPath, parentNodeId)) {
                 LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::getNodeId for " << Utility::formatSyncPath(parentPath));
                 continue;
@@ -914,7 +914,7 @@ ExitInfo LocalFileSystemObserverWorker::exploreDir(const SyncPath &absoluteParen
 
         // Get parent folder id
         NodeId parentNodeId;
-        if (absolutePath.parent_path() == _rootFolder) {
+        if (relativePath.has_filename() && !relativePath.has_parent_path()) {
             parentNodeId = *_syncPal->syncDb()->rootNode().nodeIdLocal();
         } else {
             if (const auto exitInfo = _liveSnapshot.getItemId(relativePath.parent_path(), parentNodeId); !exitInfo) {
