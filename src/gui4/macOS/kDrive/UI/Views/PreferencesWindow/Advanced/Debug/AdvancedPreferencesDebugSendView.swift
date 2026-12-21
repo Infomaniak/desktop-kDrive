@@ -96,6 +96,7 @@ struct SendDebugFolderView: View {
 
             Toggle(KDriveLocalizable.sendLastSessionOnly, isOn: $shouldOnlySendLastSession)
                 .toggleStyle(.checkbox)
+                .disabled(isSendingDebugFolder || isStartingDebugFolderUpload)
 
             if isSendingDebugFolder {
                 ProgressView(value: progressValue, total: 100)
@@ -221,4 +222,8 @@ struct AdvancedPreferencesDebugSendView: View {
 
 #Preview {
     AdvancedPreferencesDebugSendView()
+}
+
+#Preview {
+    SendDebugFolderView(isShowingError: .constant(false))
 }
