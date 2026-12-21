@@ -808,7 +808,7 @@
 "fileOpeningDownloadProgress" = "%@ sur %@";
 
 /* loco:6afdd1cddf6d796ad70d8a52 */
-"fileOpeningDownloadTitle" = "Télécharger";
+"fileOpeningDownloadTitle" = "Téléchargement";
 
 /* loco:6afec1b2af0fa7297e057c14 */
 "fileOpeningFailureExplanation" = "Vous pouvez le télécharger vous-même depuis kDrive dans votre navigateur.";

@@ -6,7 +6,7 @@
   Locale: fr, French
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -951,17 +951,14 @@ La synchronisation reprendra automatiquement dès que la connexion sera rétabli
     <value>%@ sur %@</value> 
   </data> 
   <data name="fileOpeningDownloadTitle" xml:space="preserve"> 
-    <value>Télécharger</value> 
+    <value>Téléchargement</value> 
   </data> 
   <data name="fileOpeningFailureExplanation" xml:space="preserve"> 
     <value>Vous pouvez le télécharger vous-même depuis kDrive dans votre navigateur.</value> 
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Impossible d’ouvrir le fichier</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>Téléchargement de l’élément en cours…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>L’élément demandé est introuvable.</value> 
   </data> 
@@ -1028,10 +1025,7 @@ Il s’ouvrira dans kDrive en ligne.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/fr/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/fr/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Créer et collaborer sans limite</value> 
   </data> 
@@ -1384,7 +1378,7 @@ Que voulez-vous faire ?</value>
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
     <value>et %lld autres éléments</value> 
-  </data> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Ces fichiers restent récupérables dans la corbeille de kDrive.</value> 
   </data> 
@@ -1419,10 +1413,7 @@ L’étude de ces données permet à notre équipe d’améliorer en continu l�
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Certains éléments ne pourront pas être déplacés.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/fr/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Plus de stockage, plus de fonctionnalités avec my kSuite+</value> 
   </data> 
@@ -1729,7 +1720,7 @@ Connexion internet requise pour y accéder.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ éléments synchronisés sur %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synchronisé</value> 
   </data> 

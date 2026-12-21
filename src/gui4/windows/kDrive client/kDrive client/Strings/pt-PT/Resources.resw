@@ -6,7 +6,7 @@
   Locale: pt, Portuguese
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -958,10 +958,7 @@ A sincronização será retomada automaticamente quando a ligação for restabel
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Não é possível abrir o ficheiro</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>A descarregar o item…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Não foi possível encontrar o item solicitado.</value> 
   </data> 
@@ -1028,10 +1025,7 @@ Será aberto no kDrive online.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/pt/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Criar e colaborar sem limites</value> 
   </data> 
@@ -1384,7 +1378,7 @@ O que pretende fazer?</value>
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
     <value>e %lld outros elementos</value> 
-  </data> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Estes ficheiros continuam a poder ser recuperados na lixeira do kDrive.</value> 
   </data> 
@@ -1419,10 +1413,7 @@ A análise destes dados permite à nossa equipa melhorar continuamente a interfa
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Alguns itens podem não poder ser movidos.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/pt/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Mais espaço de armazenamento, mais funcionalidades com o my kSuite+</value> 
   </data> 
@@ -1729,7 +1720,7 @@ Estes dados permitem à nossa equipa corrigir e otimizar rapidamente a aplicaç�
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ itens sincronizados de um total de %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Sincronizado</value> 
   </data> 

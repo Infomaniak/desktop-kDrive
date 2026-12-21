@@ -6,7 +6,7 @@
   Locale: el, Greek
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -958,10 +958,7 @@
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Δεν είναι δυνατό να ανοίξει το αρχείο</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>Λήψη του στοιχείου…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Δεν ήταν δυνατή η εύρεση του στοιχείου που ζητήσατε.</value> 
   </data> 
@@ -1028,10 +1025,7 @@
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Δημιουργία και συνεργασία χωρίς όρια</value> 
   </data> 
@@ -1384,7 +1378,7 @@
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
     <value>και %lld άλλα στοιχεία</value> 
-  </data> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Αυτά τα αρχεία παραμένουν διαθέσιμα για ανάκτηση στον κάδο απορριμμάτων του kDrive.</value> 
   </data> 
@@ -1419,10 +1413,7 @@
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Ορισμένα στοιχεία μπορεί να μην είναι δυνατό να μεταφερθούν.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Περισσότερος χώρος αποθήκευσης, περισσότερες λειτουργίες με το my kSuite+</value> 
   </data> 
@@ -1729,7 +1720,7 @@
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ στοιχεία συγχρονίστηκαν από τα %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Συγχρονίστηκε</value> 
   </data> 

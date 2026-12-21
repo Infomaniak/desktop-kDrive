@@ -6,7 +6,7 @@
   Locale: en, English
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -958,10 +958,7 @@ Sync will resume automatically once the connection is restored.</value>
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Cannot open the file</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>Downloading the item…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>The requested item could not be found.</value> 
   </data> 
@@ -1028,10 +1025,7 @@ It will open in kDrive online.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Create and collaborate without limits</value> 
   </data> 
@@ -1384,7 +1378,7 @@ What would you like to do?</value>
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
     <value>and %lld other items</value> 
-  </data> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>These files can still be recovered from the kDrive Recycle Bin.</value> 
   </data> 
@@ -1419,10 +1413,7 @@ Analyzing this data allows our team to continuously improve the application’s 
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Some items may not be able to be moved.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>More storage, more features with my kSuite+</value> 
   </data> 
@@ -1729,7 +1720,7 @@ An internet connection is required to access them.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ items synchronized out of %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synced</value> 
   </data> 

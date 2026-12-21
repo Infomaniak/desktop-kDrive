@@ -6,7 +6,7 @@
   Locale: nb, Norwegian Bokmål
   Tagged: windows
   Exported by: Luc Guyot
-  Exported at: Thu, 17 Dec 2026 09:42:41 +0100 
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -958,10 +958,7 @@ Synkroniseringen gjenopptas automatisk når tilkoblingen er gjenopprettet.</valu
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Kan ikke åpne filen</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>Laster ned elementet…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Det forespurte elementet ble ikke funnet.</value> 
   </data> 
@@ -1028,10 +1025,7 @@ Den åpnes i kDrive på nettet.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Skape og samarbeide uten grenser</value> 
   </data> 
@@ -1384,7 +1378,7 @@ Hva vil du gjøre?</value>
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
     <value>og %lld andre elementer</value> 
-  </data> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Disse filene kan fortsatt gjenopprettes fra papirkurven i kDrive.</value> 
   </data> 
@@ -1419,10 +1413,7 @@ Analyse av disse dataene lar teamet vårt kontinuerlig forbedre programmets gren
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Noen elementer kan ikke flyttes.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Mer lagringsplass og flere funksjoner med my kSuite+</value> 
   </data> 
@@ -1729,7 +1720,7 @@ Internettforbindelse kreves for å åpne dem.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ elementer synkronisert av totalt %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synkronisert</value> 
   </data> 
