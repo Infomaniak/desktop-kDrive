@@ -23,6 +23,7 @@
 #include "io/cachedirectory.h"
 #include "progress/progressinfo.h"
 #include "syncpal/conflictingfilescorrector.h"
+#include "syncpal/tmpblacklistmanager.h"
 #include "update_detection/file_system_observer/snapshot/livesnapshot.h"
 #include "update_detection/file_system_observer/snapshot/snapshot.h"
 #include "update_detection/file_system_observer/fsoperationset.h"
@@ -38,6 +39,7 @@
 #include "libparms/db/parmsdb.h"
 
 #include <functional>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -67,8 +69,6 @@ class ConflictResolverWorker;
 class OperationGeneratorWorker;
 class OperationSorterWorker;
 class ExecutorWorker;
-
-class TmpBlacklistManager;
 
 class DownloadJob;
 class GetSizeJob;
@@ -329,13 +329,20 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         virtual void increaseErrorCount(const NodeId &nodeId, NodeType type, const SyncPath &relativePath, ReplicaSide side,
                                         ExitInfo exitInfo = ExitInfo());
-        virtual void blacklistTemporarily(const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side);
+        virtual void blacklistTemporarily(
+                const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
+                TmpBlacklistManager::TmpBlacklistPolicy policy = TmpBlacklistManager::TmpBlacklistPolicy::AutoExpire);
         virtual bool isTmpBlacklisted(const SyncPath &relativePath, ReplicaSide side) const;
-        virtual void clearTmpBlacklist();
+        // IncludeNoAutoExpire requires the caller to invalidate the remote snapshot before clearing.
+        virtual void clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy policy =
+                                               TmpBlacklistManager::TmpBlacklistClearPolicy::AutoExpireOnly);
         virtual void refreshTmpBlacklist();
         virtual void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);
         virtual void removeItemFromTmpBlacklist(const SyncPath &relativePath);
         virtual bool forceUpdateLastChangeRevision(const NodeId &nodeId, ReplicaSide side);
+        //! Returns the last change revision of an item, from the frozen snapshot if a sync is in progress, from the live one
+        //! otherwise. Returns std::nullopt if the item is not found.
+        std::optional<SnapshotRevision> itemSnapshotRevision(const NodeId &nodeId, ReplicaSide side) const;
         //! Handle an access denied error on an item on the local side.
         /*!
          \param relativeLocalPath is the local path of the item.
@@ -372,7 +379,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
 
         //! Makes copies of real-time snapshots to be used by synchronization workers.
         void copySnapshots();
-        virtual void freeSnapshotsCopies();
+        void freeSnapshotsCopies();
         void tryToInvalidateSnapshots();
         void forceInvalidateSnapshots();
 
@@ -499,10 +506,6 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         std::shared_ptr<SyncDb> _syncDb{nullptr};
 
         // Shared objects
-        std::shared_ptr<ConstSnapshot> _localSnapshot{nullptr}; // A copy of the real-time local snapshot taken at the start
-                                                                // of each sync, used by synchronization workers
-        std::shared_ptr<ConstSnapshot> _remoteSnapshot{nullptr}; // A copy of the real-time remote snapshot taken at the start
-                                                                 // of each sync, used by synchronization workers
         std::shared_ptr<FSOperationSet> _localOperationSet{nullptr};
         std::shared_ptr<FSOperationSet> _remoteOperationSet{nullptr};
         std::shared_ptr<UpdateTree> _localUpdateTree{nullptr};
@@ -566,6 +569,13 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                                            const std::function<void(int64_t, int64_t)> &progressSizeObserver);
 
     private:
+        void rediscoverLocalItems(const std::list<std::pair<SyncPath, OperationType>> &events);
+
+        // Frozen snapshots published at the start of each sync and protected by _snapshotsMutex.
+        std::shared_ptr<ConstSnapshot> _localSnapshot;
+        std::shared_ptr<ConstSnapshot> _remoteSnapshot;
+        mutable std::mutex _snapshotsMutex;
+
         // Finalize the pin/hydration state of a direct download job and stop tracking it.
         // _directDownloadJobsMapMutex must be locked by the caller.
         void finalizeDirectDownload(const std::shared_ptr<DownloadJob> &downloadJob,
@@ -583,6 +593,8 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         std::shared_ptr<CacheDirectory> _cacheDirectory;
 
         TooManyDeletesUserChoice _manyDeleteOpsUserChoice{TooManyDeletesUserChoice::None};
+
+        std::chrono::steady_clock::time_point _lastTmpBlacklistRefreshTime;
 
         mutable std::mutex _progressInfoMutex;
 
