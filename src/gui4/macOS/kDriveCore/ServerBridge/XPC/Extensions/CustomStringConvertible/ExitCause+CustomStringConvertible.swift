@@ -146,6 +146,8 @@ extension KDC.ExitCause: CustomStringConvertible {
             return "HardlinkNotSupported"
         case .ShareLinkLimitReached:
             return "ShareLinkLimitReached"
+        case .LiteSyncExtNotReady:
+            return "LiteSyncExtNotReady"
         case .EnumEnd:
             return "EnumEnd"
         @unknown default:

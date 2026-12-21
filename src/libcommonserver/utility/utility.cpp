@@ -512,7 +512,8 @@ bool Utility::checkIfDirEntryIsManaged(const DirectoryEntry &dirEntry, bool &isM
 bool Utility::isLiteSyncExtError([[maybe_unused]] const ExitInfo &exitInfo) {
 #if defined(KD_MACOS)
     return (exitInfo.code() == ExitCode::SystemError &&
-            (exitInfo.cause() == ExitCause::LiteSyncNotAllowed || exitInfo.cause() == ExitCause::LiteSyncExtNotRunning));
+            (exitInfo.cause() == ExitCause::LiteSyncNotAllowed || exitInfo.cause() == ExitCause::LiteSyncExtNotRunning ||
+             exitInfo.cause() == ExitCause::LiteSyncExtNotReady));
 #else
     return false;
 #endif

@@ -22,7 +22,6 @@
 
 @protocol XPCServiceProxyDelegate <NSObject>
 - (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL ready))reply;
-- (BOOL)endpointSecurityReady;
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path;
 - (void)unregisterFolder:(NSString *)appId folderPath:(NSString *)path;
 - (void)setAppExcludeList:(NSString *)appId appList:(NSString *)list;

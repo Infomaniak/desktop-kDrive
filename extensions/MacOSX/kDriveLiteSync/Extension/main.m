@@ -483,13 +483,11 @@ int main(int argc, char *argv[]) {
     g_xpcService.endpointSecurityStatusHandler = ^(void (^reply)(int32_t result, BOOL ready)) {
       BOOL ready = FALSE;
       es_new_client_result_t result = initializeEndpointSecurity(&ready);
-      g_xpcService.endpointSecurityReady = ready;
       reply((int32_t) result, ready);
     };
 
     BOOL ready = FALSE;
     (void) initializeEndpointSecurity(&ready);
-    g_xpcService.endpointSecurityReady = ready;
 
     // Keep XPC available while approval is missing; status requests retry initialization.
     dispatch_main();

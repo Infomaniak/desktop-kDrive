@@ -1050,15 +1050,14 @@ ExitInfo AppServer::checkMacVfsAuths() const {
 
     bool authorized = false;
     bool ready = false;
-    std::string errorDescr;
-    if (!LiteSyncCommClient::checkEndpointSecurityStatus(authorized, ready, errorDescr, _logger)) {
-        return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
+    if (std::string errorDescr; !LiteSyncCommClient::checkEndpointSecurityStatus(authorized, ready, errorDescr, _logger)) {
+        return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
     }
     if (!authorized) {
         LOG_WARN(_logger, "LiteSync extension requires Full Disk Access");
         return {ExitCode::SystemError, ExitCause::LiteSyncNotAllowed};
     }
-    return ready ? ExitInfo(ExitCode::Ok) : ExitInfo(ExitCode::SystemError, ExitCause::UnableToStartVfs);
+    return ready ? ExitInfo(ExitCode::Ok) : ExitInfo(ExitCode::SystemError, ExitCause::LiteSyncExtNotReady);
 }
 #endif
 
@@ -3598,12 +3597,6 @@ void AppServer::onRestartSyncs() {
         LOG_INFO(Log::instance()->getLogger(), "LiteSync extension is ready");
         _vfsActivationDone = true;
 
-        // Clear LiteSync errors
-        ExitCode exitCode = ServerRequests::deleteLiteSyncErrors();
-        if (exitCode != ExitCode::Ok) {
-            LOG_WARN(Log::instance()->getLogger(), "Error in ServerRequests::deleteLiteSyncErrors: " << toInt(exitCode));
-        }
-
         const std::scoped_lock lock(syncPalMapMutex);
         for (const auto &[syncDbId, syncPal]: syncPalMap) {
             const std::scoped_lock lock2(vfsMapMutex);
@@ -3634,6 +3627,10 @@ void AppServer::onRestartSyncs() {
                     // Start sync
                     syncPal->start();
                 }
+
+                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncNotAllowed);
+                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
+                resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
             }
         }
     }

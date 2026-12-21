@@ -54,6 +54,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testTryCreateTmpFile);
         CPPUNIT_TEST(testTryCreateTmpItemWithUnsafeName);
         CPPUNIT_TEST(testExtractChecksum);
+        CPPUNIT_TEST(testIsLiteSyncExtError);
 #if defined(KD_MACOS) || defined(KD_LINUX)
         CPPUNIT_TEST(testEscapePath);
 #endif
@@ -97,6 +98,7 @@ class TestUtility : public CppUnit::TestFixture, public TestBase {
         void testTryCreateTmpFile();
         void testTryCreateTmpItemWithUnsafeName();
         void testExtractChecksum();
+        void testIsLiteSyncExtError();
 #if defined(KD_MACOS) || defined(KD_LINUX)
         void testEscapePath();
 #endif
