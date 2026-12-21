@@ -202,10 +202,20 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(
     // normally. Names with an extension are thus only rejected when the system actually resolves them as a device, to
     // avoid rejecting files that the local file system handles fine.
     const SyncName baseName = name.substr(0, name.find(Str('.')));
+    // Device-name resolution ignores the spaces between the reserved device name and the following dot or extension:
+    // 'CON .xlsx' is resolved as the console device like 'CON.xlsx' and would fail at the executor like it. Strip
+    // them before matching. Leading spaces are kept: they prevent the resolution, so '  CON.xlsx' is a valid name.
+    SyncName trimmedBaseName = baseName;
+    while (!trimmedBaseName.empty() && trimmedBaseName.back() == Str(' ')) {
+        trimmedBaseName.pop_back();
+    }
+    // hasExtension is computed on the untrimmed name: a bare device name followed by spaces (e.g. 'CON ') is resolved
+    // as the device on every Windows version and must not be gated by the redirection probe.
     const bool hasExtension = baseName.size() != name.size();
     if (!hasExtension || hasReservedNameExtensionRedirection.value_or(IoHelper::reservedNamesWithExtensionAreRedirected())) {
         for (const auto &reserved: reservedWinNames) {
-            if (CommonUtility::startsWithInsensitive(baseName, Str2SyncName(reserved)) && baseName.size() == reserved.size()) {
+            if (CommonUtility::startsWithInsensitive(trimmedBaseName, Str2SyncName(reserved)) &&
+                trimmedBaseName.size() == reserved.size()) {
                 LOGW_INFO(Log::instance()->getLogger(), L"Name '" << SyncName2WStr(name)
                                                                   << L"' contains the reserved device name '"
                                                                   << Str2SyncName(reserved) << L"' on the filesystem");

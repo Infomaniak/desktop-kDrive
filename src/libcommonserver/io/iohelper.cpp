@@ -706,6 +706,19 @@ bool IoHelper::reservedNamesWithExtensionAreRedirected() noexcept {
             return true;
         }
 
+        // An extended-length or device namespace prefix (e.g. '\\?\C:\Temp') bypasses the DOS-device name resolution
+        // performed on ordinary paths: probing with such a path would report false even on affected systems, silently
+        // re-enabling the recurring sync failures this check prevents. Such a prefix can only come from the
+        // KDRIVE_TMP_PATH override, as the default temporary path returned by the system is a plain drive path. Fail
+        // safe and report the redirection as active: on an affected system the file could not be synced anyway, while
+        // over-rejecting on an unaffected system with such an override is the lesser evil.
+        const auto tempDirName = tempDirPath.native();
+        if (tempDirName.size() >= 4 && tempDirName[0] == Str('\\') && tempDirName[1] == Str('\\') &&
+            (tempDirName[2] == Str('?') || tempDirName[2] == Str('.')) && tempDirName[3] == Str('\\')) {
+            LOGW_INFO(logger(), L"The temporary directory path bypasses DOS-device name redirection");
+            return true;
+        }
+
         const SyncName probeFilename = Str2SyncName("CON.") + Str2SyncName(CommonUtility::generateRandomStringAlphaNum(12)) +
                                        Str2SyncName(".kdriveprobe");
         std::error_code ec;
