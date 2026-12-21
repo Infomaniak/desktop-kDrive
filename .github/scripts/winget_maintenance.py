@@ -340,7 +340,7 @@ def main():
             notify(f"**{maintainer.package} {release.version}**: Production upgrade detected. "
                    f"A WinGet pull request will be submitted in 10 minutes. "
                    f"[Click here to cancel]({run}) (use **Cancel workflow**). You have 10 minutes.")
-        except OSError:
+        except (OSError, ValueError):
             maintainer.delete_ref(gate)
             raise
         time.sleep(600)
