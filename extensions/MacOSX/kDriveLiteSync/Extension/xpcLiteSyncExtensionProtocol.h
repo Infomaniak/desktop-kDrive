@@ -19,6 +19,7 @@
 #import <Foundation/Foundation.h>
 
 @protocol XPCLiteSyncExtensionProtocol
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL subscribed))reply;
 
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path;
 - (void)unregisterFolder:(NSString *)appId folderPath:(NSString *)path;

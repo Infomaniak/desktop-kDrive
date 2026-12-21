@@ -32,6 +32,7 @@
 #include <pwd.h>
 
 es_client_t *g_client = NULL;
+static BOOL g_subscribed = NO;
 XPCService *g_xpcService = NULL;
 static dispatch_queue_t g_event_queue = NULL;
 
@@ -397,67 +398,109 @@ static void handleAuthRename(es_client_t *client, const es_message_t *msg)
     });
 }
 
-int main(int argc, char *argv[])
+// Creates the Endpoint Security client and subscribes to events. Must be called on the main queue.
+static es_new_client_result_t startEndpointSecurity(void)
 {
-    signal(SIGINT, &sig_handler);
-    signal(SIGSEGV, &sig_handler);
-    
-    initDispatchQueue();
-    
-    // Initialize user URLs cache
-    g_userURLsByUID = [NSMutableDictionary dictionary];
-    
-    // Initialize XPC cLient
-    NSLog(@"[KD] Initialize XPC client");
-    g_xpcService = [[XPCService alloc] init];
-
-    // Create Endpoint Security client
-    NSLog(@"[KD] Create Endpoint Security client");
-    es_new_client_result_t res = es_new_client(&g_client, ^(es_client_t *client, const es_message_t *msg)
-    {
-        switch (msg->event_type) {
-            case ES_EVENT_TYPE_AUTH_OPEN:
-                handleAuthOpen(client, msg);
-                break;
-            case ES_EVENT_TYPE_AUTH_RENAME:
-                handleAuthRename(client, msg);
-                break;
-            default:
-                if (msg->action_type == ES_ACTION_TYPE_AUTH) {
-                    es_respond_result_t res = es_respond_auth_result(client, msg, ES_AUTH_RESULT_ALLOW, true);
-                    if(res != ES_RESPOND_RESULT_SUCCESS) {
-                        NSLog(@"[KD] ERROR: es_respond_auth_result() failed : %d", res);
-                    }
-                }
-                break;
+    if (g_subscribed) {
+        // Detect a revoked permission without disturbing the live subscriptions.
+        es_client_t *probe = NULL;
+        es_new_client_result_t res = es_new_client(&probe, ^(es_client_t *client, const es_message_t *msg) {});
+        if (res == ES_NEW_CLIENT_RESULT_SUCCESS) {
+            es_delete_client(probe);
         }
-    });
-    
-    if (res != ES_NEW_CLIENT_RESULT_SUCCESS) {
-        if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_ENTITLED) {
-            NSLog(@"[KD] ERROR: Application requires entitlement.");
-        } else if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED) {
-            NSLog(@"[KD] ERROR: Application needs to run as root (and SIP disabled).");
-        } else {
-            NSLog(@"[KD] ERROR: es_new_client() failed : %d", res);
-        }
-        return 1;
+        return res;
     }
-    
+
+    if (!g_client) {
+        // Create Endpoint Security client
+        NSLog(@"[KD] Create Endpoint Security client");
+        es_new_client_result_t res = es_new_client(&g_client, ^(es_client_t *client, const es_message_t *msg)
+        {
+            switch (msg->event_type) {
+                case ES_EVENT_TYPE_AUTH_OPEN:
+                    handleAuthOpen(client, msg);
+                    break;
+                case ES_EVENT_TYPE_AUTH_RENAME:
+                    handleAuthRename(client, msg);
+                    break;
+                default:
+                    if (msg->action_type == ES_ACTION_TYPE_AUTH) {
+                        es_respond_result_t res = es_respond_auth_result(client, msg, ES_AUTH_RESULT_ALLOW, true);
+                        if(res != ES_RESPOND_RESULT_SUCCESS) {
+                            NSLog(@"[KD] ERROR: es_respond_auth_result() failed : %d", res);
+                        }
+                    }
+                    break;
+            }
+        });
+
+        if (res != ES_NEW_CLIENT_RESULT_SUCCESS) {
+            g_client = NULL;
+            if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_ENTITLED) {
+                NSLog(@"[KD] ERROR: Application requires entitlement.");
+            } else if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED) {
+                NSLog(@"[KD] ERROR: Application needs to run as root (and SIP disabled).");
+            } else {
+                NSLog(@"[KD] ERROR: es_new_client() failed : %d", res);
+            }
+            return res;
+        }
+    }
+
     // Subscribe to the events we're interested in
-    NSLog(@"[KD] Subscribe to events");
+    NSLog(@"[KD] Subscribe to events");
     es_event_type_t events[] = {
         ES_EVENT_TYPE_AUTH_OPEN,
         ES_EVENT_TYPE_AUTH_RENAME
     };
-    
+
     es_return_t ret = es_subscribe(g_client, events, (sizeof(events) / sizeof((events)[0])));
     if (ret == ES_RETURN_ERROR) {
-        NSLog(@"[KD] ERROR: es_subscribe() failed.");
-        return 1;
+        NSLog(@"[KD] ERROR: es_subscribe() failed.");
+    } else {
+        g_subscribed = YES;
     }
-    
+
+    return ES_NEW_CLIENT_RESULT_SUCCESS;
+}
+
+// Keep the extension running until the user grants the permission, so that the app can query its status over XPC.
+static void startEndpointSecurityWithRetry(void)
+{
+    const es_new_client_result_t res = startEndpointSecurity();
+    if (!g_subscribed && (res == ES_NEW_CLIENT_RESULT_SUCCESS || res == ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED)) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            startEndpointSecurityWithRetry();
+        });
+    }
+}
+
+// Called by the XPC service to report whether the Endpoint Security client is ready.
+void getEndpointSecurityStatus(void (^reply)(int32_t, BOOL))
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        const es_new_client_result_t res = startEndpointSecurity();
+        reply((int32_t)res, g_subscribed);
+    });
+}
+
+int main(int argc, char *argv[])
+{
+    signal(SIGINT, &sig_handler);
+    signal(SIGSEGV, &sig_handler);
+
+    initDispatchQueue();
+
+    // Initialize user URLs cache
+    g_userURLsByUID = [NSMutableDictionary dictionary];
+
+    // Initialize XPC cLient
+    NSLog(@"[KD] Initialize XPC client");
+    g_xpcService = [[XPCService alloc] init];
+
+    startEndpointSecurityWithRetry();
+
     dispatch_main();
-    
+
     return 0;
 }

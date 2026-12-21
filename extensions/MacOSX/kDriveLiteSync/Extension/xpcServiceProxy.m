@@ -19,7 +19,13 @@
 #import "xpcServiceProxy.h"
 #import "../kDriveModel/xpcLiteSyncExtensionRemoteProtocol.h"
 
+extern void getEndpointSecurityStatus(void (^reply)(int32_t, BOOL));
+
 @implementation XPCServiceProxy
+
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t, BOOL))reply {
+    getEndpointSecurityStatus(reply);
+}
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     // Set exported interface
@@ -63,6 +69,10 @@
     
     // Get app id
     [[newConnection remoteObjectProxy] getAppId:^(NSString *appId) {
+        if (!appId.length) {
+            // Permission status probes do not register for file events.
+            return;
+        }
         NSLog(@"[KD] App id: %@", appId);
         [self.connectionMap setObject:newConnection forKey:appId];
     }];

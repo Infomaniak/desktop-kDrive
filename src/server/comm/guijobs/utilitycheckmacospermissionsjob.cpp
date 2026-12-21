@@ -18,6 +18,7 @@
 
 #include "utilitycheckmacospermissionsjob.h"
 
+#include "server/comm/litesyncpermissions_mac.h"
 #include "libcommon/comm.h"
 #include "libcommon/utility/utility.h"
 #include "libcommonserver/log/log.h"
@@ -37,7 +38,7 @@ UtilityCheckMacOsPermissionsJob::UtilityCheckMacOsPermissionsJob(std::shared_ptr
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
-    writeParamValue(outParamsFullDiskAccess, _fullDiskAccess);
+    writeParamValue(outParamsFullDiskAccess, false); // Legacy field; the server no longer requires this permission.
     writeParamValue(outParamsLiteSyncExtEnabled, _liteSyncExtEnabled);
     writeParamValue(outParamsLiteSyncExtFullDiskAccess, _liteSyncExtFullDiskAccess);
 
@@ -45,19 +46,11 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::process() {
-    _fullDiskAccess = CommonUtility::isFullDiskAccessAuthOk();
-    if (!_fullDiskAccess) {
-        // The state of the Lite Sync extension authorization is read from the TCC database, which is itself unreadable without
-        // the Full Disk Access authorization.
-        LOG_WARN(_logger, "The Server process has not been granted the Full Disk Access authorization");
-    }
-
     _liteSyncExtEnabled = CommonUtility::isLiteSyncExtEnabled();
-
-    std::string liteSyncExtErrorDescr;
-    _liteSyncExtFullDiskAccess = CommonUtility::isLiteSyncExtFullDiskAccessAuthOk(liteSyncExtErrorDescr);
-    if (!_liteSyncExtFullDiskAccess && !liteSyncExtErrorDescr.empty()) {
-        LOG_WARN(_logger, "Error in CommonUtility::isLiteSyncExtFullDiskAccessAuthOk: " << liteSyncExtErrorDescr);
+    if (_liteSyncExtEnabled) {
+        const auto status = checkLiteSyncPermissions().result();
+        _liteSyncExtFullDiskAccess =
+                status == LiteSyncPermissionStatus::Ready || status == LiteSyncPermissionStatus::NotSubscribed;
     }
 
     return ExitCode::Ok;

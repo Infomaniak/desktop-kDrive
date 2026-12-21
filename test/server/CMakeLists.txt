@@ -144,6 +144,8 @@ if(APPLE)
     list(APPEND server_SRCS ${server_srcs_path}/comm/guijobs/exclappgetfetchingapplistjob.h ${server_srcs_path}/comm/guijobs/exclappgetfetchingapplistjob.cpp)
     list(APPEND server_SRCS ${server_srcs_path}/comm/guijobs/utilityinstallmaclitesyncextjob.h ${server_srcs_path}/comm/guijobs/utilityinstallmaclitesyncextjob.cpp)
     list(APPEND server_SRCS ${server_srcs_path}/comm/guijobs/utilitycheckmacospermissionsjob.h ${server_srcs_path}/comm/guijobs/utilitycheckmacospermissionsjob.cpp)
+    list(APPEND server_SRCS ${server_srcs_path}/comm/litesyncpermissions_mac.h ${server_srcs_path}/comm/litesyncpermissions_mac.mm)
+    set_property(SOURCE ${server_srcs_path}/comm/litesyncpermissions_mac.mm APPEND_STRING PROPERTY COMPILE_FLAGS "-fobjc-arc")
 
     set_property(SOURCE ${server_srcs_path}/comm/abstractcommserver_mac.mm APPEND_STRING PROPERTY COMPILE_FLAGS "-fobjc-arc")
     set_property(SOURCE ${server_srcs_path}/comm/xpccommserver_mac.mm APPEND_STRING PROPERTY COMPILE_FLAGS "-fobjc-arc")
