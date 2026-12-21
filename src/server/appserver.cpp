@@ -1093,11 +1093,10 @@ void AppServer::setMacVfsPermissionError(const ExitCause cause) {
 }
 
 void AppServer::stopMacVfsSyncs() {
-    _liteSyncPermissionsConfirmed = false;
-
     // Stop the Mac VFS syncs that started before the permissions were confirmed. They are restarted once both the
     // Endpoint Security and Full Disk Access permissions are granted.
     const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
+    _liteSyncPermissionsConfirmed = false;
     for (const auto &[syncDbId, vfs]: vfsMap) {
         if (!vfs || vfs->mode() != VirtualFileMode::Mac) {
             continue;
@@ -1136,12 +1135,12 @@ void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool aut
     }
 
     LOG_INFO(_logger, "LiteSync extension is ready");
+    // The VFS flags are shared with GUI jobs running on worker threads: they are guarded by vfsMapMutex.
+    const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
     _vfsActivationDone = true;
     _liteSyncPermissionsConfirmed = true;
 
-    const std::scoped_lock lock(syncPalMapMutex);
     for (const auto &[syncDbId, syncPal]: syncPalMap) {
-        const std::scoped_lock lock2(vfsMapMutex);
         const auto vfsMapIt = vfsMap.find(syncDbId);
         if (vfsMapIt == vfsMap.end() || vfsMapIt->second->mode() != VirtualFileMode::Mac) {
             continue;
@@ -2924,6 +2923,7 @@ ExitInfo AppServer::installVfs() {
     vfs->setExclusionAppListCallback(std::bind_front(&AppServer::exclusionAppList, this));
 
     // Start VFS
+    const std::scoped_lock lock(vfsMapMutex);
     if (ExitInfo exitInfo = vfs->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone); !exitInfo) {
         LOG_WARN(_logger, "Error in Vfs::start: " << exitInfo);
         return exitInfo;
@@ -2972,6 +2972,8 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
         return {ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(sync.localPath())};
     }
 
+    // vfsMapMutex also guards the VFS flags shared with the AppServer thread.
+    const std::scoped_lock lock(vfsMapMutex);
 #if defined(KD_MACOS)
     if (sync.virtualFileMode() == VirtualFileMode::Mac) {
         // If the sync is the first with Mac vfs mode, reset installation/activation/connection flags
@@ -2984,7 +2986,6 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
     }
 #endif
 
-    const std::scoped_lock lock(vfsMapMutex);
     auto vfsMapIt = vfsMap.find(sync.dbId());
     if (vfsMapIt == vfsMap.end()) {
 #if defined(KD_WINDOWS)
@@ -3708,8 +3709,13 @@ void AppServer::onSendFilesNotifications() {
 
 void AppServer::onRestartSyncs() {
 #if defined(KD_MACOS)
-    if (!noMacVfsSync() && _vfsInstallationDone &&
-        (!_vfsActivationDone || !_vfsConnectionDone || !_liteSyncPermissionsConfirmed)) {
+    bool checkMacVfsAuths = false;
+    // Never block the event loop: if a GUI job holds the lock (e.g. LiteSync installation), retry on the next tick.
+    if (std::unique_lock lock(vfsMapMutex, std::try_to_lock); lock.owns_lock()) {
+        checkMacVfsAuths = !noMacVfsSync() && _vfsInstallationDone &&
+                           (!_vfsActivationDone || !_vfsConnectionDone || !_liteSyncPermissionsConfirmed);
+    }
+    if (checkMacVfsAuths) {
         checkMacVfsAuthsAsync();
     }
 #endif
