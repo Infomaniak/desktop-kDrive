@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: es, Spanish
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Tus cambios se sincronizarán más tarde.</value>
     <value>Archivo recuperado</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con el soporte para desbloquear el límite.</value> 
+    <value>Este archivo supera el tamaño máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Este archivo supera el tamaño máximo permitido (1 TB).
-Contacta con tu administrador para aumentar el límite de tamaño de archivo.</value> 
+    <value>Este archivo supera el tamaño máximo permitido (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Archivo demasiado grande</value> 
@@ -949,12 +947,6 @@ La sincronización se reanudará automáticamente una vez que se restablezca la 
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>El archivo ya existe</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Descargar desde kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>La descarga del elemento ha fallado. Inténtalo de nuevo.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ de %@</value> 
   </data> 
@@ -966,9 +958,12 @@ La sincronización se reanudará automáticamente una vez que se restablezca la 
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>No se puede abrir el archivo</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>No se ha encontrado el elemento solicitado.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Este elemento aún no se ha sincronizado. La sincronización puede tardar un rato.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Modo de sincronización de archivos</value> 
@@ -1030,10 +1025,7 @@ Se abrirá en kDrive en línea.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/es/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/es/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Crear y colaborar sin límites</value> 
   </data> 
@@ -1385,8 +1377,8 @@ Por favor, comprueba y cambia el nombre de los archivos que contengan caracteres
     <value>y otro elemento</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>y %@ otros elementos</value> 
-  </data> 
+    <value>y %lld otros elementos</value> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Estos archivos se pueden recuperar de la papelera de kDrive.</value> 
   </data> 
@@ -1401,6 +1393,18 @@ Por favor, comprueba y cambia el nombre de los archivos que contengan caracteres
 
 El análisis de estos datos permite a nuestro equipo mejorar continuamente la interfaz de la aplicación.</value> 
   </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pausar</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Pausar todo</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Reanudar</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Reanudar todo</value> 
+  </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Movimiento cancelado</value> 
   </data> 
@@ -1409,10 +1413,7 @@ El análisis de estos datos permite a nuestro equipo mejorar continuamente la in
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Es posible que algunos elementos no puedan moverse.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/es/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Más espacio de almacenamiento y más funciones con my kSuite+</value> 
   </data> 
@@ -1719,7 +1720,7 @@ Se requiere conexión a Internet para acceder a ellos.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>Se han sincronizado %@ elementos de un total de %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Sincronizado</value> 
   </data> 

@@ -220,6 +220,14 @@ class Vfs : public QObject {
                                            bool &finished) = 0;
         virtual ExitInfo updateFetchStatus(const SyncPath &, const std::string &) = 0;
 
+        /** Returns whether a hydration fetch is registered for the placeholder at `path`.
+         *
+         * A hydration fetch is registered by the cloud files API when an application opens a placeholder to hydrate
+         * it. This is only implemented on Windows, the only platform with a fetch registry: the other platforms
+         * return false.
+         */
+        virtual bool isHydrationFetchRegistered(const SyncPath &path) = 0;
+
         /** Force the status of a file.
          *
          * This is used to force the sync status of a file (isSyncing or not)
@@ -440,6 +448,7 @@ class VfsOff : public Vfs {
         ExitInfo convertToPlaceholder(const SyncPath &, const SyncFileItem &) override { return ExitCode::Ok; }
         ExitInfo updateFetchStatus(const SyncPath &, const SyncPath &, int64_t, bool &, bool &) override { return ExitCode::Ok; }
         ExitInfo updateFetchStatus(const SyncPath &, const std::string &) override { return ExitCode::Ok; }
+        bool isHydrationFetchRegistered(const SyncPath &) override { return false; }
         ExitInfo forceStatus(const SyncPath &path, const VfsStatus &vfsStatus) override;
 
         ExitInfo isDehydratedPlaceholder(const SyncPath &, bool &isDehydrated) override {
@@ -470,7 +479,7 @@ class VfsOff : public Vfs {
 
     protected:
         ExitInfo startImpl(bool &installationDone, bool &activationDone, bool &connectionDone) override;
-        void stopImpl(bool /*unregister*/) override { /*VfsOff*/ }
+        void stopImpl(const bool /*unregister*/) override { /*VfsOff*/ }
 
         friend class TestWorkers;
 };

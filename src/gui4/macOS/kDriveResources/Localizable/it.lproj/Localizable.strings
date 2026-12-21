@@ -804,6 +804,27 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "Il file esiste già";
 
+/* loco:6afdd20a9ee4cf55660ee934 */
+"fileOpeningDownloadProgress" = "%@ su %@";
+
+/* loco:6afdd1cddf6d796ad70d8a52 */
+"fileOpeningDownloadTitle" = "Scarica";
+
+/* loco:6afec1b2af0fa7297e057c14 */
+"fileOpeningFailureExplanation" = "Puoi scaricarlo direttamente da kDrive nel tuo browser.";
+
+/* loco:6afebbdb99829c3b5d0dfa94 */
+"fileOpeningFailureTitle" = "Impossibile aprire il file";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Impossibile trovare l’elemento richiesto.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Questo elemento non è ancora stato sincronizzato. La sincronizzazione potrebbe richiedere un po’ di tempo.";
+
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
+
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Modalità di sincronizzazione file";
 
@@ -1095,6 +1116,9 @@
 /* loco:698c49120217e0fe6308b0c2 */
 "labelSyncLocation" = "Posizione";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Sincronizza i tuoi kDrive su questo dispositivo";
+
 /* loco:69bbf39c8b5d154c9b0e76b2 */
 "labelSyncedFolders" = "Cartelle sincronizzate";
 
@@ -1104,6 +1128,9 @@
 /* loco:698aeefb604e522161001392 */
 "labelTime" = "Tempo";
 
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Benvenuto su kDrive";
+
 /* loco:69a6994cc60d93f50404f812 */
 "labelXoverY" = "%@ di %@";
 
@@ -1112,12 +1139,6 @@
 
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Lingua";
-
-/* loco:69c27b2e42605e30f007df82 */
-"labelSyncYourKDrive" = "Sincronizza i tuoi kDrive su questo dispositivo";
-
-/* loco:69c2774e813277b70601f2c2 */
-"labelWelcomeToKDrive" = "Benvenuto su kDrive";
 
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "La cartella completa è grande.\nPer velocizzare il caricamento, ti consigliamo di inviare solo l’ultima sessione kDrive.";
@@ -1175,6 +1196,9 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Eliminare anche online";
+
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "e un altro elemento";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Questi file rimangono recuperabili nel cestino di kDrive.";

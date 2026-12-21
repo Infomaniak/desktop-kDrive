@@ -1544,7 +1544,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
             CommData data = await _commClient.SendRequestAsync(RequestNum.FILE_OPENING_CANCEL, parms, cancellationToken).ConfigureAwait(false);
             return CheckJobResultAndLogIfError(data, cancellationToken);
         }
-
         // Signals
         public async void OnSignalReceived(object? sender, SignalEventArgs args)
         {
@@ -2249,9 +2248,9 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
         public async Task HandleFileOpeningStatusAsync(object? sender, SignalEventArgs args)
         {
             var signalData = args.SignalData;
-            if (signalData is null || !signalData.ContainsKey(JsonKeys.FileOpeningJobId) || !signalData.ContainsKey(JsonKeys.FileOpeningPhase) || !signalData.ContainsKey(JsonKeys.FileOpeningPercent) || !signalData.ContainsKey(JsonKeys.FileOpeningItemName))
+            if (signalData is null || !signalData.ContainsKey(JsonKeys.FileOpeningJobId) || !signalData.ContainsKey(JsonKeys.FileOpeningPhase) || !signalData.ContainsKey(JsonKeys.FileOpeningPercent) || !signalData.ContainsKey(JsonKeys.FileOpeningItemName) || !signalData.ContainsKey(JsonKeys.FileOpeningItemPath) || !signalData.ContainsKey(JsonKeys.FileOpeningReceivedBytes) || !signalData.ContainsKey(JsonKeys.FileOpeningTotalBytes))
             {
-                Logger.LogError($"One or more required parameters are missing in signal data: {JsonKeys.FileOpeningJobId}, {JsonKeys.FileOpeningPhase}, {JsonKeys.FileOpeningPercent}, {JsonKeys.FileOpeningItemName}. Signal data: {signalData}",
+                Logger.LogError($"One or more required parameters are missing in signal data: {JsonKeys.FileOpeningJobId}, {JsonKeys.FileOpeningPhase}, {JsonKeys.FileOpeningPercent}, {JsonKeys.FileOpeningItemName}, {JsonKeys.FileOpeningItemPath}, {JsonKeys.FileOpeningReceivedBytes}, {JsonKeys.FileOpeningTotalBytes}. Signal data: {signalData}",
                     "ServerCommService: Missing parameters for FILE_OPENING_STATUS signal");
                 return;
             }
@@ -2260,18 +2259,31 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
             FileOpeningPhase? phase = signalData[JsonKeys.FileOpeningPhase]?.AsValue().Deserialize<FileOpeningPhase>();
             Int32? percent = signalData[JsonKeys.FileOpeningPercent]?.AsValue().GetValue<Int32>();
             string? itemName = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemName]?.AsValue().GetValue<string>());
-            if (jobId is null || phase is null || percent is null || itemName is null)
+            string? itemPath = Utility.FromBase64String(signalData[JsonKeys.FileOpeningItemPath]?.AsValue().GetValue<string>());
+            Int64? receivedBytes = signalData[JsonKeys.FileOpeningReceivedBytes]?.AsValue().GetValue<Int64>();
+            Int64? totalBytes = signalData[JsonKeys.FileOpeningTotalBytes]?.AsValue().GetValue<Int64>();
+            if (jobId is null || phase is null || percent is null || itemName is null || itemPath is null || receivedBytes is null || totalBytes is null)
             {
-                Logger.LogError($"required parameter is null: jobId={jobId}, phase={phase}, percent={percent}",
+                Logger.LogError($"required parameter is null: jobId={jobId}, phase={phase}, percent={percent}, itemPath={itemPath}, receivedBytes={receivedBytes}, totalBytes={totalBytes}",
                     "ServerCommService: Null parameter for FILE_OPENING_STATUS signal");
                 return;
             }
 
             await Utility.RunOnUIThread(() =>
             {
-                _viewModel.FileOpeningController.OnFileOpeningStatus(jobId.Value, phase.Value, percent.Value, itemName);
+                _viewModel.FileOpeningController.OnFileOpeningStatus(new FileOpeningStatusUpdate
+                {
+                    JobId = jobId.Value,
+                    Phase = phase.Value,
+                    Percent = percent.Value,
+                    ItemName = itemName,
+                    ItemPath = itemPath,
+                    ReceivedBytes = receivedBytes.Value,
+                    TotalBytes = totalBytes.Value,
+                });
             });
         }
+
 
         public async Task HandleUpdaterShowDialog(object? sender, SignalEventArgs args)
         {

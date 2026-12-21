@@ -444,6 +444,17 @@ void VfsWin::clearFileAttributes(const SyncPath &fullPath) {
     }
 }
 
+bool VfsWin::isHydrationFetchRegistered(const SyncPath &pathStd) {
+    bool registered = false;
+    if (vfsIsFetchRegistered(std::to_wstring(_vfsSetupParams.driveId).c_str(), std::to_wstring(_vfsSetupParams.syncDbId).c_str(),
+                             pathStd.lexically_normal().native().c_str(), &registered) != S_OK) {
+        LOGW_WARN(logger(), L"Error in vfsIsFetchRegistered: " << Utility::formatSyncPath(pathStd));
+        return false;
+    }
+
+    return registered;
+}
+
 ExitInfo VfsWin::updateFetchStatus(const SyncPath &tmpPathStd, const SyncPath &pathStd, int64_t received, bool &canceled,
                                    bool &finished) {
     Q_UNUSED(finished)

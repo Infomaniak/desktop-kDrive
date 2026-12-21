@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "utility/types.h"
+
 namespace KDC {
 
 class UrlHelper {

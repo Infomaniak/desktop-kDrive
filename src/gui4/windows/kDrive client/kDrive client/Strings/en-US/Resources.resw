@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: en, English
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Your changes will be synced later.</value>
     <value>File rescued</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>This file exceeds the maximum allowed size (1 TB).
-Contact support to unlock the limit.</value> 
+    <value>This file exceeds the maximum allowed size (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>This file exceeds the maximum allowed size (1 TB).
-Contact your administrator to increase the file size limit.</value> 
+    <value>This file exceeds the maximum allowed size (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>File too large</value> 
@@ -949,12 +947,6 @@ Sync will resume automatically once the connection is restored.</value>
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>File already exists</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Download from kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>The download of the item failed. Please try again.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ over %@</value> 
   </data> 
@@ -966,10 +958,7 @@ Sync will resume automatically once the connection is restored.</value>
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Cannot open the file</value> 
-  </data> 
-  <data name="fileOpeningHydratingMessage" xml:space="preserve"> 
-    <value>Downloading the item…</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>The requested item could not be found.</value> 
   </data> 
@@ -1036,10 +1025,7 @@ It will open in kDrive online.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Create and collaborate without limits</value> 
   </data> 
@@ -1391,8 +1377,8 @@ What would you like to do?</value>
     <value>and another element</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>and %@ other items</value> 
-  </data> 
+    <value>and %lld other items</value> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>These files can still be recovered from the kDrive Recycle Bin.</value> 
   </data> 
@@ -1407,6 +1393,18 @@ What would you like to do?</value>
 
 Analyzing this data allows our team to continuously improve the application’s interface.</value> 
   </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Pause</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Pause all</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Resume</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Resume all</value> 
+  </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Move canceled</value> 
   </data> 
@@ -1415,10 +1413,7 @@ Analyzing this data allows our team to continuously improve the application’s 
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Some items may not be able to be moved.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>More storage, more features with my kSuite+</value> 
   </data> 
@@ -1725,7 +1720,7 @@ An internet connection is required to access them.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ items synchronized out of %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synced</value> 
   </data> 

@@ -30,6 +30,8 @@
 #include "test_utility/testhelpers.h"
 
 #include <algorithm>
+#include <fstream>
+#include <set>
 
 namespace KDC {
 

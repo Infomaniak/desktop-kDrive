@@ -314,6 +314,12 @@ ExitInfo AbstractNetworkJob::runJob() noexcept {
             continue;
         } else if (isManagedError(outputExitInfo)) {
             break;
+        } else if (outputExitInfo == ExitInfo(ExitCode::Ok, ExitCause::OperationCanceled)) {
+            // The hydration fetch a download was feeding can be canceled while the download runs: the job then
+            // completes with Ok and the OperationCanceled cause, which SyncPal::finalizeDirectDownload relies on to
+            // detect that the hydration did not complete. Normalizing to a bare Ok made a canceled download look
+            // like a success.
+            break;
         } else {
             outputExitInfo = ExitCode::Ok;
             break;
@@ -666,7 +672,7 @@ void AbstractNetworkJob::getStringFromStream(std::istream &inputStream, std::str
     std::promise<void> finished;
     std::future<void> readDone = finished.get_future();
     ExitInfo unzipExitInfo = ExitCode::Ok;
-    std::thread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(unzipExitInfo));
+    std::jthread t(readStream, httpResponse(), std::ref(inputStream), std::ref(res), std::ref(finished), std::ref(unzipExitInfo));
 
     // Returns as soon as the stream is read, so a response does not wait for a polling period.
     if (readDone.wait_for(std::chrono::milliseconds(sleepDurationThreshold)) != std::future_status::ready) {

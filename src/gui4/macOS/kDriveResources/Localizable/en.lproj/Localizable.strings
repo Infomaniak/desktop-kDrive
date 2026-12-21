@@ -803,8 +803,27 @@
 
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "File already exists";
-"fileOpeningHydratingMessage" = "Downloading the item…";
+
+/* loco:6afdd20a9ee4cf55660ee934 */
+"fileOpeningDownloadProgress" = "%@ over %@";
+
+/* loco:6afdd1cddf6d796ad70d8a52 */
+"fileOpeningDownloadTitle" = "Download";
+
+/* loco:6afec1b2af0fa7297e057c14 */
+"fileOpeningFailureExplanation" = "You can download it yourself from kDrive in your browser.";
+
+/* loco:6afebbdb99829c3b5d0dfa94 */
+"fileOpeningFailureTitle" = "Cannot open the file";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "The requested item could not be found.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
 "fileOpeningWaitingSyncMessage" = "This item is not synchronized yet. Synchronizing it may take some time.";
+
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
 
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "File sync mode";
@@ -1097,6 +1116,9 @@
 /* loco:698c49120217e0fe6308b0c2 */
 "labelSyncLocation" = "Location";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Sync your kDrives on this device";
+
 /* loco:69bbf39c8b5d154c9b0e76b2 */
 "labelSyncedFolders" = "Synced folders";
 
@@ -1106,6 +1128,9 @@
 /* loco:698aeefb604e522161001392 */
 "labelTime" = "Time";
 
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Welcome to kDrive";
+
 /* loco:69a6994cc60d93f50404f812 */
 "labelXoverY" = "%@ of %@";
 
@@ -1114,12 +1139,6 @@
 
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Language";
-
-/* loco:69c27b2e42605e30f007df82 */
-"labelSyncYourKDrive" = "Sync your kDrives on this device";
-
-/* loco:69c2774e813277b70601f2c2 */
-"labelWelcomeToKDrive" = "Welcome to kDrive";
 
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "The full folder is large.\nTo speed up the upload, we recommend sending only the last kDrive session.";
@@ -1177,6 +1196,9 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Delete online as well";
+
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "and another element";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "These files can still be recovered from the kDrive Recycle Bin.";
@@ -1735,5 +1757,3 @@
 
 /* loco:698b1713c1e8210103081e12 */
 "viewSourceCode" = "View source code";
-"fileOpeningDownloadingMessage" = "Downloading %@…";
-"fileOpeningWindowTitle" = "kDrive";
