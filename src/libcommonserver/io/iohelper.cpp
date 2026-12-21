@@ -705,16 +705,16 @@ bool probeReservedNamesWithExtensionRedirection() noexcept {
         return true;
     }
 
-    // An extended-length or device namespace prefix (e.g. '\\?\C:\Temp') bypasses the DOS-device name resolution
-    // performed on ordinary paths: probing with such a path would report false even on affected systems, silently
-    // re-enabling the recurring sync failures this check prevents. Such a prefix can only come from the
-    // KDRIVE_TMP_PATH override, as the default temporary path returned by the system is a plain drive path. Fail
-    // safe and report the redirection as active: on an affected system the file could not be synced anyway, while
-    // over-rejecting on an unaffected system with such an override is the lesser evil.
+    // The DOS-device name resolution only applies to final components of absolute drive-letter paths: a UNC path
+    // (e.g. '\\server\share\tmp') or a namespace prefix (e.g. '\\?\C:\Temp') bypasses it, and a relative path
+    // resolves against an arbitrary current directory. Probing with such a path would report false even on affected
+    // systems, silently re-enabling the recurring sync failures this check prevents. Such paths can only come from
+    // the KDRIVE_TMP_PATH override, as the default temporary path returned by the system is an absolute plain drive
+    // path. Fail safe and report the redirection as active: on an affected system the file could not be synced
+    // anyway, while over-rejecting on an unaffected system with such an override is the lesser evil.
     const auto &tempDirName = tempDirPath.native();
-    if (tempDirName.size() >= 4 && tempDirName[0] == Str('\\') && tempDirName[1] == Str('\\') &&
-        (tempDirName[2] == Str('?') || tempDirName[2] == Str('.')) && tempDirName[3] == Str('\\')) {
-        LOGW_INFO(IoHelper::logger(), L"The temporary directory path bypasses DOS-device name redirection");
+    if (!tempDirPath.is_absolute() || (tempDirName.size() >= 2 && tempDirName[0] == Str('\\') && tempDirName[1] == Str('\\'))) {
+        LOGW_INFO(IoHelper::logger(), L"The temporary directory path is not an ordinary drive path");
         return true;
     }
 
