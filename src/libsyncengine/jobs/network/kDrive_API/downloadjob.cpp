@@ -402,6 +402,9 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
             } else if (ioError == IoError::AccessDenied) {
                 LOGW_WARN(_logger, L"Item misses search permission: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
                 return {ExitCode::SystemError, ExitCause::FileAccessError};
+            } else if (ioError == IoError::DiskFull) {
+                // Transient error: do not blacklist the item, retrying can succeed once enough space is available.
+                return {ExitCode::SystemError, ExitCause::NotEnoughDiskSpace};
             } else if (ioError == IoError::PathContainsSymlink) {
                 // Return the error as is: the executor blacklists the item instead of retrying it at every sync.
                 return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
@@ -441,6 +444,9 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
             } else if (ioError == IoError::AccessDenied) {
                 LOGW_WARN(_logger, L"Item misses search permission: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
                 return {ExitCode::SystemError, ExitCause::FileAccessError};
+            } else if (ioError == IoError::DiskFull) {
+                // Transient error: do not blacklist the item, retrying can succeed once enough space is available.
+                return {ExitCode::SystemError, ExitCause::NotEnoughDiskSpace};
             } else {
                 // The junction creation failed with a persistent error. Retrying at every sync would never succeed: report a
                 // terminal error so that the executor blacklists the item and reports it to the user.
