@@ -1694,7 +1694,11 @@ void SyncPal::clearTmpBlacklist(const TmpBlacklistManager::TmpBlacklistClearPoli
 }
 
 void SyncPal::refreshTmpBlacklist() {
-    if (!_tmpBlacklistManager || !_localFSObserverWorker->liveSnapshot().isValid() || _localFSObserverWorker->updating()) {
+    // Refresh the temporary blacklist every 15 seconds, provided the local FS observer is valid and not updating.
+    // The snapshots are needed to determine whether blacklisted items still exist in the live snapshot
+    // and whether their revisions have changed.
+    if (!_tmpBlacklistManager || !_localFSObserverWorker || _localFSObserverWorker->updating() || !_remoteFSObserverWorker ||
+        _remoteFSObserverWorker->updating()) {
         return;
     }
 

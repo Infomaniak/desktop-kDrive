@@ -237,6 +237,12 @@ bool TmpBlacklistManager::eraseSingleItemFromBlacklist(const NodeId &nodeId, con
         return false;
     }
 
+    // An item may have been temporarily blacklisted because it was inaccessible and could not be added to the snapshot.
+    // To recover such items, we simulate a local FS create event, which adds the item to the snapshot if it still exists
+    // on the filesystem and triggers a recursive exploreDir if needed.
+    //
+    // This is only necessary for local items. Inaccessible remote items are absent from both the snapshot and the CSV
+    // and will be discovered through a subsequent listing continuation once they become accessible again.
     const bool itemInSnapshot = _syncPal->forceUpdateLastChangeRevision(nodeId, side);
     auto &errors = side == ReplicaSide::Local ? _localErrors : _remoteErrors;
     if (!itemInSnapshot && localRediscoveryEvents && side == ReplicaSide::Local) {
