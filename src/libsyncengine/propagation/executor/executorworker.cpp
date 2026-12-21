@@ -1241,9 +1241,7 @@ ExitInfo ExecutorWorker::generateDeleteJob(SyncOpPtr syncOp, bool &ignored, bool
     // their unsynced content (an access denied item remains deletable). The deletion is retried on a next pass, once
     // the blacklisted items have been rescued or their access restored.
     if (syncOp->targetSide() == ReplicaSide::Local) {
-        bool containsBlacklistedItem = false;
-        _syncPal->isSubtreeTmpBlacklisted(relativeLocalFilePath, containsBlacklistedItem);
-        if (containsBlacklistedItem) {
+        if (_syncPal->isSubtreeTmpBlacklisted(relativeLocalFilePath)) {
             LOGW_SYNCPAL_INFO(_logger, L"Deletion deferred for " << Utility::formatSyncPath(absoluteLocalFilePath)
                                                                  << L": it contains temporarily blacklisted items.");
             // Report the deferral as an item level error and continue the execution. The error is built from the

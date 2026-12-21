@@ -179,14 +179,11 @@ bool TmpBlacklistManager::isTmpBlacklisted(const SyncPath &path, const ReplicaSi
     return false;
 }
 
-void TmpBlacklistManager::subtreeContainsTmpBlacklistedItem(const SyncPath &relativeLocalPath, bool &contains) const {
-    contains = false;
-
+bool TmpBlacklistManager::subtreeContainsTmpBlacklistedItem(const SyncPath &relativeLocalPath) const {
     NodeSet tmpIds;
     if (SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist, tmpIds) != ExitCode::Ok) {
         LOG_WARN(Log::instance()->getLogger(), "Error in SyncNodeCache::syncNodes");
-        contains = true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
-        return;
+        return true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
     }
 
     const auto isInsideSubtree = [&relativeLocalPath](const SyncPath &candidatePath) {
@@ -202,29 +199,27 @@ void TmpBlacklistManager::subtreeContainsTmpBlacklistedItem(const SyncPath &rela
         // resolution errors.
         if (const auto errorIt = _localErrors.find(nodeId);
             errorIt != _localErrors.end() && isInsideSubtree(errorIt->second.path)) {
-            contains = true;
-            return;
+            return true;
         }
 
         SyncPath snapshotPath;
         bool ignore = false;
         if (_syncPal->liveSnapshot(ReplicaSide::Local).path(nodeId, snapshotPath, ignore) && !snapshotPath.empty() &&
             isInsideSubtree(snapshotPath)) {
-            contains = true;
-            return;
+            return true;
         }
 
         SyncPath dbPath;
         bool found = false;
         if (!_syncPal->syncDb()->path(ReplicaSide::Local, nodeId, dbPath, found)) {
-            contains = true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
-            return;
+            return true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
         }
         if (found && isInsideSubtree(dbPath)) {
-            contains = true;
-            return;
+            return true;
         }
     }
+
+    return false;
 }
 
 void TmpBlacklistManager::insertInBlacklist(const NodeId &nodeId, const ReplicaSide side) const {
