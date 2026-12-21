@@ -1066,7 +1066,13 @@ void AppServer::checkMacVfsAuthsAsync() {
     };
     const auto logger = _logger;
     _liteSyncStatusThread = std::jthread([logger, dispatchResult] {
-        if (!CommonUtility::isLiteSyncExtEnabled()) {
+        bool extensionEnabled = false;
+        std::string errorDescr;
+        if (!CommonUtility::isLiteSyncExtEnabled(extensionEnabled, errorDescr)) {
+            dispatchResult(false, false, false, errorDescr);
+            return;
+        }
+        if (!extensionEnabled) {
             dispatchResult(false, false, false, {});
             return;
         }
@@ -1114,14 +1120,14 @@ void AppServer::onMacVfsAuthsChecked(const bool extensionEnabled, const bool aut
                                      const std::string &errorDescr) {
     _liteSyncStatusCheckInProgress = false;
 
+    if (!errorDescr.empty()) {
+        LOG_WARN(_logger, errorDescr);
+        return;
+    }
     if (!extensionEnabled) {
         LOG_WARN(_logger, "LiteSync extension is not enabled");
         stopMacVfsSyncs();
         setMacVfsPermissionError(ExitCause::LiteSyncNotAllowed);
-        return;
-    }
-    if (!errorDescr.empty()) {
-        LOG_WARN(_logger, errorDescr);
         return;
     }
     if (!authorized) {

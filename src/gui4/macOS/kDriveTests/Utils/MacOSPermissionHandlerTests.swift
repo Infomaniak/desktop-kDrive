@@ -170,6 +170,19 @@ struct MacOSPermissionHandlerTests {
         #expect(await !handler.isAuthorized(for: .fullDiskAccess))
     }
 
+    @Test("An unavailable extension listing is not reported as denied permission")
+    func unavailableExtensionListingDoesNotReportDenied() async {
+        let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(
+            fullDiskAccess: false,
+            liteSyncExtEnabled: false,
+            liteSyncExtFullDiskAccess: false,
+            liteSyncExtStatus: .unavailable
+        ))
+
+        #expect(await handler.authorizationStatus(for: .endpointSecurityExtension) == .unavailable)
+        #expect(await handler.authorizationStatus(for: .fullDiskAccess) == .unavailable)
+    }
+
     @Test("A denied probe keeps activation authorized but requires Full Disk Access")
     func deniedProbePreservesEnabledState() async {
         let handler = makeHandler(with: UtilityCheckMacOsPermissionsResponse(

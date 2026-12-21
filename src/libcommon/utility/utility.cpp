@@ -1287,16 +1287,32 @@ void CommonUtility::clearSignalFile(const AppType appType, const SignalCategory 
 }
 
 #ifdef KD_MACOS
-bool CommonUtility::isLiteSyncExtEnabled() {
-    QProcess process;
-    process.start("bash", QStringList() << "-c"
-                                        << QString("systemextensionsctl list | grep %1 | grep enabled | wc -l")
-                                                   .arg(liteSyncExtBundleIdStr.data()));
-    process.waitForStarted();
-    process.waitForFinished();
-    QByteArray result = process.readAll();
+bool CommonUtility::isLiteSyncExtEnabled(bool &enabled, std::string &errorDescr) {
+    enabled = false;
+    errorDescr.clear();
 
-    return result.trimmed().toInt() == 1;
+    QProcess process;
+    process.start("/usr/bin/systemextensionsctl", {"list"});
+    if (!process.waitForStarted()) {
+        errorDescr = "Failed to start systemextensionsctl: " + process.errorString().toStdString();
+        return false;
+    }
+    if (!process.waitForFinished()) {
+        process.kill();
+        (void) process.waitForFinished();
+        errorDescr = "Timed out waiting for systemextensionsctl: " + process.errorString().toStdString();
+        return false;
+    }
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        errorDescr = "systemextensionsctl failed: " + process.errorString().toStdString();
+        return false;
+    }
+
+    const QString bundleId = QString::fromStdString(CommonUtility::liteSyncExtBundleId());
+    const QStringList lines = QString::fromUtf8(process.readAllStandardOutput()).split('\n');
+    enabled = std::any_of(lines.cbegin(), lines.cend(),
+                          [&bundleId](const QString &line) { return line.contains(bundleId) && line.contains("enabled"); });
+    return true;
 }
 
 #endif

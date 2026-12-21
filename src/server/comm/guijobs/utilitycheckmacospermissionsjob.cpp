@@ -48,13 +48,17 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::process() {
-    _liteSyncExtEnabled = CommonUtility::isLiteSyncExtEnabled();
+    std::string errorDescr;
+    if (!CommonUtility::isLiteSyncExtEnabled(_liteSyncExtEnabled, errorDescr)) {
+        LOG_WARN(_logger, "Error in CommonUtility::isLiteSyncExtEnabled: " << errorDescr);
+        _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
+        return ExitCode::Ok;
+    }
     if (!_liteSyncExtEnabled) {
         return ExitCode::Ok;
     }
 
     bool ready = false;
-    std::string errorDescr;
     if (!LiteSyncCommClient::waitForEndpointSecurityStatus(_liteSyncExtFullDiskAccess, ready, errorDescr, _logger)) {
         // A failed probe must not discard the independently known activation state.
         _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;

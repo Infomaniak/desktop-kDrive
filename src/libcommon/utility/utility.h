@@ -228,7 +228,7 @@ struct COMMON_EXPORT CommonUtility {
 #if defined(KD_MACOS)
         static const std::string loginItemAgentId();
         static const std::string liteSyncExtBundleId();
-        static bool isLiteSyncExtEnabled();
+        static bool isLiteSyncExtEnabled(bool &enabled, std::string &errorDescr);
 #endif
         static std::string envVarValue(const std::string &name);
         static std::string envVarValue(const std::string &name, bool &isSet);

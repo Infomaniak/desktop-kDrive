@@ -143,6 +143,9 @@ final class FullDiskChecker: AuthorizationChecker {
         guard let permissions = await permissionsProvider.fetchPermissions() else {
             return .unavailable
         }
+        if !permissions.liteSyncExtEnabled, permissions.liteSyncExtStatus == .unavailable {
+            return .unavailable
+        }
         guard permissions.liteSyncExtEnabled else {
             return .denied
         }
@@ -164,6 +167,9 @@ final class EndpointSecurityExtensionChecker: AuthorizationChecker {
 
     func authorizationStatus() async -> MacOSAuthorizationStatus {
         guard let permissions = await permissionsProvider.fetchPermissions() else {
+            return .unavailable
+        }
+        if !permissions.liteSyncExtEnabled, permissions.liteSyncExtStatus == .unavailable {
             return .unavailable
         }
         return permissions.liteSyncExtEnabled ? .authorized : .denied
