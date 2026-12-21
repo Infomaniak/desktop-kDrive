@@ -18,6 +18,7 @@
 
 #include "remotefilesystemobserverworker.h"
 #include "jobs/syncjobmanager.h"
+#include "syncpal/tmpblacklistmanager.h"
 
 #include "jobs/network/jobexceptions.h"
 
@@ -199,6 +200,11 @@ void RemoteFileSystemObserverWorker::execute() {
         }
 
         if (!_liveSnapshot.isValid()) {
+            // A rebuild clears blacklist entries that the current sync pass may still need.
+            if (const auto step = _syncPal->step(); step != SyncStep::Idle && step != SyncStep::None) {
+                Utility::msleep(LOOP_EXEC_SLEEP_PERIOD);
+                continue;
+            }
             _listingContinueBackoff.reset();
             exitInfo = generateInitialSnapshot();
             if (!exitInfo) {
@@ -325,6 +331,7 @@ ExitInfo RemoteFileSystemObserverWorker::checkIfRemoteSnapshotCanBeReused() {
 ExitInfo RemoteFileSystemObserverWorker::generateInitialSnapshot() {
     LOG_SYNCPAL_INFO(_logger, "Starting remote snapshot generation.");
     _liveSnapshot.init();
+    _syncPal->clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy::IncludeNoAutoExpire);
 
     const auto start = std::chrono::steady_clock::now();
     sentry::pTraces::scoped::RFSOGenerateInitialSnapshot perfMonitor(syncDbId());
@@ -1437,8 +1444,11 @@ void RemoteFileSystemObserverWorker::blacklistSyncedItemTemporarily(const NodeId
         return;
     }
 
-    if (found && !localNodeId.empty()) _syncPal->blacklistTemporarily(localNodeId, localPath, ReplicaSide::Local);
-    _syncPal->blacklistTemporarily(remoteNodeId, remotePath, ReplicaSide::Remote);
+    constexpr auto policy = TmpBlacklistManager::TmpBlacklistPolicy::NoAutoExpire;
+    if (found && !localNodeId.empty()) {
+        _syncPal->blacklistTemporarily(localNodeId, localPath, ReplicaSide::Local, policy);
+    }
+    _syncPal->blacklistTemporarily(remoteNodeId, remotePath, ReplicaSide::Remote, policy);
 }
 
 ExitInfo RemoteFileSystemObserverWorker::checkForUnsupportedCharacters(const SyncName &name, const NodeId &remoteNodeId,

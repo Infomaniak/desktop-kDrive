@@ -1,0 +1,14 @@
+# Placeholder registered on the default branch so that workflow_dispatch is available.
+# To try a new workflow from a branch, replace this file's contents there and run "Dummy" on that branch.
+name: Dummy
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dummy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Dummy workflow entry point."
