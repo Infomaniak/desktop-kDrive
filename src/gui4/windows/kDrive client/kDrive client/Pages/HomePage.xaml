@@ -283,7 +283,7 @@
             <RowDefinition Height="Auto" />
             <!-- V4 Onboarding infobar -->
             <RowDefinition Height="Auto" />
-            <!-- State widget -->
+            <!-- State widget & Quick Access -->
             <RowDefinition Height="*" />
 
             <!-- Upsell infobar -->
@@ -378,6 +378,6 @@
                               Grid.Row="4"
                               HorizontalAlignment="Stretch"
                               Drive="{x:Bind ViewModel.SelectedSync.Drive, Mode=OneWay}"
-                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen), Mode=OneWay}" />
+                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen, ViewModel.SelectedSync.Drive.IsAdmin, ViewModel.SelectedSync.Drive.PackIsFree, ViewModel.SelectedSync.Drive), Mode=OneWay}" />
     </Grid>
 </Page>

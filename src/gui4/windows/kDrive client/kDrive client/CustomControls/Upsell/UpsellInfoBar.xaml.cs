@@ -39,7 +39,7 @@ namespace Infomaniak.kDrive.CustomControls.Upsell
             set => SetValue(DriveProperty, value);
         }
 
-        private bool CanShowUpsell =>
+        public bool CanShowUpsell =>
            (Drive?.IsAdmin ?? false) && (Drive?.PackIsFree ?? false);
 
         private bool MyKsuiteInfoBarLoad =>

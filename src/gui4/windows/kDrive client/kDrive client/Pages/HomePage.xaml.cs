@@ -214,9 +214,10 @@ namespace Infomaniak.kDrive.Pages
                 await player.PlayAsync(0.0, 1.0, false);
         }
 
-        private Visibility GetUpsellInfoBarVisibility(bool V4OnboardingInfoBarIsOpen, bool HomeErrorInfoBarIsOpen)
+        private Visibility GetUpsellInfoBarVisibility(bool V4OnboardingInfoBarIsOpen, bool HomeErrorInfoBarIsOpen, bool IsAdmin, bool PackIsFree, Drive? drive)
         {
-            return (!V4OnboardingInfoBarIsOpen && !HomeErrorInfoBarIsOpen) ? Visibility.Visible : Visibility.Collapsed;
+            bool CanShowUpsell = (drive is not null && IsAdmin && PackIsFree);
+            return (CanShowUpsell && !V4OnboardingInfoBarIsOpen && !HomeErrorInfoBarIsOpen) ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }
