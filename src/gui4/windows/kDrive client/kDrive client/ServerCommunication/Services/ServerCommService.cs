@@ -1583,7 +1583,6 @@ namespace Infomaniak.kDrive.ServerCommunication.Services
                 case SignalNum.FILE_OPENING_STATUS:
                     await HandleFileOpeningStatusAsync(sender, args);
                     break;
-                    break;
                 case SignalNum.UPDATER_SHOW_DIALOG:
                     await HandleUpdaterShowDialog(sender, args);
                     break;
