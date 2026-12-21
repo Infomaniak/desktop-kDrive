@@ -1739,6 +1739,24 @@ ExitInfo SyncPal::resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, 
             !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
             return exitInfo;
         }
+
+        // The live snapshots report the identity currently seen on the file system, which may differ from the
+        // database one, e.g. for a locally replaced file. The database is authoritative: blacklisting under the
+        // database identity ensures that the id based skips of the operation set computation match. Keep the
+        // snapshot identity when the database has no node for the path (e.g. a not yet synced item), and leave
+        // the ID empty when the snapshots do not report the item, so that the caller can escalate to the
+        // inaccessible parent.
+        if (!localNodeId.empty()) {
+            bool found = false;
+            std::optional<NodeId> localId;
+            if (!_syncDb->id(ReplicaSide::Local, relativeLocalPath, localId, found)) {
+                LOGW_SYNCPAL_WARN(_logger, L"Error in SyncDb::id");
+                return {ExitCode::DbError, ExitCause::DbAccessError};
+            }
+            if (found && localId) {
+                localNodeId = *localId;
+            }
+        }
     }
 
     return ExitCode::Ok;

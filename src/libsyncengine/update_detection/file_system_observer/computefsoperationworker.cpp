@@ -149,10 +149,28 @@ void ComputeFSOperationWorker::execute() {
          * otherwise, we may fail to detect it again if, for any reason, the propagation of the change fails.
          */
 
-        if (_syncPal->operationSet(ReplicaSide::Local)->nbOps() == 0) {
+        // Do not update the revisions while items are temporarily blacklisted: their operations are not generated and
+        // must be re-evaluated once the blacklist expires or the access is restored, which requires them to still be
+        // detected as changed since the last recorded revision.
+        NodeSet tmpBlacklistedIds;
+        bool tmpBlacklistEmpty = true;
+        for (const auto blacklistType:
+             std::array<SyncNodeType, 2>{SyncNodeType::TmpLocalBlacklist, SyncNodeType::TmpRemoteBlacklist}) {
+            const ExitCode cacheExitCode = SyncNodeCache::instance()->syncNodes(syncDbId(), blacklistType, tmpBlacklistedIds);
+            if (cacheExitCode != ExitCode::Ok) {
+                LOGW_SYNCPAL_WARN(_logger, L"Error in SyncNodeCache::syncNodes: " << cacheExitCode);
+                tmpBlacklistEmpty = false; // Conservative: do not record the revisions if the check failed.
+                break;
+            }
+            tmpBlacklistEmpty = tmpBlacklistedIds.empty();
+            tmpBlacklistedIds.clear();
+            if (!tmpBlacklistEmpty) break;
+        }
+
+        if (_syncPal->operationSet(ReplicaSide::Local)->nbOps() == 0 && tmpBlacklistEmpty) {
             _lastLocalSnapshotSyncedRevision = _syncPal->snapshot(ReplicaSide::Local)->revision();
         }
-        if (_syncPal->operationSet(ReplicaSide::Remote)->nbOps() == 0) {
+        if (_syncPal->operationSet(ReplicaSide::Remote)->nbOps() == 0 && tmpBlacklistEmpty) {
             _lastRemoteSnapshotSyncedRevision = _syncPal->snapshot(ReplicaSide::Remote)->revision();
         }
         exitCode = ExitCode::Ok;

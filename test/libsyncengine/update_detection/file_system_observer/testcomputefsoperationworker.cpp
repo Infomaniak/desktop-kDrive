@@ -229,29 +229,57 @@ void TestComputeFSOperationWorker::testAccessDenied() {
     }
 }
 
+void TestComputeFSOperationWorker::testAccessDeniedBlacklistsDatabaseIdentity() {
+    // The temporary blacklist must reference the database identity: the operation set computation walks database
+    // nodes, and its id based skip of blacklisted items only matches database IDs. Simulate a local replacement of
+    // the file AA: the file system observer now reports a new identity for the same path, whereas the database
+    // still holds the replaced one.
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+
+    const SyncPath itemPath = "A/AA";
+    const SnapshotItem replacedItem("replaced_aa", liveSnapshot.parentId("l_aa"), itemPath.filename(),
+                                    liveSnapshot.createdAt("l_aa"), liveSnapshot.lastModified("l_aa"), NodeType::File,
+                                    liveSnapshot.size("l_aa"), false, true, true);
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(replacedItem));
+
+    CPPUNIT_ASSERT(_syncPal->handleAccessDeniedItem(itemPath, false));
+
+    NodeSet blacklistedIds;
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist,
+                                                                            blacklistedIds));
+    CPPUNIT_ASSERT(blacklistedIds.contains("l_aa"));
+    CPPUNIT_ASSERT(!blacklistedIds.contains("replaced_aa"));
+}
+
 void TestComputeFSOperationWorker::testBlacklistedItemGeneratesNoOperation() {
-    // A temporarily blacklisted item (e.g. blacklisted by the file system observer after an access error) must not
-    // generate any operation, whichever branch of ComputeFSOperationWorker::inferChangeFromDbNode processes it: an
-    // operation propagated with a stale identity would for example delete an item whose file is still on disk, then
-    // recreate it from the other replica.
-    // The item is blacklisted under an ID that differs from the database one, like in production when the local file
-    // has been replaced (the file system observer blacklists the new identity while the database still holds the old
-    // one): the id based skip of the unsynced list does not match, only the path based check does.
+    // A temporarily blacklisted item (e.g. blacklisted after an access error) must not generate any operation,
+    // whichever branch of ComputeFSOperationWorker::inferChangeFromDbNode processes it: an operation propagated
+    // with a stale identity would for example delete an item whose file is still on disk, then recreate it from
+    // the other replica.
     auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
 
     // Simulate a local edit of the file AA: the snapshot is now newer than the database.
-    const auto snapshotLastModified = liveSnapshot.lastModified("l_aa");
-    CPPUNIT_ASSERT(liveSnapshot.setLastModified("l_aa", snapshotLastModified + 100));
+    CPPUNIT_ASSERT(liveSnapshot.setLastModified("l_aa", liveSnapshot.lastModified("l_aa") + 100));
 
-    // Blacklist the item, like the file system observer does on an access error.
-    _syncPal->_tmpBlacklistManager->blacklistItem("replaced_file_id", "A/AA", ReplicaSide::Local);
+    // Blacklist the item through the production access error handling.
+    CPPUNIT_ASSERT(_syncPal->handleAccessDeniedItem(SyncPath("A/AA"), false));
+
+    const auto computeWorker = _syncPal->computeFSOperationsWorker();
+    const SnapshotRevision localRevisionBefore = computeWorker->_lastLocalSnapshotSyncedRevision;
+    const SnapshotRevision remoteRevisionBefore = computeWorker->_lastRemoteSnapshotSyncedRevision;
 
     _syncPal->copySnapshots();
-    _syncPal->computeFSOperationsWorker()->execute();
+    computeWorker->execute();
 
-    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->computeFSOperationsWorker()->exitCode());
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, computeWorker->exitCode());
     CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->getOpsByNodeId("l_aa").empty());
     CPPUNIT_ASSERT_EQUAL(uint64_t{0}, _syncPal->operationSet(ReplicaSide::Local)->nbOps());
+
+    // The revisions must not be recorded while items are temporarily blacklisted: the suppressed operations must be
+    // re-evaluated once the blacklist expires, which requires the items to still be detected as changed since the
+    // last recorded revision.
+    CPPUNIT_ASSERT_EQUAL(localRevisionBefore, computeWorker->_lastLocalSnapshotSyncedRevision);
+    CPPUNIT_ASSERT_EQUAL(remoteRevisionBefore, computeWorker->_lastRemoteSnapshotSyncedRevision);
 }
 
 void TestComputeFSOperationWorker::testCreateDuplicateNamesWithDistinctEncodings() {
