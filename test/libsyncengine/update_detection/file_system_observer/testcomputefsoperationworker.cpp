@@ -282,6 +282,30 @@ void TestComputeFSOperationWorker::testBlacklistedItemGeneratesNoOperation() {
     CPPUNIT_ASSERT_EQUAL(remoteRevisionBefore, computeWorker->_lastRemoteSnapshotSyncedRevision);
 }
 
+void TestComputeFSOperationWorker::testBlacklistedPathSuppressesSnapshotCreate() {
+    // A locally replaced file gets a new identity in the live snapshot: the snapshot exploration must not generate a
+    // create operation for it while its path is temporarily blacklisted, else the inaccessible file would be
+    // declared to the server on every pass until the blacklist expires.
+    auto &liveSnapshot = _syncPal->_localFSObserverWorker->_liveSnapshot;
+
+    const SyncPath itemPath = "A/AA";
+    const SnapshotItem replacedItem("replaced_aa", liveSnapshot.parentId("l_aa"), itemPath.filename(),
+                                    liveSnapshot.createdAt("l_aa"), liveSnapshot.lastModified("l_aa"), NodeType::File,
+                                    liveSnapshot.size("l_aa"), false, true, true);
+    CPPUNIT_ASSERT(liveSnapshot.updateItem(replacedItem));
+
+    // Blacklist the item through the production access error handling: the database identity is blacklisted.
+    CPPUNIT_ASSERT(_syncPal->handleAccessDeniedItem(itemPath, false));
+
+    _syncPal->copySnapshots();
+    _syncPal->computeFSOperationsWorker()->execute();
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->computeFSOperationsWorker()->exitCode());
+    // Neither replica emits an operation for the item.
+    CPPUNIT_ASSERT_EQUAL(uint64_t{0}, _syncPal->operationSet(ReplicaSide::Local)->nbOps());
+    CPPUNIT_ASSERT_EQUAL(uint64_t{0}, _syncPal->operationSet(ReplicaSide::Remote)->nbOps());
+}
+
 void TestComputeFSOperationWorker::testCreateDuplicateNamesWithDistinctEncodings() {
     // TODO: Use the default tmp directory
     _syncPal->setLocalPath(testhelpers::localTestDirPath());

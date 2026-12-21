@@ -565,6 +565,13 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(ReplicaSide side, const N
                 return ExitCode::DataError;
             }
 
+            // Ignore the items at a path that is temporarily blacklisted: their identity can differ from the
+            // blacklisted one, e.g. for a locally replaced file, and the generated create operation would be
+            // executed against the inaccessible item on every pass until the blacklist expires.
+            if (_syncPal->isTmpBlacklisted(snapshotPath, side)) {
+                continue;
+            }
+
             // Manage file exclusion
             const int64_t snapshotSize = snapshot->size(nodeId);
             if (isExcludedFromSync(snapshot, side, nodeId, snapshotPath, type, snapshotSize)) {
