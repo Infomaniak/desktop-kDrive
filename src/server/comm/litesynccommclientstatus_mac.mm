@@ -88,7 +88,7 @@ bool LiteSyncCommClient::checkEndpointSecurityStatus(bool &authorized, bool &rea
         [condition lock];
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
         while (!completed) {
-            if (![condition waitUntilDate:deadline]) {
+            if (![condition waitUntilDate:deadline] && !completed) {
                 failure = @"Timed out checking LiteSync Endpoint Security status (extension unavailable or incompatible)";
                 completed = YES;
             }
