@@ -83,6 +83,7 @@ class TestLocalFileSystemObserverWorker final : public CppUnit::TestFixture, pub
         CPPUNIT_TEST(testPendingFileEventErrorIsPropagated);
         CPPUNIT_TEST(testLocalChangesDetectedDoesNotAppendPendingEventsToItself);
         CPPUNIT_TEST(testGenerateInitialSnapshotWithInvalidSnapshotAndPendingEvents);
+        CPPUNIT_TEST(testCorruptedItemIsBlacklisted);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -116,6 +117,7 @@ class TestLocalFileSystemObserverWorker final : public CppUnit::TestFixture, pub
         void testPendingFileEventErrorIsPropagated();
         void testLocalChangesDetectedDoesNotAppendPendingEventsToItself();
         void testGenerateInitialSnapshotWithInvalidSnapshotAndPendingEvents();
+        void testCorruptedItemIsBlacklisted();
         void testSyncDirChange();
         static bool vfsStatus(int, const SyncPath &, bool &, bool &, bool &, int &) { return true; }
         static bool vfsPinState(int, const SyncPath &, PinState &) { return true; }

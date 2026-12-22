@@ -928,6 +928,14 @@ Please sign in again with the correct email address %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Case-sensitive name conflict</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>This file cannot be synced. Check the condition of your disk.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Damaged file</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>A change was detected in your configuration</translation> 

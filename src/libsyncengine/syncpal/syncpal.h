@@ -373,9 +373,11 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         //! Handle an access unknown error on an item on the local side.
         /*!
          \param relativeLocalPath is the local path of the item.
+         \param cause is the exit cause of the error reported to the user.
          \return The exit info of the function.
          */
-        [[nodiscard]] ExitInfo handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath, bool deleteNodeLater);
+        [[nodiscard]] ExitInfo handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath, bool deleteNodeLater,
+                                                            ExitCause cause = ExitCause::Unknown);
 
         //! Makes copies of real-time snapshots to be used by synchronization workers.
         void copySnapshots();

@@ -165,6 +165,10 @@ ExitInfo LocalFileSystemObserverWorker::processDetectedChanges(const std::list<s
                     absolutePath, &fileStat, ioError,
                     IoHelper::PathCheckOption::Sensitive)) { // Sensitive existence check is needed for MOVE operation
             LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::getFileStat: " << Utility::formatIoError(absolutePath, ioError));
+            if (ioError == IoError::FileOrDirectoryCorrupted) {
+                sendAccessUnknownError(relativePath, ioError);
+                continue;
+            }
             return ExitCode::SystemError;
         }
 
@@ -186,7 +190,7 @@ ExitInfo LocalFileSystemObserverWorker::processDetectedChanges(const std::list<s
         if (auto result = IoHelper::getItemTypeAndProcessIoError(absolutePath, itemType);
             !result || itemType.ioError != IoError::Success) {
             if (!result) {
-                sendAccessUnknownError(relativePath);
+                sendAccessUnknownError(relativePath, itemType.ioError);
                 continue;
             }
 
@@ -701,11 +705,12 @@ void LocalFileSystemObserverWorker::sendAccessDeniedError(const SyncPath &relati
     }
 }
 
-void LocalFileSystemObserverWorker::sendAccessUnknownError(const SyncPath &relativePath) {
+void LocalFileSystemObserverWorker::sendAccessUnknownError(const SyncPath &relativePath, const IoError ioError) {
     if (ExclusionTemplateCache::instance()->isExcluded(relativePath)) {
         return;
     }
-    if (const auto exitInfo = _syncPal->handleAccessUnknownErrorItem(relativePath, true); !exitInfo) {
+    const auto cause = ioError == IoError::FileOrDirectoryCorrupted ? ExitCause::FileOrDirectoryCorrupted : ExitCause::Unknown;
+    if (const auto exitInfo = _syncPal->handleAccessUnknownErrorItem(relativePath, true, cause); !exitInfo) {
         // Do nothing, can happen if the sync is restarting
     }
 }
@@ -808,7 +813,7 @@ ExitInfo LocalFileSystemObserverWorker::exploreDir(const SyncPath &absoluteParen
             !result || itemType.ioError != IoError::Success) {
             if (!result) {
                 dirIt.disableRecursionPending();
-                sendAccessUnknownError(relativePath);
+                sendAccessUnknownError(relativePath, itemType.ioError);
                 continue;
             }
 
@@ -828,7 +833,7 @@ ExitInfo LocalFileSystemObserverWorker::exploreDir(const SyncPath &absoluteParen
             !result || itemType.ioError != IoError::Success) {
             if (!result) {
                 dirIt.disableRecursionPending();
-                sendAccessUnknownError(relativePath);
+                sendAccessUnknownError(relativePath, itemType.ioError);
                 continue;
             }
 

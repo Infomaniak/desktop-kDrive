@@ -198,6 +198,15 @@ CatalogEntry catalogEntry(const SyncErrorKind kind) {
                                      .actionLabel = kExplainLabel},
             };
 
+        case CorruptedFile:
+            return {
+                    .traits = {.category = Category::FilesToCheck},
+                    .presentation = {.title = {"errCorruptedFileTitle"},
+                                     .description = {"errCorruptedFileDescription"},
+                                     .action = Action::OpenOnline,
+                                     .actionLabel = {"buttonOpenInKDrive"}},
+            };
+
         case BackErrorDriveAccess:
             return {
                     .traits = {.category = Category::SystemAndPermissions, .showsInTray = true},
@@ -415,6 +424,8 @@ std::string toString(const SyncErrorAction action) {
             return "ChooseVersion";
         case Rename:
             return "Rename";
+        case OpenOnline:
+            return "OpenOnline";
         case OpenParentFolder:
             return "OpenParentFolder";
         case OpenRescueFolder:

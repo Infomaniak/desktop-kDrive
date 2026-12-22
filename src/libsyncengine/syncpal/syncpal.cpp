@@ -2001,7 +2001,7 @@ ExitInfo SyncPal::handleAccessDeniedItem(const SyncPath &relativeLocalPath, bool
     return ExitCode::Ok;
 }
 
-ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath, bool deleteNodeLater) {
+ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath, bool deleteNodeLater, const ExitCause cause) {
     if (relativeLocalPath.empty()) {
         LOG_SYNCPAL_WARN(_logger, "Access error on root folder");
         return ExitInfo(ExitCode::SystemError, Utility::exitCauseFromInaccessibleSyncDirectory(localPath()));
@@ -2023,11 +2023,20 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
     }
 
     const SyncPath absolutePath = localPath() / relativeLocalPath;
-    if (localNodeId.empty()) {
-        if (!IoHelper::getNodeId(absolutePath, localNodeId)) {
-            LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::getNodeId for " << Utility::formatSyncPath(absolutePath));
+    if (localNodeId.empty() && !IoHelper::getNodeId(absolutePath, localNodeId)) {
+        LOGW_SYNCPAL_WARN(_logger, L"Error in IoHelper::getNodeId for " << Utility::formatSyncPath(absolutePath));
+
+        // An unreadable item must still be blacklisted, otherwise it would be seen as deleted: fall back on the DB.
+        std::optional<NodeId> dbLocalNodeId;
+        auto found = false;
+        if (!_syncDb->id(ReplicaSide::Local, relativeLocalPath, dbLocalNodeId, found)) {
+            LOG_SYNCPAL_WARN(_logger, "Error in SyncDb::id");
+            return {ExitCode::DbError, ExitCause::Unknown};
+        }
+        if (!found || !dbLocalNodeId) {
             return {ExitCode::SystemError, ExitCause::NotFound};
         }
+        localNodeId = *dbLocalNodeId;
     }
 
     if (auto found = false; remoteNodeId.empty() && !localNodeId.empty() &&
@@ -2094,7 +2103,7 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
         const Error error(syncDbId(), localNodeId, remoteNodeId,
                           NodeType::File, // File type cannot be fetched for an unknown error, using NodeType::File as default.
                           relativeLocalPath, ConflictType::None, InconsistencyType::None, CancelType::None, "",
-                          ExitCode::SystemError, ExitCause::Unknown);
+                          ExitCode::SystemError, cause);
         addError(error);
 
         // Tmp blacklist the item
@@ -2115,7 +2124,7 @@ ExitInfo SyncPal::handleAccessUnknownErrorItem(const SyncPath &relativeLocalPath
 
         LOGW_SYNCPAL_DEBUG(_logger, L"Item " << Utility::formatSyncPath(relativeLocalPath) << L" (NodeId: "
                                              << CommonUtility::s2ws(localNodeId)
-                                             << L" is blacklisted temporarily because of an unknown error.");
+                                             << L" is blacklisted temporarily because of the error " << cause);
     }
 
     // Delete nodes from update trees

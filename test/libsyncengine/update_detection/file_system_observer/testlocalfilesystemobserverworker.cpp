@@ -35,6 +35,7 @@
 
 #include "mocks/libcommonserver/db/mockdb.h"
 
+#include "test_utility/iohelpertestutilities.h"
 #include "test_utility/testhelpers.h"
 #include "test_utility/timeouthelper.h"
 
@@ -880,6 +881,56 @@ void TestLocalFileSystemObserverWorker::testGenerateInitialSnapshotWithInvalidSn
 
     // _pendingFileEvents must have been cleared after processing, regardless of the snapshot validity.
     CPPUNIT_ASSERT(localFSO->_pendingFileEvents.empty());
+}
+
+void TestLocalFileSystemObserverWorker::testCorruptedItemIsBlacklisted() {
+#if defined(KD_MACOS)
+    // No system error is converted into IoError::FileOrDirectoryCorrupted on macOS.
+    return;
+#else
+#if defined(KD_WINDOWS)
+    const std::error_code corruptedError(ERROR_FILE_CORRUPT, std::system_category());
+#else
+    const std::error_code corruptedError(EUCLEAN, std::generic_category());
+#endif
+
+    auto localFSO = std::dynamic_pointer_cast<LocalFileSystemObserverWorker>(_syncPal->_localFSObserverWorker);
+    CPPUNIT_ASSERT(localFSO);
+    _syncPal->_localFSObserverWorker->stop();
+    _syncPal->_localFSObserverWorker->waitForExit();
+
+    const auto &[corruptedNodeId, corruptedPath] = _testFiles.front();
+    const SyncPath relativePath = CommonUtility::relativePath(_rootFolderPath, corruptedPath);
+
+    std::vector<Error> errors;
+    _syncPal->setAddErrorCallback([&errors](const Error &error) { errors.push_back(error); });
+    IoHelperTestUtilities::setIsSymlinkFunction(
+            [&corruptedPath, &corruptedError](const SyncPath &path, std::error_code &ec) -> bool {
+                if (path == corruptedPath) {
+                    ec = corruptedError;
+                    return false;
+                }
+                return std::filesystem::is_symlink(path, ec);
+            });
+
+    localFSO->invalidateSnapshot();
+    const auto exitInfo = localFSO->generateInitialSnapshot();
+
+    IoHelperTestUtilities::resetFunctions();
+    _syncPal->setAddErrorCallback(nullptr);
+
+    CPPUNIT_ASSERT(exitInfo);
+    CPPUNIT_ASSERT(localFSO->_liveSnapshot.isValid());
+    CPPUNIT_ASSERT(!localFSO->_liveSnapshot.exists(corruptedNodeId));
+    CPPUNIT_ASSERT(localFSO->_liveSnapshot.exists(_testFiles.back().first));
+
+    // The item is blacklisted, so that it is not seen as deleted, and the user is told why it is not synchronized.
+    CPPUNIT_ASSERT(_syncPal->isTmpBlacklisted(relativePath, ReplicaSide::Local));
+    CPPUNIT_ASSERT_EQUAL(size_t{1}, errors.size());
+    CPPUNIT_ASSERT_EQUAL(ExitCode::SystemError, errors.front().exitCode());
+    CPPUNIT_ASSERT_EQUAL(ExitCause::FileOrDirectoryCorrupted, errors.front().exitCause());
+    CPPUNIT_ASSERT_EQUAL(relativePath, errors.front().path());
+#endif
 }
 
 } // namespace KDC
