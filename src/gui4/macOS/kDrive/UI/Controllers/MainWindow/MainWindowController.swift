@@ -137,8 +137,10 @@ final class MainWindowController: NSWindowController {
     private func navigateAfterPreloading(state: XPCConnectionState) {
         switch state {
         case .notConnected:
+            guard !isOnboardingInProgress else { return }
             router.navigate(to: .preloading(isShowingError: false))
         case .error:
+            guard !isOnboardingInProgress else { return }
             router.navigate(to: .preloading(isShowingError: true))
         case .serverCrashed:
             IKLogger.general.error("[KD] Server connection interrupted (possible server crash), terminating the app")
@@ -148,13 +150,20 @@ final class MainWindowController: NSWindowController {
                 guard await !presentPermissionsViewIfNecessary() else { return }
 
                 let route = await guessBestRouteWhenXPCIsConnected()
-                // Don't interrupt an onboarding already in progress.
-                if case .onboarding = router.currentRoute, route != .updateRequired {
+                if isOnboardingInProgress, route != .updateRequired {
                     return
                 }
                 router.navigate(to: route)
             }
         }
+    }
+
+    // Transitional XPC states must not discard an onboarding already in progress.
+    private var isOnboardingInProgress: Bool {
+        if case .onboarding = router.currentRoute {
+            return true
+        }
+        return false
     }
 
     private func guessBestRouteWhenXPCIsConnected() async -> WindowRoute {
