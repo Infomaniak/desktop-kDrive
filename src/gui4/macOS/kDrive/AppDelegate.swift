@@ -26,7 +26,6 @@ import kDriveResources
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var mainWindow = MainWindowController()
     private var preferencesWindow: PreferencesWindowController?
-    private var onboardingWindow: OnboardingWindowController?
     private var isHandingOffToServer = false
     private lazy var shutdown: ApplicationShutdown = {
         @InjectService var connectionLifecycle: XPCConnectionLifecycle
@@ -209,17 +208,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func openOnboardingWindow() {
-        if onboardingWindow == nil {
-            let controller = OnboardingWindowController()
-            controller.onClose = { [weak self] in
-                self?.onboardingWindow = nil
-            }
-            onboardingWindow = controller
+    func openOnboarding() {
+        @InjectService var mainWindowRouter: MainWindowRouter
+        // Navigating again would restart an onboarding already in progress.
+        if case .onboarding = mainWindowRouter.currentRoute {} else {
+            mainWindowRouter.navigate(to: .onboarding(nil, nil, .login))
         }
 
-        dockIconManager?.showDockIconAndActivate()
-        onboardingWindow?.window?.makeKeyAndOrderFront(nil)
+        openMainWindow()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

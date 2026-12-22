@@ -148,6 +148,10 @@ final class MainWindowController: NSWindowController {
                 guard await !presentPermissionsViewIfNecessary() else { return }
 
                 let route = await guessBestRouteWhenXPCIsConnected()
+                // Don't interrupt an onboarding already in progress.
+                if case .onboarding = router.currentRoute, route != .updateRequired {
+                    return
+                }
                 router.navigate(to: route)
             }
         }
@@ -250,6 +254,16 @@ extension MainWindowController: NSWindowDelegate {
             handleLoginItemAgentConnectionState(xpcConnectionProvider.loginItemAgentConnectionState)
             guard router.currentRoute != .enableBackgroundActivity else { return }
             await presentPermissionsViewIfNecessary()
+        }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard case .onboarding = router.currentRoute else { return }
+
+        Task {
+            guard await coherentCache.getFirstAvailableUser() != nil,
+                  case .onboarding = router.currentRoute else { return }
+            router.navigate(to: .mainWindow())
         }
     }
 }
