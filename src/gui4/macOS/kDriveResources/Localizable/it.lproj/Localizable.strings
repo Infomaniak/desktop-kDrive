@@ -208,9 +208,6 @@
 /* loco:6930506962426d4ff30af473 */
 "buttonFinishInstallation" = "Installazione finale";
 
-/* loco:698052d464e4b53cef0e9272 */
-"buttonFixErrors" = "Correggi gli errori";
-
 /* loco:6992eabc63e4de22f10535b2 */
 "buttonHelpdesk" = "Supporto";
 
@@ -324,6 +321,9 @@
 
 /* loco:69a7ed31e3754291a4029e52 */
 "buttonSettings" = "Apri impostazioni";
+
+/* loco:6b2a445b6a9ee281ac062b13 */
+"buttonShowErrors" = "Mostra gli errori";
 
 /* loco:69240f7b15d05a975c07dc13 */
 "buttonShowOffers" = "Visualizza offerte";
