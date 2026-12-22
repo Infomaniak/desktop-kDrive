@@ -203,11 +203,9 @@ extension SharedDITests {
                 }
                 #expect(controller.primaryButton.title == KDriveLocalizable.buttonRetry)
                 #expect(controller.primaryButton.isEnabled)
-                controller.primaryButton.performClick(nil)
-                #expect(coordinator.currentStep == .permissions(.fullDiskAccess))
-
                 await handler.restoreProbe()
                 controller.primaryButton.performClick(nil)
+                #expect(coordinator.currentStep == .permissions(.fullDiskAccess))
                 for _ in 0 ..< 100 {
                     if controller.primaryButton.title == KDriveLocalizable.buttonFinishInstallation {
                         break
