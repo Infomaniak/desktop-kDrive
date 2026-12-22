@@ -463,18 +463,28 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
             } else if (ioError == IoError::AccessDenied) {
                 LOGW_WARN(_logger, L"Item misses search permission: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
                 return {ExitCode::SystemError, ExitCause::FileAccessError};
+            } else if (ioError == IoError::DiskFull) {
+                // Transient error: do not blacklist the item, retrying can succeed once enough space is available.
+                return {ExitCode::SystemError, ExitCause::NotEnoughDiskSpace};
+            } else if (ioError == IoError::PathContainsSymlink) {
+                // Return the error as is: the executor blacklists the item instead of retrying it at every sync.
+                return {ExitCode::SystemError, ExitCause::PathContainsSymlink};
             } else if (ioError == IoError::InvalidArgument) {
                 LOGW_WARN(_logger, L"Invalid target for symlink: " << Utility::formatSyncPath(_fileDownloadInfo.localPath)
                                                                    << L" -> " << Utility::formatSyncPath(targetPath));
-                return {ExitCode::SystemError, ExitCause::OperationCanceled};
+                return {ExitCode::SystemError, ExitCause::FileSystemNotSupported};
             } else {
-                return {ExitCode::SystemError, ExitCause::OperationCanceled};
+                // The symlink creation failed with a persistent error (e.g. the user does not have the privilege to create
+                // symbolic links on Windows, see ERROR_PRIVILEGE_NOT_HELD). Retrying at every sync would never succeed:
+                // report a terminal error so that the executor blacklists the item and reports it to the user.
+                return {ExitCode::SystemError, ExitCause::FileSystemNotSupported};
             }
         }
     } else if (mimeType == mimeTypeHardlink) {
-        // For safety, cannot happen (Mime Type forbidden on the drive)
+        // For safety, cannot happen (Mime Type forbidden on the drive). Report a terminal error so that the executor blacklists
+        // the item instead of retrying it at every sync.
         LOGW_WARN(_logger, L"Unable to sync hardlink: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
-        return {ExitCode::SystemError, ExitCause::OperationCanceled};
+        return {ExitCode::SystemError, ExitCause::FileSystemNotSupported};
     } else if (mimeType == mimeTypeJunction) {
 #if defined(KD_WINDOWS)
         LOGW_DEBUG(_logger, L"Create junction: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
@@ -495,8 +505,13 @@ ExitInfo DownloadJob::createLink(const std::string &mimeType, const std::string 
             } else if (ioError == IoError::AccessDenied) {
                 LOGW_WARN(_logger, L"Item misses search permission: " << Utility::formatSyncPath(_fileDownloadInfo.localPath));
                 return {ExitCode::SystemError, ExitCause::FileAccessError};
+            } else if (ioError == IoError::DiskFull) {
+                // Transient error: do not blacklist the item, retrying can succeed once enough space is available.
+                return {ExitCode::SystemError, ExitCause::NotEnoughDiskSpace};
             } else {
-                return {ExitCode::SystemError, ExitCause::OperationCanceled};
+                // The junction creation failed with a persistent error. Retrying at every sync would never succeed: report a
+                // terminal error so that the executor blacklists the item and reports it to the user.
+                return {ExitCode::SystemError, ExitCause::FileSystemNotSupported};
             }
         }
 #endif
