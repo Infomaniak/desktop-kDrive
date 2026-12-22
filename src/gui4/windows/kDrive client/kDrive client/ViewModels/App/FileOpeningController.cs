@@ -31,12 +31,14 @@ namespace Infomaniak.kDrive.ViewModels
     /// View model backing the pop-up window of a single file opening request.
     public class FileOpeningRequest : UISafeObservableObject
     {
+        private static readonly BytesToHumanReadableStringConverter BytesConverter = new();
+
         public FileOpeningRequest(FileOpeningStatusUpdate update)
         {
-            JobId = update.jobId;
-            Phase = update.phase;
-            Percent = update.percent;
-            ItemName = update.itemName;
+            JobId = update.JobId;
+            Phase = update.Phase;
+            Percent = update.Percent;
+            ItemName = update.ItemName;
             ItemPath = update.ItemPath;
             ReceivedBytes = update.ReceivedBytes;
             TotalBytes = update.TotalBytes;
