@@ -683,6 +683,8 @@ struct IoHelper {
                 _checkIfPathExistsSensitive;
         static std::function<bool(const SyncPath &path, FileStat *filestat, IoError &ioError)> _getFileStat;
         static std::function<bool(const SyncPath &path, NodeId &nodeId)> _getNodeId;
+        static std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> _isDehydratedPlaceholder;
+        static bool _isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept;
         static bool _checkIfPathExistsSensitiveFn(const SyncPath &path, const std::filesystem::file_status &status, bool &exists,
                                                   IoError &ioError) noexcept;
         static bool _getFileStatFn(const SyncPath &path, FileStat *filestat, IoError &ioError) noexcept;

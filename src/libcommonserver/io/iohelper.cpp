@@ -61,6 +61,9 @@ std::function<bool(const SyncPath &path, const std::filesystem::file_status &sta
 
 std::function<bool(const SyncPath &path, NodeId &nodeId)> IoHelper::_getNodeId = IoHelper::_getNodeIdFn;
 
+std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> IoHelper::_isDehydratedPlaceholder =
+        IoHelper::_isDehydratedPlaceholderFn;
+
 
 bool IoHelper::_unsuportedFSLogged = false;
 
@@ -701,6 +704,10 @@ bool IoHelper::checkIfPathExistsWithSameNodeId(const SyncPath &path, const NodeI
     }
 
     return true;
+}
+
+bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    return _isDehydratedPlaceholder(path, isDehydrated, ioError);
 }
 
 bool IoHelper::getFileStat(const SyncPath &path, FileStat *const filestat, IoError &ioError, PathCheckOption option) noexcept {
