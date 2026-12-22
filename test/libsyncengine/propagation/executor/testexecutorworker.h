@@ -43,6 +43,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithEscalation);
         CPPUNIT_TEST(testHandleLocalCreateAccessErrorWithMovedDestination);
         CPPUNIT_TEST(testCheckAlreadyExcluded);
+        CPPUNIT_TEST(testResolveCreateDestinationAlreadyExists);
         CPPUNIT_TEST(testLateJobCallbacksAfterStop);
         CPPUNIT_TEST_SUITE_END();
 
@@ -67,6 +68,7 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testHandleLocalCreateAccessErrorWithEscalation();
         void testHandleLocalCreateAccessErrorWithMovedDestination();
         void testCheckAlreadyExcluded();
+        void testResolveCreateDestinationAlreadyExists();
         void testLateJobCallbacksAfterStop();
 
         bool opsExist(SyncOpPtr op);

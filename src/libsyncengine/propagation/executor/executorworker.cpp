@@ -42,6 +42,7 @@
 #include "update_detection/file_system_observer/filesystemobserverworker.h"
 #include "update_detection/update_detector/updatetree.h"
 
+#include "libcommon/log/sentry/handler.h"
 #include "libcommon/log/sentry/ptraces.h"
 #include "libcommonserver/io/filestat.h"
 #include "libcommonserver/io/iohelper.h"
@@ -426,6 +427,12 @@ ExitInfo ExecutorWorker::handleCreateOp(SyncOpPtr syncOp, std::shared_ptr<SyncJo
 }
 
 ExitInfo ExecutorWorker::checkAlreadyExcluded(const SyncPath &absolutePath, const RemoteNodeId &parentId) {
+    NodeId existingRemoteNodeId;
+    return checkAlreadyExcluded(absolutePath, parentId, existingRemoteNodeId);
+}
+
+ExitInfo ExecutorWorker::checkAlreadyExcluded(const SyncPath &absolutePath, const RemoteNodeId &parentId,
+                                              NodeId &existingRemoteNodeId) {
     constexpr auto maxNumberOfItemsParRequest = 1000;
     std::shared_ptr<FileListJob> job = nullptr;
 
@@ -459,6 +466,8 @@ ExitInfo ExecutorWorker::checkAlreadyExcluded(const SyncPath &absolutePath, cons
     });
 
     if (it == remoteNodeInfoList.cend()) return ExitCode::Ok;
+
+    existingRemoteNodeId = it->nodeId().toStdString();
 
     return {ExitCode::DataError, ExitCause::FileExists};
 }
@@ -2438,6 +2447,20 @@ ExitInfo ExecutorWorker::handleOpsAlreadyExistError(const SyncOpPtr syncOp, cons
         return opsExitInfo;
     }
 
+    // A create operation targeting the remote side can be refused because an item with the same name already exists in the
+    // destination directory although the local item is unknown to the sync. In this case, rename the local item with a
+    // conflict suffix so that both items are propagated on the next sync, and continue the execution instead of
+    // blacklisting the item and retrying the same failing operation on every sync.
+    if (syncOp->type() == OperationType::Create && syncOp->targetSide() == ReplicaSide::Remote &&
+        opsExitInfo.cause() == ExitCause::FileExists) {
+        const ExitInfo resolutionExitInfo = resolveCreateDestinationAlreadyExists(syncOp);
+        if (resolutionExitInfo != ExitInfo(ExitCode::DataError, ExitCause::FileExists)) {
+            // The conflict has been resolved or an unexpected error occurred: either way, do not blacklist the item.
+            return resolutionExitInfo;
+        }
+        // Otherwise, fall back to the blacklisting below.
+    }
+
     // Check if the local item is already blacklisted
     const auto affectedPath = syncOp->affectedNode()->getPath();
     LOGW_SYNCPAL_DEBUG(_logger, L"blacklisting item " << Utility::formatSyncPath(affectedPath));
@@ -2471,6 +2494,74 @@ ExitInfo ExecutorWorker::handleOpsAlreadyExistError(const SyncOpPtr syncOp, cons
     }
 
     _syncPal->setRestart(true);
+
+    return ExitCode::Ok;
+}
+
+ExitInfo ExecutorWorker::resolveCreateDestinationAlreadyExists(const SyncOpPtr syncOp) {
+    const auto affectedNode = syncOp->affectedNode();
+    const SyncPath relativeAffectedPath = affectedNode->getPath();
+    const SyncPath absoluteAffectedPath = _syncPal->localPath() / relativeAffectedPath;
+
+    // Retrieve the remote parent directory of the new item
+    const auto remoteParentNode = correspondingNodeInOtherTree(affectedNode->parentNode());
+    if (!remoteParentNode || !remoteParentNode->id().has_value()) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Failed to get corresponding remote parent node: " << Utility::formatSyncName(affectedNode->name()));
+        return {ExitCode::DataError, ExitCause::FileExists};
+    }
+
+    // Check that an item with the same name still exists in the remote parent directory
+    NodeId existingRemoteNodeId;
+    if (const ExitInfo exitInfo = checkAlreadyExcluded(absoluteAffectedPath, *remoteParentNode->id(), existingRemoteNodeId);
+        exitInfo != ExitInfo(ExitCode::DataError, ExitCause::FileExists)) {
+        // The item is not listed in the remote directory (anymore) or the listing failed: fall back to the regular
+        // handling.
+        LOGW_SYNCPAL_DEBUG(_logger, L"No item with name " << Utility::formatSyncName(affectedNode->name())
+                                                          << L" found in the remote parent directory.");
+        return {ExitCode::DataError, ExitCause::FileExists};
+    }
+
+    // Check that the local item still exists
+    bool exists = false;
+    IoError ioError = IoError::Success;
+    if (!IoHelper::checkIfPathExists(absoluteAffectedPath, exists, ioError, IoHelper::PathCheckOption::Insensitive) ||
+        ioError != IoError::Success) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(absoluteAffectedPath, ioError));
+        return {ExitCode::DataError, ExitCause::FileExists};
+    }
+    if (!exists) {
+        LOGW_SYNCPAL_DEBUG(_logger, L"Item does not exist anymore: " << Utility::formatSyncPath(absoluteAffectedPath));
+        return {ExitCode::DataError, ExitCause::FileExists};
+    }
+
+    // Rename the local item with a conflict suffix so that the two items can coexist and both be propagated
+    SyncPath newAbsolutePath;
+    if (const ExitInfo exitInfo = PlatformInconsistencyCheckerUtility::renameLocalFile(
+                _syncPal->localPath(), absoluteAffectedPath, PlatformInconsistencyCheckerUtility::SuffixType::Conflict,
+                &newAbsolutePath);
+        !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Failed to rename item " << Utility::formatSyncPath(absoluteAffectedPath) << L" " << exitInfo);
+        return {ExitCode::DataError, ExitCause::FileExists};
+    }
+
+    const SyncPath relativeNewPath = relativeAffectedPath.parent_path() / newAbsolutePath.filename();
+
+    LOGW_SYNCPAL_INFO(_logger, L"Item " << Utility::formatSyncPath(absoluteAffectedPath) << L" renamed to "
+                                        << Utility::formatSyncPath(newAbsolutePath)
+                                        << L" because an item with the same name already exists on the remote side (node ID: '"
+                                        << CommonUtility::s2ws(existingRemoteNodeId) << L"').");
+
+    sentry::Handler::captureMessage(sentry::Level::Info, "ExecutorWorker::resolveCreateDestinationAlreadyExists",
+                                    "Create operation refused because an item with the same name already exists on the "
+                                    "remote side; local item renamed with a conflict suffix");
+
+    const Error error(_syncPal->syncDbId(), affectedNode->id().value_or(""), existingRemoteNodeId, affectedNode->type(),
+                      relativeAffectedPath, ConflictType::CreateCreate, InconsistencyType::None, CancelType::None,
+                      relativeNewPath);
+    _syncPal->addError(error);
 
     return ExitCode::Ok;
 }
