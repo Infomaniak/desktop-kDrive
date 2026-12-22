@@ -135,15 +135,13 @@ extension SharedDITests {
                 resolver.store.removeValue(forKey: identifier)
                 resolver.store(factory: Factory(type: SyncCreator.self) { _, _ in creator })
 
-                let (finished, continuation) = AsyncStream<Void>.makeStream()
+                let (finished, _) = AsyncStream<Void>.makeStream()
                 let viewModel = await MainActor.run {
                     let coordinator = OnboardingFlowCoordinator(
                         user: nil,
                         steps: [.synchronization],
                         initialStep: .synchronization
-                    ) {
-                        continuation.yield(())
-                    }
+                    )
                     let candidate = NewSyncCandidate(
                         origin: .storedDrive(CacheData.expectedDrive), remoteFolder: .kDriveRoot,
                         localFolder: URL(fileURLWithPath: "/private-name/private-folder"), blackList: [], useLightSync: false
