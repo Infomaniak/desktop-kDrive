@@ -121,7 +121,7 @@ struct DirectoryScanState {
  * entries, special files, and hard links already counted in this synchronization root contribute no bytes.
  */
 [[nodiscard]] StorageScanError processEntry(const SyncPath &entryPath, DirectoryScanState &state) {
-    struct stat entryStat{};
+    struct stat entryStat {};
     if (lstat(entryPath.c_str(), &entryStat) != 0) {
         const int32_t errorNumber = errno;
         if (errorNumber == ENOENT || errorNumber == ENOTDIR) {
@@ -247,7 +247,7 @@ StorageVolumeResult StorageScanner::readVolume(const SyncPath &syncRoot, const b
         return {.volume = std::nullopt, .error = StorageScanError::Unavailable};
     }
 
-    struct stat rootStat{};
+    struct stat rootStat {};
     if (stat(syncRoot.c_str(), &rootStat) != 0) {
         const int32_t errorNumber = errno;
         if (logFailures) {
@@ -270,7 +270,7 @@ StorageVolumeResult StorageScanner::readVolume(const SyncPath &syncRoot, const b
         return {.volume = std::nullopt, .error = StorageScanError::Unavailable};
     }
 
-    struct stat volumeRootStat{};
+    struct stat volumeRootStat {};
     const auto volumeRoot = QStr2Path(storage.rootPath());
     if (volumeRoot.empty()) {
         if (logFailures) {
@@ -322,7 +322,7 @@ StorageMeasureResult StorageScanner::measure(const SyncPath &syncRoot, const dev
 }
 
 std::optional<dev_t> StorageScanner::deviceOf(const SyncPath &path) {
-    struct stat pathStat{};
+    struct stat pathStat {};
     if (path.empty() || stat(path.c_str(), &pathStat) != 0) {
         return std::nullopt;
     }

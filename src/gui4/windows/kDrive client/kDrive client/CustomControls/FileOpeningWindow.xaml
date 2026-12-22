@@ -21,6 +21,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:controls="using:Infomaniak.kDrive.CustomControls"
         xmlns:converters="using:Infomaniak.kDrive.Converters"
         mc:Ignorable="d"
         Title="kDrive">
@@ -31,21 +32,63 @@
         </Border.Resources>
         <StackPanel x:Name="RootPanel"
                     HorizontalAlignment="Stretch"
-                    VerticalAlignment="Center"
+                    VerticalAlignment="Top"
                     Spacing="{StaticResource Infomaniak.Style.Spacing.S}">
-            <TextBlock Text="{Binding ItemName}"
-                       FontWeight="Bold"
+            <!-- Downloading: title -->
+            <TextBlock Text="{Binding TitleText}"
+                       Style="{StaticResource Infomaniak.Style.TextBlock.Title}"
+                       Visibility="{Binding IsDownloading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Waiting: explanation -->
+            <TextBlock Text="{Binding Message}"
                        TextWrapping="Wrap"
-                       Visibility="{Binding HasItemName, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-            <ProgressBar Maximum="100"
-                         MinWidth="320"
-                         Value="{Binding Percent, Mode=OneWay}"
-                         IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}" />
-            <Button x:Name="CancelButton"
+                       Visibility="{Binding IsWaitingSync, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Card identifying the item through its icon, name, and parent folder path -->
+            <controls:FileOpeningItemCard
+                Visibility="{Binding HasItemName, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Downloading: gauge with the cancellation cross -->
+            <Grid ColumnSpacing="{StaticResource Infomaniak.Style.Spacing.S}"
+                  Visibility="{Binding IsDownloading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar Grid.Column="0"
+                             VerticalAlignment="Center"
+                             Height="8"
+                             Maximum="{Binding GaugeMaximum, Mode=OneWay}"
+                             Value="{Binding GaugeValue, Mode=OneWay}"
+                             IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}" />
+                <Button Grid.Column="1"
+                        x:Name="CancelGaugeButton"
+                        Click="OnCancelClicked"
+                        VerticalAlignment="Center"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0">
+                    <FontIcon Glyph="&#xE711;"
+                              FontSize="16"
+                              Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                </Button>
+            </Grid>
+
+            <!-- Downloading: downloaded amount, driven from the code-behind (UpdateProgressText) -->
+            <TextBlock x:Name="ProgressTextBlock"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="Collapsed" />
+
+            <!-- Waiting: the cancellation button, as wide as the window: a lone cross does not suggest the
+                 cancellation clearly enough, and the button fills the empty bottom of the window -->
+            <Button x:Name="CancelWaitingButton"
                     Click="OnCancelClicked"
-                    HorizontalAlignment="Right"
-                    Style="{StaticResource Infomaniak.Style.Button.Secondary}" />
+                    MinHeight="40"
+                    HorizontalAlignment="Stretch"
+                    Margin="0,8,0,0"
+                    Visibility="{Binding IsWaitingSync, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </StackPanel>
     </Border>
 </Window>

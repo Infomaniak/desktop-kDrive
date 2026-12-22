@@ -134,19 +134,19 @@ namespace Infomaniak.kDrive
 
                 // The client is the registered handler of the kdrive scheme, but file opening deeplinks are handled by the server,
                 // which forwards them to its running instance if any. The main instance must keep running, so its key is kept.
+                // On a cold launch, the server starts processing the URL while this client is still connecting to it: the
+                // server buffers the file opening signals until the connection is ready (AppServer::sendFileOpeningSignalWithRetry),
+                // so that no pop-up window of the request is lost.
                 var openFileArg = arguments.FirstOrDefault(arg => arg.StartsWith("kdrive://open", StringComparison.OrdinalIgnoreCase), "");
-                if (openFileArg != "") // Open file deeplinks are currently disabled
+                if (openFileArg != "")
                 {
-                    Logger.LogInfo("File opening deeplink not supported, exiting the client.");
-                    ExitApplication();
-                    return;
-                    /* Logger.LogInfo("File opening deeplink received, forwarding it to the server.");
-                     StartServer($"\"{openFileArg.Replace("\"", "")}\"", releaseMainInstanceKey: false);
-                     if (!isMainInstance)
-                     {
-                         ExitApplication();
-                         return;
-                     }*/
+                    Logger.LogInfo("File opening deeplink received, forwarding it to the server.");
+                    StartServer($"\"{openFileArg.Replace("\"", "")}\"", releaseMainInstanceKey: false);
+                    if (!isMainInstance)
+                    {
+                        ExitApplication();
+                        return;
+                    }
                 }
                 else
                 {

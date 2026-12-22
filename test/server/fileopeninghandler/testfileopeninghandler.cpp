@@ -209,6 +209,26 @@ void TestFileOpeningHandler::testShouldOpenParentFolder() {
         CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(docxSymlinkPath));
     }
 #endif
+
+#if defined(KD_MACOS) || defined(KD_LINUX)
+    // A link reveals its parent folder on every platform: the system would follow it, and its target is not part of
+    // the request. The creation of a symlink is unrestricted on macOS and Linux.
+    const SyncPath linkTargetPath = tmpDir.path() / "innocent_target.txt";
+    createEmptyFile(linkTargetPath);
+    const SyncPath linkPath = tmpDir.path() / "innocent.pdf";
+    std::error_code linkError;
+    std::filesystem::create_symlink(linkTargetPath, linkPath, linkError);
+    CPPUNIT_ASSERT(!linkError);
+    CPPUNIT_ASSERT(FileOpeningHandler::shouldOpenParentFolder(linkPath));
+#endif
+
+    // A hard link is the item itself, without redirection: opening it opens the same content as the item it points
+    // to, on which the executable checks decide.
+    const SyncPath hardLinkPath = tmpDir.path() / "hard_linked_report.docx";
+    std::error_code hardLinkError;
+    std::filesystem::create_hard_link(reportPath, hardLinkPath, hardLinkError);
+    CPPUNIT_ASSERT(!hardLinkError);
+    CPPUNIT_ASSERT(!FileOpeningHandler::shouldOpenParentFolder(hardLinkPath));
 }
 
 void TestFileOpeningHandler::testMaxConcurrentFileOpeningJobs() {

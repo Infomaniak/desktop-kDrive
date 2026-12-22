@@ -56,6 +56,7 @@ class VFS_EXPORT VfsWin : public Vfs {
         ExitInfo updateFetchStatus(const SyncPath &tmpPath, const SyncPath &path, int64_t received, bool &canceled,
                                    bool &finished) final;
         ExitInfo updateFetchStatus(const SyncPath &, const std::string &) final { return ExitCode::Ok; }
+        bool isHydrationFetchRegistered(const SyncPath &path) final;
         ExitInfo forceStatus(const SyncPath &absolutePath, const VfsStatus &vfsStatus) final;
 
         ExitInfo isDehydratedPlaceholder(const SyncPath &filePath, bool &isDehydrated) override;

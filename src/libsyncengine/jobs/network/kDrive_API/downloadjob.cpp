@@ -31,6 +31,7 @@
 #include "utility/timerutility.h"
 
 #include <fstream>
+#include <thread>
 
 #include <Poco/File.h>
 #include <Poco/Net/HTTPRequest.h>
@@ -43,6 +44,14 @@ namespace KDC {
 #define READ_PAUSE_SLEEP_PERIOD 100 // 0.1 s
 #define READ_RETRIES 10
 #define READ_RETRIES_NETWORK_LOST 100
+
+#if defined(KD_WINDOWS)
+// The hydration fetch of the placeholder (Windows): the download waits for cfapi to register the fetch before
+// starting the transfer, since updateFetchStatus reports a cancellation until then. The registration is a local
+// operation of the cloud filter, and the check period only bounds the extra latency of the normal case.
+static constexpr int64_t hydrationFetchRegistrationTimeoutMs = 10000; // 10 s
+static constexpr int64_t hydrationFetchRegistrationCheckPeriodMs = 50; // 50 ms
+#endif
 
 std::function<int64_t(const SyncPath &)> DownloadJob::_getFreeDiskSpaceFn = [](const SyncPath &path) {
     return Utility::getFreeDiskSpace(path);
@@ -201,9 +210,61 @@ ExitInfo DownloadJob::runJob() noexcept {
                       L"Error in vfsForceStatus: " << Utility::formatSyncPath(_fileDownloadInfo.localPath) << L": " << exitInfo);
             return exitInfo;
         }
+
+#if defined(KD_WINDOWS)
+        // Prime the cfapi hydration fetch of the placeholder and wait for its registration before starting the
+        // transfer (see primeHydrationFetchAndWaitForRegistration).
+        if (const ExitInfo exitInfo = primeHydrationFetchAndWaitForRegistration(); !exitInfo) return exitInfo;
+#endif
     }
     return AbstractTokenNetworkJob::runJob();
 }
+
+#if defined(KD_WINDOWS)
+ExitInfo DownloadJob::primeHydrationFetchAndWaitForRegistration() {
+    // The transfers of this download are acknowledged with the connection key of an active cfapi hydration fetch
+    // (CloudProvider::updateTransfer), and cfapi registers a fetch only when an application opens the placeholder.
+    // A download that starts while no reader has opened the item (the file opening flow) must therefore prime the
+    // fetch the way the shell would (CfHydratePlaceholder): cfapi registers it and this download feeds it. The
+    // syncing status set by the caller makes the MAKE_AVAILABLE_LOCALLY_DIRECT command fired by the fetch be
+    // skipped: the item is already being hydrated by this very download. Priming must happen after the metadata
+    // update done by the caller (CfUpdatePlaceholder verifies that the placeholder is in sync, and an active
+    // hydration fetch takes it out of sync). The call blocks until the hydration completes, hence the detached
+    // thread.
+    if (_primeHydrationFetch) {
+        std::jthread([vfs = _vfs, path = _fileDownloadInfo.localPath] { vfs->hydrate(path); }).detach();
+
+        // The download feeds the hydration fetch of the placeholder with updateFetchStatus, which reports a
+        // cancellation as long as cfapi has not registered the fetch: wait for the registration before starting
+        // the transfer, so that the first update cannot beat it. The hydrate call blocks until the hydration
+        // completes, hence the detached thread; only the registration is awaited here, at most for
+        // hydrationFetchRegistrationTimeoutMs, after which the download fails like any failed hydration.
+        const auto registrationDeadline =
+                std::chrono::steady_clock::now() + std::chrono::milliseconds(hydrationFetchRegistrationTimeoutMs);
+        bool registered = false;
+        while (!(registered = _vfs->isHydrationFetchRegistered(_fileDownloadInfo.localPath)) && !isAborted() &&
+               std::chrono::steady_clock::now() < registrationDeadline) {
+            Utility::msleep(hydrationFetchRegistrationCheckPeriodMs);
+        }
+        if (isAborted()) {
+            // The request has been canceled while the hydration fetch was being primed. The caller canceled the
+            // hydration before the fetch was registered, which was a no-op: cancel the hydration again now, so that
+            // the late registration of the fetch cannot fire MAKE_AVAILABLE_LOCALLY_DIRECT and start a download for
+            // a canceled request.
+            _vfs->cancelHydrate(_fileDownloadInfo.localPath, ExitInfo(ExitCode::OperationCanceled, ExitCause::OperationCanceled));
+            LOGW_INFO(_logger, L"Download canceled while priming the hydration fetch of the item - "
+                                       << Utility::formatSyncPath(_fileDownloadInfo.localPath));
+            return {ExitCode::OperationCanceled, ExitCause::OperationCanceled};
+        }
+        if (!registered) {
+            LOGW_WARN(_logger, L"The hydration fetch of the item was not registered before the timeout: "
+                                       << Utility::formatSyncPath(_fileDownloadInfo.localPath));
+            return {ExitCode::SystemError, ExitCause::Unknown};
+        }
+    }
+    return ExitCode::Ok;
+}
+#endif
 
 ExitInfo DownloadJob::handleResponse(std::istream &is) {
     // Get Mime type
@@ -719,8 +780,16 @@ ExitInfo DownloadJob::createTmpFile(std::optional<std::reference_wrapper<std::is
     std::streamsize expectedSize = 0;
     if (istr) {
         expectedSize = httpResponse().getContentLength();
-
-        setProgressExpectedFinalValue(expectedSize);
+        // The response may be sent with a chunked transfer encoding and no content length: fall back to the size of
+        // the item known by the sync database for the progress reporting only. The validation of the transfer (disk
+        // space, end of stream, final size) stays driven by the response's own length: the database estimate can be
+        // stale when the item changed size after listing, and a complete download must not fail against it. A
+        // non-positive known size is not a usable estimate either.
+        std::streamsize progressExpectedSize = expectedSize;
+        if (progressExpectedSize == Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH && _fileDownloadInfo.expectedSize > 0) {
+            progressExpectedSize = _fileDownloadInfo.expectedSize;
+        }
+        setProgressExpectedFinalValue(progressExpectedSize);
         setProgress(0);
 
         if (expectedSize != Poco::Net::HTTPMessage::UNKNOWN_CONTENT_LENGTH) {

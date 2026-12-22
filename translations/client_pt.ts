@@ -4,7 +4,7 @@
 <context>
     <name>KDC::AppServer</name>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2517"/>
+        <location filename="../src/server/appserver.cpp" line="2563"/>
         <source>%1 and %n other file(s) have been removed.</source>
         <translation>
             <numerusform>%1 e mais %n ficheiro foram removidos.</numerusform>
@@ -12,13 +12,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2519"/>
+        <location filename="../src/server/appserver.cpp" line="2565"/>
         <source>%1 has been removed.</source>
         <comment>%1 names a file.</comment>
         <translation>O %1 foi removido.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2524"/>
+        <location filename="../src/server/appserver.cpp" line="2570"/>
         <source>%1 and %n other file(s) have been added.</source>
         <translation>
             <numerusform>%1 e mais %n ficheiro foram adicionados.</numerusform>
@@ -26,13 +26,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2526"/>
+        <location filename="../src/server/appserver.cpp" line="2572"/>
         <source>%1 has been added.</source>
         <comment>%1 names a file.</comment>
         <translation>O %1 foi adicionado.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2531"/>
+        <location filename="../src/server/appserver.cpp" line="2577"/>
         <source>%1 and %n other file(s) have been updated.</source>
         <translation>
             <numerusform>%1 e mais %n ficheiro foram atualizados.</numerusform>
@@ -40,13 +40,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2533"/>
+        <location filename="../src/server/appserver.cpp" line="2579"/>
         <source>%1 has been updated.</source>
         <comment>%1 names a file.</comment>
         <translation>O %1 foi atualizado.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/server/appserver.cpp" line="2538"/>
+        <location filename="../src/server/appserver.cpp" line="2584"/>
         <source>%1 has been moved to %2 and %n other file(s) have been moved.</source>
         <translation>
             <numerusform>%1 foi movido para %2 e mais %n ficheiro foi movido.</numerusform>
@@ -54,12 +54,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2541"/>
+        <location filename="../src/server/appserver.cpp" line="2587"/>
         <source>%1 has been moved to %2.</source>
         <translation>O %1 foi transferido para o %2.</translation>
     </message>
     <message>
-        <location filename="../src/server/appserver.cpp" line="2549"/>
+        <location filename="../src/server/appserver.cpp" line="2595"/>
         <source>Sync Activity</source>
         <translation>Atividade de sincronização</translation>
     </message>
@@ -198,82 +198,82 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1831"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1846"/>
         <source>No valid folder selected!</source>
         <translation>Não foi selecionada nenhuma pasta válida!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1842"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1857"/>
         <source>The selected path does not exist!</source>
         <translation>O caminho selecionado não existe!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1847"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1862"/>
         <source>The selected path is not a folder!</source>
         <translation>O caminho selecionado não é uma pasta!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1852"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1867"/>
         <source>You have no permission to write to the selected folder!</source>
         <translation>Não tem permissão para gravar na pasta selecionada!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1890"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1905"/>
         <source>The local folder %1 contains a folder already synced. Please pick another one!</source>
         <translation>A pasta local %1 contém uma pasta que já está sincronizada. Por favor, escolha outra!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1898"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1913"/>
         <source>The local folder %1 is contained in a folder already synced. Please pick another one!</source>
         <translation>A pasta local %1 está incluída numa pasta já sincronizada. Por favor, escolha outra!</translation>
     </message>
     <message>
-        <location filename="../src/server/requests/serverrequests.cpp" line="1906"/>
+        <location filename="../src/server/requests/serverrequests.cpp" line="1921"/>
         <source>The local folder %1 is already synced. Please pick another one!</source>
         <translation>A pasta local %1 já está sincronizada. Escolha outra!</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1277"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1276"/>
         <source>Make available locally</source>
         <translation>Disponibilizar localmente</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1281"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1280"/>
         <source>Free up local space</source>
         <translation>Liberte espaço no disco local</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1285"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1284"/>
         <source>Cancel free up local space</source>
         <translation>Cancelar para libertar espaço local</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1289"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1288"/>
         <source>Cancel make available locally</source>
         <translation>Cancelar disponibilização local</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1293"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1292"/>
         <source>Resharing this file is not allowed</source>
         <translation>Não é permitido partilhar novamente este ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1294"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1293"/>
         <source>Resharing this folder is not allowed</source>
         <translation>Não é permitido partilhar novamente esta pasta</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1298"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1297"/>
         <source>Copy public share link</source>
         <translation>Copiar link de partilha pública</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1302"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1301"/>
         <source>Copy private share link</source>
         <translation>Copiar link de partilha privada</translation>
     </message>
     <message>
-        <location filename="../src/server/comm/extensionjob.cpp" line="1306"/>
+        <location filename="../src/server/comm/extensionjob.cpp" line="1305"/>
         <source>Open in browser</source>
         <translation>Abrir no navegador</translation>
     </message>
@@ -446,58 +446,11 @@
         <source>Installer verification failed. The file may be corrupted.</source>
         <translation>A verificação do programa de instalação falhou. O ficheiro pode estar corrompido.</translation>
     </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="51"/>
-        <source>This kDrive link is invalid.</source>
-        <translation>Esta ligação kDrive é inválida.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="65"/>
-        <source>Too many elements are currently being opened from kDrive links. Please try again later.</source>
-        <translation>Demasiados elementos estão a ser abertos a partir de ligações kDrive. Tente novamente mais tarde.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="124"/>
-        <source>The element requested from this kDrive link could not be found.</source>
-        <translation>Não foi possível encontrar o elemento solicitado por esta ligação kDrive.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="127"/>
-        <source>The element requested from this kDrive link could not be synchronized. Please try again later.</source>
-        <translation>Não foi possível sincronizar o elemento solicitado por esta ligação kDrive. Tente novamente mais tarde.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="131"/>
-        <source>The download of the element requested from this kDrive link took too long.</source>
-        <translation>A transferência do elemento solicitado por esta ligação kDrive demorou demasiado tempo.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="134"/>
-        <source>The element requested from this kDrive deeplink could not be opened.</source>
-        <translation>Não foi possível abrir o elemento solicitado por esta ligação direta kDrive.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="157"/>
-        <location filename="../src/server/fileopeninghandler.cpp" line="171"/>
-        <location filename="../src/server/fileopeninghandler.cpp" line="197"/>
-        <source>The element requested from this kDrive link could not be opened.</source>
-        <translation>Não foi possível abrir o elemento solicitado por esta ligação kDrive.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="181"/>
-        <source>The download of the element requested from this kDrive link failed.</source>
-        <translation>A transferência do elemento solicitado por esta ligação kDrive falhou.</translation>
-    </message>
-    <message>
-        <location filename="../src/server/fileopeninghandler.cpp" line="189"/>
-        <source>The download of the element requested from this kDrive link failed because its sync is not running.</source>
-        <translation>A transferência do elemento solicitado por esta ligação kDrive falhou porque a sua sincronização não está em execução.</translation>
-    </message>
 </context>
 <context>
     <name>SharedTools::QtSingleApplication</name>
     <message>
-        <location filename="../src/server/appserver.cpp" line="158"/>
+        <location filename="../src/server/appserver.cpp" line="163"/>
         <source>kDrive application will close due to a fatal error.</source>
         <translation>A aplicação kDrive irá fechar devido a um erro grave.</translation>
     </message>

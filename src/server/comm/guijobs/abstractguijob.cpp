@@ -87,6 +87,7 @@ ExitInfo AbstractGuiJob::runJob() {
             LOG_WARN(_logger, "Error in AbstractCommChannel::sendMessage for job=" << jobId());
         }
     }
+
     return exitInfo;
 }
 

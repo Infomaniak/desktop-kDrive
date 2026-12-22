@@ -109,6 +109,8 @@ Update the nearest `AGENTS.md` when conventions or workflows change; keep guidan
   AppImage in the main kDrive AppImage. Limit recovery updater changes to build and packaging fixes unless explicitly
   requested.
 <!-- Add project-specific user corrections here -->
+- **No `k` prefix for constants** — the codebase names constants in snake_case (e.g. `maxItemNameOccurrences`);
+  the Google-style `k` prefix is not widespread in the code.
 - Keep `AGENTS.md` short and focused on user preferences and non-obvious guidance; do not repeat what can be derived from source code.
 - Desktop CI skips C++ jobs for macOS GUI4-only changes (validated by `macos-redesign.yml`), except CMake integration changes, which require the macOS build. Windows GUI4-only changes run `build-Windows` in GUI-only mode; the full Windows build takes precedence and currently compiles the legacy GUI instead. Linux GUI4-only changes run `build-Linux` in GUI-only mode (`build-ci-amd64.sh --gui-only`). All other paths retain full validation.
 - Prefer documentation for private implementation methods in the `.cpp` file rather than the header.
