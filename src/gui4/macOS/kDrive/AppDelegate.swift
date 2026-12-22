@@ -211,7 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func openOnboarding() {
         @InjectService var mainWindowRouter: MainWindowRouter
         // Navigating again would restart an onboarding already in progress.
-        if case .onboarding = mainWindowRouter.currentRoute {} else {
+        switch mainWindowRouter.currentRoute {
+        case .onboarding, .updateRequired:
+            break
+        default:
             mainWindowRouter.navigate(to: .onboarding(nil, nil, .login))
         }
 
