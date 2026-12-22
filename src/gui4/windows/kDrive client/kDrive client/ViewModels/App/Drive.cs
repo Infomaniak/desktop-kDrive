@@ -32,201 +32,163 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Drive : UISafeObservableObject, IDrive
     {
-        // Drive properties
-        private DbId _dbId;
-        private DriveId _driveId = -1;
-        private string _name = "";
-        private Color _color = Color.Blue;
-        private readonly ObservableCollection<Sync> _syncs = [];
-        private Sync? _mainSync;
-        private bool _isConfigured = false; // Indicates if at least one sync (which is not an advanced sync) is set up for this drive
-        private bool _isAdmin = false; // Indicates if the user is admin of this drive
-        private System.Int64 _size = 0;
-        private System.Int64 _usedSize = 0;
-        private Account _account;
-        private bool _packIsFree = false;
-        private string _packName = "";
-        private string _packDisplayName = "";
-        private UInt64 _packId = 0;
-        private KSuiteId _kSuiteId = 0; // Not mandatory, only set if the pack is a kSuite pack. This is used to open the kSuite upsell page in the browser.
-        private UpsellTarget _packUpsellTarget = UpsellTarget.Unknown;
-        private bool _isAsleep = false;
-        private bool _isNotRenew = false;
-        private bool _isWakingUp = false;
-        private bool _isInMaintenance = false;
-
-        // Drive UI properties
-        private bool _displayRemoteSpaceWarning = false;
-        private readonly ObservableCollection<Sync> _advancedSyncs = [];
-
-
-        public Drive(DbId dbId, Account account)
-        {
-            _dbId = dbId;
-            _account = account;
-            _syncs.CollectionChanged += Syncs_CollectionChanged;
-
-        }
-
-        private void Syncs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            RefreshAdvancedSyncsMap();
-        }
-
-        public DbId UserDbId { get => _account.User.DbId; }
-
-        private void RefreshAdvancedSyncsMap()
-        {
-            MainSync = Syncs.FirstOrDefault(s => s.RemotePath == "/" || s.RemotePath == "");
-
-            var advancedSyncs = Syncs.Where(s => s != MainSync);
-            foreach (int i in Enumerable.Range(0, _advancedSyncs.Count).Reverse())
-            {
-                Sync? sync = _advancedSyncs[i];
-                if (!advancedSyncs.Contains(sync))
-                    _advancedSyncs.Remove(sync);
-            }
-
-            foreach (var sync in advancedSyncs)
-                if (!_advancedSyncs.Contains(sync))
-                    _advancedSyncs.Add(sync);
-        }
+        public DbId UserDbId { get => Account.User.DbId; }
 
         public DbId DbId
         {
-            get => _dbId;
-            set => SetPropertyInUIThread(ref _dbId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public DriveId DriveId
         {
-            get => _driveId;
-            set => SetPropertyInUIThread(ref _driveId, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = -1;
 
         public AccountId AccountId
         {
-            get => _account.Id;
+            get => Account.Id;
         }
 
         public string AccountName
         {
-            get => _account.Name;
+            get => Account.Name;
         }
 
         public string Name
         {
-            get => _name;
-            set => SetPropertyInUIThread(ref _name, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
 
         public Color Color
         {
-            get => _color;
-            set => SetPropertyInUIThread(ref _color, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = Color.Blue;
+
         public bool IsAdmin
         {
-            get => _isAdmin;
-            set => SetPropertyInUIThread(ref _isAdmin, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
+
         public System.Int64 Size
         {
-            get => _size;
-            set => SetPropertyInUIThread(ref _size, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public System.Int64 UsedSize
         {
-            get => _usedSize;
-            set => SetPropertyInUIThread(ref _usedSize, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool PackIsFree
         {
-            get => _packIsFree;
-            set => SetPropertyInUIThread(ref _packIsFree, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public string PackName
         {
-            get => _packName;
-            set => SetPropertyInUIThread(ref _packName, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
         public string PackDisplayName
         {
-            get => _packDisplayName;
-            set => SetPropertyInUIThread(ref _packDisplayName, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
         public UInt64 PackId
         {
-            get => _packId;
-            set => SetPropertyInUIThread(ref _packId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
+
         public KSuiteId KSuiteId
         {
-            get => _kSuiteId;
-            set => SetPropertyInUIThread(ref _kSuiteId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
+
         public UpsellTarget PackUpsellTarget
         {
-            get => _packUpsellTarget;
-            set => SetPropertyInUIThread(ref _packUpsellTarget, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = UpsellTarget.Unknown;
 
         public bool IsAsleep
         {
-            get => _isAsleep;
-            set { if (SetPropertyInUIThread(ref _isAsleep, value)) RefreshSyncsErrorState(); }
+            get => field;
+            set { if (SetPropertyInUIThread(ref field, value)) RefreshSyncsErrorState(); }
         }
 
         public bool IsNotRenew
         {
-            get => _isNotRenew;
-            set { if (SetPropertyInUIThread(ref _isNotRenew, value)) RefreshSyncsErrorState(); }
+            get => field;
+            set { if (SetPropertyInUIThread(ref field, value)) RefreshSyncsErrorState(); }
         }
 
         public bool IsWakingUp
         {
-            get => _isWakingUp;
-            set { if (SetPropertyInUIThread(ref _isWakingUp, value)) RefreshSyncsErrorState(); }
+            get => field;
+            set { if (SetPropertyInUIThread(ref field, value)) RefreshSyncsErrorState(); }
         }
 
         public bool IsInMaintenance
         {
-            get => _isInMaintenance;
-            set { if (SetPropertyInUIThread(ref _isInMaintenance, value)) RefreshSyncsErrorState(); }
+            get => field;
+            set { if (SetPropertyInUIThread(ref field, value)) RefreshSyncsErrorState(); }
         }
 
         public ObservableCollection<Sync> Syncs
         {
-            get { return _syncs; }
-        }
+            get => field;
+        } = [];
 
         public Sync? MainSync
         {
-            get => _mainSync;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _mainSync, value);
+                SetPropertyInUIThread(ref field, value);
                 IsConfigured = value is not null;
             }
         }
 
         public bool IsConfigured
         {
-            get => _isConfigured;
-            set => SetPropertyInUIThread(ref _isConfigured, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public ObservableCollection<Sync> AdvancedSyncs
         {
-            get => _advancedSyncs;
-        }
+            get => field;
+        } = [];
 
         public bool DisplayRemoteSpaceWarning
         {
-            get => _displayRemoteSpaceWarning;
-            set => SetPropertyInUIThread(ref _displayRemoteSpaceWarning, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public Account Account
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public Drive(DbId dbId, Account account)
+        {
+            DbId = dbId;
+            Account = account;
+            Syncs.CollectionChanged += Syncs_CollectionChanged;
+
         }
 
         public Uri GetWebUri() => App.ServiceProvider.GetRequiredService<IUriStore>().WebAppHomeUrl(DriveId);
@@ -237,15 +199,31 @@ namespace Infomaniak.kDrive.ViewModels
 
         public Uri GetWebSharedUri() => App.ServiceProvider.GetRequiredService<IUriStore>().WebAppSharedUrl(DriveId);
 
-        public Account Account
+
+        private void Syncs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            get => _account;
-            set => SetPropertyInUIThread(ref _account, value);
+            RefreshAdvancedSyncsMap();
+        }
+        private void RefreshAdvancedSyncsMap()
+        {
+            MainSync = Syncs.FirstOrDefault(s => s.RemotePath == "/" || s.RemotePath == "");
+
+            var advancedSyncs = Syncs.Where(s => s != MainSync);
+            foreach (int i in Enumerable.Range(0, AdvancedSyncs.Count).Reverse())
+            {
+                Sync? sync = AdvancedSyncs[i];
+                if (!advancedSyncs.Contains(sync))
+                    AdvancedSyncs.Remove(sync);
+            }
+
+            foreach (var sync in advancedSyncs)
+                if (!AdvancedSyncs.Contains(sync))
+                    AdvancedSyncs.Add(sync);
         }
 
         public void RefreshSyncsErrorState()
         {
-            foreach (var sync in _syncs)
+            foreach (var sync in Syncs)
                 _ = sync.RefreshErrorState();
         }
 

@@ -24,8 +24,6 @@ using Infomaniak.kDrive.Types;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
@@ -38,22 +36,6 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class AppModel : UISafeObservableObject
     {
-        /** Indicates if the model has been initialized (i.e. data loaded from the server)
-         *  This is only set to true after InitializeAsync() has been called and completed.
-         *  It is false by default.
-         */
-        private bool _isInitialized = false;
-
-        /** The currently selected sync in the UI.
-         *  This can be null if no sync is selected.
-         */
-        private Sync? _selectedSync = null;
-
-        /** The list of users setup in the application.
-         *  This is an observable collection, so the UI can bind to it and be notified of changes.
-         */
-        private ObservableCollection<User> _users = [];
-
         /** The dispatcher queue for the UI thread.
          *  This is used to marshal calls to the UI thread when updating observable item.
          *  It must be set in the mainWindow constructor.
@@ -80,8 +62,6 @@ namespace Infomaniak.kDrive.ViewModels
         // Helpers
         private readonly Task? _networkWatcher;
         private readonly CancellationTokenSource _networkWatcherCancellationSource = new();
-        private bool _networkAvailable = true;
-        private bool _updateRequired;
 
         public class SelectedSyncChangedEventArgs : EventArgs
         {
@@ -96,23 +76,25 @@ namespace Infomaniak.kDrive.ViewModels
         }
         public event EventHandler<SelectedSyncChangedEventArgs>? SelectedSyncChanged;
 
+
+        /** The currently selected sync in the UI.
+         *  This can be null if no sync is selected.
+         */
         public Sync? SelectedSync
         {
-            get => _selectedSync;
+            get => field;
             set
             {
-                var oldValue = _selectedSync;
-                if (SetPropertyInUIThread(ref _selectedSync, value))
-                {
-                    SelectedSyncChanged?.Invoke(this, new SelectedSyncChangedEventArgs(oldValue, _selectedSync));
-                }
+                var oldValue = field;
+                if (SetPropertyInUIThread(ref field, value))
+                    SelectedSyncChanged?.Invoke(this, new SelectedSyncChangedEventArgs(oldValue, field));
             }
         }
 
         public AppModel()
         {
             // Create a read-only observable collection of active drives across all users
-            _users.ToObservableChangeSet()
+            Users.ToObservableChangeSet()
                 .AutoRefresh(u => u.Accounts.Count)
                 .TransformMany(a => a.Accounts)
                 .AutoRefresh(a => a.Drives.Count)
@@ -125,7 +107,7 @@ namespace Infomaniak.kDrive.ViewModels
             AllSyncs = allSyncs;
 
             // Create a read-only observable collection of all drives across all users
-            _users.ToObservableChangeSet()
+            Users.ToObservableChangeSet()
                .AutoRefresh(u => u.Accounts.Count)
                .TransformMany(a => a.Accounts)
                .AutoRefresh(a => a.Drives.Count)
@@ -150,7 +132,7 @@ namespace Infomaniak.kDrive.ViewModels
         }
         private async Task WatchNetworkAsync(CancellationToken cancellationToken)
         {
-            bool previousStatus = _networkAvailable;
+            bool previousStatus = NetworkAvailable;
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -198,37 +180,44 @@ namespace Infomaniak.kDrive.ViewModels
                 SelectedSync = null;
                 ((App.Current as App)?.CurrentWindow as MainWindow)?.AppNavView?.Frame?.Navigate(typeof(SettingsPage));
             }
-            else if (_selectedSync == null || (_selectedSync != null && !AllSyncs.Contains(_selectedSync))) // If SelectedSync is null or not in AllSyncs, pick the first one
+            else if (SelectedSync == null || (SelectedSync != null && !AllSyncs.Contains(SelectedSync))) // If SelectedSync is null or not in AllSyncs, pick the first one
             {
                 Logger.LogDebug("SelectedSync is null or not in AllSyncs, selecting the first available sync.");
                 SelectedSync = AllSyncs[0];
             }
         }
 
+        /** The list of users setup in the application.
+         *  This is an observable collection, so the UI can bind to it and be notified of changes.
+         */
         public ObservableCollection<User> Users
         {
-            get => _users;
-            set => SetPropertyInUIThread(ref _users, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = new ObservableCollection<User>();
 
+        /** Indicates if the model has been initialized (i.e. data loaded from the server)
+          *  This is only set to true after InitializeAsync() has been called and completed.
+          *  It is false by default.
+          */
         public bool IsInitialized
         {
-            get => _isInitialized;
-            set => SetPropertyInUIThread(ref _isInitialized, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool NetworkAvailable
         {
-            get => _networkAvailable;
-            set => SetPropertyInUIThread(ref _networkAvailable, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = true;
 
         public bool UpdateRequired
         {
-            get => _updateRequired;
+            get => field;
             set
             {
-                if (SetPropertyInUIThread(ref _updateRequired, value) && value)
+                if (SetPropertyInUIThread(ref field, value) && value)
                     _ = Utility.RunOnUIThread(() => (App.Current as App)?.CreateWindow(App.CreateWindowOptions.Foreground | App.CreateWindowOptions.CancelOnboarding));
             }
         }
