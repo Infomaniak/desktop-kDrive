@@ -2326,6 +2326,9 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::OperationCanceled)): {
             return ExitCode::Ok;
         }
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholde)): {
+            return handleOpsUnexpectedDehydratedPlaceholder(syncOp, opsExitInfo);
+        }
         default: {
             break;
         }
@@ -2427,6 +2430,49 @@ ExitInfo ExecutorWorker::handleOpsBlacklistRemoteFile(SyncOpPtr syncOp, const Ex
     }
 
     _syncPal->setRestart(true);
+
+    return ExitCode::Ok;
+}
+
+ExitInfo ExecutorWorker::handleOpsUnexpectedDehydratedPlaceholder(const SyncOpPtr syncOp,
+                                                                  [[maybe_unused]] const ExitInfo &opsExitInfo) {
+    // This can happen when a dehydrated placeholder remains after a sync conversion or from a previous sync.
+    const auto localNode =
+            syncOp->affectedNode()->side() == ReplicaSide::Local ? syncOp->affectedNode() : syncOp->correspondingNode();
+    if (!localNode) {
+        LOG_SYNCPAL_WARN(_logger, "Local node not found in ExecutorWorker::handleOpsUnexpectedDehydratedPlaceholder");
+        return ExitCode::DataError;
+    }
+    const SyncPath absoluteLocalPath = _syncPal->localPath() / localNode->getPath();
+
+    _syncPal->setRestart(true);
+
+    if (auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
+        return exitInfo;
+    }
+
+    // Remove the item from DB (if it exists) so it will be re-created on next sync
+    if (localNode->idb().has_value()) {
+        if (const auto exitInfo = deleteFromDb(localNode); !exitInfo) {
+            LOGW_SYNCPAL_WARN(_logger, L"Failed to remove " << Utility::formatSyncPath(absoluteLocalPath) << L" from DB");
+            return exitInfo;
+        }
+    }
+
+    // Clear update tree
+    if (!deleteOpNodes(syncOp)) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
+        return ExitCode::DataError;
+    }
+
+    // Delete the local placeholder
+    SyncLocalDeleteJob deleteJob(_syncPal, absoluteLocalPath);
+    if (const auto exitInfo = deleteJob.runSynchronously(); !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger, L"Failed to delete local item " << Utility::formatSyncPath(absoluteLocalPath) << L" "
+                                                                  << exitInfo);
+        return exitInfo;
+    }
 
     return ExitCode::Ok;
 }
