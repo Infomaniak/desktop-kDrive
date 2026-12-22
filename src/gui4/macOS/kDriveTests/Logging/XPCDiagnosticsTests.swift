@@ -16,6 +16,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import Combine
 import Foundation
 @testable import InfomaniakDI
 @testable import kDrive
@@ -48,7 +49,6 @@ private actor PartiallyFailingSyncCreator: SyncCreator {
 }
 
 extension SharedDITests {
-    @Suite
     struct XPCDiagnosticsTests {
         private func withLogger(_ operation: (LogService, InMemoryLogFileWriter, SpySentryLogReporter) async throws
             -> Void) async throws {
@@ -135,7 +135,25 @@ extension SharedDITests {
                 resolver.store.removeValue(forKey: identifier)
                 resolver.store(factory: Factory(type: SyncCreator.self) { _, _ in creator })
 
-                let (finished, _) = AsyncStream<Void>.makeStream()
+                let routerIdentifier = resolver.buildIdentifier(type: MainWindowRouter.self)
+                let previousRouterFactory = resolver.factories[routerIdentifier]
+                let previousRouter = resolver.store[routerIdentifier]
+                defer {
+                    resolver.factories[routerIdentifier] = previousRouterFactory
+                    resolver.store[routerIdentifier] = previousRouter
+                }
+                let router = MainWindowRouter()
+                resolver.store.removeValue(forKey: routerIdentifier)
+                resolver.store(factory: Factory(type: MainWindowRouter.self) { _, _ in router })
+
+                let (finished, continuation) = AsyncStream<Void>.makeStream()
+                let observation = router.$currentRoute.sink { route in
+                    if case .mainWindow = route {
+                        continuation.yield(())
+                        continuation.finish()
+                    }
+                }
+                defer { observation.cancel() }
                 let viewModel = await MainActor.run {
                     let coordinator = OnboardingFlowCoordinator(
                         user: nil,
@@ -151,7 +169,17 @@ extension SharedDITests {
                     viewModel.createSynchronizations()
                     return viewModel
                 }
-                _ = await finished.first { _ in true }
+                let didNavigate = await withTaskGroup(of: Bool.self) { group in
+                    group.addTask { await finished.contains { _ in true } }
+                    group.addTask {
+                        try? await Task.sleep(for: .seconds(5))
+                        return false
+                    }
+                    let result = await group.next() ?? false
+                    group.cancelAll()
+                    return result
+                }
+                #expect(didNavigate)
                 #expect(await creator.attempts == 2)
                 #expect(await viewModel.isShowingError)
                 service.flush()
