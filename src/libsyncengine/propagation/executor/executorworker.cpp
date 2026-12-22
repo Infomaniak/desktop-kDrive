@@ -2326,7 +2326,7 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::OperationCanceled)): {
             return ExitCode::Ok;
         }
-        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholde)): {
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder)): {
             return handleOpsUnexpectedDehydratedPlaceholder(syncOp, opsExitInfo);
         }
         default: {
@@ -2469,8 +2469,8 @@ ExitInfo ExecutorWorker::handleOpsUnexpectedDehydratedPlaceholder(const SyncOpPt
     // Delete the local placeholder
     SyncLocalDeleteJob deleteJob(_syncPal, absoluteLocalPath);
     if (const auto exitInfo = deleteJob.runSynchronously(); !exitInfo) {
-        LOGW_SYNCPAL_WARN(_logger, L"Failed to delete local item " << Utility::formatSyncPath(absoluteLocalPath) << L" "
-                                                                  << exitInfo);
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Failed to delete local item " << Utility::formatSyncPath(absoluteLocalPath) << L" " << exitInfo);
         return exitInfo;
     }
 

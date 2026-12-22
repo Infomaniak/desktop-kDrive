@@ -236,13 +236,14 @@ ExitInfo UploadJob::readFile() {
     // This check is required even for VFS::OFF syncs to prevent uploading dehydrated placeholders
     // left over from a previous sync or an incomplete conversion from VFS::ON to VFS::OFF.
     if (!IoHelper::isDehydratedPlaceholder(_absoluteFilePath, isDehydratedPlaceholder, ioError)) {
-        LOGW_WARN(_logger, L"Error in IoHelper::isDehydratedPlaceholder for " << Utility::formatIoError(_absoluteFilePath, ioError));
+        LOGW_WARN(_logger,
+                  L"Error in IoHelper::isDehydratedPlaceholder for " << Utility::formatIoError(_absoluteFilePath, ioError));
         return IoHelper::toExitInfo(ioError);
     }
 
     if (isDehydratedPlaceholder) {
         LOGW_WARN(_logger, L"File is a dehydrated placeholder: " << Utility::formatSyncPath(_absoluteFilePath));
-        return {ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholde};
+        return {ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder};
     }
 
     uint64_t expectedSize = 0;

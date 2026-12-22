@@ -239,7 +239,7 @@ ExitInfo VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath>
     DirectoryEntry entry;
     bool endOfDir = false;
     IoError iterationIoError = IoError::Success;
-    ExitInfo _lastFaillureExitInfo = ExitCode::Ok;
+    ExitInfo lastFailureExitInfo = ExitCode::Ok;
     while (dirIt.next(entry, endOfDir, iterationIoError) && !endOfDir) {
         if (!folderCanBeProcessed(entry)) {
             dirIt.disableRecursionPending();
@@ -268,7 +268,7 @@ ExitInfo VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath>
         if (auto ioError = IoError::Success; !IoHelper::deleteItem(entry.path(), ioError, _rootPath)) {
             LOGW_WARN(_logger, L"Failed to remove " << Utility::formatIoError(entry.path(), ioError));
             failedToRemovePlaceholders.push_back(CommonUtility::relativePath(_rootPath, entry.path()));
-            _lastFaillureExitInfo = IoHelper::toExitInfo(ioError);
+            lastFailureExitInfo = IoHelper::toExitInfo(ioError);
         }
 
         if (ParametersCache::isExtendedLogEnabled()) {
@@ -288,7 +288,7 @@ ExitInfo VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath>
         return (iterationIoError == IoError::Success) ? ExitInfo(ExitCode::SystemError) : IoHelper::toExitInfo(iterationIoError);
     }
 
-    return failedToRemovePlaceholders.empty() ? ExitInfo(ExitCode::Ok) : _lastFaillureExitInfo;
+    return failedToRemovePlaceholders.empty() ? ExitInfo(ExitCode::Ok) : lastFailureExitInfo;
 }
 
 } // namespace KDC
