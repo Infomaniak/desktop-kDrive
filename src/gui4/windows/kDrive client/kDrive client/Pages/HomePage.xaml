@@ -378,6 +378,6 @@
                               Grid.Row="4"
                               HorizontalAlignment="Stretch"
                               Drive="{x:Bind ViewModel.SelectedSync.Drive, Mode=OneWay}"
-                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen, ViewModel.SelectedSync.Drive.IsAdmin, ViewModel.SelectedSync.Drive.PackIsFree, ViewModel.SelectedSync.Drive), Mode=OneWay}" />
+                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen, ViewModel.SelectedSync.Drive.IsAdmin, ViewModel.SelectedSync.Drive.PackIsFree, ViewModel.SelectedSync.Drive), Mode=OneWay, FallbackValue=Collapsed}" />
     </Grid>
 </Page>
