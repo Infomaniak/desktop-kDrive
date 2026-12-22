@@ -31,6 +31,7 @@
 #include "mocks/libcommonserver/db/mockdb.h"
 #include "test_classes/testsituationgenerator.h"
 #include "test_utility/testhelpers.h"
+#include "test_utility/iohelpertestutilities.h"
 #include "test_utility/localtemporarydirectory.h"
 #include "test_utility/remotetemporarydirectory.h"
 
@@ -91,6 +92,7 @@ void TestExecutorWorker::setUp() {
 }
 
 void TestExecutorWorker::tearDown() {
+    IoHelperTestUtilities::resetFunctions();
     ParmsDb::instance()->close();
     ParmsDb::reset();
     if (_syncPal && _syncPal->syncDb()) {
@@ -715,70 +717,144 @@ void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholder() {
     // An upload rejected because the local file is a dehydrated placeholder (e.g. left over by an incomplete VFS_ON -> VFS_OFF
     // conversion): the placeholder must be removed from the disk and from the DB so that the file is downloaded again on the
     // next sync, instead of being uploaded as an empty file.
+    mockIsDehydratedPlaceholder(true);
+    const auto placeholder = setUpUnexpectedDehydratedPlaceholder(Str("placeholder.txt"));
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), handleUnexpectedDehydratedPlaceholder(placeholder.failedUploadOp));
+
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(!opsExist(placeholder.dependentOp));
+    CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists(placeholder.localNodeId));
+    CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Remote)->exists(*placeholder.remoteNode->id()));
+    CPPUNIT_ASSERT(!std::filesystem::exists(placeholder.localFilePath));
+    CPPUNIT_ASSERT(!dbNodeExists(placeholder.dbNodeId));
+}
+
+void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholderHydratedMeanwhile() {
+    // The error is handled after the upload job completed: a file hydrated in the meantime holds user data and must be kept.
+    mockIsDehydratedPlaceholder(false);
+    const auto placeholder = setUpUnexpectedDehydratedPlaceholder(Str("hydrated_meanwhile.txt"));
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), handleUnexpectedDehydratedPlaceholder(placeholder.failedUploadOp));
+
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(!opsExist(placeholder.dependentOp));
+    CPPUNIT_ASSERT(std::filesystem::exists(placeholder.localFilePath));
+    CPPUNIT_ASSERT(dbNodeExists(placeholder.dbNodeId));
+    CPPUNIT_ASSERT(_syncPal->updateTree(ReplicaSide::Local)->exists(placeholder.localNodeId));
+}
+
+void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholderReplacedMeanwhile() {
+    // A file replaced in the meantime by another one at the same path must be kept, even if it is a dehydrated placeholder.
+    mockIsDehydratedPlaceholder(true);
+    const auto placeholder = setUpUnexpectedDehydratedPlaceholder(Str("replaced_meanwhile.txt"));
+    const SyncPath movedFilePath = _syncPal->localPath() / Str("moved_away.txt");
+    std::filesystem::rename(placeholder.localFilePath, movedFilePath);
+    testhelpers::generateOrEditTestFile(placeholder.localFilePath);
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), handleUnexpectedDehydratedPlaceholder(placeholder.failedUploadOp));
+
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(std::filesystem::exists(placeholder.localFilePath));
+    CPPUNIT_ASSERT(std::filesystem::exists(movedFilePath));
+    CPPUNIT_ASSERT(dbNodeExists(placeholder.dbNodeId));
+}
+
+void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholderChangedBeforeDeletion() {
+    // The item is checked again just before its deletion: if it was hydrated after the DB cleanup, it is kept and, no longer
+    // being in the DB, it will be detected as a new local item.
+    int32_t checkCount = 0;
+    IoHelperTestUtilities::setIsDehydratedPlaceholderFunction(
+            [&checkCount](const SyncPath &, bool &isDehydrated, IoError &ioError) {
+                isDehydrated = ++checkCount == 1;
+                ioError = IoError::Success;
+                return true;
+            });
+    const auto placeholder = setUpUnexpectedDehydratedPlaceholder(Str("changed_before_deletion.txt"));
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), handleUnexpectedDehydratedPlaceholder(placeholder.failedUploadOp));
+
+    CPPUNIT_ASSERT_EQUAL(int32_t(2), checkCount);
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(std::filesystem::exists(placeholder.localFilePath));
+    CPPUNIT_ASSERT(!dbNodeExists(placeholder.dbNodeId));
+}
+
+TestExecutorWorker::UnexpectedDehydratedPlaceholder TestExecutorWorker::setUpUnexpectedDehydratedPlaceholder(
+        const SyncName &fileName) {
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
-    const bool initialMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
-    ParametersCache::instance()->parameters().setMoveToTrash(false);
 
-    const SyncName fileName = Str("placeholder.txt");
-    const SyncPath localFilePath = _syncPal->localPath() / fileName;
-    testhelpers::generateOrEditTestFile(localFilePath);
-    NodeId localNodeId;
-    CPPUNIT_ASSERT(IoHelper::getNodeId(localFilePath, localNodeId));
+    UnexpectedDehydratedPlaceholder placeholder;
+    placeholder.localFilePath = _syncPal->localPath() / fileName;
+    testhelpers::generateOrEditTestFile(placeholder.localFilePath);
+    CPPUNIT_ASSERT(IoHelper::getNodeId(placeholder.localFilePath, placeholder.localNodeId));
 
-    DbNodeId dbNodeId = 0;
     bool constraintError = false;
-    const DbNode dbNode(_syncPal->syncDb()->rootNode().nodeId(), fileName, fileName, localNodeId, "remote-placeholder-id",
-                        testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::File,
-                        testhelpers::defaultFileSize);
-    CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dbNode, dbNodeId, constraintError));
+    const DbNode dbNode(_syncPal->syncDb()->rootNode().nodeId(), fileName, fileName, placeholder.localNodeId,
+                        "remote-" + placeholder.localNodeId, testhelpers::defaultTime, testhelpers::defaultTime,
+                        testhelpers::defaultTime, NodeType::File, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dbNode, placeholder.dbNodeId, constraintError));
 
-    const auto localNode =
-            std::make_shared<Node>(dbNodeId, ReplicaSide::Local, fileName, NodeType::File, OperationType::Edit, localNodeId,
-                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    const auto localNode = std::make_shared<Node>(placeholder.dbNodeId, ReplicaSide::Local, fileName, NodeType::File,
+                                                  OperationType::Edit, placeholder.localNodeId, testhelpers::defaultTime,
+                                                  testhelpers::defaultTime, testhelpers::defaultFileSize);
     CPPUNIT_ASSERT(localNode->moveTo(_syncPal->updateTree(ReplicaSide::Local)->rootNode()));
     _syncPal->updateTree(ReplicaSide::Local)->insertNode(localNode);
-    const auto remoteNode = std::make_shared<Node>(dbNodeId, ReplicaSide::Remote, fileName, NodeType::File, OperationType::None,
-                                                   "remote-placeholder-id", testhelpers::defaultTime, testhelpers::defaultTime,
-                                                   testhelpers::defaultFileSize);
-    CPPUNIT_ASSERT(remoteNode->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
-    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteNode);
+    placeholder.remoteNode =
+            std::make_shared<Node>(placeholder.dbNodeId, ReplicaSide::Remote, fileName, NodeType::File, OperationType::None,
+                                   "remote-" + placeholder.localNodeId, testhelpers::defaultTime, testhelpers::defaultTime,
+                                   testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(placeholder.remoteNode->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(placeholder.remoteNode);
 
-    const auto failedUploadOp = std::make_shared<SyncOperation>();
-    failedUploadOp->setAffectedNode(localNode);
-    failedUploadOp->setCorrespondingNode(remoteNode);
-    failedUploadOp->setTargetSide(ReplicaSide::Remote);
-    failedUploadOp->setType(OperationType::Edit);
+    placeholder.failedUploadOp = std::make_shared<SyncOperation>();
+    placeholder.failedUploadOp->setAffectedNode(localNode);
+    placeholder.failedUploadOp->setCorrespondingNode(placeholder.remoteNode);
+    placeholder.failedUploadOp->setTargetSide(ReplicaSide::Remote);
+    placeholder.failedUploadOp->setType(OperationType::Edit);
 
-    const auto dependentOp = std::make_shared<SyncOperation>();
-    dependentOp->setAffectedNode(localNode);
-    dependentOp->setCorrespondingNode(remoteNode);
-    dependentOp->setTargetSide(ReplicaSide::Remote);
-    dependentOp->setType(OperationType::Move);
+    placeholder.dependentOp = std::make_shared<SyncOperation>();
+    placeholder.dependentOp->setAffectedNode(localNode);
+    placeholder.dependentOp->setCorrespondingNode(placeholder.remoteNode);
+    placeholder.dependentOp->setTargetSide(ReplicaSide::Remote);
+    placeholder.dependentOp->setType(OperationType::Move);
 
-    (void) _syncPal->_syncOps->pushOp(failedUploadOp);
-    (void) _syncPal->_syncOps->pushOp(dependentOp);
+    (void) _syncPal->_syncOps->pushOp(placeholder.failedUploadOp);
+    (void) _syncPal->_syncOps->pushOp(placeholder.dependentOp);
     _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
 
+    return placeholder;
+}
+
+ExitInfo TestExecutorWorker::handleUnexpectedDehydratedPlaceholder(const SyncOpPtr failedUploadOp) {
+    const bool initialMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
+    ParametersCache::instance()->parameters().setMoveToTrash(false);
     const auto exitInfo = _executorWorker->handleExecutorError(
             failedUploadOp, {ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder});
     ParametersCache::instance()->parameters().setMoveToTrash(initialMoveToTrash);
+    return exitInfo;
+}
 
-    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
-    CPPUNIT_ASSERT(_syncPal->restart());
-    CPPUNIT_ASSERT(!opsExist(dependentOp));
-    CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists(localNodeId));
-    CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Remote)->exists(*remoteNode->id()));
-    CPPUNIT_ASSERT(!std::filesystem::exists(localFilePath));
+void TestExecutorWorker::mockIsDehydratedPlaceholder(const bool isDehydratedPlaceholder) {
+    IoHelperTestUtilities::setIsDehydratedPlaceholderFunction(
+            [isDehydratedPlaceholder](const SyncPath &, bool &isDehydrated, IoError &ioError) {
+                isDehydrated = isDehydratedPlaceholder;
+                ioError = IoError::Success;
+                return true;
+            });
+}
 
-    bool found = true;
-    DbNode foundDbNode;
-    CPPUNIT_ASSERT(_syncPal->syncDb()->node(dbNodeId, foundDbNode, found));
-    CPPUNIT_ASSERT(!found);
+bool TestExecutorWorker::dbNodeExists(const DbNodeId dbNodeId) const {
+    bool found = false;
+    DbNode dbNode;
+    CPPUNIT_ASSERT(_syncPal->syncDb()->node(dbNodeId, dbNode, found));
+    return found;
 }
 
 void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholderNotInDb() {
     // The upload of a newly detected item has no DB entry: only the local placeholder is removed.
+    mockIsDehydratedPlaceholder(true);
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
     const bool initialMoveToTrash = ParametersCache::instance()->parameters().moveToTrash();
