@@ -30,6 +30,8 @@
 #include "libcommonserver/log/log.h"
 #include "libcommonserver/utility/utility.h"
 
+#include <mutex>
+
 // deserializeInputParms() reads: {
 //   "localFolderPath":    CommString,
 //   "serverFolderPath":   CommString,
@@ -93,8 +95,10 @@ ExitInfo AbstractSyncAddJob::serializeOutputParms() {
 }
 
 ExitInfo AbstractSyncAddJob::process(const Sync &sync) {
+    auto &appServer = _commManager->appServer();
+
     // Check if sync is valid
-    if (const auto exitInfo = _commManager->appServer().checkIfSyncIsValid(sync); !exitInfo) {
+    if (const auto exitInfo = appServer.checkIfSyncIsValid(sync); !exitInfo) {
         LOG_WARN(_logger, "Error in checkIfSyncIsValid for syncDbId=" << sync.dbId() << " : " << exitInfo);
         addError(Error(sync.dbId(), ERR_ID, exitInfo));
         return exitInfo;
@@ -102,27 +106,32 @@ ExitInfo AbstractSyncAddJob::process(const Sync &sync) {
 
     // Create and start Vfs
     bool startPostponed = false;
-    if (const auto exitInfo = _commManager->appServer().tryCreateAndStartVfs(sync, startPostponed); !exitInfo) {
-        LOG_WARN(_logger, "Error in tryCreateAndStartVfs for syncDbId=" << sync.dbId() << " : " << exitInfo);
-        if (!Utility::isLiteSyncExtError(exitInfo)) {
-            return exitInfo;
+    ExitInfo initExitInfo = ExitCode::Ok;
+    {
+        // Serialize VFS creation with permission-triggered resumption until the SyncPal is published.
+        const std::scoped_lock lock(appServer.syncPalMapMutex);
+        if (const auto exitInfo = appServer.tryCreateAndStartVfs(sync, startPostponed); !exitInfo) {
+            LOG_WARN(_logger, "Error in tryCreateAndStartVfs for syncDbId=" << sync.dbId() << " : " << exitInfo);
+            if (!Utility::isLiteSyncExtError(exitInfo)) {
+                return exitInfo;
+            }
         }
+
+        // Create and start SyncPal
+        NodeSet blackList(std::make_move_iterator(_blackList.begin()), std::make_move_iterator(_blackList.end()));
+        initExitInfo = appServer.initSyncPal(sync, blackList, !startPostponed, std::chrono::seconds(0), false, true);
     }
 
-    // Create and start SyncPal
-    NodeSet blackList(std::make_move_iterator(_blackList.begin()), std::make_move_iterator(_blackList.end()));
-    if (const auto exitInfo =
-                _commManager->appServer().initSyncPal(sync, blackList, !startPostponed, std::chrono::seconds(0), false, true);
-        !exitInfo) {
+    if (!initExitInfo) {
         (void) _commManager->appServer().stopSyncTask(sync.dbId());
 
         // Delete sync from DB
-        if (const ExitInfo exitInfo2 = ServerRequests::deleteSync(sync.dbId()); !exitInfo2) {
-            LOG_WARN(_logger, "Error in Requests::deleteSync for syncDbId=" << sync.dbId() << " : " << exitInfo2);
-            addError(Error(ERR_ID, exitInfo));
+        if (const ExitInfo deleteExitInfo = ServerRequests::deleteSync(sync.dbId()); !deleteExitInfo) {
+            LOG_WARN(_logger, "Error in Requests::deleteSync for syncDbId=" << sync.dbId() << " : " << deleteExitInfo);
+            addError(Error(ERR_ID, initExitInfo));
         }
 
-        return exitInfo;
+        return initExitInfo;
     }
 
 #if defined(KD_MACOS)

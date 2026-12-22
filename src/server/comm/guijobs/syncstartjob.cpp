@@ -25,6 +25,8 @@
 #include "libcommon/comm.h"
 #include "libcommonserver/log/log.h"
 
+#include <mutex>
+
 // Input parameters keys
 static const auto inParamsSyncDbId = "syncDbId";
 
@@ -93,20 +95,25 @@ ExitInfo SyncStartJob::process() {
 
     ExitInfo mainExitInfo = ExitCode::Ok;
     bool startPostponed = false;
-    if (const auto exitInfo = _commManager->appServer().tryCreateAndStartVfs(sync, startPostponed); !exitInfo) {
-        LOG_WARN(_logger, "Error in tryCreateAndStartVfs for syncDbId=" << sync.dbId() << " : " << exitInfo);
-        if (!Utility::isLiteSyncExtError(exitInfo)) {
-            return exitInfo;
-        }
-        mainExitInfo = exitInfo;
-    }
+    {
+        auto &appServer = _commManager->appServer();
+        // Serialize VFS creation with permission-triggered resumption until the SyncPal is published.
+        const std::scoped_lock lock(appServer.syncPalMapMutex);
 
-    if (const auto exitInfo =
-                _commManager->appServer().initSyncPal(sync, NodeSet(), !startPostponed, std::chrono::seconds(0), true, false);
-        !exitInfo) {
-        LOG_WARN(_logger, "Error in initSyncPal for syncDbId=" << sync.dbId() << " : " << exitInfo);
-        addError(Error(ERR_ID, exitInfo));
-        mainExitInfo.merge(exitInfo, {ExitCode::SystemError});
+        if (const auto exitInfo = appServer.tryCreateAndStartVfs(sync, startPostponed); !exitInfo) {
+            LOG_WARN(_logger, "Error in tryCreateAndStartVfs for syncDbId=" << sync.dbId() << " : " << exitInfo);
+            if (!Utility::isLiteSyncExtError(exitInfo)) {
+                return exitInfo;
+            }
+            mainExitInfo = exitInfo;
+        }
+
+        if (const auto exitInfo = appServer.initSyncPal(sync, NodeSet(), !startPostponed, std::chrono::seconds(0), true, false);
+            !exitInfo) {
+            LOG_WARN(_logger, "Error in initSyncPal for syncDbId=" << sync.dbId() << " : " << exitInfo);
+            addError(Error(ERR_ID, exitInfo));
+            mainExitInfo.merge(exitInfo, {ExitCode::SystemError});
+        }
     }
 #if defined(KD_MACOS)
     Utility::restartFinderExtension();
