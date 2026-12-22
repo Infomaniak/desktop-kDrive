@@ -23,6 +23,7 @@
 #include "libcommon/utility/utility.h"
 #include "libcommon/comm.h"
 #include "libcommonserver/log/log.h"
+#include "signalsyncupdatedjob.h"
 
 // Input parameters keys
 static const auto inParamsSyncDbId = "syncDbId";
@@ -69,10 +70,133 @@ ExitInfo SyncSetSupportsVirtualFilesJob::process() {
         return ExitCode::OperationCanceled;
     }
 
-    if (const auto exitInfo = _commManager->appServer().setSupportsVirtualFiles(_syncDbId, _value); !exitInfo) {
+    if (const auto exitInfo = setSupportsVirtualFiles(syncPal, _value); !exitInfo) {
         LOG_WARN(_logger, "Error in setSupportsVirtualFiles for syncDbId=" << _syncDbId);
 
         return exitInfo;
+    }
+
+    return ExitCode::Ok;
+}
+
+ExitInfo SyncSetSupportsVirtualFilesJob::setSupportsVirtualFiles(const std::shared_ptr<SyncPal> syncPal, const bool value) {
+    if (!syncPal) return ExitCode::LogicError;
+
+    Sync sync;
+    bool found = false;
+    if (!ParmsDb::instance()->selectSync(syncPal->syncDbId(), sync, found)) {
+        LOG_WARN(_logger, "Error in ParmsDb::selectSync");
+        return {ExitCode::DbError, ExitCause::DbAccessError};
+    }
+    if (!found) {
+        LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncPal->syncDbId());
+        return {ExitCode::DataError, ExitCause::DbEntryNotFound};
+    }
+
+    // Check if sync is valid
+    if (const auto exitInfo = _commManager->appServer().checkIfSyncIsValid(sync); !exitInfo) {
+        LOG_WARN(_logger, "Error in checkIfSyncIsValid for syncDbId=" << sync.dbId() << " : " << exitInfo);
+        addError(Error(sync.dbId(), ERR_ID, exitInfo));
+        return exitInfo;
+    }
+
+    VirtualFileMode newMode;
+    if (value && sync.virtualFileMode() == VirtualFileMode::Off) {
+        newMode = KDC::bestAvailableVfsMode();
+    } else {
+        newMode = VirtualFileMode::Off;
+    }
+
+    if (newMode != sync.virtualFileMode()) {
+        // Stop sync
+        syncPal->stop();
+
+        // Stop Vfs
+        if (const auto exitInfo = _commManager->appServer().stopVfs(syncPal->syncDbId(), true); !exitInfo) {
+            LOG_WARN(_logger, "Error in stopVfs for syncDbId=" << sync.dbId() << " : " << exitInfo);
+            return exitInfo;
+        }
+
+        if (newMode == VirtualFileMode::Off) {
+#if defined(KD_WINDOWS)
+            LOG_INFO(_logger, "Clearing node DB");
+            if (const auto exitCode = syncPal->clearNodes(); exitCode != ExitCode::Ok) {
+                LOG_WARN(_logger, "Error in SyncPal::clearNodes for syncDbId=" << sync.dbId() << " : " << exitCode);
+            }
+#else
+            // Clear file system
+            syncPal->wipeVirtualFiles();
+#endif
+        }
+
+#if defined(KD_WINDOWS)
+        if (newMode == VirtualFileMode::Win) {
+            Utility::removeLegacySyncRootKeys(CommonUtility::s2ws(sync.navigationPaneClsid()));
+        } else if (sync.virtualFileMode() == VirtualFileMode::Win) {
+            Utility::addLegacySyncRootKeys(CommonUtility::s2ws(sync.navigationPaneClsid()), sync.localPath(), true);
+        }
+#endif
+
+        // Update Vfs mode in sync
+        sync.setVirtualFileMode(newMode);
+        // Reset the VFS registration time: a new sync root registration is expected and must not trigger a revert of local
+        // deletes.
+        sync.setVfsRegisteredAt(0);
+
+        if (!ParmsDb::instance()->updateSync(sync, found)) {
+            LOG_WARN(_logger, "Error in ParmsDb::updateSync");
+            return {ExitCode::DbError, ExitCause::DbAccessError};
+        }
+        if (!found) {
+            LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncPal->syncDbId());
+            return {ExitCode::DataError, ExitCause::DbEntryNotFound};
+        }
+
+        // Delete/create Vfs
+        const std::scoped_lock lock2(_commManager->appServer().vfsMapMutex);
+        (void) _commManager->appServer().vfsMap.erase(syncPal->syncDbId());
+
+        ExitInfo mainExitInfo = ExitCode::Ok;
+        bool startPostponed = false;
+        if (const auto exitInfo = _commManager->appServer().tryCreateAndStartVfs(sync, startPostponed); !exitInfo) {
+            LOG_WARN(_logger, "Error in tryCreateAndStartVfs: " << exitInfo);
+            if (!Utility::isLiteSyncExtError(exitInfo)) {
+                return exitInfo;
+            }
+            mainExitInfo = exitInfo;
+        }
+
+        // Update SyncPal
+        std::shared_ptr<Vfs> vfs;
+        {
+            const std::scoped_lock lock3(_commManager->appServer().vfsMapMutex);
+            if (const auto exitInfo = _commManager->appServer().getVfs(syncPal->syncDbId(), vfs); !exitInfo) {
+                LOG_WARN(_logger, "Error in getVfs for syncDbId=" << syncPal->syncDbId() << " : " << exitInfo);
+                return exitInfo;
+            }
+            syncPal->setVfs(vfs);
+        }
+
+        // Update sync info on client side
+        _commManager->sendGuiSignal(std::make_shared<SignalSyncUpdatedJob>(sync));
+
+        if (newMode != VirtualFileMode::Off && vfs) {
+            // Clear file system
+            vfs->convertDirContentToPlaceholder(SyncName2QStr(sync.localPath()), true);
+        }
+
+        if (!startPostponed) {
+            // Re-start sync
+            syncPal->start();
+        }
+
+        if (vfs) {
+            if (ExitInfo exitInfo = vfs->setPinState("", value ? PinState::Unspecified : PinState::AlwaysLocal); !exitInfo) {
+                LOG_WARN(_logger, "Error in vfsSetPinState for syncDbId=" << syncPal->syncDbId() << " : " << exitInfo);
+                return exitInfo;
+            }
+        }
+        return mainExitInfo;
     }
 
     return ExitCode::Ok;

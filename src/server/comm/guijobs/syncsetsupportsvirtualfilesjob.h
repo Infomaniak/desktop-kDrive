@@ -36,7 +36,7 @@ class SyncSetSupportsVirtualFilesJob : public AbstractGuiJob {
         ExitInfo serializeOutputParms() override { return ExitCode::Ok; };
 
         ExitInfo process() override;
-
+        ExitInfo setSupportsVirtualFiles(std::shared_ptr<SyncPal> syncpal, const bool value);
         friend class TestGuiCommChannel;
 };
 
