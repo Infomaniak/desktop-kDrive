@@ -273,7 +273,7 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
         void sendManyDeletesNotification(TooManyDeletesNotificationType notificationType, const Count nbDeletes,
                                          const std::vector<SyncPath> &filesPaths);
 
-        bool wipeVirtualFiles();
+        ExitInfo wipeVirtualFiles();
         bool wipeOldPlaceholders();
 
         void loadProgress(SyncProgress &syncProgress) const;

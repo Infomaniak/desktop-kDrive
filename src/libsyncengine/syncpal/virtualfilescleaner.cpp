@@ -41,14 +41,14 @@ VirtualFilesCleaner::VirtualFilesCleaner(const SyncPath &path) :
     _logger(Log::instance()->getLogger()),
     _rootPath(path) {}
 
-bool VirtualFilesCleaner::run() {
+ExitInfo VirtualFilesCleaner::run() {
     // Clear xattr on root path
     assert(_vfs);
     _vfs->clearFileAttributes(_rootPath);
     return removePlaceholdersRecursively(_rootPath);
 }
 
-bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPath) {
+ExitInfo VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPath) {
     bool directoryIterationException = false;
     IoError ioError = IoError::Success;
     IoHelper::DirectoryIterator dirIt;
@@ -57,8 +57,7 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
 
     if (!IoHelper::getRecursiveDirectoryIterator(parentPath, ioError, dirIt)) {
         LOGW_WARN(_logger, L"Error in IoHelper::getRecursiveDirectoryIterator: " << Utility::formatIoError(parentPath, ioError));
-        _exitInfo = IoHelper::toExitInfo(ioError);
-        return false;
+        return IoHelper::toExitInfo(ioError);
     }
 
     while (dirIt.next(entry, endOfDir, ioError) && !endOfDir) {
@@ -81,10 +80,9 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
         // Check file system
         VfsStatus vfsStatus;
         assert(_vfs && "Missing VFS.");
-        _exitInfo = _vfs->status(absolutePath, vfsStatus);
-        if (!_exitInfo) {
-            LOGW_WARN(_logger, L"Error in vfsStatus for " << Utility::formatSyncPath(absolutePath) << L": " << _exitInfo);
-            return false;
+        if (const auto exitInfo = _vfs->status(absolutePath, vfsStatus); !exitInfo) {
+            LOGW_WARN(_logger, L"Error in vfsStatus for " << Utility::formatSyncPath(absolutePath) << L": " << exitInfo);
+            return exitInfo;
         }
 
         bool shouldBeKeptOnDisk = false;
@@ -92,9 +90,7 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
             !checkIfItemShouldStayOnDisk(entry, vfsStatus, shouldBeKeptOnDisk, entryIoError)) {
             LOGW_DEBUG(_logger, L"Error in checkIfItemShouldStayOnDisk " << Utility::formatIoError(entry.path(), entryIoError));
             if (IoHelper::isExpectedError(entryIoError)) continue;
-
-            _exitInfo = IoHelper::toExitInfo(entryIoError);
-            return false;
+            return IoHelper::toExitInfo(entryIoError);
         }
 
         if (shouldBeKeptOnDisk) {
@@ -112,8 +108,7 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
 
             if (auto tmpIoError = IoError::Unknown; !IoHelper::deleteItem(entry.path(), tmpIoError, _rootPath)) {
                 LOGW_WARN(_logger, L"Error in IoHelper::deleteItem: " << Utility::formatIoError(absolutePath, tmpIoError));
-                _exitInfo = {ExitCode::SystemError, ExitCause::FileAccessError};
-                return false;
+                return IoHelper::toExitInfo(tmpIoError);
             }
 
             // Remove item from db
@@ -126,8 +121,7 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
             bool found = false;
             if (!_syncDb->dbId(ReplicaSide::Local, relativePath, dbId, found)) {
                 LOG_WARN(_logger, "Error in SyncDb::dbId");
-                _exitInfo = {ExitCode::DbError, ExitCause::DbAccessError};
-                return false;
+                return {ExitCode::DbError, ExitCause::DbAccessError};
             }
             if (!found) {
                 // We don't care that it is not found, we wanted to delete it anyway
@@ -137,8 +131,7 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
             // Remove node and its children by cascade from DB
             if (!_syncDb->deleteNode(dbId, found)) {
                 LOG_WARN(_logger, "Error in SyncDb::deleteNode");
-                _exitInfo = {ExitCode::DbError, ExitCause::DbAccessError};
-                return false;
+                return {ExitCode::DbError, ExitCause::DbAccessError};
             }
             if (!found) {
                 // We don't care that it is not found, we wanted to delete it anyway
@@ -158,10 +151,10 @@ bool VirtualFilesCleaner::removePlaceholdersRecursively(const SyncPath &parentPa
 
     const bool success = (ioError == IoError::Success) && endOfDir && !directoryIterationException;
     if (!success) {
-        _exitInfo = IoHelper::toExitInfo(ioError);
+        return IoHelper::toExitInfo(ioError);
     }
 
-    return success;
+    return ExitCode::Ok;
 }
 
 bool VirtualFilesCleaner::folderCanBeProcessed(const DirectoryEntry &directoryEntry) {
@@ -234,19 +227,19 @@ bool VirtualFilesCleaner::checkIfItemShouldStayOnDisk(const std::filesystem::dir
     return true;
 }
 
-bool VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath> &failedToRemovePlaceholders) {
+ExitInfo VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath> &failedToRemovePlaceholders) {
     bool directoryIterationException = false;
 
     IoHelper::DirectoryIterator dirIt;
     if (auto ioError = IoError::Success; !IoHelper::getRecursiveDirectoryIterator(_rootPath, ioError, dirIt)) {
         LOGW_WARN(_logger, L"Error in IoHelper::getRecursiveDirectoryIterator: " << Utility::formatIoError(_rootPath, ioError));
-        _exitInfo = IoHelper::toExitInfo(ioError);
-        return false;
+        return IoHelper::toExitInfo(ioError);
     }
 
     DirectoryEntry entry;
     bool endOfDir = false;
     IoError iterationIoError = IoError::Success;
+    ExitInfo _lastFaillureExitInfo = ExitCode::Ok;
     while (dirIt.next(entry, endOfDir, iterationIoError) && !endOfDir) {
         if (!folderCanBeProcessed(entry)) {
             dirIt.disableRecursionPending();
@@ -258,8 +251,7 @@ bool VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath> &fa
             LOGW_WARN(_logger, L"Error in checkFileType " << Utility::formatIoError(entry.path(), tmpIoError));
             if (IoHelper::isExpectedError(tmpIoError)) continue;
 
-            _exitInfo = IoHelper::toExitInfo(tmpIoError);
-            return false;
+            return IoHelper::toExitInfo(tmpIoError);
         }
 
         if (!hasFileType) continue;
@@ -275,13 +267,13 @@ bool VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath> &fa
 
         if (auto ioError = IoError::Success; !IoHelper::deleteItem(entry.path(), ioError, _rootPath)) {
             LOGW_WARN(_logger, L"Failed to remove " << Utility::formatIoError(entry.path(), ioError));
-            _exitInfo = IoHelper::toExitInfo(ioError);
             failedToRemovePlaceholders.push_back(CommonUtility::relativePath(_rootPath, entry.path()));
+            _lastFaillureExitInfo = IoHelper::toExitInfo(ioError);
         }
 
         if (ParametersCache::isExtendedLogEnabled()) {
-            LOGW_DEBUG(_logger,
-                       L"VFC removeDehydratedPlaceholders: removing item with " << Utility::formatSyncPath(entry.path()));
+            LOGW_DEBUG(_logger, L"VirtualFilesCleaner::removeDehydratedPlaceholders: removing item with "
+                                        << Utility::formatSyncPath(entry.path()));
         }
     }
 
@@ -293,10 +285,10 @@ bool VirtualFilesCleaner::removeDehydratedPlaceholders(std::vector<SyncPath> &fa
 
     const bool iterationSuccess = (iterationIoError == IoError::Success) && endOfDir && !directoryIterationException;
     if (!iterationSuccess) {
-        _exitInfo = IoHelper::toExitInfo(iterationIoError);
+        return (iterationIoError == IoError::Success) ? ExitInfo(ExitCode::SystemError) : IoHelper::toExitInfo(iterationIoError);
     }
 
-    return iterationSuccess && failedToRemovePlaceholders.empty();
+    return failedToRemovePlaceholders.empty() ? ExitInfo(ExitCode::Ok) : _lastFaillureExitInfo;
 }
 
 } // namespace KDC
