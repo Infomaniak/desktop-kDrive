@@ -113,7 +113,7 @@ bool IoHelper::removeLiteSyncXAttrs(const SyncPath &path, IoError &ioError) noex
     return removeXAttrs(path, liteSyncAttrName, ioError);
 }
 
-bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+bool IoHelper::_isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
     isDehydrated = false;
     ioError = IoError::Success;
 
@@ -123,7 +123,7 @@ bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated,
         return false;
     }
 
-    if (ioError != IoError::Success) return true;
+    if (ioError != IoError::Success) return false;
 
     isDehydrated = !value.empty() && value != litesync_attrs::statusOffline;
     return true;

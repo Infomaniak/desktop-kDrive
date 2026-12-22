@@ -450,7 +450,7 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
     return IoHelper::getXAttrValue(itemPath.native(), FILE_ATTRIBUTE_OFFLINE, isDehydrated, ioError);
 }
 
-bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+bool IoHelper::_isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
     isDehydrated = false;
     ioError = IoError::Success;
 
@@ -458,7 +458,7 @@ bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated,
     const HANDLE hFind = FindFirstFileExW(path.c_str(), FindExInfoBasic, &findData, FindExSearchNameMatch, nullptr, 0);
     if (hFind == INVALID_HANDLE_VALUE) {
         ioError = dWordError2ioError(GetLastError(), logger());
-        return isExpectedError(ioError);
+        return false;
     }
     FindClose(hFind);
 

@@ -37,6 +37,9 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testPropagateConflictToDbAndTree);
         CPPUNIT_TEST(testDeleteOpNodes);
         CPPUNIT_TEST(testHandleOpsFileNotFound);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholder);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderNotInDb);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderWithoutLocalNode);
         CPPUNIT_TEST(testInitSyncFileItem);
         CPPUNIT_TEST(testHandlePathContainsSymlinkError);
         CPPUNIT_TEST(testHandleLocalDeleteAccessError);
@@ -62,6 +65,9 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testInitSyncFileItem();
         void testDeleteOpNodes();
         void testHandleOpsFileNotFound();
+        void testHandleUnexpectedDehydratedPlaceholder();
+        void testHandleUnexpectedDehydratedPlaceholderNotInDb();
+        void testHandleUnexpectedDehydratedPlaceholderWithoutLocalNode();
         void testHandlePathContainsSymlinkError();
         void testHandleLocalDeleteAccessError();
         void testHandleLocalCreateAccessErrorWithEscalation();
