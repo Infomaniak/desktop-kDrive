@@ -91,13 +91,19 @@ void SyncProgressState::refresh() {
     const qint32 nextCompletedItems = hasCounters ? toQmlItemCount(runtimeInfo->currentFile) : 0;
     const qint32 nextTotalItems = hasCounters ? toQmlItemCount(runtimeInfo->totalFiles) : 0;
 
-    if (_phase == nextPhase && _completedItems == nextCompletedItems && _totalItems == nextTotalItems) {
+    // A `Starting` synchronization still carries the count of its previous run.
+    const bool listing = nextPhase == Phase::Exploring && runtimeInfo->status == SyncStatus::Running;
+    const quint64 nextListedItems = listing ? runtimeInfo->nbManagedItems : 0;
+
+    if (_phase == nextPhase && _completedItems == nextCompletedItems && _totalItems == nextTotalItems &&
+        _listedItems == nextListedItems) {
         return;
     }
 
     _phase = nextPhase;
     _completedItems = nextCompletedItems;
     _totalItems = nextTotalItems;
+    _listedItems = nextListedItems;
     emit progressChanged();
 }
 
