@@ -121,9 +121,7 @@ struct ErrorCellFactory {
             return makeCell(
                 error: error,
                 title: KDriveLocalizable.errFileTooBigTitle,
-                description: isAdmin
-                    ? KDriveLocalizable.errFileTooBigAdminDescription
-                    : KDriveLocalizable.errFileTooBigDescription
+                description: KDriveLocalizable.errFileTooBigDescription
             )
         case .forbiddenCharEndWithSpace:
             return makeCell(

@@ -85,6 +85,13 @@ Matcher nodeWithExit(const SyncErrorKind kind, const ExitCode exitCode, const Ex
     return matcher;
 }
 
+Matcher nodeWithExits(const SyncErrorKind kind, std::vector<ExitCode> exitCodes, const ExitCause exitCause) {
+    Matcher matcher = node(kind);
+    matcher.exitCodes = std::move(exitCodes);
+    matcher.exitCauses = {exitCause};
+    return matcher;
+}
+
 // Matcher of a synchronization-level error. Most of them have no node type.
 Matcher syncPal(const SyncErrorKind kind, const ExitCode exitCode, std::vector<ExitCause> exitCauses) {
     Matcher matcher;
@@ -115,7 +122,7 @@ const std::vector<Matcher> &matchers() {
             nodeWithCancel(SyncErrorKind::MoveCancel, CancelType::Move),
             nodeWithExit(SyncErrorKind::FileLocked, ExitCode::BackError, ExitCause::FileLocked),
             nodeWithCancel(SyncErrorKind::FileRescued, CancelType::FileRescued),
-            nodeWithExit(SyncErrorKind::FileTooBig, ExitCode::BackError, ExitCause::FileTooBig),
+            nodeWithExits(SyncErrorKind::FileTooBig, {ExitCode::BackError, ExitCode::OperationCanceled}, ExitCause::FileTooBig),
             nodeWithInconsistency(SyncErrorKind::ForbiddenCharEndWithSpace, {InconsistencyType::ForbiddenCharEndWithSpace}),
             nodeWithInconsistency(SyncErrorKind::ForbiddenChar,
                                   {InconsistencyType::ForbiddenChar, InconsistencyType::NotYetSupportedChar}),

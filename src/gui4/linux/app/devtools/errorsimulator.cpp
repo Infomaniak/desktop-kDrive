@@ -141,7 +141,7 @@ std::vector<Fixture> fixtures() {
             {MoveCancel, moveCancel},
             {FileLocked, nodeExitError("Simulated/Presentation.pptx", ExitCode::BackError, ExitCause::FileLocked)},
             {FileRescued, cancelError("Simulated/Draft.odt", CancelType::FileRescued)},
-            {FileTooBig, nodeExitError("Simulated/Backup.iso", ExitCode::BackError, ExitCause::FileTooBig)},
+            {FileTooBig, nodeExitError("Simulated/Backup.iso", ExitCode::OperationCanceled, ExitCause::FileTooBig)},
             {ForbiddenCharEndWithSpace,
              inconsistencyError("Simulated/Meeting notes ", InconsistencyType::ForbiddenCharEndWithSpace)},
             {ForbiddenChar, inconsistencyError("Simulated/Invoice:2026.pdf", InconsistencyType::ForbiddenChar)},
