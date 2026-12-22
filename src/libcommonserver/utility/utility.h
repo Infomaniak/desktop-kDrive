@@ -279,7 +279,9 @@ struct COMMONSERVER_EXPORT Utility {
 
         static ExitCause exitCauseFromInaccessibleSyncDirectory(const SyncPath &syncDir,
                                                                 std::source_location srcLoc = std::source_location::current());
-
+#if defined(KD_MACOS)
+        static const SyncTime placeholderCreationDate;
+#endif
 
     private:
         static log4cplus::Logger _logger;

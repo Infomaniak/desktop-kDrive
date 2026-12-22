@@ -568,6 +568,12 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(ReplicaSide side, const N
 
             const auto createdAt = snapshot->createdAt(nodeId);
             auto modificationTime = snapshot->lastModified(nodeId);
+            if (!Utility::isCreationDateValid(createdAt)) {
+                // If the creation time is 1984-01-24 08:00:00 UTC, ignore the operation.
+                LOGW_SYNCPAL_INFO(_logger, L"Ignoring item with creation time 1984-01-24 08:00:00 UTC: "
+                                                   << Utility::formatSyncPath(snapshotPath));
+                continue;
+            }
             if (side == ReplicaSide::Local && !checkAndFixLocalTimestamp(type, createdAt, _syncPal->localPath() / snapshotPath,
                                                                          snapshot->isLink(nodeId), modificationTime)) {
                 // If we failed to fix the local timestamp, the operations on the file are ignored. Continue processing other
