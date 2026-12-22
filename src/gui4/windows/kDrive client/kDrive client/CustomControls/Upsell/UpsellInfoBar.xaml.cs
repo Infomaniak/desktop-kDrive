@@ -59,9 +59,7 @@ namespace Infomaniak.kDrive.CustomControls.Upsell
             ViewModel.Drive = null;
         }
 
-        private static void OnDriveChanged(
-            DependencyObject sender,
-            DependencyPropertyChangedEventArgs args)
+        private static void OnDriveChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
         {
             if (sender is UpsellInfoBar control && control.IsLoaded)
                 control.ViewModel.Drive = (Drive?)args.NewValue;
