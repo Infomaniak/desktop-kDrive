@@ -53,7 +53,16 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
     return true;
 }
 
-bool IoHelper::_getFileStatFn(const SyncPath &path, FileStat *buf, IoError &ioError) noexcept {
+bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    (void) (path);
+
+    isDehydrated = false;
+    ioError = IoError::Success;
+
+    return true;
+}
+
+bool IoHelper::_getFileStatFn(
     ioError = IoError::Success;
 
     struct statx sb;

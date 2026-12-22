@@ -185,17 +185,7 @@ bool IoHelper::openFile(const SyncPath &path, std::ifstream &file, IoError &ioEr
 ExitInfo IoHelper::openFile(const SyncPath &path, std::ifstream &file, int timeOut /*in seconds*/) {
     IoError ioError = IoError::Success;
     openFile(path, file, ioError, timeOut);
-    switch (ioError) {
-        case IoError::Success:
-            return ExitCode::Ok;
-        case IoError::AccessDenied:
-            return ExitInfo{ExitCode::SystemError, ExitCause::FileAccessError};
-        case IoError::NoSuchFileOrDirectory:
-            return ExitInfo{ExitCode::SystemError, ExitCause::NotFound};
-        default:
-            LOGW_WARN(logger(), L"Unexpected read error for " << Utility::formatIoError(path, ioError));
-            return ExitCode::SystemError;
-    }
+    return toExitInfo(ioError);
 }
 
 bool IoHelper::isExpectedError(IoError ioError) noexcept {

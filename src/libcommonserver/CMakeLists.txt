@@ -153,7 +153,8 @@ if(WIN32)
     target_link_libraries(${libcommonserver_NAME}
         Secur32
         Wintrust
-        Crypt32)
+        Crypt32
+        CldApi)
 elseif(APPLE)
     # utility_mac.mm
     find_library(FOUNDATION_LIBRARY NAMES Foundation)
