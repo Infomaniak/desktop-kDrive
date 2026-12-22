@@ -1757,6 +1757,11 @@ bool SyncPal::isTmpBlacklisted(const SyncPath &relativePath, const ReplicaSide s
     return false;
 }
 
+bool SyncPal::isSubtreeTmpBlacklisted(const SyncPath &relativeLocalPath) const {
+    if (_tmpBlacklistManager) return _tmpBlacklistManager->subtreeContainsTmpBlacklistedItem(relativeLocalPath);
+    return false;
+}
+
 void SyncPal::clearTmpBlacklist(const TmpBlacklistManager::TmpBlacklistClearPolicy policy) {
     if (_tmpBlacklistManager) _tmpBlacklistManager->clear(policy);
 }
@@ -1865,6 +1870,31 @@ ExitInfo SyncPal::resolveAccessDeniedItemIds(const SyncPath &relativeLocalPath, 
             !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
             return exitInfo;
         }
+
+        // The live snapshots report the identity currently seen on the file system, which may differ from the
+        // database one, e.g. for a locally replaced file. The database is authoritative: blacklisting under the
+        // database identity ensures that the id based skips of the operation set computation match. Keep the
+        // snapshot identity when the database has no node for the path (e.g. a not yet synced item), and leave
+        // the ID empty when the snapshots do not report the item, so that the caller can escalate to the
+        // inaccessible parent.
+        if (!localNodeId.empty()) {
+            bool found = false;
+            std::optional<NodeId> localId;
+            if (!_syncDb->id(ReplicaSide::Local, relativeLocalPath, localId, found)) {
+                LOGW_SYNCPAL_WARN(_logger, L"Error in SyncDb::id");
+                return {ExitCode::DbError, ExitCause::DbAccessError};
+            }
+            if (found && localId) {
+                localNodeId = *localId;
+            }
+        }
+
+        // The remote identity is derived from the database correspondence when the local item is known: the same
+        // path on the remote replica can have been taken by another item, e.g. after a remote rename, and
+        // blacklisting it would silence an innocent item. The same path match is only used as a fallback when the
+        // local item is unknown to the database.
+        if (!localNodeId.empty()) return ExitCode::Ok;
+
         if (const auto exitInfo = liveSnapshot(ReplicaSide::Remote).getItemId(relativeLocalPath, remoteNodeId);
             !exitInfo && exitInfo.cause() != ExitCause::NotFound) {
             return exitInfo;
@@ -2249,9 +2279,18 @@ void SyncPal::freeSnapshotsCopies() {
 }
 
 void SyncPal::tryToInvalidateSnapshots() {
-    _localFSObserverWorker->tryToInvalidateSnapshot();
-    _remoteFSObserverWorker->forceUpdate();
-    _remoteFSObserverWorker->tryToInvalidateSnapshot();
+    if (_localFSObserverWorker)
+        _localFSObserverWorker->tryToInvalidateSnapshot();
+    else {
+        LOG_SYNCPAL_DEBUG(_logger, "Invalidation requested for local snapshot, but local FS observer worker is not available.");
+    }
+
+    if (_remoteFSObserverWorker) {
+        _remoteFSObserverWorker->forceUpdate();
+        _remoteFSObserverWorker->tryToInvalidateSnapshot();
+    } else {
+        LOG_SYNCPAL_DEBUG(_logger, "Invalidation requested for remote snapshot, but remote FS observer worker is not available.");
+    }
 }
 
 void SyncPal::forceInvalidateSnapshots() {

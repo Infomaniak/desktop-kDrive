@@ -49,7 +49,7 @@ class FileSystemObserverWorker : public ISyncWorker {
         LiveSnapshot _liveSnapshot;
 
         std::list<std::pair<SyncPath, OperationType>> _pendingFileEvents;
-        std::atomic<bool> _restartOngoingSnapshotGeneration{false}; 
+        std::atomic<bool> _restartOngoingSnapshotGeneration{false};
 
         std::atomic<bool> _updating{false};
         std::atomic<bool> _initializing{true};
@@ -76,10 +76,12 @@ class FileSystemObserverWorker : public ISyncWorker {
         // These test classes need to simulate changes in the snapshot and therefore require non-const access to the live
         // snapshot.
         friend class TestComputeFSOperationWorker;
+        friend class TestExecutorWorker;
         friend class TestOperationProcessor;
         friend class TestSituationGenerator;
         friend class TestSyncPal;
         friend class TestUpdateTreeWorker;
+        friend class TestConflictResolverWorker;
         friend class InitialSituationSetter;
         friend class SyncpalTestHelper;
 

@@ -46,6 +46,9 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
         CPPUNIT_TEST(testCreateDuplicateNamesWithDistinctEncodings);
         CPPUNIT_TEST(testDeletionOfNestedFolders);
         CPPUNIT_TEST(testAccessDenied);
+        CPPUNIT_TEST(testAccessDeniedBlacklistsDatabaseIdentity);
+        CPPUNIT_TEST(testBlacklistedItemGeneratesNoOperation);
+        CPPUNIT_TEST(testBlacklistedPathSuppressesSnapshotCreate);
         CPPUNIT_TEST(testExclusion);
         CPPUNIT_TEST(testIsInUnsyncedList);
         CPPUNIT_TEST(testHasChangedSinceLastSeen);
@@ -94,6 +97,18 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
         void testDeletionOfNestedFolders();
         // Test Access Denied error in ComputeFSOperationWorker::inferChangeFromDbNode
         void testAccessDenied();
+
+        // Test that an access denied item is blacklisted under its database identity, not the current file system
+        // observer identity (e.g. the new identity of a locally replaced file).
+        void testAccessDeniedBlacklistsDatabaseIdentity();
+
+        // Test that a temporarily blacklisted item generates no operation, whichever branch of
+        // ComputeFSOperationWorker::inferChangeFromDbNode processes it.
+        void testBlacklistedItemGeneratesNoOperation();
+
+        // Test that the snapshot exploration generates no create operation for an item at a temporarily
+        // blacklisted path, e.g. the new identity of a locally replaced file.
+        void testBlacklistedPathSuppressesSnapshotCreate();
 
         // Test exclusions
         void testExclusion();

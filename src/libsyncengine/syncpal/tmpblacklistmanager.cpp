@@ -211,6 +211,51 @@ bool TmpBlacklistManager::isTmpBlacklisted(const SyncPath &path, const ReplicaSi
     return false;
 }
 
+bool TmpBlacklistManager::subtreeContainsTmpBlacklistedItem(const SyncPath &relativeLocalPath) const {
+    const std::scoped_lock lock(_mutex);
+
+    NodeSet tmpIds;
+    if (SyncNodeCache::instance()->syncNodes(_syncPal->syncDbId(), SyncNodeType::TmpLocalBlacklist, tmpIds) != ExitCode::Ok) {
+        LOG_WARN(Log::instance()->getLogger(), "Error in SyncNodeCache::syncNodes");
+        return true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
+    }
+
+    const auto isInsideSubtree = [&relativeLocalPath](const SyncPath &candidatePath) {
+        return CommonUtility::isDescendantOrEqual(candidatePath, relativeLocalPath);
+    };
+
+    for (const auto &nodeId: tmpIds) {
+        // Resolve the current location of the blacklisted item through several sources, in decreasing order of
+        // freshness: the path recorded at blacklisting time, the location reported by the file system observer
+        // (e.g. after a local move of the item), and the last synced path. A new file is unknown to the database,
+        // and the recorded path of a locally moved file predates the move: the deletion of the subtree containing
+        // the item would destroy the only copy of its unsynced content, hence the fail closed behavior on
+        // resolution errors.
+        if (const auto errorIt = _localErrors.find(nodeId);
+            errorIt != _localErrors.end() && isInsideSubtree(errorIt->second.path)) {
+            return true;
+        }
+
+        SyncPath snapshotPath;
+        bool ignore = false;
+        if (_syncPal->liveSnapshot(ReplicaSide::Local).path(nodeId, snapshotPath, ignore) && !snapshotPath.empty() &&
+            isInsideSubtree(snapshotPath)) {
+            return true;
+        }
+
+        SyncPath dbPath;
+        bool found = false;
+        if (!_syncPal->syncDb()->path(ReplicaSide::Local, nodeId, dbPath, found)) {
+            return true; // Fail closed: defer the deletion rather than risk destroying unsynced content.
+        }
+        if (found && isInsideSubtree(dbPath)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 ExitCode TmpBlacklistManager::insertInBlacklist(const NodeId &nodeId, const ReplicaSide side) const {
     const auto blacklistType_ = blackListType(side);
 

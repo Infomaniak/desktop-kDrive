@@ -67,6 +67,10 @@ class TmpBlacklistManager {
         void removeItemFromTmpBlacklist(const NodeId &nodeId, ReplicaSide side);
         bool isTmpBlacklisted(const SyncPath &path, ReplicaSide side) const;
 
+        //! Returns true when the subtree rooted at `relativeLocalPath` contains a temporarily blacklisted item
+        //! (fail-closed on lookup errors).
+        bool subtreeContainsTmpBlacklistedItem(const SyncPath &relativeLocalPath) const;
+
     private:
         using LocalRediscoveryEvents = std::list<std::pair<SyncPath, OperationType>>;
         void removeItemFromTmpBlacklist(const SyncPath &relativePath, ReplicaSide side,
