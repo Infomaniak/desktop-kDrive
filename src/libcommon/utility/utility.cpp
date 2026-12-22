@@ -41,8 +41,6 @@
 #include <QLibraryInfo>
 #include <QStorageInfo>
 #include <QProcess>
-#include <QSqlDatabase>
-#include <QSqlQuery>
 #include <QOperatingSystemVersion>
 
 #include <Poco/UnicodeConverter.h>
@@ -1290,74 +1288,32 @@ void CommonUtility::clearSignalFile(const AppType appType, const SignalCategory 
 }
 
 #ifdef KD_MACOS
-bool CommonUtility::isLiteSyncExtEnabled() {
+bool CommonUtility::isLiteSyncExtEnabled(bool &enabled, std::string &errorDescr) {
+    enabled = false;
+    errorDescr.clear();
+
     QProcess process;
-    process.start("bash", QStringList() << "-c"
-                                        << QString("systemextensionsctl list | grep %1 | grep enabled | wc -l")
-                                                   .arg(liteSyncExtBundleIdStr.data()));
-    process.waitForStarted();
-    process.waitForFinished();
-    QByteArray result = process.readAll();
-
-    return result.trimmed().toInt() == 1;
-}
-
-bool CommonUtility::isLiteSyncExtFullDiskAccessAuthOk(std::string &errorDescr) {
-    QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE");
-    db.setDatabaseName("/Library/Application Support/com.apple.TCC/TCC.db");
-    if (db.open()) {
-        bool macOs13orLater = QSysInfo::productVersion().toDouble() >= 13.0;
-        QString serviceStr = macOs13orLater ? "kTCCServiceEndpointSecurityClient" : "kTCCServiceSystemPolicyAllFiles";
-        QSqlQuery query(db);
-        if (QOperatingSystemVersion::current() < QOperatingSystemVersion::MacOSBigSur) {
-            query.prepare(QString("SELECT allowed FROM access"
-                                  " WHERE service = \"%1\""
-                                  " and client = \"%2\""
-                                  " and client_type = 0")
-                                  .arg(serviceStr, liteSyncExtBundleIdStr.data()));
-        } else {
-            query.prepare(QString("SELECT auth_value FROM access"
-                                  " WHERE service = \"%1\""
-                                  " and client = \"%2\""
-                                  " and client_type = 0")
-                                  .arg(serviceStr, liteSyncExtBundleIdStr.data()));
-        }
-
-        query.exec();
-
-        bool found = false;
-        int value = 0;
-        if (query.first()) {
-            found = true;
-            value = query.value(0).toInt();
-        }
-
-        db.close();
-
-        if (found) {
-            if (QOperatingSystemVersion::current() < QOperatingSystemVersion::MacOSBigSur) {
-                return value == 1;
-            } else {
-                return value == 2;
-            }
-        } else {
-            errorDescr = "Unable to find Full Disk Access auth for Lite Sync Extension!";
-        }
-    } else {
-        errorDescr = "Cannot open TCC database!";
+    process.start("/usr/bin/systemextensionsctl", {"list"});
+    if (!process.waitForStarted()) {
+        errorDescr = "Failed to start systemextensionsctl: " + process.errorString().toStdString();
+        return false;
+    }
+    if (!process.waitForFinished()) {
+        process.kill();
+        (void) process.waitForFinished();
+        errorDescr = "Timed out waiting for systemextensionsctl: " + process.errorString().toStdString();
+        return false;
+    }
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        errorDescr = "systemextensionsctl failed: " + process.errorString().toStdString();
+        return false;
     }
 
-    return false;
-}
-
-bool CommonUtility::isFullDiskAccessAuthOk() {
-    // Listing this directory is only permitted to processes that have been granted the Full Disk Access authorization.
-    static const SyncPath tccDirPath = "/Library/Application Support/com.apple.TCC";
-
-    std::error_code ec;
-    (void) std::filesystem::directory_iterator(tccDirPath, ec);
-
-    return !ec;
+    const QString bundleId = QString::fromStdString(CommonUtility::liteSyncExtBundleId());
+    const QStringList lines = QString::fromUtf8(process.readAllStandardOutput()).split('\n');
+    enabled = std::any_of(lines.cbegin(), lines.cend(),
+                          [&bundleId](const QString &line) { return line.contains(bundleId) && line.contains("enabled"); });
+    return true;
 }
 
 #endif

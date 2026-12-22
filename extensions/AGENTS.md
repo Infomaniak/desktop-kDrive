@@ -27,6 +27,8 @@ Key files:
 - Finder Sync extension entry: `extensions/MacOSX/kDriveFinderSync/FinderSync.mm`
 - LiteSync VFS extension: `extensions/MacOSX/kDriveLiteSync/`
 - IPC with server process (XPC): look for `NSXPCConnection` in `.mm` files
+- LiteSync permission checks use `getEndpointSecurityStatusWithReply:` over XPC, not the TCC database. Keep the
+  extension reachable while TCC approval is missing; status requests retry Endpoint Security initialization.
 
 ## Windows CFAPI Extension
 ```powershell

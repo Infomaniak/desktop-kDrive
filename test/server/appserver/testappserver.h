@@ -87,4 +87,20 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         bool syncIsActive(int syncDbId) const;
 };
 
+#if defined(KD_MACOS)
+class TestLiteSyncRestart : public CppUnit::TestFixture, public TestBase {
+        CPPUNIT_TEST_SUITE(TestLiteSyncRestart);
+        CPPUNIT_TEST(testOnlyEligibleDeferredSyncsResume);
+        CPPUNIT_TEST_SUITE_END();
+
+    public:
+        void setUp() override;
+        void tearDown() override;
+        void testOnlyEligibleDeferredSyncsResume();
+
+    private:
+        LocalTemporaryDirectory _localTempDir{"TestLiteSyncRestart"};
+};
+#endif
+
 } // namespace KDC

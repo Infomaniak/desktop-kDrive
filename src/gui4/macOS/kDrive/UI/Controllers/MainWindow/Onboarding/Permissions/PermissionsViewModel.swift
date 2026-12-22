@@ -24,6 +24,7 @@ import kDriveCore
 enum MacOSPermissionState: Sendable {
     case neutral
     case warning
+    case unavailable
     case done
 }
 
@@ -98,17 +99,23 @@ final class PermissionsViewModel: ObservableObject {
         let permissionHandler = permissionHander
         permissionCheckTask = Task { [weak self] in
             guard !Task.isCancelled else { return }
-            let isAuthorized = await permissionHandler.isAuthorized(for: permission)
+            let status = await permissionHandler.authorizationStatus(for: permission)
             // The XPC request may still reply after its waiting task has been cancelled.
             guard !Task.isCancelled, let self, refreshTask != nil, currentPermission == permission else { return }
-            currentState = isAuthorized ? .done : .warning
+            switch status {
+            case .authorized:
+                currentState = .done
+            case .denied:
+                currentState = .warning
+            case .unavailable:
+                currentState = .unavailable
+            }
             permissionCheckTask = nil
         }
     }
 
     private func installLiteSyncExtensionIfNeeded() {
-        guard case .endpointSecurityExtension = currentPermission else { return }
-        guard !didRequestExtensionInstall else { return }
+        guard case .endpointSecurityExtension = currentPermission, !didRequestExtensionInstall else { return }
         didRequestExtensionInstall = true
 
         extensionInstallTask = Task { [weak self] in

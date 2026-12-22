@@ -21,6 +21,7 @@
 #import "xpcLiteSyncExtensionProtocol.h"
 
 @protocol XPCServiceProxyDelegate <NSObject>
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL ready))reply;
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path;
 - (void)unregisterFolder:(NSString *)appId folderPath:(NSString *)path;
 - (void)setAppExcludeList:(NSString *)appId appList:(NSString *)list;
@@ -35,6 +36,7 @@
 
 @property(weak) id<XPCServiceProxyDelegate> delegate;
 @property(retain) NSMutableDictionary<NSString *, NSXPCConnection *> *connectionMap;
+@property(retain) NSLock *connectionMapLock;
 @property(retain) NSString *serviceName;
 @property(retain) NSXPCListener *listener;
 

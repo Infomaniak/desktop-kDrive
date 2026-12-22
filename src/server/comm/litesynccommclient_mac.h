@@ -22,9 +22,25 @@
 
 #include <sys/stat.h>
 
+#include <functional>
+
 namespace KDC {
 
 class LiteSyncCommClientPrivate;
+
+struct LiteSyncStatus {
+        enum class State : uint8_t {
+            ActivationUnavailable,
+            Disabled,
+            PermissionDenied,
+            ProbeUnavailable,
+            SubscriptionNotReady,
+            Ready
+        };
+
+        State state;
+        std::string error;
+};
 
 class LiteSyncCommClient {
     public:
@@ -32,6 +48,10 @@ class LiteSyncCommClient {
         void operator=(const LiteSyncCommClient &) = delete;
         static LiteSyncCommClient *_Nonnull instance(log4cplus::Logger logger, ExecuteCommand executeCommand);
         static bool vfsGetStatus(const SyncPath &absoluteFilePath, VfsStatus &vfsStatus, log4cplus::Logger &logger) noexcept;
+        using StatusCallback = std::function<void(LiteSyncStatus)>;
+        // The system extension listing is synchronous; call this from a worker thread.
+        static void checkStatus(const StatusCallback &callback);
+        static LiteSyncStatus waitForStatus();
 
         ~LiteSyncCommClient();
 

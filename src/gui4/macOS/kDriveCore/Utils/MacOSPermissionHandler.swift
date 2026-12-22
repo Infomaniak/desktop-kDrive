@@ -24,14 +24,22 @@ public enum MacOSPermission: Sendable {
     case fullDiskAccess
 }
 
-protocol AuthorizationChecker: Sendable {
-    var systemPreferencesURL: URL { get }
-    func hasAccess() async -> Bool
+public enum MacOSAuthorizationStatus: Int, Codable, Sendable {
+    case authorized = 0
+    case denied = 1
+    case unavailable = 2
 }
 
 public protocol MacOSPermissionHandling: Sendable {
     func isAuthorized(for permission: MacOSPermission) async -> Bool
+    func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus
     func systemPreferencesURL(for permission: MacOSPermission) -> URL?
+}
+
+public extension MacOSPermissionHandling {
+    func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
+        return await isAuthorized(for: permission) ? .authorized : .denied
+    }
 }
 
 public final class MacOSPermissionHandler: MacOSPermissionHandling {
@@ -47,20 +55,33 @@ public final class MacOSPermissionHandler: MacOSPermissionHandling {
     }
 
     public func isAuthorized(for permission: MacOSPermission) async -> Bool {
-        let checker = authorizationChecker(for: permission)
-        return await checker.hasAccess()
+        return await authorizationStatus(for: permission) == .authorized
+    }
+
+    public func authorizationStatus(for permission: MacOSPermission) async -> MacOSAuthorizationStatus {
+        guard let permissions = await permissionsProvider.fetchPermissions() else {
+            return .unavailable
+        }
+
+        guard permissions.liteSyncExtEnabled else {
+            return permissions.liteSyncExtStatus == .unavailable ? .unavailable : .denied
+        }
+
+        switch permission {
+        case .endpointSecurityExtension:
+            return .authorized
+        case .fullDiskAccess:
+            // Older servers omit the probe status; preserve their authorization response.
+            return permissions.liteSyncExtStatus ?? (permissions.liteSyncExtFullDiskAccess ? .authorized : .denied)
+        }
     }
 
     public func systemPreferencesURL(for permission: MacOSPermission) -> URL? {
-        return authorizationChecker(for: permission).systemPreferencesURL
-    }
-
-    private func authorizationChecker(for permission: MacOSPermission) -> AuthorizationChecker {
         switch permission {
         case .endpointSecurityExtension:
-            return EndpointSecurityExtensionChecker(permissionsProvider: permissionsProvider)
+            return SystemPreferencesURL.endpointSecurityExtension
         case .fullDiskAccess:
-            return FullDiskChecker(permissionsProvider: permissionsProvider)
+            return SystemPreferencesURL.fullDiskAccess
         }
     }
 }
@@ -69,9 +90,8 @@ public final class MacOSPermissionHandler: MacOSPermissionHandling {
 
 /// Provides the state of the macOS authorizations required by Lite Sync, as reported by the Server process.
 ///
-/// Those authorizations cannot be reliably checked from the client (GUI) process: reading the TCC database requires the reading
-/// process itself to have been granted the Full Disk Access authorization, which the GUI process does not need. Only the Server
-/// process can answer, hence the round-trip over XPC.
+/// The Server queries the extension's Endpoint Security status over XPC. Neither the GUI nor the Server needs Full Disk Access
+/// merely to check the extension's authorization.
 protocol MacOSPermissionsProviding: Sendable {
     func fetchPermissions() async -> UtilityCheckMacOsPermissionsResponse?
 }
@@ -108,45 +128,5 @@ actor SingleFlightMacOSPermissionsProvider: MacOSPermissionsProviding {
         let permissions = await fetch.value
         currentFetch = nil
         return permissions
-    }
-}
-
-// MARK: - Full Disk Access
-
-/// Full Disk Access is considered granted only when BOTH the Server process and the Lite Sync extension have been granted it.
-/// The GUI process itself is never required to have Full Disk Access.
-final class FullDiskChecker: AuthorizationChecker {
-    let systemPreferencesURL = SystemPreferencesURL.fullDiskAccess
-
-    private let permissionsProvider: MacOSPermissionsProviding
-
-    init(permissionsProvider: MacOSPermissionsProviding) {
-        self.permissionsProvider = permissionsProvider
-    }
-
-    func hasAccess() async -> Bool {
-        guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return false
-        }
-        return permissions.fullDiskAccess && permissions.liteSyncExtFullDiskAccess
-    }
-}
-
-// MARK: - Endpoint Security Extension
-
-final class EndpointSecurityExtensionChecker: AuthorizationChecker {
-    let systemPreferencesURL = SystemPreferencesURL.endpointSecurityExtension
-
-    private let permissionsProvider: MacOSPermissionsProviding
-
-    init(permissionsProvider: MacOSPermissionsProviding) {
-        self.permissionsProvider = permissionsProvider
-    }
-
-    func hasAccess() async -> Bool {
-        guard let permissions = await permissionsProvider.fetchPermissions() else {
-            return false
-        }
-        return permissions.liteSyncExtEnabled
     }
 }

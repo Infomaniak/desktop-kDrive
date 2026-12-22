@@ -32,6 +32,7 @@
 #include <pwd.h>
 
 es_client_t *g_client = NULL;
+static BOOL g_subscribed = FALSE;
 XPCService *g_xpcService = NULL;
 static dispatch_queue_t g_event_queue = NULL;
 
@@ -397,51 +398,61 @@ static void handleAuthRename(es_client_t *client, const es_message_t *msg)
     });
 }
 
-int main(int argc, char *argv[])
-{
-    signal(SIGINT, &sig_handler);
-    signal(SIGSEGV, &sig_handler);
-    
-    initDispatchQueue();
-    
-    // Initialize user URLs cache
-    g_userURLsByUID = [NSMutableDictionary dictionary];
-    
-    // Initialize XPC cLient
-    NSLog(@"[KD] Initialize XPC client");
-    g_xpcService = [[XPCService alloc] init];
-
-    // Create Endpoint Security client
-    NSLog(@"[KD] Create Endpoint Security client");
-    es_new_client_result_t res = es_new_client(&g_client, ^(es_client_t *client, const es_message_t *msg)
-    {
-        switch (msg->event_type) {
-            case ES_EVENT_TYPE_AUTH_OPEN:
-                handleAuthOpen(client, msg);
-                break;
-            case ES_EVENT_TYPE_AUTH_RENAME:
-                handleAuthRename(client, msg);
-                break;
-            default:
-                if (msg->action_type == ES_ACTION_TYPE_AUTH) {
-                    es_respond_result_t res = es_respond_auth_result(client, msg, ES_AUTH_RESULT_ALLOW, true);
-                    if(res != ES_RESPOND_RESULT_SUCCESS) {
-                        NSLog(@"[KD] ERROR: es_respond_auth_result() failed : %d", res);
-                    }
-                }
-                break;
+static es_new_client_result_t initializeEndpointSecurity(BOOL *ready) {
+    *ready = FALSE;
+    if (g_client) {
+        // A fresh client checks current TCC approval without interrupting the active subscriptions.
+        es_client_t *probe = NULL;
+        es_new_client_result_t result = es_new_client(&probe, ^(es_client_t *client, const es_message_t *message) {});
+        if (result == ES_NEW_CLIENT_RESULT_SUCCESS) {
+            if (es_delete_client(probe) != ES_RETURN_SUCCESS) {
+                NSLog(@"[KD] ERROR: Failed to delete Endpoint Security permission probe");
+                return ES_NEW_CLIENT_RESULT_ERR_INTERNAL;
+            }
+            if (g_subscribed) {
+                *ready = TRUE;
+                return result;
+            }
+        } else {
+            return result;
         }
-    });
-    
+    }
+
+    es_new_client_result_t res = ES_NEW_CLIENT_RESULT_SUCCESS;
+    if (!g_client) {
+        // Create Endpoint Security client
+        NSLog(@"[KD] Create Endpoint Security client");
+        res = es_new_client(&g_client, ^(es_client_t *client, const es_message_t *msg) {
+          switch (msg->event_type) {
+              case ES_EVENT_TYPE_AUTH_OPEN:
+                  handleAuthOpen(client, msg);
+                  break;
+              case ES_EVENT_TYPE_AUTH_RENAME:
+                  handleAuthRename(client, msg);
+                  break;
+              default:
+                  if (msg->action_type == ES_ACTION_TYPE_AUTH) {
+                      es_respond_result_t res = es_respond_auth_result(client, msg, ES_AUTH_RESULT_ALLOW, true);
+                      if (res != ES_RESPOND_RESULT_SUCCESS) {
+                          NSLog(@"[KD] ERROR: es_respond_auth_result() failed : %d", res);
+                      }
+                  }
+                  break;
+          }
+        });
+    }
+
     if (res != ES_NEW_CLIENT_RESULT_SUCCESS) {
         if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_ENTITLED) {
             NSLog(@"[KD] ERROR: Application requires entitlement.");
         } else if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED) {
-            NSLog(@"[KD] ERROR: Application needs to run as root (and SIP disabled).");
+            NSLog(@"[KD] ERROR: LiteSync extension requires TCC approval (Full Disk Access).");
+        } else if (res == ES_NEW_CLIENT_RESULT_ERR_NOT_PRIVILEGED) {
+            NSLog(@"[KD] ERROR: LiteSync extension must run as root.");
         } else {
             NSLog(@"[KD] ERROR: es_new_client() failed : %d", res);
         }
-        return 1;
+        return res;
     }
     
     // Subscribe to the events we're interested in
@@ -452,11 +463,33 @@ int main(int argc, char *argv[])
     };
     
     es_return_t ret = es_subscribe(g_client, events, (sizeof(events) / sizeof((events)[0])));
-    if (ret == ES_RETURN_ERROR) {
+    if (ret != ES_RETURN_SUCCESS) {
         NSLog(@"[KD] ERROR: es_subscribe() failed.");
-        return 1;
+        return res;
     }
-    
+
+    g_subscribed = TRUE;
+    *ready = TRUE;
+    return res;
+}
+
+int main(int argc, char *argv[]) {
+    signal(SIGINT, &sig_handler);
+    signal(SIGSEGV, &sig_handler);
+    initDispatchQueue();
+    g_userURLsByUID = [NSMutableDictionary dictionary];
+
+    g_xpcService = [[XPCService alloc] init];
+    g_xpcService.endpointSecurityStatusHandler = ^(void (^reply)(int32_t result, BOOL ready)) {
+      BOOL ready = FALSE;
+      es_new_client_result_t result = initializeEndpointSecurity(&ready);
+      reply((int32_t) result, ready);
+    };
+
+    BOOL ready = FALSE;
+    (void) initializeEndpointSecurity(&ready);
+
+    // Keep XPC available while approval is missing; status requests retry initialization.
     dispatch_main();
     
     return 0;

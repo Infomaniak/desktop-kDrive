@@ -671,6 +671,24 @@ void TestUtility::testExtractChecksum() {
     CPPUNIT_ASSERT_EQUAL(std::string{}, ChecksumVerifier::extractChecksum(" \r\n\t"));
 }
 
+void TestUtility::testIsLiteSyncExtError() {
+    const ExitInfo notAllowed(ExitCode::SystemError, ExitCause::LiteSyncNotAllowed);
+    const ExitInfo notRunning(ExitCode::SystemError, ExitCause::LiteSyncExtNotRunning);
+    const ExitInfo notReady(ExitCode::SystemError, ExitCause::LiteSyncExtNotReady);
+    const ExitInfo unableToStart(ExitCode::SystemError, ExitCause::UnableToStartVfs);
+
+#if defined(KD_MACOS)
+    CPPUNIT_ASSERT(Utility::isLiteSyncExtError(notAllowed));
+    CPPUNIT_ASSERT(Utility::isLiteSyncExtError(notRunning));
+    CPPUNIT_ASSERT(Utility::isLiteSyncExtError(notReady));
+#else
+    CPPUNIT_ASSERT(!Utility::isLiteSyncExtError(notAllowed));
+    CPPUNIT_ASSERT(!Utility::isLiteSyncExtError(notRunning));
+    CPPUNIT_ASSERT(!Utility::isLiteSyncExtError(notReady));
+#endif
+    CPPUNIT_ASSERT(!Utility::isLiteSyncExtError(unableToStart));
+}
+
 #if defined(KD_MACOS) || defined(KD_LINUX)
 void TestUtility::testEscapePath() {
     // Test simple path without special characters

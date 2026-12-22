@@ -46,8 +46,6 @@ VfsMac::VfsMac(const VfsSetupParams &vfsSetupParams, QObject *parent) :
         LOG_WARN(logger(), "Error in LiteSyncExtConnector::instance");
         throw std::runtime_error("Unable to initialize LiteSyncExtConnector.");
     }
-
-    startVfsWorkers();
 }
 
 VirtualFileMode VfsMac::mode() const {

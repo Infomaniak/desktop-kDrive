@@ -21,6 +21,25 @@
 
 @implementation XPCServiceProxy
 
+- (void)removeConnection:(NSXPCConnection *)connection {
+    NSString *removedAppId = nil;
+    [_connectionMapLock lock];
+    for (NSString *appId in _connectionMap) {
+        if (_connectionMap[appId] == connection) {
+            removedAppId = appId;
+            break;
+        }
+    }
+    if (removedAppId) {
+        [_connectionMap removeObjectForKey:removedAppId];
+    }
+    [_connectionMapLock unlock];
+
+    if (removedAppId) {
+        [_delegate connectionEnded:removedAppId];
+    }
+}
+
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     // Set exported interface
     NSLog(@"[KD] Set exported interface for connection with app");
@@ -33,28 +52,17 @@
         
     // Set connection handlers
     NSLog(@"[KD] Set connection handlers for connection with app");
+    __weak NSXPCConnection *weakConnection = newConnection;
     newConnection.interruptionHandler = ^{
         // The app has exited or crashed
         NSLog(@"[KD] Connection with app interrupted");
-        for (NSString *appId in self.connectionMap) {
-            if ([self.connectionMap objectForKey:appId] == newConnection) {
-                [self.delegate connectionEnded:appId];
-                [self.connectionMap removeObjectForKey:appId];
-                break;
-            }
-        }
+        [self removeConnection:weakConnection];
     };
     
     newConnection.invalidationHandler = ^{
         // Connection can not be formed or has terminated and may not be re-established
         NSLog(@"[KD] Connection with app invalidated");
-        for (NSString *appId in self.connectionMap) {
-            if ([self.connectionMap objectForKey:appId] == newConnection) {
-                [self.delegate connectionEnded:appId];
-                [self.connectionMap removeObjectForKey:appId];
-                break;
-            }
-        }
+        [self removeConnection:weakConnection];
     };
             
     // Resume connection
@@ -63,10 +71,16 @@
     
     // Get app id
     [[newConnection remoteObjectProxy] getAppId:^(NSString *appId) {
-        NSLog(@"[KD] App id: %@", appId);
-        [self.connectionMap setObject:newConnection forKey:appId];
+      // Short-lived permission checks do not receive file events or register sync folders.
+      if ([appId hasPrefix:@"permissions-"]) {
+          return;
+      }
+      NSLog(@"[KD] App id: %@", appId);
+      [self.connectionMapLock lock];
+      [self.connectionMap setObject:newConnection forKey:appId];
+      [self.connectionMapLock unlock];
     }];
-    
+
     return YES;
 }
 
@@ -78,6 +92,7 @@
     _serviceName = serviceName;
     _listener = nil;
     _connectionMap =  [[NSMutableDictionary alloc] init];
+    _connectionMapLock = [[NSLock alloc] init];
 
 	return self;
 }
@@ -102,7 +117,9 @@
 - (void)sendMessage:(NSString *)appId filePath:(NSString *)path query:(NSString *)verb
 {
     NSLog(@"[KD] Send message to app %@: %@:%@", appId, verb, path);
+    [self.connectionMapLock lock];
     NSXPCConnection *connexion = [self.connectionMap objectForKey:appId];
+    [self.connectionMapLock unlock];
     if (connexion == nil) {
         NSLog(@"[KD] Connexion to app not found");
     }
@@ -113,6 +130,10 @@
     } @catch(NSException* e) {
         // Do nothing
     }
+}
+
+- (void)getEndpointSecurityStatusWithReply:(void (^)(int32_t result, BOOL ready))reply {
+    [_delegate getEndpointSecurityStatusWithReply:reply];
 }
 
 - (void)registerFolder:(NSString *)appId folderPath:(NSString *)path

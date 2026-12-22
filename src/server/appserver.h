@@ -40,7 +40,6 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
-#include <QPointer>
 #include <memory>
 #include <mutex>
 #include <unordered_set>
@@ -48,8 +47,13 @@
 #include <QQueue>
 #include <QTimer>
 
+#include <thread>
+
 namespace KDC {
 class UpdateManager;
+#if defined(KD_MACOS)
+struct LiteSyncStatus;
+#endif
 
 class Theme;
 /**
@@ -290,6 +294,33 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsInstallationDone{false};
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
+#if defined(KD_MACOS)
+        struct LiteSyncState {
+                enum class PermissionStatus {
+                    Unconfirmed,
+                    Confirmed,
+                    Blocked
+                };
+
+                struct StatusDispatch {
+                        std::mutex mutex;
+                        AppServer *target{nullptr};
+                };
+
+                PermissionStatus permissionStatus{PermissionStatus::Unconfirmed};
+                bool statusCheckInProgress{false};
+                bool permissionStopInProgress{false};
+                std::recursive_mutex lifecycleMutex;
+                std::unordered_set<SyncDbId> pendingSyncStarts; // Guarded by lifecycleMutex.
+                std::jthread statusThread;
+                std::shared_ptr<StatusDispatch> statusDispatch{std::make_shared<StatusDispatch>()};
+                std::jthread permissionTransitionThread;
+
+                [[nodiscard]] bool takePendingSyncStart(SyncDbId syncDbId, const log4cplus::Logger &logger);
+        };
+
+        LiteSyncState _liteSyncState;
+#endif
         bool _crashRecovered{false};
         bool _noUpdate{false};
 #if defined(KD_LINUX)
@@ -427,14 +458,22 @@ class AppServer : public SharedTools::QtSingleApplication {
         void handleClientCrash(bool &quit);
 
 #if defined(KD_MACOS)
-        bool noMacVfsSync();
-        bool areMacVfsAuthsOk() const;
+        bool hasMacVfsSyncLocked() const;
+        void checkMacVfsAuthsAsync();
+        void onMacVfsAuthsChecked(const LiteSyncStatus &status);
+        void restartMacVfsSyncs();
+        void reportMacVfsPermissionDenied();
+        void stopMacVfsSyncs();
+        void onMacVfsSyncsStopped();
 #endif
 
         std::string appUID() const;
 
         friend class FileOpeningHandler;
         friend class TestAppServer;
+#if defined(KD_MACOS)
+        friend class TestLiteSyncRestart;
+#endif
 
     private slots:
         void onLoadInfo();

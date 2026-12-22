@@ -19,13 +19,14 @@
 #include "utilitycheckmacospermissionsjob.h"
 
 #include "libcommon/comm.h"
-#include "libcommon/utility/utility.h"
 #include "libcommonserver/log/log.h"
+#include "server/comm/litesynccommclient_mac.h"
 
 // Output parameters keys
 static const auto outParamsFullDiskAccess = "fullDiskAccess";
 static const auto outParamsLiteSyncExtEnabled = "liteSyncExtEnabled";
 static const auto outParamsLiteSyncExtFullDiskAccess = "liteSyncExtFullDiskAccess";
+static const auto outParamsLiteSyncExtStatus = "liteSyncExtStatus";
 
 namespace KDC {
 
@@ -40,26 +41,34 @@ ExitInfo UtilityCheckMacOsPermissionsJob::serializeOutputParms() {
     writeParamValue(outParamsFullDiskAccess, _fullDiskAccess);
     writeParamValue(outParamsLiteSyncExtEnabled, _liteSyncExtEnabled);
     writeParamValue(outParamsLiteSyncExtFullDiskAccess, _liteSyncExtFullDiskAccess);
+    writeParamValue(outParamsLiteSyncExtStatus, _liteSyncExtStatus);
 
     return ExitCode::Ok;
 }
 
 ExitInfo UtilityCheckMacOsPermissionsJob::process() {
-    _fullDiskAccess = CommonUtility::isFullDiskAccessAuthOk();
-    if (!_fullDiskAccess) {
-        // The state of the Lite Sync extension authorization is read from the TCC database, which is itself unreadable without
-        // the Full Disk Access authorization.
-        LOG_WARN(_logger, "The Server process has not been granted the Full Disk Access authorization");
+    const auto status = LiteSyncCommClient::waitForStatus();
+    if (!status.error.empty()) {
+        LOG_WARN(_logger, status.error);
     }
 
-    _liteSyncExtEnabled = CommonUtility::isLiteSyncExtEnabled();
-
-    std::string liteSyncExtErrorDescr;
-    _liteSyncExtFullDiskAccess = CommonUtility::isLiteSyncExtFullDiskAccessAuthOk(liteSyncExtErrorDescr);
-    if (!_liteSyncExtFullDiskAccess && !liteSyncExtErrorDescr.empty()) {
-        LOG_WARN(_logger, "Error in CommonUtility::isLiteSyncExtFullDiskAccessAuthOk: " << liteSyncExtErrorDescr);
+    using State = LiteSyncStatus::State;
+    _liteSyncExtEnabled = status.state != State::Disabled && status.state != State::ActivationUnavailable;
+    _liteSyncExtFullDiskAccess = status.state == State::Ready || status.state == State::SubscriptionNotReady;
+    switch (status.state) {
+        case State::ActivationUnavailable:
+        case State::ProbeUnavailable:
+        case State::SubscriptionNotReady:
+            _liteSyncExtStatus = EndpointSecurityStatus::Unavailable;
+            break;
+        case State::Disabled:
+        case State::PermissionDenied:
+            _liteSyncExtStatus = EndpointSecurityStatus::Denied;
+            break;
+        case State::Ready:
+            _liteSyncExtStatus = EndpointSecurityStatus::Authorized;
+            break;
     }
-
     return ExitCode::Ok;
 }
 

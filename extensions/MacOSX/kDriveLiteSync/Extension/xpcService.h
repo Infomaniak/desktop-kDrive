@@ -33,6 +33,7 @@
 
 @property(retain) XPCServiceProxy *_Nullable xpcServiceProxy;
 @property(retain) NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *_Nullable registeredFoldersMap;
+@property(copy, nonnull) void (^endpointSecurityStatusHandler)(void (^_Nonnull reply)(int32_t result, BOOL ready));
 
 - (BOOL)isFileMonitored:(NSString *_Nullable)filePath syncFolderPath:(NSString *_Nullable *_Nullable)folderPath;
 - (BOOL)isFileMonitored:(NSString *_Nullable)filePath;

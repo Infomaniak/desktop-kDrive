@@ -602,4 +602,55 @@ void MockAppServer::cleanup() {
     ParametersCache::reset();
 }
 
+#if defined(KD_MACOS)
+void TestLiteSyncRestart::setUp() {
+    TestBase::start();
+    ParmsDb::reset();
+    CPPUNIT_ASSERT(ParmsDb::instance(_localTempDir.path() / MockDb::makeDbMockFileName(), KDRIVE_VERSION_STRING, true, true));
+}
+
+void TestLiteSyncRestart::tearDown() {
+    ParmsDb::reset();
+    TestBase::stop();
+}
+
+void TestLiteSyncRestart::testOnlyEligibleDeferredSyncsResume() {
+    const auto parmsDb = ParmsDb::instance();
+    User user(1, 1, "test-key");
+    const Account account(1, 1, user.dbId(), "test-account");
+    const Drive drive(1, 1, account.dbId());
+    Sync sync(1, drive.dbId(), _localTempDir.path(), "", "");
+    sync.setVirtualFileMode(VirtualFileMode::Mac);
+    CPPUNIT_ASSERT(parmsDb->insertUser(user));
+    CPPUNIT_ASSERT(parmsDb->insertAccount(account));
+    CPPUNIT_ASSERT(parmsDb->insertDrive(drive));
+    CPPUNIT_ASSERT(parmsDb->insertSync(sync));
+
+    AppServer::LiteSyncState state;
+    const auto &logger = Log::instance()->getLogger();
+
+    // A connected, unpaused sync stopped for another reason must stay stopped.
+    CPPUNIT_ASSERT(!state.takePendingSyncStart(sync.dbId(), logger));
+
+    bool found = false;
+    (void) state.pendingSyncStarts.insert(sync.dbId());
+    user.setKeychainKey("");
+    CPPUNIT_ASSERT(parmsDb->updateUser(user, found) && found);
+    CPPUNIT_ASSERT(!state.takePendingSyncStart(sync.dbId(), logger));
+
+    user.setKeychainKey("test-key");
+    CPPUNIT_ASSERT(parmsDb->updateUser(user, found) && found);
+    CPPUNIT_ASSERT(!state.takePendingSyncStart(sync.dbId(), logger));
+
+    (void) state.pendingSyncStarts.insert(sync.dbId());
+    CPPUNIT_ASSERT(parmsDb->setSyncPaused(sync.dbId(), true, found) && found);
+    CPPUNIT_ASSERT(!state.takePendingSyncStart(sync.dbId(), logger));
+
+    CPPUNIT_ASSERT(parmsDb->setSyncPaused(sync.dbId(), false, found) && found);
+    (void) state.pendingSyncStarts.insert(sync.dbId());
+    CPPUNIT_ASSERT(state.takePendingSyncStart(sync.dbId(), logger));
+    CPPUNIT_ASSERT(!state.takePendingSyncStart(sync.dbId(), logger));
+}
+#endif
+
 } // namespace KDC

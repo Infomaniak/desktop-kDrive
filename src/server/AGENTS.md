@@ -47,6 +47,13 @@ and sends a typed response back to the GUI.
 ## Patterns & Conventions
 - **IPC messages** are defined in `src/libcommon/comm.h`. Any new message type must be added there and handled symmetrically in both `src/server/comm/guijobs/guijobfactory.cpp` and the corresponding v4 frontend.
 - **VFS plugin** is loaded dynamically at runtime. VFS-related code must guard against the plugin being absent (`if (_vfs)`).
+- macOS LiteSync permission checks query Endpoint Security initialization over XPC. Do not read `TCC.db` or require
+  Full Disk Access for the Server merely to validate the extension; distinguish an XPC failure from denied approval.
+  The permissions job preserves the enabled state on probe failure and reports a separate `liteSyncExtStatus`
+  (0 authorized, 1 denied, 2 unavailable), allowing onboarding to retry without requesting activation again.
+  The permissions job and AppServer share one status check. Run it on a worker: the system extension listing is synchronous.
+  A `Ready` reply can restore the Mac VFS independently of the sync engine. Resume only syncs stopped or deferred
+  for LiteSync, after rechecking the owner's login and the sync's persisted pause state.
 - **Platform-specific server code** follows the `_mac.mm` / `_win.cpp` / `_linux.cpp` suffix convention (see `src/server/appserver_mac.mm`).
 - **Platform macros:** use project-defined `KD_MACOS`, `KD_WINDOWS`, and `KD_LINUX` instead of standard macros such as `__APPLE__`, `_WIN32`, or `__linux__`.
 - **Logging:** use `LOG_*` macros with the `server` logger name.

@@ -895,7 +895,7 @@
 "instructionEnableKDriveHint" = "Du måste aktivera kDrive.app innan du fortsätter";
 
 /* loco:69314cfb358e5c25a50b1fb3 */
-"instructionFullDisk" = "Aktivera kDrive och kDrive LiteSync Extension";
+"instructionFullDisk" = "Aktivera kDrive LiteSync Extension";
 
 /* loco:69314c248389940c6c08d902 */
 "instructionFullDiskHint" = "Du måste aktivera behörigheter innan du fortsätter";

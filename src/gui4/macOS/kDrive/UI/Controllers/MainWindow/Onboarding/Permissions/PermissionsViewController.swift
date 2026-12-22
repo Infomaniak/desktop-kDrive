@@ -68,7 +68,9 @@ extension MacOSPermission {
         case openLoginItems
         case enableBackgroundActivity
 
-        var id: String { value }
+        var id: String {
+            value
+        }
 
         var value: String {
             switch self {
@@ -306,12 +308,13 @@ final class PermissionsViewController: OnboardingStepViewController {
 
         stackView.insertArrangedSubview(instructionsStack, at: 2)
         stackView.setCustomSpacing(AppPadding.padding24, after: instructionsStack)
+        setupButtons()
     }
 
     private func updateUIForPermission(_ permission: MacOSPermission) {
         setupHeader(for: permission)
         setupInstructions(for: permission)
-        setupButtons(for: permission)
+        updateUIForState(viewModel.currentState)
     }
 
     private func updateUIForState(_ state: MacOSPermissionState) {
@@ -320,7 +323,14 @@ final class PermissionsViewController: OnboardingStepViewController {
         }
 
         secondaryButton.isHidden = state == .done
-        primaryButton.isEnabled = state == .done || hasValidationTimedOut
+        primaryButton.isEnabled = state == .done || state == .unavailable || hasValidationTimedOut
+        if shouldRetryPermissionCheck {
+            primaryButton.title = KDriveLocalizable.buttonRetry
+        } else {
+            primaryButton.title = viewModel.currentPermission == .endpointSecurityExtension
+                ? KDriveLocalizable.buttonKDriveIsActivated
+                : KDriveLocalizable.buttonFinishInstallation
+        }
         let isPermissionUnverified = hasValidationTimedOut && state != .done
         primaryButton.bezelColor = isPermissionUnverified
             ? ColorToken.Status.Strong.warning.asNSColor
@@ -329,17 +339,8 @@ final class PermissionsViewController: OnboardingStepViewController {
             ? KDriveLocalizable.onboardingAuthorizationUnverifiedTooltip
             : nil
 
-        switch state {
-        case .neutral:
-            cell.state = .neutral
-            cell.hintLabel.isHidden = true
-        case .warning:
-            cell.state = .warning
-            cell.hintLabel.isHidden = false
-        case .done:
-            cell.state = .done
-            cell.hintLabel.isHidden = true
-        }
+        cell.state = state
+        cell.hintLabel.isHidden = state != .warning
     }
 
     private func setupHeader(for permission: MacOSPermission) {
@@ -363,24 +364,25 @@ final class PermissionsViewController: OnboardingStepViewController {
         }
     }
 
-    private func setupButtons(for permission: MacOSPermission) {
+    private func setupButtons() {
         primaryButton.isHidden = false
         primaryButton.target = self
         primaryButton.action = #selector(didClickValidate)
         secondaryButton.title = KDriveLocalizable.needHelpSetting
         secondaryButton.target = self
         secondaryButton.action = #selector(didClickNeedHelp)
-        secondaryButton.isHidden = viewModel.currentState == .done
+    }
 
-        switch permission {
-        case .endpointSecurityExtension:
-            primaryButton.title = KDriveLocalizable.buttonKDriveIsActivated
-        case .fullDiskAccess:
-            primaryButton.title = KDriveLocalizable.buttonFinishInstallation
-        }
+    /// An unavailable check can be retried until the macOS 12/13 timeout allows continuing without confirmation.
+    private var shouldRetryPermissionCheck: Bool {
+        viewModel.currentState == .unavailable && !hasValidationTimedOut
     }
 
     @objc private func didClickValidate() {
+        if shouldRetryPermissionCheck {
+            viewModel.updatePermissionStatus()
+            return
+        }
         Task {
             await viewModel.navigateIfPossible(allowUncheckedPermission: hasValidationTimedOut)
         }
