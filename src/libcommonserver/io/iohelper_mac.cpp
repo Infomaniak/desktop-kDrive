@@ -113,6 +113,22 @@ bool IoHelper::removeLiteSyncXAttrs(const SyncPath &path, IoError &ioError) noex
     return removeXAttrs(path, liteSyncAttrName, ioError);
 }
 
+bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    isDehydrated = false;
+    ioError = IoError::Success;
+
+    std::string value;
+    if (!getXAttrValue(path, litesync_attrs::status, value, ioError)) {
+        LOGW_WARN(logger(), L"Error in getXAttrValue: " << Utility::formatIoError(path, ioError));
+        return false;
+    }
+
+    if (ioError != IoError::Success) return true;
+
+    isDehydrated = !value.empty() && value != litesync_attrs::statusOffline;
+    return true;
+}
+
 bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydrated, IoError &ioError) noexcept {
     isDehydrated = false;
     ioError = IoError::Success;

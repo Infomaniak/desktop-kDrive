@@ -524,6 +524,16 @@ struct IoHelper {
          */
         static bool checkIfFileIsDehydrated(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept;
 
+        //! Checks if the item indicated by the specified path is a dehydrated placeholder, without any call to the VFS.
+        /*!
+         \param path is the file system path indicating the item to check.
+         \param isDehydrated is set with true if the item is a dehydrated placeholder (Windows: CF_PLACEHOLDER_STATE_PARTIAL,
+         macOS: lite sync status attribute set and not offline), false otherwise.
+         \param ioError holds the error returned when an underlying OS API call fails.
+         \return true if no unexpected error occurred, false otherwise.
+         */
+        static bool isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept;
+
         // Access right management
         //! Get the rights of the item indicated by `path`.
         /*!
