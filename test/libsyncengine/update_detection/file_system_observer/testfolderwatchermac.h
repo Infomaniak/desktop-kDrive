@@ -25,6 +25,7 @@ namespace KDC {
 class TestFolderWatcher_mac final : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST_SUITE(TestFolderWatcher_mac);
         CPPUNIT_TEST(testGetOpType);
+        CPPUNIT_TEST(testIsDroppedEvent);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -33,6 +34,7 @@ class TestFolderWatcher_mac final : public CppUnit::TestFixture, public TestBase
 
     protected:
         void testGetOpType();
+        void testIsDroppedEvent();
 };
 
 } // namespace KDC

@@ -36,4 +36,12 @@ void TestFolderWatcher_mac::testGetOpType() {
     CPPUNIT_ASSERT_EQUAL(OperationType::None, FolderWatcher_mac::getOpType(kFSEventStreamEventFlagItemXattrMod));
 }
 
+void TestFolderWatcher_mac::testIsDroppedEvent() {
+    CPPUNIT_ASSERT(FolderWatcher_mac::isDroppedEvent(kFSEventStreamEventFlagKernelDropped));
+    CPPUNIT_ASSERT(FolderWatcher_mac::isDroppedEvent(kFSEventStreamEventFlagUserDropped));
+    CPPUNIT_ASSERT(FolderWatcher_mac::isDroppedEvent(kFSEventStreamEventFlagItemCreated | kFSEventStreamEventFlagKernelDropped));
+    CPPUNIT_ASSERT(!FolderWatcher_mac::isDroppedEvent(kFSEventStreamEventFlagItemCreated));
+    CPPUNIT_ASSERT(!FolderWatcher_mac::isDroppedEvent(kFSEventStreamEventFlagNone));
+}
+
 } // namespace KDC
