@@ -2856,7 +2856,12 @@ ExitInfo AppServer::installVfs() {
     bool installationDone = false;
     bool activationDone = false;
     bool connectionDone = false;
-    if (const auto exitInfo = vfs->start(installationDone, activationDone, connectionDone); !exitInfo) {
+    const auto exitInfo = vfs->start(installationDone, activationDone, connectionDone);
+
+    // The VFS workers started by the constructor must be stopped before this temporary VFS is destroyed.
+    vfs->stop(false);
+
+    if (!exitInfo) {
         LOG_WARN(_logger, "Error in Vfs::start: " << exitInfo);
         return exitInfo;
     }
