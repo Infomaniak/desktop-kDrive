@@ -4,7 +4,7 @@
     <OutputType>WinExe</OutputType>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>
-    <TargetFramework>net9.0-windows10.0.19041</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>Infomaniak.kDrive</RootNamespace>
     <SupportedLocales>da-DK;de-DE;el-GR;en-US;es-ES;fi-FI;fr-FR;it-It;nb-NO;nl-NL;pl-PL;pt-PT;sv-SE</SupportedLocales>
@@ -40,22 +40,22 @@
   <ItemGroup>
     <PackageReference Include="CodeArt.MatomoTracking" Version="1.0.5" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
     <PackageReference Include="CommunityToolkit.WinUI.Lottie" Version="8.2.250604" />
-    <PackageReference Include="CommunityToolkit.WinUI.Media" Version="8.2.251219" />
-    <PackageReference Include="DynamicData" Version="9.4.31" />
-    <PackageReference Include="H.NotifyIcon.WinUI" Version="2.3.2" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.5" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.5" />
+    <PackageReference Include="CommunityToolkit.WinUI.Media" Version="8.3.261208" />
+    <PackageReference Include="DynamicData" Version="9.5.0" />
+    <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1721" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260317003" />
-    <PackageReference Include="Sentry" Version="6.3.1" />
-    <PackageReference Include="Sentry.Profiling" Version="6.3.1" />
-    <PackageReference Include="Serilog" Version="4.3.1" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="Sentry" Version="7.1.0" />
+    <PackageReference Include="Sentry.Profiling" Version="7.1.0" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Svg" Version="3.4.7" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageReference Include="Svg" Version="3.4.8" />
   </ItemGroup>
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
@@ -82,7 +82,7 @@
     <StartupObject>Infomaniak.kDrive.Program</StartupObject>
     <AssemblyName>kDrive</AssemblyName>
     <ApplicationIcon>Assets\kdrive.ico</ApplicationIcon>
-    <NuGetAuditMode>direct</NuGetAuditMode>
+    <NuGetAuditMode>all</NuGetAuditMode>
     <SignAssembly>False</SignAssembly>
     <DelaySign>False</DelaySign>
   </PropertyGroup>
