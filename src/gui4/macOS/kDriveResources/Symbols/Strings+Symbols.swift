@@ -677,7 +677,7 @@ public enum KDriveLocalizable {
   /// loco:69314c10606d30eb26081742
   public static let instructionEnableKDriveHint = KDriveLocalizable.tr("Localizable", "instructionEnableKDriveHint", fallback: "You must activate kDrive.app before continuing")
   /// loco:69314cfb358e5c25a50b1fb3
-  public static let instructionFullDisk = KDriveLocalizable.tr("Localizable", "instructionFullDisk", fallback: "Activate kDrive and kDrive LiteSync Extension")
+  public static let instructionFullDisk = KDriveLocalizable.tr("Localizable", "instructionFullDisk", fallback: "Activate kDrive LiteSync Extension")
   /// loco:69314c248389940c6c08d902
   public static let instructionFullDiskHint = KDriveLocalizable.tr("Localizable", "instructionFullDiskHint", fallback: "You must activate authorizations before continuing")
   /// loco:6a5f2134015fb9713f080a45

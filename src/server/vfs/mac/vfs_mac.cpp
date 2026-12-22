@@ -63,12 +63,16 @@ ExitInfo VfsMac::startImpl(bool &installationDone, bool &activationDone, bool &c
     }
 
     if (!installationDone) {
-        activationDone = false;
         connectionDone = false;
-        installationDone = _connector->install(activationDone);
+        bool osActivationDone = false;
+        installationDone = _connector->install(osActivationDone);
         if (!installationDone) {
             LOG_WARN(logger(), "Error in LiteSyncExtConnector::install!");
             return {ExitCode::SystemError, ExitCause::UnableToStartVfs};
+        }
+        if (_vfsSetupParams.syncDbId <= 0) {
+            // For an installation-only request, report OS activation as before.
+            activationDone = osActivationDone;
         }
     }
 

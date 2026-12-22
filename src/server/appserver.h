@@ -43,6 +43,7 @@
 #include <QPointer>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <unordered_set>
 #include <QProcess>
 #include <QQueue>
@@ -195,7 +196,8 @@ class AppServer : public SharedTools::QtSingleApplication {
           \param postponed is true is the VFS plugin has not been initialized.
           \return ExitCode::Ok if no unexpected error occurred.
         */
-        [[nodiscard]] ExitInfo tryCreateAndStartVfs(const Sync &sync, bool &startPostponed) noexcept;
+        [[nodiscard]] ExitInfo tryCreateAndStartVfs(const Sync &sync, bool &startPostponed,
+                                                    const std::optional<ExitInfo> &liteSyncAuth = std::nullopt) noexcept;
         [[nodiscard]] ExitInfo getVfs(SyncDbId syncDbId, std::shared_ptr<Vfs> &vfs);
         [[nodiscard]] ExitInfo initSyncPal(const Sync &sync, const NodeSet &blackList = {}, bool start = true,
                                            const std::chrono::seconds &startDelay = std::chrono::seconds(0),
@@ -290,6 +292,9 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool _vfsInstallationDone{false};
         bool _vfsActivationDone{false};
         bool _vfsConnectionDone{false};
+#if defined(KD_MACOS)
+        bool _liteSyncProbeInProgress{false};
+#endif
         bool _crashRecovered{false};
         bool _noUpdate{false};
 #if defined(KD_LINUX)
@@ -344,7 +349,8 @@ class AppServer : public SharedTools::QtSingleApplication {
                                            const std::chrono::seconds &startDelay = std::chrono::seconds(0),
                                            bool resumedByUser = false, bool firstInit = false);
 
-        [[nodiscard]] ExitInfo createAndStartVfs(const Sync &sync) noexcept;
+        [[nodiscard]] ExitInfo createAndStartVfs(const Sync &sync,
+                                                 const std::optional<ExitInfo> &liteSyncAuth = std::nullopt) noexcept;
 
         void startSyncsAndRetryOnError(const std::unordered_set<SyncDbId> &toIgnoreSyncDbIds = {});
         [[nodiscard]] ExitInfo startSyncs();
@@ -428,7 +434,9 @@ class AppServer : public SharedTools::QtSingleApplication {
 
 #if defined(KD_MACOS)
         bool noMacVfsSync();
-        bool areMacVfsAuthsOk() const;
+        void checkPendingLiteSyncSyncs();
+        void resumePendingLiteSyncSyncs();
+        void reportPendingLiteSyncError(const ExitInfo &exitInfo);
 #endif
 
         std::string appUID() const;

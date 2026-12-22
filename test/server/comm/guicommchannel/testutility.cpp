@@ -208,9 +208,9 @@ void TestGuiCommChannel::testUtilityCheckMacOsPermissionsJob() {
     (void) answerObj.set("id", 1);
 
     Poco::JSON::Object paramsObj;
-    (void) paramsObj.set("fullDiskAccess", true);
+    (void) paramsObj.set("fullDiskAccess", false);
     (void) paramsObj.set("liteSyncExtEnabled", true);
-    (void) paramsObj.set("liteSyncExtFullDiskAccess", false);
+    (void) paramsObj.set("liteSyncExtFullDiskAccess", true);
     (void) answerObj.set("params", paramsObj);
 
     Poco::JSON::Object answerObjWithNumAndType = answerObj;
@@ -224,9 +224,8 @@ void TestGuiCommChannel::testUtilityCheckMacOsPermissionsJob() {
         auto utilityCheckMacOsPermissionsJob = std::dynamic_pointer_cast<UtilityCheckMacOsPermissionsJob>(job);
         CPPUNIT_ASSERT(utilityCheckMacOsPermissionsJob);
 
-        utilityCheckMacOsPermissionsJob->_fullDiskAccess = true;
         utilityCheckMacOsPermissionsJob->_liteSyncExtEnabled = true;
-        utilityCheckMacOsPermissionsJob->_liteSyncExtFullDiskAccess = false;
+        utilityCheckMacOsPermissionsJob->_liteSyncExtFullDiskAccess = true;
     };
 
     const auto cbkAnswerStr = stringifyCbkAnswerObj(answerObj);

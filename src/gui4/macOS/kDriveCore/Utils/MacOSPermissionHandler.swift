@@ -67,11 +67,7 @@ public final class MacOSPermissionHandler: MacOSPermissionHandling {
 
 // MARK: - Server permissions provider
 
-/// Provides the state of the macOS authorizations required by Lite Sync, as reported by the Server process.
-///
-/// Those authorizations cannot be reliably checked from the client (GUI) process: reading the TCC database requires the reading
-/// process itself to have been granted the Full Disk Access authorization, which the GUI process does not need. Only the Server
-/// process can answer, hence the round-trip over XPC.
+/// Provides LiteSync's macOS authorization state as reported by the server.
 protocol MacOSPermissionsProviding: Sendable {
     func fetchPermissions() async -> UtilityCheckMacOsPermissionsResponse?
 }
@@ -113,8 +109,6 @@ actor SingleFlightMacOSPermissionsProvider: MacOSPermissionsProviding {
 
 // MARK: - Full Disk Access
 
-/// Full Disk Access is considered granted only when BOTH the Server process and the Lite Sync extension have been granted it.
-/// The GUI process itself is never required to have Full Disk Access.
 final class FullDiskChecker: AuthorizationChecker {
     let systemPreferencesURL = SystemPreferencesURL.fullDiskAccess
 
@@ -128,7 +122,7 @@ final class FullDiskChecker: AuthorizationChecker {
         guard let permissions = await permissionsProvider.fetchPermissions() else {
             return false
         }
-        return permissions.fullDiskAccess && permissions.liteSyncExtFullDiskAccess
+        return permissions.liteSyncExtFullDiskAccess
     }
 }
 
