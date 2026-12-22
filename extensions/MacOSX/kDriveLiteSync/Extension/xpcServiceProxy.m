@@ -39,9 +39,14 @@ extern void getEndpointSecurityStatus(void (^reply)(int32_t, BOOL));
         
     // Set connection handlers
     NSLog(@"[KD] Set connection handlers for connection with app");
+    // Permission status probes never register, so their cleanup must not access connectionMap.
+    __block BOOL registered = NO;
     newConnection.interruptionHandler = ^{
         // The app has exited or crashed
         NSLog(@"[KD] Connection with app interrupted");
+        if (!registered) {
+            return;
+        }
         for (NSString *appId in self.connectionMap) {
             if ([self.connectionMap objectForKey:appId] == newConnection) {
                 [self.delegate connectionEnded:appId];
@@ -54,6 +59,9 @@ extern void getEndpointSecurityStatus(void (^reply)(int32_t, BOOL));
     newConnection.invalidationHandler = ^{
         // Connection can not be formed or has terminated and may not be re-established
         NSLog(@"[KD] Connection with app invalidated");
+        if (!registered) {
+            return;
+        }
         for (NSString *appId in self.connectionMap) {
             if ([self.connectionMap objectForKey:appId] == newConnection) {
                 [self.delegate connectionEnded:appId];
@@ -74,6 +82,7 @@ extern void getEndpointSecurityStatus(void (^reply)(int32_t, BOOL));
             return;
         }
         NSLog(@"[KD] App id: %@", appId);
+        registered = YES;
         [self.connectionMap setObject:newConnection forKey:appId];
     }];
     
