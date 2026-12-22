@@ -247,7 +247,7 @@ ExitInfo UploadJob::readFile() {
     }
 
     uint64_t expectedSize = 0;
-    if (!IoHelper::getFileSize(_absoluteFilePath, expectedSize, ioError)) {
+    if (!IoHelper::getFileSize(_absoluteFilePath, expectedSize, ioError) || ioError != IoError::Success) {
         LOGW_WARN(_logger, L"Error in IoHelper::getFileSize for " << Utility::formatIoError(_absoluteFilePath, ioError));
         return IoHelper::toExitInfo(ioError);
     }
