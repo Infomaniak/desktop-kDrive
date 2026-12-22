@@ -52,6 +52,8 @@ and sends a typed response back to the GUI.
   The permissions job preserves the enabled state on probe failure and reports a separate `liteSyncExtStatus`
   (0 authorized, 1 denied, 2 unavailable), allowing onboarding to retry without requesting activation again.
   The permissions job and AppServer share one status check. Run it on a worker: the system extension listing is synchronous.
+  A `Ready` reply can restore the Mac VFS independently of the sync engine. Resume only syncs stopped or deferred
+  for LiteSync, after rechecking the owner's login and the sync's persisted pause state.
 - **Platform-specific server code** follows the `_mac.mm` / `_win.cpp` / `_linux.cpp` suffix convention (see `src/server/appserver_mac.mm`).
 - **Platform macros:** use project-defined `KD_MACOS`, `KD_WINDOWS`, and `KD_LINUX` instead of standard macros such as `__APPLE__`, `_WIN32`, or `__linux__`.
 - **Logging:** use `LOG_*` macros with the `server` logger name.

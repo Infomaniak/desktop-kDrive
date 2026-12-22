@@ -311,9 +311,12 @@ class AppServer : public SharedTools::QtSingleApplication {
                 bool statusCheckInProgress{false};
                 bool permissionStopInProgress{false};
                 std::recursive_mutex lifecycleMutex;
+                std::unordered_set<SyncDbId> pendingSyncStarts; // Guarded by lifecycleMutex.
                 std::jthread statusThread;
                 std::shared_ptr<StatusDispatch> statusDispatch{std::make_shared<StatusDispatch>()};
-                std::jthread permissionStopThread;
+                std::jthread permissionTransitionThread;
+
+                [[nodiscard]] bool takePendingSyncStart(SyncDbId syncDbId, const log4cplus::Logger &logger);
         };
 
         LiteSyncState _liteSyncState;
@@ -446,6 +449,7 @@ class AppServer : public SharedTools::QtSingleApplication {
         bool hasMacVfsSyncLocked() const;
         void checkMacVfsAuthsAsync();
         void onMacVfsAuthsChecked(const LiteSyncStatus &status);
+        void restartMacVfsSyncs();
         void reportMacVfsPermissionDenied();
         void stopMacVfsSyncs();
         void onMacVfsSyncsStopped();
@@ -455,6 +459,9 @@ class AppServer : public SharedTools::QtSingleApplication {
 
         friend class FileOpeningHandler;
         friend class TestAppServer;
+#if defined(KD_MACOS)
+        friend class TestLiteSyncRestart;
+#endif
 
     private slots:
         void onLoadInfo();

@@ -203,8 +203,8 @@ AppServer::~AppServer() {
         const std::scoped_lock lock(_liteSyncState.statusDispatch->mutex);
         _liteSyncState.statusDispatch->target = nullptr;
     }
-    if (_liteSyncState.permissionStopThread.joinable()) {
-        _liteSyncState.permissionStopThread.join();
+    if (_liteSyncState.permissionTransitionThread.joinable()) {
+        _liteSyncState.permissionTransitionThread.join();
     }
 #endif
 
@@ -617,6 +617,12 @@ void AppServer::cleanup() {
     _loadSyncsProgressTimer.stop();
     _sendFilesNotificationsTimer.stop();
     _restartSyncsTimer.stop();
+
+#if defined(KD_MACOS)
+    if (_liteSyncState.permissionTransitionThread.joinable()) {
+        _liteSyncState.permissionTransitionThread.join();
+    }
+#endif
 
     // Stop CommManager
     if (_commManager) {
@@ -1130,26 +1136,29 @@ void AppServer::stopMacVfsSyncs() {
     }
 
     const auto dispatchState = _liteSyncState.statusDispatch;
-    _liteSyncState.permissionStopThread = std::jthread([this, dispatchState] {
-        const std::scoped_lock lifecycleLock(_liteSyncState.lifecycleMutex);
-        std::vector<std::pair<std::shared_ptr<SyncPal>, std::shared_ptr<Vfs>>> syncsToStop;
+    _liteSyncState.permissionTransitionThread = std::jthread([this, dispatchState] {
         {
-            const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
-            for (const auto &[syncDbId, vfs]: vfsMap) {
-                if (!vfs || vfs->mode() != VirtualFileMode::Mac) {
-                    continue;
+            const std::scoped_lock lifecycleLock(_liteSyncState.lifecycleMutex);
+            std::vector<std::pair<std::shared_ptr<SyncPal>, std::shared_ptr<Vfs>>> syncsToStop;
+            {
+                const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
+                for (const auto &[syncDbId, vfs]: vfsMap) {
+                    if (!vfs || vfs->mode() != VirtualFileMode::Mac) {
+                        continue;
+                    }
+
+                    const auto it = syncPalMap.find(syncDbId);
+                    syncsToStop.emplace_back(it == syncPalMap.end() ? nullptr : it->second, vfs);
                 }
-
-                const auto syncPalMapIt = syncPalMap.find(syncDbId);
-                syncsToStop.emplace_back(syncPalMapIt == syncPalMap.end() ? nullptr : syncPalMapIt->second, vfs);
             }
-        }
 
-        for (const auto &[syncPal, vfs]: syncsToStop) {
-            if (syncPal && syncPal->isRunning()) {
-                syncPal->stop();
+            for (const auto &[syncPal, vfs]: syncsToStop) {
+                if (syncPal && syncPal->isRunning()) {
+                    (void) _liteSyncState.pendingSyncStarts.insert(syncPal->syncDbId());
+                    syncPal->stop();
+                }
+                vfs->stop(false);
             }
-            vfs->stop(false);
         }
 
         const std::scoped_lock lock(dispatchState->mutex);
@@ -1191,50 +1200,97 @@ void AppServer::onMacVfsAuthsChecked(const LiteSyncStatus &status) {
             break;
     }
 
-    LOG_INFO(_logger, "LiteSync extension is ready");
+    _liteSyncState.statusCheckInProgress = true;
+    const auto dispatchState = _liteSyncState.statusDispatch;
+    _liteSyncState.permissionTransitionThread = std::jthread([this, dispatchState] {
+        restartMacVfsSyncs();
+
+        const std::scoped_lock lock(dispatchState->mutex);
+        if (auto *const target = dispatchState->target) {
+            (void) QMetaObject::invokeMethod(
+                    target, [target] { target->_liteSyncState.statusCheckInProgress = false; }, Qt::QueuedConnection);
+        }
+    });
+}
+
+void AppServer::restartMacVfsSyncs() {
     const std::unique_lock lifecycleLock(_liteSyncState.lifecycleMutex, std::try_to_lock);
     if (!lifecycleLock.owns_lock()) {
         return;
     }
-    // The VFS flags are shared with GUI jobs running on worker threads: they are guarded by vfsMapMutex.
-    const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
-    if (_liteSyncState.permissionStopInProgress) {
-        return;
-    }
-    _vfsActivationDone = true;
-    _liteSyncState.permissionStatus = LiteSyncState::PermissionStatus::Confirmed;
-
-    for (const auto &[syncDbId, syncPal]: syncPalMap) {
-        const auto vfsMapIt = vfsMap.find(syncDbId);
-        if (vfsMapIt == vfsMap.end() || vfsMapIt->second->mode() != VirtualFileMode::Mac) {
-            continue;
+    std::vector<std::pair<std::shared_ptr<SyncPal>, std::shared_ptr<Vfs>>> macSyncs;
+    bool installationDone = false;
+    bool activationDone = true;
+    bool connectionDone = false;
+    {
+        const std::scoped_lock lock(syncPalMapMutex, vfsMapMutex);
+        if (_liteSyncState.permissionStopInProgress) {
+            return;
         }
 
-        if (const auto exitInfo = vfsMapIt->second->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone);
-            !exitInfo) {
+        installationDone = _vfsInstallationDone;
+        connectionDone = _vfsConnectionDone;
+        for (const auto &[syncDbId, syncPal]: syncPalMap) {
+            const auto vfsIt = vfsMap.find(syncDbId);
+            if (syncPal && vfsIt != vfsMap.end() && vfsIt->second && vfsIt->second->mode() == VirtualFileMode::Mac) {
+                macSyncs.emplace_back(syncPal, vfsIt->second);
+            }
+        }
+    }
+
+    LOG_INFO(_logger, "LiteSync extension is ready");
+    // The lifecycle lock serializes changes to these syncs without holding the map locks during VFS and DB calls.
+    for (const auto &[syncPal, vfs]: macSyncs) {
+        const auto syncDbId = syncPal->syncDbId();
+        const auto exitInfo = vfs->start(installationDone, activationDone, connectionDone);
+        if (exitInfo) {
+            resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncNotAllowed);
+            resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
+            resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
+        } else {
             LOG_WARN(_logger, "Error in Vfs::start: " << exitInfo);
-            continue;
         }
 
-        Sync sync;
-        bool found = false;
-        if (!ParmsDb::instance()->selectSync(syncDbId, sync, found)) {
-            LOG_WARN(_logger, "Error in ParmsDb::selectSync");
-            continue;
+        if (syncPal->isRunning()) {
+            (void) _liteSyncState.pendingSyncStarts.erase(syncDbId);
+        } else if (_liteSyncState.takePendingSyncStart(syncDbId, _logger)) {
+            if (exitInfo) {
+                syncPal->start();
+            } else {
+                (void) _liteSyncState.pendingSyncStarts.insert(syncDbId);
+            }
         }
-        if (!found) {
-            LOG_WARN(_logger, "Sync not found in sync table for syncDbId=" << syncDbId);
-            continue;
-        }
-
-        if (!sync.paused() && !syncPal->isRunning()) {
-            syncPal->start();
-        }
-
-        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncNotAllowed);
-        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotRunning);
-        resolveSyncErrorsByExitCause(syncDbId, ExitCause::LiteSyncExtNotReady);
     }
+
+    const std::scoped_lock lock(vfsMapMutex);
+    _vfsInstallationDone = installationDone;
+    _vfsActivationDone = activationDone;
+    _vfsConnectionDone = connectionDone;
+    _liteSyncState.permissionStatus = LiteSyncState::PermissionStatus::Confirmed;
+}
+
+bool AppServer::LiteSyncState::takePendingSyncStart(const SyncDbId syncDbId, const log4cplus::Logger &logger) {
+    if (pendingSyncStarts.erase(syncDbId) == 0) {
+        return false;
+    }
+
+    Sync sync;
+    bool found = false;
+    const auto parmsDb = ParmsDb::instance();
+    if (!parmsDb->selectSync(syncDbId, sync, found) || !found) {
+        LOG_WARN(logger, "Could not load syncDbId=" << syncDbId << " for LiteSync restart");
+        return false;
+    }
+    if (sync.virtualFileMode() != VirtualFileMode::Mac || sync.paused() || sync.toDelete()) {
+        return false;
+    }
+
+    User user;
+    if (!parmsDb->selectUserFromDriveDbId(sync.driveDbId(), user, found) || !found) {
+        LOG_WARN(logger, "Could not load owner of syncDbId=" << syncDbId << " for LiteSync restart");
+        return false;
+    }
+    return !user.keychainKey().empty();
 }
 #endif
 
@@ -2032,16 +2088,24 @@ std::string liteSyncActivationLogMessage(const bool enabled, const SyncDbId sync
     return ss.str();
 }
 
-// This function will pause the synchronization in case of errors.
+// A VFS startup error defers the SyncPal start. Only LiteSync readiness errors are retried automatically by LiteSync.
 ExitInfo AppServer::tryCreateAndStartVfs(const Sync &sync, bool &startPostponed) noexcept {
+#if defined(KD_MACOS)
+    const std::scoped_lock lifecycleLock(_liteSyncState.lifecycleMutex);
+#endif
     startPostponed = false;
     const std::string liteSyncMsg = liteSyncActivationLogMessage(sync.virtualFileMode() != VirtualFileMode::Off, sync.dbId());
     LOG_INFO(_logger, liteSyncMsg);
     if (const auto exitInfo = createAndStartVfs(sync); !exitInfo) {
+#if defined(KD_MACOS)
+        if (sync.virtualFileMode() == VirtualFileMode::Mac && Utility::isLiteSyncExtError(exitInfo)) {
+            (void) _liteSyncState.pendingSyncStarts.insert(sync.dbId());
+        } else {
+            (void) _liteSyncState.pendingSyncStarts.erase(sync.dbId());
+        }
+#endif
         LOG_WARN(_logger, "Error in createAndStartVfs for syncDbId=" << sync.dbId() << " : " << exitInfo << ", pausing.");
         addError(Error(sync.dbId(), ERR_ID, exitInfo));
-        // Continue. The sync will be initialized but paused.
-        // The sync will start when the VFS plugin will be ready (sync folder accessible and permissions granted by the user).
         startPostponed = true;
         return exitInfo;
     }
@@ -2868,6 +2932,7 @@ ExitInfo AppServer::initSyncPal(const Sync &sync, const NodeSet &blackList, bool
         const std::scoped_lock vfsLock(vfsMapMutex);
         if (_liteSyncState.permissionStatus == LiteSyncState::PermissionStatus::Blocked ||
             _liteSyncState.permissionStopInProgress) {
+            (void) _liteSyncState.pendingSyncStarts.insert(sync.dbId());
             start = false;
         }
     }
@@ -2952,6 +3017,9 @@ ExitInfo AppServer::initSyncPal(const Sync &sync, const NodeSet &blackList, bool
             // Start SyncPal
             syncPalMapIt->second->start(startDelay);
         }
+#if defined(KD_MACOS)
+        (void) _liteSyncState.pendingSyncStarts.erase(sync.dbId());
+#endif
     }
 
     registerSync(syncPalMapIt->second);
@@ -3012,6 +3080,7 @@ ExitInfo AppServer::stopSyncPal(const SyncDbId syncDbId, const SyncPal::PauseCal
                                 const SyncPal::DbBehaviorAfterStop behavior) {
 #if defined(KD_MACOS)
     const std::scoped_lock lifecycleLock(_liteSyncState.lifecycleMutex);
+    (void) _liteSyncState.pendingSyncStarts.erase(syncDbId);
 #endif
     LOG_DEBUG(_logger, "Stop SyncPal for syncDbId=" << syncDbId);
 
@@ -3059,12 +3128,10 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
     // vfsMapMutex also guards the VFS flags shared with the AppServer thread.
     const std::scoped_lock lock(vfsMapMutex);
 #if defined(KD_MACOS)
-    if (sync.virtualFileMode() == VirtualFileMode::Mac &&
-        (_liteSyncState.permissionStatus == LiteSyncState::PermissionStatus::Blocked ||
-         _liteSyncState.permissionStopInProgress)) {
-        return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
-    }
-    if (sync.virtualFileMode() == VirtualFileMode::Mac && !hasMacVfsSyncLocked()) {
+    const bool macVfs = sync.virtualFileMode() == VirtualFileMode::Mac;
+    const bool macVfsStartBlocked = macVfs && (_liteSyncState.permissionStatus == LiteSyncState::PermissionStatus::Blocked ||
+                                               _liteSyncState.permissionStopInProgress);
+    if (macVfs && !macVfsStartBlocked && !hasMacVfsSyncLocked()) {
         _vfsInstallationDone = false;
         _vfsActivationDone = false;
         _vfsConnectionDone = false;
@@ -3150,10 +3217,14 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
     }
 
     // Start VFS
+#if defined(KD_MACOS)
+    if (macVfsStartBlocked) {
+        return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
+    }
+#endif
     if (ExitInfo exitInfo = vfsMapIt->second->start(_vfsInstallationDone, _vfsActivationDone, _vfsConnectionDone); !exitInfo) {
 #if defined(KD_MACOS)
-        if (sync.virtualFileMode() == VirtualFileMode::Mac && _vfsInstallationDone &&
-            (!_vfsActivationDone || !_vfsConnectionDone)) {
+        if (macVfs && _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone)) {
             return {ExitCode::SystemError, ExitCause::LiteSyncExtNotReady};
         }
 #endif
@@ -3197,6 +3268,7 @@ ExitInfo AppServer::createAndStartVfs(const Sync &sync) noexcept {
 ExitInfo AppServer::stopVfs(const SyncDbId syncDbId, const bool unregister) {
 #if defined(KD_MACOS)
     const std::scoped_lock lifecycleLock(_liteSyncState.lifecycleMutex);
+    (void) _liteSyncState.pendingSyncStarts.erase(syncDbId);
 #endif
     LOG_DEBUG(_logger, "Stop VFS for syncDbId=" << syncDbId);
 
@@ -3825,10 +3897,23 @@ void AppServer::onRestartSyncs() {
     bool checkMacVfsAuths = false;
     // Never block the event loop: if a GUI job holds the lock (e.g. LiteSync installation), retry on the next tick.
     if (const std::unique_lock lock(vfsMapMutex, std::try_to_lock); lock.owns_lock()) {
-        checkMacVfsAuths = _vfsInstallationDone &&
-                           (!_vfsActivationDone || !_vfsConnectionDone ||
-                            _liteSyncState.permissionStatus != LiteSyncState::PermissionStatus::Confirmed) &&
-                           !_liteSyncState.permissionStopInProgress && hasMacVfsSyncLocked();
+        bool hasPendingStart = false;
+        if (!_liteSyncState.pendingSyncStarts.empty()) {
+            if (const std::unique_lock syncLock(syncPalMapMutex, std::try_to_lock); syncLock.owns_lock()) {
+                // Ready can arrive before initSyncPal. Retry once the deferred SyncPal is in the map.
+                hasPendingStart = std::ranges::any_of(_liteSyncState.pendingSyncStarts, [this](const SyncDbId syncDbId) {
+                    const auto syncIt = syncPalMap.find(syncDbId);
+                    const auto vfsIt = vfsMap.find(syncDbId);
+                    return syncIt != syncPalMap.end() && syncIt->second && vfsIt != vfsMap.end() && vfsIt->second &&
+                           vfsIt->second->mode() == VirtualFileMode::Mac;
+                });
+            }
+        }
+        const bool readinessUnconfirmed =
+                _vfsInstallationDone && (!_vfsActivationDone || !_vfsConnectionDone ||
+                                         _liteSyncState.permissionStatus != LiteSyncState::PermissionStatus::Confirmed);
+        checkMacVfsAuths =
+                (readinessUnconfirmed || hasPendingStart) && !_liteSyncState.permissionStopInProgress && hasMacVfsSyncLocked();
     }
     if (checkMacVfsAuths) {
         checkMacVfsAuthsAsync();
