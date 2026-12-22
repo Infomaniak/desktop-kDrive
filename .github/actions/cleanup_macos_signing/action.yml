@@ -1,0 +1,39 @@
+name: Clean up macOS release signing
+description: Remove the keychain, provisioning profiles and Sparkle key created by setup_macos_signing
+
+runs:
+  using: composite
+  steps:
+    - name: Remove job-local signing material
+      shell: bash
+      run: |
+        set -uo pipefail
+
+        if [ -n "${KDRIVE_SIGNING_KEYCHAIN:-}" ]; then
+          # Remove only this job's keychain from the search list; other jobs may have changed it meanwhile.
+          remaining_keychains=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%\"}"
+            line="${line#\"}"
+            if [ "$line" != "$KDRIVE_SIGNING_KEYCHAIN" ]; then
+              remaining_keychains+=("$line")
+            fi
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "${remaining_keychains[@]}"
+          security delete-keychain "$KDRIVE_SIGNING_KEYCHAIN" 2>/dev/null || true
+        fi
+
+        if [ -n "${KDRIVE_SIGNING_DIR:-}" ] && [ -d "$KDRIVE_SIGNING_DIR" ]; then
+          installed_profiles="$KDRIVE_SIGNING_DIR/installed-profiles.txt"
+          if [ -f "$installed_profiles" ]; then
+            while IFS= read -r profile; do
+              rm -f "$profile"
+            done < "$installed_profiles"
+          fi
+          rm -rf "$KDRIVE_SIGNING_DIR"
+        fi
+
+        if [[ "$(security list-keychains -d user)" == *kdrive-release-* ]]; then
+          echo "::warning::A kDrive release keychain is still in the keychain search list."
+        fi
