@@ -31,10 +31,7 @@ namespace Infomaniak.kDrive.ViewModels
     public class ManyDeletesNotification : UISafeObservableObject
     {
         private const int _maxFilesPaths = 500;
-
         private List<string> _filesPaths;
-        private int _totalFilesCount;
-        private int _truncatedFilesCount;
 
         public ManyDeletesNotification(ManyDeletesInfo manyDeletesInfo)
         {
@@ -45,8 +42,8 @@ namespace Infomaniak.kDrive.ViewModels
             NotificationType = manyDeletesInfo.NotificationType;
             _filesPaths = Cap(manyDeletesInfo.FilesPaths.Distinct());
             // The server caps the paths list; NbFiles is the real number of deletions.
-            _totalFilesCount = manyDeletesInfo.NbFiles;
-            _truncatedFilesCount = Math.Max(0, _totalFilesCount - _filesPaths.Count);
+            TotalFilesCount = manyDeletesInfo.NbFiles;
+            TruncatedFilesCount = Math.Max(0, TotalFilesCount - _filesPaths.Count);
         }
         public Sync? AssociatedSync { get; }
 
@@ -58,15 +55,15 @@ namespace Infomaniak.kDrive.ViewModels
 
         public int TotalFilesCount
         {
-            get => _totalFilesCount;
-            private set => SetPropertyInUIThread(ref _totalFilesCount, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool IsTruncated => _filesPaths.Count < TotalFilesCount;
         public int TruncatedFilesCount
         {
-            get => _truncatedFilesCount;
-            private set => SetPropertyInUIThread(ref _truncatedFilesCount, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public void Merge(ManyDeletesInfo manyDeletesInfo)
@@ -75,7 +72,7 @@ namespace Infomaniak.kDrive.ViewModels
 
             SetPropertyInUIThread(ref _filesPaths, Cap(_filesPaths.Concat(addedPaths)), nameof(FilesPaths));
             TotalFilesCount += manyDeletesInfo.NbFiles;
-            TruncatedFilesCount = Math.Max(0, _totalFilesCount - _filesPaths.Count);
+            TruncatedFilesCount = Math.Max(0, TotalFilesCount - _filesPaths.Count);
             OnPropertyChangedInUIThread(nameof(IsTruncated));
         }
 
@@ -109,9 +106,7 @@ namespace Infomaniak.kDrive.ViewModels
     {
         private readonly List<ManyDeletesNotification> _queue = new();
         private readonly SemaphoreSlim _displaySemaphore = new(1, 1);
-        private ManyDeletesNotification? _current;
         private ManyDeletesNotification? _displayed;
-        private bool _isAcknowledging;
 
         private AppModel ViewModel => App.ServiceProvider.GetRequiredService<AppModel>();
 
@@ -128,19 +123,19 @@ namespace Infomaniak.kDrive.ViewModels
 
         public ManyDeletesNotification? CurrentManyDeleteNotification
         {
-            get => _current;
+            get => field;
             private set
             {
-                if (ReferenceEquals(_current, value))
+                if (ReferenceEquals(field, value))
                     return;
 
-                if (_current is not null)
-                    _current.PropertyChanged -= OnCurrentNotificationPropertyChanged;
+                if (field is not null)
+                    field.PropertyChanged -= OnCurrentNotificationPropertyChanged;
 
-                SetPropertyInUIThread(ref _current, value);
+                SetPropertyInUIThread(ref field, value);
 
-                if (_current is not null)
-                    _current.PropertyChanged += OnCurrentNotificationPropertyChanged;
+                if (field is not null)
+                    field.PropertyChanged += OnCurrentNotificationPropertyChanged;
 
                 RaiseInUIThread(NotificationChanged);
                 RequestDisplay();
@@ -149,8 +144,8 @@ namespace Infomaniak.kDrive.ViewModels
 
         public bool IsAcknowledging
         {
-            get => _isAcknowledging;
-            private set => SetPropertyInUIThread(ref _isAcknowledging, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         /// True while the view is asked to close the open dialog programmatically, so it can tell
@@ -301,7 +296,7 @@ namespace Infomaniak.kDrive.ViewModels
                         return false;
                     }
                 }
-               
+
                 _queue.Remove(notification);
 
 

@@ -25,49 +25,40 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class UpdateManager : UISafeObservableObject
     {
-        private bool _updateEnabled = false;
-        private bool _autoUpdateEnabled = false;
-        private DistributionChannel _currentChannel = DistributionChannel.Beta;
-        private AppVersion? _availableUpdate;
-        private bool _fetchingUpdate = false;
-        private bool _showNotification = false;
-
         public bool UpdateEnabled
         {
-            get => _updateEnabled;
-            set => SetPropertyInUIThread(ref _updateEnabled, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool AutoUpdateEnabled
         {
-            get => _autoUpdateEnabled;
-            set => SetPropertyInUIThread(ref _autoUpdateEnabled, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public DistributionChannel CurrentChannel
         {
-            get => _currentChannel;
-            set => SetPropertyInUIThread(ref _currentChannel, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = DistributionChannel.Prod;
+
         public AppVersion? AvailableUpdate
         {
-            get => _availableUpdate;
-            set
-            {
-                SetPropertyInUIThread(ref _availableUpdate, value);
-            }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool FetchingUpdate
         {
-            get => _fetchingUpdate;
-            set => SetPropertyInUIThread(ref _fetchingUpdate, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public bool ShowNotification
         {
-            get => _showNotification;
-            set => SetPropertyInUIThread(ref _showNotification, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public static async Task<bool> StartUpdate()

@@ -22,44 +22,39 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Account : UISafeObservableObject
     {
-        private string _name = "";
-        private DbId _dbId = -1;
-        private AccountId _id = 0;
-        private ObservableCollection<Drive> _drives = [];
-        private User _user;
         public Account(DbId dbId, User user)
         {
             DbId = dbId;
-            _user = user;
+            User = user;
         }
 
         public DbId DbId
         {
-            get => _dbId;
-            set => SetPropertyInUIThread(ref _dbId, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public User User
         {
-            get => _user;
-            set => SetPropertyInUIThread(ref _user, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
         public ObservableCollection<Drive> Drives
         {
-            get => _drives;
-            set => SetPropertyInUIThread(ref _drives, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = new ObservableCollection<Drive>();
 
         public string Name
         {
-            get => string.IsNullOrEmpty(_name) ? $"Account {_dbId}" : _name;
-            set => SetPropertyInUIThread(ref _name, value);
+            get => string.IsNullOrEmpty(field) ? $"Account {DbId}" : field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public AccountId Id
         {
-            get => _id;
-            set => SetPropertyInUIThread(ref _id, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
     }
 }

@@ -35,68 +35,14 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class Sync : UISafeObservableObject, ISync
     {
-        // Sync properties
-        private DbId _dbId;
-        private readonly Drive _drive;
-        private SyncPath _localPath = "";
-        private SyncPath _remotePath = "";
-        private NodeId _remoteNodeId = "";
-        private bool _supportOnlineMode = true;
-        private SyncStatus _syncStatus = SyncStatus.Paused;
-        private SyncStep _syncStep = SyncStep.None;
-        private SyncType _syncType = SyncType.Unknown;
-        private bool _isTypeOnline = false;
-        private ulong _nbItems = 0;
-
-        // Sync UI properties
-        private bool _showIncomingActivity = true;
-        private SyncErrorStates _syncErrorState = SyncErrorStates.Undefined;
-        private readonly ObservableCollection<SyncFileItem> _syncActivities = [];
-        private bool _syncTypeMigrationInProgress = false;
-        private SyncFileItem? _lastActivity;
-        private bool? _hasExcludedFolder = null;
-        private long? _cachedHydratedFileSize = null;
         private Task? _hasExcludedFolderLoadingTask = null;
         private Task<HydratedFileSizeResult>? _hydratedFileSizeTask = null;
         private readonly object _hydratedFileSizeLock = new();
 
-        public SyncProgress SyncProgress { get; } = new SyncProgress();
-
-        public SyncStep SyncStep
-        {
-            get => _syncStep;
-            set => SetPropertyInUIThread(ref _syncStep, value);
-        }
-        public ulong NbItems
-        {
-            get => _nbItems;
-            set => SetPropertyInUIThread(ref _nbItems, value);
-        }
-
-        public SyncStatus SyncStatus
-        {
-            get
-            {
-                if (_syncStatus == SyncStatus.Paused && !App.ServiceProvider.GetRequiredService<AppModel>().NetworkAvailable)
-                {
-                    return SyncStatus.Offline;
-                }
-
-                return _syncStatus;
-            }
-            set
-            {
-                if (SetPropertyInUIThread(ref _syncStatus, value) && (value == SyncStatus.Paused || value == SyncStatus.Stopped))
-                {
-                    AppModel.UIThreadDispatcher.TryEnqueue(ClearOngoingActivities);
-                }
-            }
-        }
-
         public Sync(DbId dbId, Drive drive)
         {
-            _dbId = dbId;
-            _drive = drive;
+            DbId = dbId;
+            Drive = drive;
 
             App.ServiceProvider.GetRequiredService<AppModel>().WhenAnyPropertyChanged("NetworkAvailable").Subscribe(appModel =>
             {
@@ -109,6 +55,156 @@ namespace Infomaniak.kDrive.ViewModels
 
             SyncActivities.CollectionChanged += SyncActivities_CollectionChanged;
         }
+
+
+        public SyncProgress SyncProgress { get; } = new SyncProgress();
+
+        public SyncStep SyncStep
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = SyncStep.None;
+
+        public ulong NbItems
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public SyncStatus SyncStatus
+        {
+            get
+            {
+                if (field == SyncStatus.Paused && !App.ServiceProvider.GetRequiredService<AppModel>().NetworkAvailable)
+                {
+                    return SyncStatus.Offline;
+                }
+
+                return field;
+            }
+            set
+            {
+                if (SetPropertyInUIThread(ref field, value) && (value == SyncStatus.Paused || value == SyncStatus.Stopped))
+                {
+                    AppModel.UIThreadDispatcher.TryEnqueue(ClearOngoingActivities);
+                }
+            }
+        } = SyncStatus.Paused;
+
+        public DbId DbId
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public SyncPath LocalPath
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
+        public SyncPath RemotePath
+        {
+            get => field;
+            set
+            {
+                // Ensure the path ends with a directory separator
+                if (!string.IsNullOrEmpty(field) && !field.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                {
+                    field += Path.DirectorySeparatorChar;
+                }
+                SetPropertyInUIThread(ref field, value);
+            }
+        } = string.Empty;
+
+        public NodeId RemoteNodeId
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
+        public bool SupportOnlineMode
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = true;
+
+        public SyncType SyncType
+        {
+            get => field;
+            set
+            {
+                SetPropertyInUIThread(ref field, value);
+                IsTypeOnline = value == SyncType.Online;
+            }
+        } = SyncType.Unknown;
+
+        public bool SyncTypeMigrationInProgress
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public bool IsTypeOnline
+        {
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public bool IsAdvanced => RemoteNodeId.Count() >= 1;
+
+
+        public ObservableCollection<SyncFileItem> SyncActivities
+        {
+            get => field;
+        } = [];
+
+        // The list of sync and node errors
+        public ObservableCollection<Error> SyncErrors = [];
+
+        public SyncErrorStates SyncErrorState
+        {
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
+        } = SyncErrorStates.Undefined;
+
+        public Drive Drive
+        {
+            get => field;
+            init => SetPropertyInUIThread(ref field, value);
+        }
+        IDrive ISync.Drive => Drive;
+
+        public SyncFileItem? LastActivity
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public bool ShowIncomingActivity
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = true;
+
+        public bool? HasExcludedFolder
+        {
+            get
+            {
+                if (field is null)
+                    RefreshHasExcludedFolder();
+                return field;
+            }
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public long? CachedHydratedFileSize
+        {
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        }
+
+        public string RescueFolderPath => System.IO.Path.Combine(LocalPath, App.Constants.Sync.RescueFolderName);
 
         private void SyncActivities_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -127,120 +223,6 @@ namespace Infomaniak.kDrive.ViewModels
                 LastActivity = null;
             }
         }
-
-        public DbId DbId
-        {
-            get => _dbId;
-            set => SetPropertyInUIThread(ref _dbId, value);
-        }
-
-        public SyncPath LocalPath
-        {
-            get => _localPath;
-            set => SetPropertyInUIThread(ref _localPath, value);
-
-        }
-
-        public SyncPath RemotePath
-        {
-            get => _remotePath;
-            set
-            {
-                // Ensure the path ends with a directory separator
-                if (!string.IsNullOrEmpty(_remotePath) && !_remotePath.EndsWith(Path.DirectorySeparatorChar.ToString()))
-                {
-                    _remotePath += Path.DirectorySeparatorChar;
-                }
-                SetPropertyInUIThread(ref _remotePath, value);
-            }
-        }
-
-        public NodeId RemoteNodeId
-        {
-            get => _remoteNodeId;
-            set => SetPropertyInUIThread(ref _remoteNodeId, value);
-        }
-
-        public bool SupportOnlineMode
-        {
-            get => _supportOnlineMode;
-            set => SetPropertyInUIThread(ref _supportOnlineMode, value);
-        }
-
-        public SyncType SyncType
-        {
-            get => _syncType;
-            set
-            {
-                SetPropertyInUIThread(ref _syncType, value);
-                SetPropertyInUIThread(ref _isTypeOnline, value == SyncType.Online, nameof(IsTypeOnline));
-            }
-        }
-
-        public bool SyncTypeMigrationInProgress
-        {
-            get => _syncTypeMigrationInProgress;
-            set
-            {
-                SetPropertyInUIThread(ref _syncTypeMigrationInProgress, value);
-            }
-        }
-
-        public bool IsTypeOnline => _isTypeOnline;
-
-        public bool IsAdvanced => RemoteNodeId.Count() >= 1;
-
-
-        public ObservableCollection<SyncFileItem> SyncActivities
-        {
-            get => _syncActivities;
-        }
-
-        // The list of sync and node errors
-        public ObservableCollection<Error> SyncErrors = [];
-
-        public SyncErrorStates SyncErrorState
-        {
-            get => _syncErrorState;
-            private set => SetPropertyInUIThread(ref _syncErrorState, value);
-        }
-
-        public Drive Drive
-        {
-            get => _drive;
-        }
-        IDrive ISync.Drive => _drive;
-
-        public SyncFileItem? LastActivity
-        {
-            get => _lastActivity;
-            set => SetPropertyInUIThread(ref _lastActivity, value);
-        }
-
-        public bool ShowIncomingActivity
-        {
-            get => _showIncomingActivity;
-            set => SetPropertyInUIThread(ref _showIncomingActivity, value);
-        }
-
-        public bool? HasExcludedFolder
-        {
-            get
-            {
-                if (_hasExcludedFolder is null)
-                    RefreshHasExcludedFolder();
-                return _hasExcludedFolder;
-            }
-            set => SetPropertyInUIThread(ref _hasExcludedFolder, value);
-        }
-
-        public long? CachedHydratedFileSize
-        {
-            get => _cachedHydratedFileSize;
-            set => SetPropertyInUIThread(ref _cachedHydratedFileSize, value);
-        }
-
-        public string RescueFolderPath => System.IO.Path.Combine(LocalPath, App.Constants.Sync.RescueFolderName);
 
         public readonly record struct HydratedFileSizeResult(ExitCode ExitCode, long Value);
 

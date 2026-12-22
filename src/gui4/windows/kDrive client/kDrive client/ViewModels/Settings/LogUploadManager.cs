@@ -26,24 +26,18 @@ namespace Infomaniak.kDrive.ViewModels
 {
     public class LogUploadManager : UISafeObservableObject
     {
-        private int _percentComplete = 0;
-        private LogUploadState _status = LogUploadState.None;
-        private DateTime _lastSuccessfullUpload = DateTime.MinValue;
-
-        private bool _uploadInProgress = false;
-
         public int PercentComplete
         {
-            get => _percentComplete;
-            set => SetPropertyInUIThread(ref _percentComplete, System.Math.Max(20, value));
+            get => field;
+            set => SetPropertyInUIThread(ref field, System.Math.Max(20, value));
         }
 
         public LogUploadState State
         {
-            get => _status;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _status, value);
+                SetPropertyInUIThread(ref field, value);
                 UploadInProgress = value switch
                 {
                     LogUploadState.Archiving => true,
@@ -54,19 +48,19 @@ namespace Infomaniak.kDrive.ViewModels
                 if (value == LogUploadState.Success)
                     LastSuccessfullUpload = DateTime.Now;
             }
-        }
+        } = LogUploadState.None;
 
         public bool UploadInProgress
         {
-            get => _uploadInProgress;
-            private set => SetPropertyInUIThread(ref _uploadInProgress, value);
+            get => field;
+            private set => SetPropertyInUIThread(ref field, value);
         }
 
         public DateTime LastSuccessfullUpload
         {
-            get => _lastSuccessfullUpload;
-            set => SetPropertyInUIThread(ref _lastSuccessfullUpload, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = DateTime.MinValue;
 
         public async Task StartUpload(bool includeArchivedLogs)
         {
