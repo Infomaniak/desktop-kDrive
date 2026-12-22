@@ -40,7 +40,7 @@ struct SynchroErrorsInformationBlockView: View {
         InformationBlockView(
             title: title,
             subtitle: AttributedString(KDriveLocalizable.informationBlockSynchroErrorSubtitle),
-            button: .init(title: KDriveLocalizable.buttonFixErrors, action: navigateToErrors)
+            button: .init(title: KDriveLocalizable.buttonShowErrors, action: navigateToErrors)
         )
     }
 

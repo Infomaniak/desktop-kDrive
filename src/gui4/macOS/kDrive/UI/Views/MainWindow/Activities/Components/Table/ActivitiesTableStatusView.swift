@@ -164,7 +164,7 @@ struct ActivitiesTableStatusView: View {
             }
         } else if status == .failed {
             Button(action: navigateToErrorsView) {
-                Label { Text(KDriveLocalizable.buttonFixErrors) } icon: { KDriveResources.warning.swiftUIImage }
+                Label { Text(KDriveLocalizable.buttonShowErrors) } icon: { KDriveResources.warning.swiftUIImage }
             }
         }
     }
