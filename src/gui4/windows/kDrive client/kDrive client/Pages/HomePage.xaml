@@ -372,12 +372,13 @@
 
         <!-- Upsell InfoBar -->
 
-        <upsell:UpsellInfoBar Margin="{StaticResource Infomaniak.Style.Thickness.Top.M}"
+        <upsell:UpsellInfoBar x:Name="HomeUpsellInfoBar"
+                              Margin="{StaticResource Infomaniak.Style.Thickness.Top.M}"
                               Grid.Column="0"
                               Grid.ColumnSpan="2"
                               Grid.Row="4"
                               HorizontalAlignment="Stretch"
                               Drive="{x:Bind ViewModel.SelectedSync.Drive, Mode=OneWay}"
-                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen, ViewModel.SelectedSync.Drive.IsAdmin, ViewModel.SelectedSync.Drive.PackIsFree, ViewModel.SelectedSync.Drive), Mode=OneWay, FallbackValue=Collapsed}" />
+                              Visibility="{x:Bind GetUpsellInfoBarVisibility(V4OnboardingInfoBar.IsOpen, HomeErrorInfoBar.ControlViewModel.IsOpen, HomeUpsellInfoBar.ViewModel.IsUpsellInfoBarVisible), Mode=OneWay, FallbackValue=Collapsed}" />
     </Grid>
 </Page>
