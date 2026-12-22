@@ -1047,7 +1047,7 @@ std::string AppServer::appUID() const {
 
 #if defined(KD_MACOS)
 namespace {
-ExitInfo liteSyncPermissionExitInfo(LiteSyncPermissionStatus status) {
+ExitInfo liteSyncPermissionExitInfo(const LiteSyncPermissionStatus status) {
     if (status == LiteSyncPermissionStatus::Ready) return ExitCode::Ok;
 
     return {ExitCode::SystemError,
