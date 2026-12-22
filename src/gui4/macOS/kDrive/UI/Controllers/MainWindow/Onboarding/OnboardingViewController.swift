@@ -34,9 +34,9 @@ final class OnboardingViewController: BaseViewController {
 
     private var bindStore = Set<AnyCancellable>()
 
-    init(user: UIUser?, steps: [OnboardingStep]?, initialStep: OnboardingStep?, onFinish: (@MainActor () -> Void)? = nil) {
+    init(user: UIUser?, steps: [OnboardingStep]?, initialStep: OnboardingStep?) {
         shouldGuessInitialStep = initialStep == nil
-        flowCoordinator = OnboardingFlowCoordinator(user: user, steps: steps, initialStep: initialStep, onFinish: onFinish)
+        flowCoordinator = OnboardingFlowCoordinator(user: user, steps: steps, initialStep: initialStep)
 
         contentView = NSView()
         animationsView = OnboardingAnimationsView(flowCoordinator: flowCoordinator)
