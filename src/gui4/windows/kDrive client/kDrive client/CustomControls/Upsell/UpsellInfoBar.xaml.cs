@@ -39,58 +39,85 @@ namespace Infomaniak.kDrive.CustomControls.Upsell
             set => SetValue(DriveProperty, value);
         }
 
-        private bool CanShowUpsell =>
-           (Drive?.IsAdmin ?? false) && (Drive?.PackIsFree ?? false);
-
-        private bool MyKsuiteInfoBarLoad =>
-           CanShowUpsell && (Drive?.PackUpsellTarget == UpsellTarget.MykSuiteToMykSuitePlus || Drive?.PackUpsellTarget == UpsellTarget.StandAloneToMykSuitePlus);
-
-        private bool KsuiteInfoBarLoad =>
-           CanShowUpsell && (Drive?.PackUpsellTarget == UpsellTarget.kSuiteUpgrade || Drive?.PackUpsellTarget == UpsellTarget.StandAloneTokSuitePro);
+        public UpsellInfoBarViewModel ViewModel { get; } = new();
 
         public UpsellInfoBar()
         {
             InitializeComponent();
+
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            if (Drive is not null)
-            {
-                Drive.PropertyChanged -= OnDrivePropertyChanged;
-                Drive.PropertyChanged += OnDrivePropertyChanged;
-            }
-            Bindings.Update();
+            ViewModel.Drive = Drive;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            if (Drive is not null)
-                Drive.PropertyChanged -= OnDrivePropertyChanged;
+            ViewModel.Drive = null;
         }
 
-        private static void OnDriveChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        private static void OnDriveChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
         {
-            var control = d as UpsellInfoBar;
-
-            if (control is null || !control.IsLoaded)
-                return;
-
-            if (e.OldValue is Drive oldDrive)
-                oldDrive.PropertyChanged -= control.OnDrivePropertyChanged;
-
-            if (e.NewValue is Drive newDrive)
-                newDrive.PropertyChanged += control.OnDrivePropertyChanged;
-
-            control.Bindings.Update();
+            if (sender is UpsellInfoBar control && control.IsLoaded)
+                control.ViewModel.Drive = (Drive?)args.NewValue;
         }
+    }
+
+    public class UpsellInfoBarViewModel : UISafeObservableObject
+    {
+        private Drive? _drive;
+
+        public Drive? Drive
+        {
+            get => _drive;
+            set
+            {
+                if (ReferenceEquals(_drive, value))
+                    return;
+
+                if (_drive is not null)
+                    _drive.PropertyChanged -= OnDrivePropertyChanged;
+
+                SetPropertyInUIThread(ref _drive, value);
+
+                if (_drive is not null)
+                    _drive.PropertyChanged += OnDrivePropertyChanged;
+
+                NotifyUpsellPropertiesChanged();
+            }
+        }
+
+        public bool CanShowUpsell =>
+            Drive is { IsAdmin: true, PackIsFree: true };
+
+        public bool MyKsuiteInfoBarLoad =>
+            CanShowUpsell && Drive?.PackUpsellTarget is
+                UpsellTarget.MykSuiteToMykSuitePlus or
+                UpsellTarget.StandAloneToMykSuitePlus;
+
+        public bool KsuiteInfoBarLoad =>
+            CanShowUpsell && Drive?.PackUpsellTarget is
+                UpsellTarget.kSuiteUpgrade or
+                UpsellTarget.StandAloneTokSuitePro;
+
+        public bool IsUpsellInfoBarVisible =>
+            MyKsuiteInfoBarLoad || KsuiteInfoBarLoad;
 
         private void OnDrivePropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(Drive.PackUpsellTarget) || e.PropertyName == nameof(Drive.PackIsFree) || e.PropertyName == nameof(Drive.IsAdmin))
-                Bindings.Update();
+            if (e.PropertyName is null or "" or nameof(Drive.PackUpsellTarget) or nameof(Drive.PackIsFree) or nameof(Drive.IsAdmin))
+                NotifyUpsellPropertiesChanged();
+        }
+
+        private void NotifyUpsellPropertiesChanged()
+        {
+            OnPropertyChangedInUIThread(nameof(CanShowUpsell));
+            OnPropertyChangedInUIThread(nameof(MyKsuiteInfoBarLoad));
+            OnPropertyChangedInUIThread(nameof(KsuiteInfoBarLoad));
+            OnPropertyChangedInUIThread(nameof(IsUpsellInfoBarVisible));
         }
     }
 }
