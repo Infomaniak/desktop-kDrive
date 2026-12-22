@@ -35,6 +35,8 @@
 #include "updater/updatemanager.h"
 
 #include "jobs/network/kDrive_API/searchjob.h"
+#include "jobs/network/kDrive_API/downloadjob.h"
+#include "jobs/network/jobexceptions.h"
 #include "jobs/network/kDrive_API/upload/loguploadjob.h"
 #include "jobs/network/kDrive_API/upload/upload_session/uploadsessioncanceljob.h"
 
@@ -88,6 +90,9 @@
 #include <fstream>
 #include <filesystem>
 #include <cstdint>
+#include <algorithm>
+#include <locale>
+#include <set>
 #ifdef Q_OS_UNIX
 #include <sys/resource.h>
 #endif
@@ -158,6 +163,12 @@ static constexpr std::int32_t singleApplicationMessageTimeoutMs = 5000;
 static const QString crashMsg = SharedTools::QtSingleApplication::tr("kDrive application will close due to a fatal error.");
 
 constexpr int32_t delayedActionMs = 1000;
+
+// The retry cadence and the retry budget of the file opening signals sent to the client interface: a flow started
+// by a cold launch begins while the client is still connecting (an invalid link fails immediately), and the
+// signals emitted in that window must be buffered until the client connects instead of being dropped.
+constexpr int32_t fileOpeningSignalRetryMs = 500;
+constexpr int32_t maxFileOpeningSignalRetries = 120;
 
 // Helpers for displaying messages. Note that there is no console on Windows.
 #if defined(KD_WINDOWS)
@@ -588,7 +599,9 @@ void AppServer::init() {
     connect(&_restartSyncsTimer, &QTimer::timeout, this, &AppServer::onRestartSyncs);
     _restartSyncsTimer.start(RESTART_SYNCS_INTERVAL);
 
-    // Process a file opening URL received at startup, once the syncs have been started.
+    // Process a file opening URL received at startup, once the syncs have been started. The flow may begin while the
+    // client of a cold launch is still connecting: the file opening signals are buffered until the client connects
+    // (see sendFileOpeningSignalWithRetry).
     if (!_openFileUrlStr.isEmpty()) {
         QTimer::singleShot(delayedActionMs, this, [this]() { onOpenFileDeeplinkReceived(_openFileUrlStr); });
     }
@@ -1295,20 +1308,12 @@ void AppServer::onSendNotifAsked(const QString &title, const QString &message) {
 }
 
 void AppServer::onOpenFileDeeplinkReceived(const QString &urlStr) {
-    /* TODO: Re enable after 4.1.1
-    *
-#if defined(KD_LINUX)
-    // TODO: When this feature is implemented on Linux, show the kdrive://open lines of optionsC (--help) there again.
-    LOG_ERROR(_logger, "Opening a file from a link is not supported on Linux: '" << urlStr.toStdString() << "'");
-#else
     LOG_INFO(_logger, "File opening deeplink received: '" << urlStr.toStdString() << "'");
 
     // The handler is owned by the file opening job registry; it unregisters itself once the request has been
     // processed, which releases the last owning reference and destroys it.
     const auto handler = std::make_shared<FileOpeningHandler>(this, urlStr.toStdString());
     handler->queueOpenFileJob();
-#endif
-     */
 }
 
 void AppServer::onAuthorizationCodeReceived(const QString &code, const QString &state) {
@@ -1327,12 +1332,45 @@ void AppServer::sendShowNotification(const QString &title, const QString &messag
 }
 
 void AppServer::sendFileOpeningStatus(const UniqueId jobId, const FileOpeningPhase phase, const int8_t percent,
-                                      const CommString &itemName) const {
+                                      const CommString &itemName, const CommString &itemPath, const int64_t receivedBytes,
+                                      const int64_t totalBytes) const {
     // Inform the client interface of the state of the file opening request, so that a pop-up window can be displayed,
     // updated, or closed.
-    if (_commManager) {
-        _commManager->sendGuiSignal(std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName));
+    if (!_commManager) return;
+    sendFileOpeningSignalWithRetry(
+            [jobId, phase, percent, itemName, itemPath, receivedBytes, totalBytes] {
+                return std::make_shared<SignalFileOpeningStatusJob>(jobId, phase, percent, itemName, itemPath, receivedBytes,
+                                                                    totalBytes);
+            },
+            maxFileOpeningSignalRetries);
+}
+
+void AppServer::sendFileOpeningFailure(const UniqueId jobId, const FileOpeningPhase failurePhase) const {
+    // Inform the client interface that the file opening request failed: its pop-up window is replaced by a final
+    // failure window, which suggests to open the item from the web interface.
+    if (!_commManager) return;
+    sendFileOpeningSignalWithRetry(
+            [jobId, failurePhase] { return std::make_shared<SignalFileOpeningStatusJob>(jobId, failurePhase); },
+            maxFileOpeningSignalRetries);
+}
+
+void AppServer::sendFileOpeningSignalWithRetry(const std::function<std::shared_ptr<AbstractGuiJob>()> &signalFactory,
+                                               const int32_t remainingAttempts) const {
+    // A file opening flow started by a cold launch is processed while the client is still connecting: the reply of
+    // an invalid link fails immediately, and the signals emitted before the client connected would be dropped by
+    // sendGuiSignal, which snapshots the connected channels without buffering. Buffer the signal instead by
+    // retrying for a bounded time until a client connects.
+    if (!_commManager->hasActiveGuiConnection()) {
+        if (remainingAttempts <= 0) {
+            LOGW_WARN(_logger, L"Dropping a file opening signal: no client connected after the bounded retry period");
+            return;
+        }
+        QTimer::singleShot(fileOpeningSignalRetryMs, this, [this, signalFactory, remainingAttempts] {
+            sendFileOpeningSignalWithRetry(signalFactory, remainingAttempts - 1);
+        });
+        return;
     }
+    _commManager->sendGuiSignal(signalFactory());
 }
 
 ExitInfo AppServer::cancelFileOpeningJob(const UniqueId jobId) {
@@ -1364,15 +1402,16 @@ Count AppServer::fileOpeningJobCount() const {
 }
 
 void AppServer::dispatchFileOpeningStatus(const std::shared_ptr<FileOpeningHandler> &handler, const FileOpeningPhase phase,
-                                          const int8_t percent, const CommString &itemName) {
+                                          const int8_t percent, const CommString &itemName, const CommString &itemPath,
+                                          const int64_t receivedBytes, const int64_t totalBytes) {
     // Invoked on a job manager worker thread: hand the state over to the application thread. The weak reference lets
     // the queued call be discarded if the flow has been processed and its handler destroyed in the meantime.
     const std::weak_ptr<FileOpeningHandler> weakHandler = handler;
     (void) QMetaObject::invokeMethod(
             this,
-            [weakHandler, phase, percent, itemName] {
+            [weakHandler, phase, percent, itemName, itemPath, receivedBytes, totalBytes] {
                 if (const auto handler = weakHandler.lock()) {
-                    handler->onFileOpeningStatus(phase, percent, itemName);
+                    handler->onFileOpeningStatus(phase, percent, itemName, itemPath, receivedBytes, totalBytes);
                 }
             },
             Qt::QueuedConnection);

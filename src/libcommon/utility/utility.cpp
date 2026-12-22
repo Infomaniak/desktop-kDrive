@@ -28,6 +28,7 @@
 #include <system_error>
 #include <sys/types.h>
 
+#include <array>
 #include <fstream>
 #include <random>
 #include <regex>

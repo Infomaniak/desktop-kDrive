@@ -5,8 +5,8 @@
   Project: kDrive Desktop
   Locale: nb, Norwegian Bokmål
   Tagged: windows
-  Exported by: Herve Eruam
-  Exported at: Wed, 02 Dec 2026 10:57:31 +0100 
+  Exported by: Luc Guyot
+  Exported at: Mon, 21 Dec 2026 16:06:57 +0100 
   --> 
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -764,12 +764,10 @@ Endringene dine vil bli synkronisert senere.</value>
     <value>Fil reddet</value> 
   </data> 
   <data name="errFileTooBigAdminDescription" xml:space="preserve"> 
-    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt support for å låse opp grensen.</value> 
+    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigDescription" xml:space="preserve"> 
-    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).
-Kontakt administratoren din for å øke filstørrelsesgrensen.</value> 
+    <value>Denne filen overskrider maksimal tillatt størrelse (1 TB).</value> 
   </data> 
   <data name="errFileTooBigTitle" xml:space="preserve"> 
     <value>Fil for stor</value> 
@@ -949,12 +947,6 @@ Synkroniseringen gjenopptas automatisk når tilkoblingen er gjenopprettet.</valu
   <data name="fileExistsErrorTitle" xml:space="preserve"> 
     <value>Filen finnes allerede</value> 
   </data> 
-  <data name="fileOpeningDownloadButton" xml:space="preserve"> 
-    <value>Last ned fra kDrive</value> 
-  </data> 
-  <data name="fileOpeningDownloadFailureMessage" xml:space="preserve"> 
-    <value>Nedlastingen av elementet mislyktes. Prøv på nytt.</value> 
-  </data> 
   <data name="fileOpeningDownloadProgress" xml:space="preserve"> 
     <value>%@ av %@</value> 
   </data> 
@@ -966,9 +958,12 @@ Synkroniseringen gjenopptas automatisk når tilkoblingen er gjenopprettet.</valu
   </data> 
   <data name="fileOpeningFailureTitle" xml:space="preserve"> 
     <value>Kan ikke åpne filen</value> 
-  </data> 
+  </data>  
   <data name="fileOpeningNotFoundMessage" xml:space="preserve"> 
     <value>Det forespurte elementet ble ikke funnet.</value> 
+  </data> 
+  <data name="fileOpeningWaitingSyncMessage" xml:space="preserve"> 
+    <value>Denne varen er ikke synkronisert ennå. Det kan ta litt tid å synkronisere den.</value> 
   </data> 
   <data name="fileSyncMode" xml:space="preserve"> 
     <value>Filsynkroniseringsmodus</value> 
@@ -1030,10 +1025,7 @@ Den åpnes i kDrive på nettet.</value>
   </data> 
   <data name="kSuiteOfferUrl" xml:space="preserve"> 
     <value>https://www.infomaniak.com/en/ksuite</value> 
-  </data> 
-  <data name="kSuiteProUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/ksuite-pro</value> 
-  </data> 
+  </data>  
   <data name="ksuiteProBannerDescription" xml:space="preserve"> 
     <value>Skape og samarbeide uten grenser</value> 
   </data> 
@@ -1385,8 +1377,8 @@ Hva vil du gjøre?</value>
     <value>og et annet element</value> 
   </data> 
   <data name="manyDeleteDialogOtherPlaceholder-plural" xml:space="preserve"> 
-    <value>og %@ andre elementer</value> 
-  </data> 
+    <value>og %lld andre elementer</value> 
+  </data>   
   <data name="manyDeleteDialogSoftLimitContent" xml:space="preserve"> 
     <value>Disse filene kan fortsatt gjenopprettes fra papirkurven i kDrive.</value> 
   </data> 
@@ -1401,6 +1393,18 @@ Hva vil du gjøre?</value>
 
 Analyse av disse dataene lar teamet vårt kontinuerlig forbedre programmets grensesnitt.</value> 
   </data> 
+  <data name="menuSyncPause" xml:space="preserve"> 
+    <value>Sett på pause</value> 
+  </data> 
+  <data name="menuSyncPauseAll" xml:space="preserve"> 
+    <value>Sett alle på pause</value> 
+  </data> 
+  <data name="menuSyncResume" xml:space="preserve"> 
+    <value>Fortsett</value> 
+  </data> 
+  <data name="menuSyncResumeAll" xml:space="preserve"> 
+    <value>Fortsett alle</value> 
+  </data> 
   <data name="moveCancelErrorTitle" xml:space="preserve"> 
     <value>Flytting avbrutt</value> 
   </data> 
@@ -1409,10 +1413,7 @@ Analyse av disse dataene lar teamet vårt kontinuerlig forbedre programmets gren
   </data> 
   <data name="moveDeletedFilesToRecycleBinWarning" xml:space="preserve"> 
     <value>Noen elementer kan ikke flyttes.</value> 
-  </data> 
-  <data name="mykSuiteUpsellLink" xml:space="preserve"> 
-    <value>https://www.infomaniak.com/en/ksuite/myksuite</value> 
-  </data> 
+  </data>  
   <data name="myksuitePlusBannerDescription" xml:space="preserve"> 
     <value>Mer lagringsplass og flere funksjoner med my kSuite+</value> 
   </data> 
@@ -1719,7 +1720,7 @@ Internettforbindelse kreves for å åpne dem.</value>
   </data> 
   <data name="syncStatusPropagating-plural" xml:space="preserve"> 
     <value>%@ elementer synkronisert av totalt %@</value> 
-  </data> 
+  </data>   
   <data name="syncSuccessTooltip" xml:space="preserve"> 
     <value>Synkronisert</value> 
   </data> 

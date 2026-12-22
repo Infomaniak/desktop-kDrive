@@ -28,8 +28,6 @@ namespace Infomaniak.kDrive.ViewModels
     public class Onboarding : UISafeObservableObject, IAsyncDisposable
     {
         private readonly IServerCommService _serverCommService;
-        private OAuth2State _currentOAuth2State = OAuth2State.None;
-        private User? _selectedUser = null;
         private Task? _driveAvailableWatcherTask;
         private CancellationTokenSource? _driveAvailableWatcherCts;
 
@@ -44,14 +42,14 @@ namespace Infomaniak.kDrive.ViewModels
 
         public OAuth2State CurrentOAuth2State
         {
-            get => _currentOAuth2State;
-            set => SetPropertyInUIThread(ref _currentOAuth2State, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = OAuth2State.None;
 
         public User? SelectedUser
         {
-            get => _selectedUser;
-            set => SetPropertyInUIThread(ref _selectedUser, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public async ValueTask DisposeAsync()

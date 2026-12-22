@@ -64,8 +64,9 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
 
         //! Returns true if `urlStr` is a file opening URL, i.e. "kdrive://open/...".
         static bool isFileOpeningDeeplink(const std::string &urlStr);
-        //! Returns true if `path` designates executable content that must be revealed in its parent folder instead of
-        //! being launched.
+        //! Returns true if `path` designates content that must not be handed to the system: executable content that
+        //! would be launched, or a link that the system would follow (a symlink, a macOS alias, a junction), whose
+        //! target the flow does not control. Such an item is revealed in its parent folder instead.
         static bool shouldOpenParentFolder(const SyncPath &path);
         //! Returns the maximum number of file-opening flows that may run concurrently. A running flow holds one
         //! job-pool worker while it waits (for the item to be synchronized, then for its download) and needs one more
@@ -82,18 +83,24 @@ class FileOpeningHandler : public std::enable_shared_from_this<FileOpeningHandle
         void onOpenFileJobFinished(OpenFileJob::Outcome outcome, const SyncPath &localPath, SyncDbId syncDbId);
         [[nodiscard]] ExitInfo openLocalItem(const SyncPath &localPath, SyncDbId syncDbId);
         [[nodiscard]] bool isSyncEngineRunning(SyncDbId syncDbId) const;
-        void notifyUser(const QString &message) const;
         void handleFileOpeningSuccess();
-        void handleFileOpeningFailure(const QString &userMessage);
+        //! Reports the failure of the request to the client interface, which shows its failure window with it. The
+        //! failure phase (Failed or NotFound) drives the content of the window, which is final and suggests to open
+        //! the item from the web interface.
+        void handleFileOpeningFailure(FileOpeningPhase failurePhase);
         void handleFileOpeningCanceled();
-        //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with the
-        //! name of the item being opened, to the client interface.
-        void onFileOpeningStatus(FileOpeningPhase phase, int8_t percent, const CommString &itemName) const;
+        //! Invoked on the application thread when the OpenFileJob has reported a new state: forwards it, along with
+        //! the name of the item being opened, the path of its parent folder, and the download progress in bytes, to
+        //! the client interface.
+        void onFileOpeningStatus(FileOpeningPhase phase, int8_t percent, const CommString &itemName, const CommString &itemPath,
+                                 int64_t receivedBytes, int64_t totalBytes) const;
 
         AppServer *_appServer{nullptr};
         std::string _url;
         UniqueId _jobId{0};
-        std::weak_ptr<OpenFileJob> _job;
+        //! The job is kept alive until the handler is destroyed: `cancel()` must reach it, and the callbacks of the
+        //! job hold back references to the handler, which must therefore outlive them.
+        std::shared_ptr<OpenFileJob> _job;
 
         friend class AppServer;
 };

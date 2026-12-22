@@ -804,6 +804,27 @@
 /* loco:699c56142c8d937001054c82 */
 "fileExistsErrorTitle" = "Filen eksisterer allerede";
 
+/* loco:6afdd20a9ee4cf55660ee934 */
+"fileOpeningDownloadProgress" = "%@ ud af %@";
+
+/* loco:6afdd1cddf6d796ad70d8a52 */
+"fileOpeningDownloadTitle" = "Download";
+
+/* loco:6afec1b2af0fa7297e057c14 */
+"fileOpeningFailureExplanation" = "Du kan selv downloade den fra kDrive i din browser.";
+
+/* loco:6afebbdb99829c3b5d0dfa94 */
+"fileOpeningFailureTitle" = "Filen kan ikke åbnes";
+
+/* loco:6afec9ed750a9c1b47035899 */
+"fileOpeningNotFoundMessage" = "Det ønskede emne kunne ikke findes.";
+
+/* loco:6b16e538dc38eaaf2500aef4 */
+"fileOpeningWaitingSyncMessage" = "Denne vare er endnu ikke synkroniseret. Det kan tage lidt tid at synkronisere den.";
+
+/* loco:6b2411ca9cc68315c1088902 */
+"fileOpeningWindowTitle" = "kDrive";
+
 /* loco:698b05aa9eefd9ba070ce4a2 */
 "fileSyncMode" = "Filsynkroniseringstilstand";
 
@@ -1095,6 +1116,9 @@
 /* loco:698c49120217e0fe6308b0c2 */
 "labelSyncLocation" = "Placering";
 
+/* loco:69c27b2e42605e30f007df82 */
+"labelSyncYourKDrive" = "Synkroniser dine kDrive på denne enhed";
+
 /* loco:69bbf39c8b5d154c9b0e76b2 */
 "labelSyncedFolders" = "Synkroniserede mapper";
 
@@ -1104,6 +1128,9 @@
 /* loco:698aeefb604e522161001392 */
 "labelTime" = "Tid";
 
+/* loco:69c2774e813277b70601f2c2 */
+"labelWelcomeToKDrive" = "Velkommen til kDrive";
+
 /* loco:69a6994cc60d93f50404f812 */
 "labelXoverY" = "%@ af %@";
 
@@ -1112,12 +1139,6 @@
 
 /* loco:698b0dd551a7a263e6030a72 */
 "languageSetting" = "Sprog";
-
-/* loco:69c27b2e42605e30f007df82 */
-"labelSyncYourKDrive" = "Synkroniser dine kDrive på denne enhed";
-
-/* loco:69c2774e813277b70601f2c2 */
-"labelWelcomeToKDrive" = "Velkommen til kDrive";
 
 /* loco:698b02fbc4b83479960bbf92 */
 "largeFolderRecommendation" = "Den fulde mappe er stor.\nFor at fremskynde overførslen anbefaler vi at sende kun den seneste kDrive-session.";
@@ -1175,6 +1196,9 @@
 
 /* loco:6a6c9c3be4819f7c890366e2 */
 "manyDeleteDialogHardLimitSecondary" = "Slet også online";
+
+/* loco:6aa7c1de7938f04545000332 */
+"manyDeleteDialogOtherPlaceholder" = "og et andet element";
 
 /* loco:6a6c9cb7e46a51ff3e04e779 */
 "manyDeleteDialogSoftLimitContent" = "Disse filer kan stadig gendannes fra kDrive-papirkurven.";

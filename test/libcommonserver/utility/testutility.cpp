@@ -706,7 +706,7 @@ void TestUtility::testWriteFileIfChanged() {
     };
     // A rewrite replaces the file with a new one: its inode tells whether it was written.
     const auto inode = [&path] {
-        struct stat fileStat{};
+        struct stat fileStat {};
         CPPUNIT_ASSERT_EQUAL(0, stat(path.c_str(), &fileStat));
         return fileStat.st_ino;
     };

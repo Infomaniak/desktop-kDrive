@@ -26,7 +26,12 @@ namespace KDC {
 //! "kdrive://open/..." deeplink, and to close the corresponding pop-up window once the request has been processed.
 class SignalFileOpeningStatusJob : public AbstractGuiJob {
     public:
-        explicit SignalFileOpeningStatusJob(UniqueId jobId, FileOpeningPhase phase, int8_t percent, const CommString &itemName);
+        explicit SignalFileOpeningStatusJob(UniqueId jobId, FileOpeningPhase phase, int8_t percent, const CommString &itemName,
+                                            const CommString &itemPath, int64_t receivedBytes, int64_t totalBytes);
+        //! Failure status: reports the failure of the request, with the failure phase (Failed or NotFound). The
+        //! client interface shows its failure window with it: the window is final and suggests to open the item
+        //! from the web interface.
+        explicit SignalFileOpeningStatusJob(UniqueId jobId, FileOpeningPhase failurePhase);
 
     private:
         ExitInfo deserializeInputParms() override { return ExitCode::Ok; }
@@ -38,6 +43,9 @@ class SignalFileOpeningStatusJob : public AbstractGuiJob {
         FileOpeningPhase _phase{FileOpeningPhase::Finished};
         int8_t _percent{-1};
         CommString _itemName;
+        CommString _itemPath;
+        int64_t _receivedBytes{-1};
+        int64_t _totalBytes{-1};
 };
 
 } // namespace KDC

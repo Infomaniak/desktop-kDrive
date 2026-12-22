@@ -7,7 +7,7 @@ if(WIN32)
     set(CLIENT_PATH "${CMAKE_SOURCE_DIR}/src/gui4/windows/kDrive client")
     set(CLIENT_PROJECT "${CLIENT_PATH}/kDrive client/kDrive client.csproj")
     set(CLIENT_BOOTSTRAP_PROJECT "${CLIENT_PATH}/Bootstrapper/Bootstrapper.csproj")
-    set(CLIENT_OUTPUT_DIRECTORY "${CLIENT_PATH}/kDrive client/bin/x64/${CMAKE_BUILD_TYPE}/net9.0-windows10.0.19041/win-x64")
+    set(CLIENT_OUTPUT_DIRECTORY "${CLIENT_PATH}/kDrive client/bin/x64/${CMAKE_BUILD_TYPE}/net10.0-windows10.0.19041.0/win-x64")
     set(CLIENT_STAMP_NAME "client_build.stamp")
     set(CLIENT_STAMP "${CLIENT_DEST}/${CLIENT_STAMP_NAME}")
 

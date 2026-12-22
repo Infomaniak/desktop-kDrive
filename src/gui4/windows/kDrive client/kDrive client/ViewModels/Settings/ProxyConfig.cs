@@ -16,62 +16,61 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 using Infomaniak.kDrive.Types;
+using System;
 
 namespace Infomaniak.kDrive.ViewModels
 {
     public class ProxyConfig : UISafeObservableObject
     {
-        private ProxyType _type = ProxyType.None;
-        private string _hostName = "";
-        private int _port = 0;
-        private bool _needsAuth = false;
-        private string _user = "";
-        private string _pwd = "";
-        public bool _manualConfigurationRequired = false;
-        public bool ManualConfigrationRequired
+        public bool ManualConfigurationRequired
         {
-            get => _manualConfigurationRequired;
-            set => SetPropertyInUIThread(ref _manualConfigurationRequired, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
 
         public ProxyType Type
         {
-            get => _type;
+            get => field;
             set
             {
-                SetPropertyInUIThread(ref _type, value);
+                SetPropertyInUIThread(ref field, value);
                 UpdateManualConfigurationRequired();
             }
-        }
+        } = ProxyType.None;
+
         public string HostName
         {
-            get => _hostName;
-            set => SetPropertyInUIThread(ref _hostName, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
         public int Port
         {
-            get => _port;
-            set => SetPropertyInUIThread(ref _port, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
+
         public bool NeedsAuth
         {
-            get => _needsAuth;
-            set => SetPropertyInUIThread(ref _needsAuth, value);
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
         }
+
         public string User
         {
-            get => _user;
-            set => SetPropertyInUIThread(ref _user, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
+
         public string Pwd
         {
-            get => _pwd;
-            set => SetPropertyInUIThread(ref _pwd, value);
-        }
+            get => field;
+            set => SetPropertyInUIThread(ref field, value);
+        } = string.Empty;
 
         private void UpdateManualConfigurationRequired()
         {
-            ManualConfigrationRequired = Type == ProxyType.HTTP;
+            ManualConfigurationRequired = Type == ProxyType.HTTP;
         }
 
         internal ProxyConfig Clone()
