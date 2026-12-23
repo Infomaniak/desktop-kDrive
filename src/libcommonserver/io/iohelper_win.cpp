@@ -1398,7 +1398,7 @@ bool IoHelper::getValidDataLength(const SyncPath &path, uint64_t &validDataLengt
                 LOGW_DEBUG(logger(), L"Error in DeviceIoControl(FSCTL_QUERY_FILE_REGIONS) for "
                                              << Utility::formatSyncPath(path) << L": " << utility_base::getErrorMessage(error));
                 ioError = dWordError2ioError(error, logger());
-                return isExpectedError(ioError);
+                return ioError == IoError::Success;
         }
     }
 
