@@ -84,9 +84,11 @@ class SnapshotItem {
         }
 
         void copyExceptChildren(const SnapshotItem &other);
-        void addChild(const std::shared_ptr<SnapshotItem> child);
-        void removeChild(const std::shared_ptr<SnapshotItem> child);
+        void addChild(const std::shared_ptr<SnapshotItem> &child);
+        void removeChild(const std::shared_ptr<SnapshotItem> &child);
         void removeAllChildren();
+        [[nodiscard]] std::shared_ptr<SnapshotItem> findChildByNormalizedName(const SyncName &name,
+                                                                              const NodeId &excludedId) const;
 
     protected:
         NodeId _id;
@@ -106,6 +108,13 @@ class SnapshotItem {
         bool _canWrite = true;
         bool _canShare = true;
         std::unordered_set<std::shared_ptr<SnapshotItem>> _children;
+
+        using ChildrenByName = std::unordered_multimap<SyncName, std::shared_ptr<SnapshotItem>>;
+        static constexpr size_t childIndexThreshold = 64;
+
+        void resetChildrenIndex() { _childrenByName.reset(); }
+        mutable std::unique_ptr<ChildrenByName> _childrenByName;
+
         mutable SyncPath _path; // The item relative path. Cached value. To use only on a snapshot copy, not a real time one.
 
         [[nodiscard]] SyncPath path() const { return _path; }
