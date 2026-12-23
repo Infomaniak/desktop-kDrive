@@ -1402,7 +1402,7 @@ bool IoHelper::getValidDataLength(const SyncPath &path, uint64_t &validDataLengt
         }
     }
 
-    if (output.RegionEntryCount > 0 && output.Region[0].FileOffset == 0) {
+    if (output.RegionEntryCount > 0 && output.Region[0].FileOffset == 0 && output.Region[0].Usage != 0) {
         validDataLength = static_cast<uint64_t>(output.Region[0].Length);
     }
     return true;
