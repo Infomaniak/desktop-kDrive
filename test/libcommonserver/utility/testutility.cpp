@@ -126,7 +126,7 @@ void TestUtility::testIsCreationDateValid(void) {
 #if defined(KD_MACOS)
     // 443779200 correspond to "Tuesday 24 January 1984 08:00:00" which is a default date set by macOS
     CPPUNIT_ASSERT_MESSAGE("Creation date should not be valid when it is 443779200 (Default on MacOs).",
-                           !Utility::isCreationDateValid(Utility::placeholderCreationDate));
+                           !Utility::isCreationDateValid(Utility::macOsPlaceholderCreationDate));
 #endif
     auto currentTime = std::chrono::system_clock::now();
     auto currentTimePoint = std::chrono::time_point_cast<std::chrono::seconds>(currentTime);

@@ -493,9 +493,9 @@ ExitCode ComputeFSOperationWorker::inferChangesFromDb(NodeIdSet &localIdsSet, No
     return ExitCode::Ok;
 }
 
-ExitCode ComputeFSOperationWorker::exploreSnapshotTree(ReplicaSide side, const NodeIdSet &idsSet) {
+ExitCode ComputeFSOperationWorker::exploreSnapshotTree(const ReplicaSide side, const NodeIdSet &idsSet) {
     const std::shared_ptr<const Snapshot> snapshot = _syncPal->snapshot(side);
-    std::shared_ptr<FSOperationSet> opSet = _syncPal->operationSet(side);
+    const std::shared_ptr<FSOperationSet> opSet = _syncPal->operationSet(side);
 
     NodeIdSet remainingDbIds;
     snapshot->ids(remainingDbIds);
@@ -507,8 +507,8 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(ReplicaSide side, const N
     // Explore the tree twice:
     // First compute operations only for directories
     // Then compute operations for files
-    for (int i = 0; i <= 1; i++) {
-        bool checkOnlyDir = i == 0;
+    for (auto i = 0; i <= 1; i++) {
+        const bool checkOnlyDir = i == 0;
 
         auto snapIdIt = remainingDbIds.begin();
         while (snapIdIt != remainingDbIds.end()) {
@@ -568,16 +568,18 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(ReplicaSide side, const N
 
             const auto createdAt = snapshot->createdAt(nodeId);
             auto modificationTime = snapshot->lastModified(nodeId);
-            if (!Utility::isCreationDateValid(createdAt)) {
-                LOGW_SYNCPAL_INFO(_logger,
-                                  L"Ignoring item with invalid creation time: " << Utility::formatSyncPath(snapshotPath));
-                continue;
-            }
-            if (side == ReplicaSide::Local && !checkAndFixLocalTimestamp(type, createdAt, _syncPal->localPath() / snapshotPath,
-                                                                         snapshot->isLink(nodeId), modificationTime)) {
-                // If we failed to fix the local timestamp, the operations on the file are ignored. Continue processing other
-                // items.
-                continue;
+            if (side == ReplicaSide::Local && type == NodeType::File) {
+                if (!Utility::isCreationDateValid(createdAt)) {
+                    LOGW_SYNCPAL_INFO(_logger,
+                                      L"Ignoring item with invalid creation time: " << Utility::formatSyncPath(snapshotPath));
+                    continue;
+                }
+                if (!checkAndFixLocalTimestamp(type, createdAt, _syncPal->localPath() / snapshotPath, snapshot->isLink(nodeId),
+                                               modificationTime)) {
+                    // If we failed to fix the local timestamp, the operations on the file are ignored. Continue processing other
+                    // items.
+                    continue;
+                }
             }
 
             // Create operation
