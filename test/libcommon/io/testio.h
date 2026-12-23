@@ -75,6 +75,10 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testOpenFileAccessDenied);
         CPPUNIT_TEST(testOpenFileNonExisting);
         CPPUNIT_TEST(testOpenLockedFileRemovedBeforeTimedOut);
+#if defined(KD_WINDOWS)
+        CPPUNIT_TEST(testOpenPreallocatedFile);
+        CPPUNIT_TEST(testOpenFullyWrittenFileWithActiveWriter);
+#endif
         CPPUNIT_TEST(testSetFileDates);
         CPPUNIT_TEST(testSetLastModifiedTime);
         CPPUNIT_TEST(testGetDirectorySize);
@@ -159,6 +163,10 @@ class TestIo : public CppUnit::TestFixture, public TestBase {
         void testOpenFileAccessDenied();
         void testOpenFileNonExisting();
         void testOpenLockedFileRemovedBeforeTimedOut();
+#if defined(KD_WINDOWS)
+        void testOpenPreallocatedFile();
+        void testOpenFullyWrittenFileWithActiveWriter();
+#endif
         void testCheckIfPathExistsMixedSeparators();
 
         void testSetFileDates();

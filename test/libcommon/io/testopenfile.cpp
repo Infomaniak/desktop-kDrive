@@ -20,6 +20,11 @@
 #include "test_utility/testhelpers.h"
 #include "test_utility/timeouthelper.h"
 
+#if defined(KD_WINDOWS)
+#include <windows.h>
+
+#include <memory>
+#endif
 #include <thread>
 using namespace CppUnit;
 
@@ -115,4 +120,72 @@ void TestIo::testOpenLockedFileRemovedBeforeTimedOut() {
     CPPUNIT_ASSERT(checkContent(file));
     file.close();
 }
+
+#if defined(KD_WINDOWS)
+namespace {
+
+auto openWriter(const SyncPath &path) {
+    const auto closeHandle = [](HANDLE handle) { (void) CloseHandle(handle); };
+    const auto handle = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    CPPUNIT_ASSERT(handle != INVALID_HANDLE_VALUE);
+    return std::unique_ptr<void, decltype(closeHandle)>(handle, closeHandle);
+}
+
+} // namespace
+
+void TestIo::testOpenPreallocatedFile() {
+    const LocalTemporaryDirectory tempDir("testOpenPreallocatedFile");
+    const auto path = tempDir.path() / "preallocated.txt";
+    auto writer = openWriter(path);
+
+    constexpr DWORD fileSize = 64 * 1024;
+    LARGE_INTEGER endOffset{};
+    endOffset.QuadPart = fileSize;
+    // Extend EOF without writing any valid data, as a copy can do before its first write.
+    CPPUNIT_ASSERT(SetFilePointerEx(writer.get(), endOffset, nullptr, FILE_BEGIN));
+    CPPUNIT_ASSERT(SetEndOfFile(writer.get()));
+
+    std::ifstream file;
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), IoHelper::openFile(path, file, 0));
+    CPPUNIT_ASSERT(!file.is_open());
+
+    constexpr char prefix = 'x';
+    DWORD written = 0;
+    CPPUNIT_ASSERT(SetFilePointerEx(writer.get(), LARGE_INTEGER{}, nullptr, FILE_BEGIN));
+    CPPUNIT_ASSERT(WriteFile(writer.get(), &prefix, 1, &written, nullptr));
+    CPPUNIT_ASSERT_EQUAL(DWORD{1}, written);
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), IoHelper::openFile(path, file, 0));
+    CPPUNIT_ASSERT(!file.is_open());
+
+    writer.reset();
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), IoHelper::openFile(path, file, 0));
+    std::string content(fileSize, '\1');
+    CPPUNIT_ASSERT(file.read(content.data(), static_cast<std::streamsize>(content.size())));
+    std::string expected(fileSize, '\0');
+    expected.front() = prefix;
+    CPPUNIT_ASSERT(content == expected);
+}
+
+void TestIo::testOpenFullyWrittenFileWithActiveWriter() {
+    // Ensure that a file can still be opened for reading while another process has a write handle on it, as long as the file is not
+    // preallocated with an ongoing write operation. 
+    const LocalTemporaryDirectory tempDir("testOpenFullyWrittenFileWithActiveWriter");
+    const auto path = tempDir.path() / "written.txt";
+    const auto writer = openWriter(path);
+
+    constexpr char expected[] = "test content";
+    constexpr DWORD size = sizeof(expected) - 1;
+    DWORD written = 0;
+    CPPUNIT_ASSERT(WriteFile(writer.get(), expected, size, &written, nullptr));
+    CPPUNIT_ASSERT_EQUAL(size, written);
+
+    std::ifstream file;
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), IoHelper::openFile(path, file, 0));
+    std::string content;
+    CPPUNIT_ASSERT(std::getline(file, content));
+    CPPUNIT_ASSERT_EQUAL(std::string(expected), content);
+}
+#endif
+
 } // namespace KDC
