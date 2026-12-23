@@ -197,12 +197,14 @@ bool IoHelper::openFile(const SyncPath &path, std::ifstream &file, IoError &ioEr
         bool fileWriteCompleted = true;
         if (ioError = checkFileWriteCompleted(path, fileWriteCompleted); ioError != IoError::Success) {
             LOGW_WARN(logger(), L"Error in checkFileWriteCompleted: " << ioError);
-            return isExpectedError(ioError);
+            if (count < timeOut) Utility::msleep(1000);
+            continue;
         }
         if (!fileWriteCompleted) {
             LOGW_INFO(logger(), L"File is still being written, cannot open: " << Utility::formatSyncPath(path));
             ioError = IoError::AccessDenied;
-            return isExpectedError(ioError);
+            if (count < timeOut) Utility::msleep(1000);
+            continue;
         }
 
         file.open(path.native(), std::ifstream::binary);
