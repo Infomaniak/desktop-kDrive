@@ -119,6 +119,7 @@ ExitInfo AbstractUploadSession::runJob() {
         }
 
         if (!exitInfo) {
+            (void) cancelSession();
             abort();
         }
     }
