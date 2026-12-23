@@ -46,6 +46,7 @@ class ComputeFSOperationWorker : public ISyncWorker {
         using NodeIdSet = NodeSet;
         using DbNodeIdSet = std::unordered_set<DbNodeId>;
         using NodeIdsSet = std::unordered_set<NodeIds, NodeIds::HashFunction>;
+        using SyncPathSet = std::unordered_set<SyncPath, PathHashFunction>;
         SnapshotRevision _lastLocalSnapshotSyncedRevision = 0;
         SnapshotRevision _lastRemoteSnapshotSyncedRevision = 0;
 
@@ -61,7 +62,8 @@ class ComputeFSOperationWorker : public ISyncWorker {
                                             const ReplicaSide side, const SyncName &snapshotName);
 
         // Detect changes based on the snapshot records: create operations
-        ExitCode exploreSnapshotTree(ReplicaSide side, const NodeSet &idsSet);
+        ExitCode exploreSnapshotTree(ReplicaSide side, const NodeSet &idsSet, SyncPathSet &ignoredLocalFilePaths);
+        void postponeDeleteOperationsForIgnoredLocalFiles(const SyncPathSet &ignoredLocalFilePaths);
 
         ExitCode checkFileIntegrity(const DbNode &dbNode);
 

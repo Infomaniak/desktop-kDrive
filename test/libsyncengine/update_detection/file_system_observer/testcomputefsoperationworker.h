@@ -54,6 +54,7 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
         CPPUNIT_TEST(testPostponeCreateOperationsOnReusedIds);
 #endif
         CPPUNIT_TEST(testIsLocalTimestampValid);
+        CPPUNIT_TEST(testCreateOpsWithInvalidCreationDate);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -101,6 +102,12 @@ class TestComputeFSOperationWorker : public CppUnit::TestFixture, public TestBas
 
         void testHasChangedSinceLastSeen();
         void testIsLocalTimestampValid();
+
+        /**
+         * A directory with an invalid creation date must generate a Create operation so that its children are not left
+         * without a parent in the update tree. On macOS, a file with the placeholder creation date is ignored.
+         */
+        void testCreateOpsWithInvalidCreationDate();
 
         // Create operations on local items that reused the identifiers deleted local items are removed from the computed
         // operation list. This also holds for every descendant of such items.

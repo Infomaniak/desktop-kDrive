@@ -25,6 +25,7 @@
 #include "libcommonserver/keychainmanager/keychainmanager.h"
 #include "mocks/mockkeychainstorage.h"
 #include "libcommonserver/io/iohelper.h"
+#include "libcommonserver/utility/utility.h"
 
 #include "libcommon/utility/utility.h"
 
@@ -725,6 +726,49 @@ void TestComputeFSOperationWorker::testIsReusedNodeId() {
     dbNode.setSize(testhelpers::defaultFileSize + 1);
     _syncPal->computeFSOperationsWorker()->isReusedNodeId(localNodeId, dbNode, liveSnapshot, isReused);
     CPPUNIT_ASSERT(isReused);
+}
+
+void TestComputeFSOperationWorker::testCreateOpsWithInvalidCreationDate() {
+    const auto rootLocalId = *_syncPal->syncDb()->rootNode().nodeIdLocal();
+    const SyncTime invalidCreationDate = Utility::macOsPlaceholderCreationDate;
+
+    // A directory with an invalid creation date must generate a Create operation, otherwise its children are left without
+    // a parent in the update tree.
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.updateItem(
+            SnapshotItem("l_d", rootLocalId, Str("D"), invalidCreationDate, testhelpers::defaultTime + 1, NodeType::Directory,
+                         testhelpers::defaultDirSize, false, true, true));
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.updateItem(
+            SnapshotItem("l_da", "l_d", Str("DA"), testhelpers::defaultTime + 2, testhelpers::defaultTime + 2, NodeType::File,
+                         testhelpers::defaultFileSize, false, true, true));
+    // A file with an invalid creation date is ignored.
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.updateItem(
+            SnapshotItem("l_f", rootLocalId, Str("F"), invalidCreationDate, testhelpers::defaultTime + 3, NodeType::File,
+                         testhelpers::defaultFileSize, false, true, true));
+
+    // Replacing a synced file with a new local ID at the same path must not delete the remote file while its replacement is
+    // ignored.
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.removeItem("l_aa");
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.updateItem(
+            SnapshotItem("l_aa_replacement", "l_a", Str("AA"), invalidCreationDate, testhelpers::defaultTime + 4, NodeType::File,
+                         testhelpers::defaultFileSize, false, true, true));
+
+    _syncPal->copySnapshots();
+    _syncPal->computeFSOperationsWorker()->execute();
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, _syncPal->computeFSOperationsWorker()->exitCode());
+
+    FSOpPtr tmpOp = nullptr;
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_d", OperationType::Create, tmpOp));
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_da", OperationType::Create, tmpOp));
+#if defined(KD_MACOS)
+    CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_f", OperationType::Create, tmpOp));
+    CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa", OperationType::Delete, tmpOp));
+    CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa_replacement", OperationType::Create, tmpOp));
+#else
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_f", OperationType::Create, tmpOp));
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa", OperationType::Delete, tmpOp));
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa_replacement", OperationType::Create, tmpOp));
+#endif
 }
 
 } // namespace KDC

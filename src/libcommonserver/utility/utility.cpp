@@ -67,6 +67,8 @@ static const SyncName syncFolderRulesFileName(Str("sync-folder-rules.csv"));
 static const SyncName excludedAppFileName(Str("litesync-exclude.lst"));
 #endif
 
+const SyncTime Utility::macOsPlaceholderCreationDate = 443779200; // 1984-01-24 08:00:00 UTC
+
 // Resources relative path from working dir
 #if defined(KD_MACOS)
 static const SyncName resourcesPath(Str("../Resources"));
@@ -143,12 +145,14 @@ bool Utility::findNodeValue(const Poco::XML::Document &doc, const std::string &n
     }
 }
 
-bool Utility::isCreationDateValid(int64_t creationDate) {
-    if (creationDate == 0 || creationDate == 443779200) {
-        // Do not upload or save on DB invalid dates
-        // 443779200 correspond to "Tuesday 24 January 1984 08:00:00" which is a default date set by macOS
+bool Utility::isCreationDateValid(const int64_t creationDate) {
+#if defined(KD_MACOS)
+    if (creationDate == macOsPlaceholderCreationDate) {
+        // Do not upload or save on DB invalid dates 443779200 correspond to "Tuesday 24 January 1984 08:00:00" which is a default
+        // date set by macOS
         return false;
     }
+#endif
     return true;
 }
 
