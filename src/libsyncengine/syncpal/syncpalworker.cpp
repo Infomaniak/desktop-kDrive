@@ -336,7 +336,14 @@ void SyncPalWorker::trySetFullAccess(const SyncPath &path) {
     try {
         std::thread([path, release]() {
             try {
-                (void) IoHelper::setFullAccess(path);
+                // On Windows, rewriting a directory ACL re-propagates inherited ACEs to the whole subtree, which floods the
+                // folder watcher with change notifications. Only rewrite it when access is actually missing.
+                bool read = false;
+                bool write = false;
+                bool exec = false;
+                if (IoHelper::getRights(path, read, write, exec) != IoError::Success || !read || !write) {
+                    (void) IoHelper::setFullAccess(path);
+                }
             } catch (...) {
                 // Never let an exception escape a detached thread
             }
