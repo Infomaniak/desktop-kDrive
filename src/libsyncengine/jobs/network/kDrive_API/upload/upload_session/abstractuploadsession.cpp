@@ -20,6 +20,7 @@
 
 #include "io/iohelper.h"
 #include "jobs/network/jobexceptions.h"
+#include "jobs/network/kDrive_API/upload/uploadhelpers.h"
 #include "jobs/network/networkjobsparams.h"
 #include "jobs/syncjobmanager.h"
 #include "utility/timerutility.h"
@@ -267,6 +268,16 @@ ExitInfo AbstractUploadSession::sendChunks() {
     bool checksumError = false;
     bool jobCreationError = false;
     bool sendChunksCanceled = false;
+
+    bool fileWriteCompleted = true;
+    if (const auto exitInfo = checkFileWriteCompleted(_logger, _filePath, fileWriteCompleted, _filesize); !exitInfo) {
+        LOGW_WARN(_logger, L"Error in checkFileWriteCompleted: " << exitInfo);
+        return exitInfo;
+    }
+    if (!fileWriteCompleted) {
+        LOGW_INFO(_logger, L"File is still being written, postponing upload: " << Utility::formatSyncPath(_filePath));
+        return {ExitCode::SystemError, ExitCause::FileAccessError};
+    }
 
     // Some applications generate locked temporary files during save operations. To avoid spurious "access denied" errors,
     // we retry for 10 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still

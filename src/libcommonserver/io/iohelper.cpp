@@ -495,6 +495,18 @@ bool IoHelper::getItemTypeAndProcessIoError(const SyncPath &path, ItemType &item
     return true;
 }
 
+#ifndef KD_WINDOWS
+bool IoHelper::getValidDataLength(const SyncPath &path, uint64_t &validDataLength, IoError &ioError) {
+    return getFileSize(path, validDataLength, ioError);
+}
+
+bool IoHelper::isFileOpenForWriting(const SyncPath &, bool &isOpenForWriting, IoError &ioError) {
+    isOpenForWriting = false;
+    ioError = IoError::Success;
+    return true;
+}
+#endif
+
 bool IoHelper::getFileSize(const SyncPath &path, uint64_t &size, IoError &ioError) {
     size = 0;
     ioError = IoError::Unknown;

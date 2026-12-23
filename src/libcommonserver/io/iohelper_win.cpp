@@ -1343,4 +1343,87 @@ PZW_QUERY_DIRECTORY_FILE pzwQueryDirectoryFileFct(IoError &ioError, const log4cp
     return pzwQueryDirectoryFile;
 }
 
+namespace {
+struct HandleDeleter {
+        void operator()(HANDLE handle) const noexcept {
+            if (handle && handle != INVALID_HANDLE_VALUE) (void) CloseHandle(handle);
+        }
+};
+using UniqueHandle = std::unique_ptr<std::remove_pointer_t<HANDLE>, HandleDeleter>;
+
+// Mirrors of the winioctl.h definitions, which are only exposed for _WIN32_WINNT >= _WIN32_WINNT_WIN8.
+constexpr DWORD fsctlQueryFileRegions = CTL_CODE(FILE_DEVICE_FILE_SYSTEM, 161, METHOD_BUFFERED, FILE_ANY_ACCESS);
+
+struct FileRegionInfo {
+        LONGLONG FileOffset;
+        LONGLONG Length;
+        DWORD Usage;
+        DWORD Reserved;
+};
+
+struct FileRegionOutput {
+        DWORD Flags;
+        DWORD TotalRegionEntryCount;
+        DWORD RegionEntryCount;
+        DWORD Reserved;
+        FileRegionInfo Region[2];
+};
+} // namespace
+
+bool IoHelper::getValidDataLength(const SyncPath &path, uint64_t &validDataLength, IoError &ioError) {
+    validDataLength = 0;
+    ioError = IoError::Success;
+
+    const UniqueHandle handle(CreateFileW(path.native().c_str(), GENERIC_READ,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                          FILE_ATTRIBUTE_NORMAL, nullptr));
+    if (handle.get() == INVALID_HANDLE_VALUE) {
+        ioError = dWordError2ioError(GetLastError(), logger());
+        return ioError == IoError::Success;
+    }
+
+    FileRegionOutput output{};
+    DWORD bytesReturned = 0;
+    if (!DeviceIoControl(handle.get(), fsctlQueryFileRegions, nullptr, 0, &output, static_cast<DWORD>(sizeof(output)),
+                         &bytesReturned, nullptr)) {
+        const DWORD error = GetLastError();
+        switch (error) {
+            case ERROR_MORE_DATA:
+                break; // The first regions have been returned, which is enough.
+            case ERROR_INVALID_FUNCTION:
+            case ERROR_NOT_SUPPORTED:
+            case ERROR_INVALID_PARAMETER:
+                return getFileSize(path, validDataLength, ioError); // Unsupported by the file system
+            default:
+                LOGW_DEBUG(logger(), L"Error in DeviceIoControl(FSCTL_QUERY_FILE_REGIONS) for "
+                                             << Utility::formatSyncPath(path) << L": " << utility_base::getErrorMessage(error));
+                ioError = dWordError2ioError(error, logger());
+                return isExpectedError(ioError);
+        }
+    }
+
+    if (output.RegionEntryCount > 0 && output.Region[0].FileOffset == 0) {
+        validDataLength = static_cast<uint64_t>(output.Region[0].Length);
+    }
+    return true;
+}
+
+bool IoHelper::isFileOpenForWriting(const SyncPath &path, bool &isOpenForWriting, IoError &ioError) {
+    isOpenForWriting = false;
+    ioError = IoError::Success;
+
+    const UniqueHandle handle(CreateFileW(path.native().c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
+                                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+    if (handle.get() != INVALID_HANDLE_VALUE) return true;
+
+    const DWORD error = GetLastError();
+    if (error == ERROR_SHARING_VIOLATION) {
+        isOpenForWriting = true;
+        return true;
+    }
+
+    ioError = dWordError2ioError(error, logger());
+    return ioError == IoError::Success;
+}
+
 } // namespace KDC

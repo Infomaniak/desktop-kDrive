@@ -120,4 +120,48 @@ struct ResolveUploadNeedResult {
     return result;
 }
 
+//! Check whether the file is possibly still being written (e.g. a preallocated file during a copy on Windows).
+/*!
+  \param fileWriteCompleted is set to false if the file is possibly still being written, true otherwise.
+  \param fileSize is the size of the file. If not provided, it is retrieved with IoHelper::getFileSize.
+  \return the result of the check operation.
+*/
+[[nodiscard]] inline ExitInfo checkFileWriteCompleted(const log4cplus::Logger &logger, const SyncPath &filePath,
+                                                      bool &fileWriteCompleted, std::optional<uint64_t> fileSize = std::nullopt) {
+    fileWriteCompleted = true;
+    if (!fileSize) {
+        uint64_t size = 0;
+        auto ioError = IoError::Success;
+        if (!IoHelper::getFileSize(filePath, size, ioError)) {
+            LOGW_WARN(logger, L"Error in IoHelper::getFileSize: " << Utility::formatIoError(filePath, ioError));
+            return IoHelper::toExitInfo(ioError);
+        }
+        if (ioError != IoError::Success) return IoHelper::toExitInfo(ioError);
+        fileSize = size;
+    }
+
+    uint64_t validDataLength = 0;
+    auto ioError = IoError::Success;
+    if (!IoHelper::getValidDataLength(filePath, validDataLength, ioError)) {
+        LOGW_WARN(logger, L"Error in IoHelper::getValidDataLength: " << Utility::formatIoError(filePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
+    if (validDataLength >= *fileSize) return ExitCode::Ok;
+
+    bool isOpenForWriting = false;
+    if (!IoHelper::isFileOpenForWriting(filePath, isOpenForWriting, ioError)) {
+        LOGW_WARN(logger, L"Error in IoHelper::isFileOpenForWriting: " << Utility::formatIoError(filePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
+    if (isOpenForWriting) {
+        LOGW_INFO(logger, L"File is possibly still being written (VDL=" << validDataLength << L", size=" << *fileSize << L"): "
+                                                                        << Utility::formatSyncPath(filePath));
+        fileWriteCompleted = false;
+    }
+
+    return ExitCode::Ok;
+}
+
 } // namespace KDC
