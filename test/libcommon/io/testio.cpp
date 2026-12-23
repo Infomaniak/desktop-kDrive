@@ -278,10 +278,8 @@ void TestIo::testSetFileDates() {
         CPPUNIT_ASSERT_EQUAL(IoError::Success, ioError);
 
         (void) IoHelper::getFileStat(filepath, &filestat, ioError, IoHelper::PathCheckOption::Insensitive);
-#if defined(KD_MACOS)
-        // Invalid creation dates are ignored: the file keeps its current creation date.
-        CPPUNIT_ASSERT(filestat.creationTime != 0);
-#elif defined(KD_WINDOWS)
+#if defined(KD_MACOS) || defined(KD_WINDOWS)
+        // Epoch zero is a valid creation date: it is applied to the file.
         CPPUNIT_ASSERT_EQUAL(SyncTime{0}, filestat.creationTime);
 #endif
         CPPUNIT_ASSERT_EQUAL(timestamp, filestat.modificationTime);

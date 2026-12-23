@@ -145,15 +145,13 @@ bool Utility::findNodeValue(const Poco::XML::Document &doc, const std::string &n
 }
 
 bool Utility::isCreationDateValid(const int64_t creationDate) {
-    if (creationDate == 0
 #if defined(KD_MACOS)
-        || creationDate == placeholderCreationDate
-#endif
-    ) {
+    if (creationDate == placeholderCreationDate) {
         // Do not upload or save on DB invalid dates 443779200 correspond to "Tuesday 24 January 1984 08:00:00" which is a default
         // date set by macOS
         return false;
     }
+#endif
     return true;
 }
 
