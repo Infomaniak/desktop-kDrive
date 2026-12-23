@@ -197,6 +197,7 @@ bool IoHelper::openFile(const SyncPath &path, std::ifstream &file, IoError &ioEr
         bool fileWriteCompleted = true;
         if (ioError = checkFileWriteCompleted(path, fileWriteCompleted); ioError != IoError::Success) {
             LOGW_WARN(logger(), L"Error in checkFileWriteCompleted: " << ioError);
+            if (ioError != IoError::AccessDenied) return isExpectedError(ioError);
             if (count < timeOut) Utility::msleep(1000);
             continue;
         }
