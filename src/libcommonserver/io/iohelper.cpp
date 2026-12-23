@@ -146,10 +146,65 @@ IoError IoHelper::posixError2ioError(int error) noexcept {
     }
 }
 
+//! Check whether the file is possibly still being written (e.g. a preallocated file during a copy on Windows).
+/*!
+  \param fileWriteCompleted is set to false if the file is possibly still being written, true otherwise.
+  \param fileSize is the size of the file. If not provided, it is retrieved with IoHelper::getFileSize.
+  \return the result of the check operation.
+*/
+[[nodiscard]] inline IoError IoHelper::checkFileWriteCompleted(const SyncPath &filePath, bool &fileWriteCompleted,
+                                                               std::optional<uint64_t> fileSize) {
+    fileWriteCompleted = true;
+    if (!fileSize) {
+        uint64_t size = 0;
+        auto ioError = IoError::Success;
+        if (!getFileSize(filePath, size, ioError)) {
+            LOGW_WARN(logger(), L"Error in IoHelper::getFileSize: " << Utility::formatIoError(filePath, ioError));
+            return ioError;
+        }
+        if (ioError != IoError::Success) return ioError;
+        fileSize = size;
+    }
+
+    uint64_t validDataLength = 0;
+    auto ioError = IoError::Success;
+    if (!getValidDataLength(filePath, validDataLength, ioError)) {
+        LOGW_WARN(logger(), L"Error in IoHelper::getValidDataLength: " << Utility::formatIoError(filePath, ioError));
+        return ioError;
+    }
+
+    if (validDataLength >= *fileSize) return IoError::Success;
+
+    bool isOpenForWriting = false;
+    if (!IoHelper::isFileOpenForWriting(filePath, isOpenForWriting, ioError)) {
+        LOGW_WARN(logger(), L"Error in IoHelper::isFileOpenForWriting: " << Utility::formatIoError(filePath, ioError));
+        return ioError;
+    }
+
+    if (isOpenForWriting) {
+        LOGW_INFO(logger(), L"File is possibly still being written (VDL=" << validDataLength << L", size=" << *fileSize << L"): "
+                                                                          << Utility::formatSyncPath(filePath));
+        fileWriteCompleted = false;
+    }
+
+    return IoError::Success;
+}
+
 bool IoHelper::openFile(const SyncPath &path, std::ifstream &file, IoError &ioError, int timeOut /*in seconds*/) {
     int count = 0;
     if (file.is_open()) file.close();
     do {
+        bool fileWriteCompleted = true;
+        if (ioError = checkFileWriteCompleted(path, fileWriteCompleted); ioError != IoError::Success) {
+            LOGW_WARN(logger(), L"Error in checkFileWriteCompleted: " << ioError);
+            return isExpectedError(ioError);
+        }
+        if (!fileWriteCompleted) {
+            LOGW_INFO(logger(), L"File is still being written, cannot open: " << Utility::formatSyncPath(path));
+            ioError = IoError::AccessDenied;
+            return isExpectedError(ioError);
+        }
+
         file.open(path.native(), std::ifstream::binary);
         if (!file.is_open()) {
             bool exists = false;

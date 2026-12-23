@@ -270,16 +270,6 @@ ExitInfo AbstractUploadSession::sendChunks() {
     bool jobCreationError = false;
     bool sendChunksCanceled = false;
 
-    bool fileWriteCompleted = true;
-    if (const auto exitInfo = checkFileWriteCompleted(_logger, _filePath, fileWriteCompleted, _filesize); !exitInfo) {
-        LOGW_WARN(_logger, L"Error in checkFileWriteCompleted: " << exitInfo);
-        return exitInfo;
-    }
-    if (!fileWriteCompleted) {
-        LOGW_INFO(_logger, L"File is still being written, postponing upload: " << Utility::formatSyncPath(_filePath));
-        return {ExitCode::SystemError, ExitCause::FileAccessError};
-    }
-
     // Some applications generate locked temporary files during save operations. To avoid spurious "access denied" errors,
     // we retry for 10 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still
     // locked after 10 seconds, a file access error is displayed to the user. Proper handling is also implemented for

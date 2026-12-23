@@ -660,6 +660,8 @@ struct IoHelper {
         // The most common and expected errors during IO operations
         static bool isExpectedError(IoError ioError) noexcept;
 
+        static IoError checkFileWriteCompleted(const SyncPath &filePath,
+                                               bool &fileWriteCompleted, std::optional<uint64_t> fileSize = std::nullopt);
         static bool openFile(const SyncPath &path, std::ifstream &file, IoError &ioError, int timeOut = 10 /*in seconds*/);
         static ExitInfo openFile(const SyncPath &path, std::ifstream &file, int timeOut = 10 /*in seconds*/);
 #if defined(KD_WINDOWS)
