@@ -116,6 +116,7 @@ void ComputeFSOperationWorker::execute() {
 
     NodeIdSet localIdsSet;
     NodeIdSet remoteIdsSet;
+    SyncPathSet ignoredLocalFilePaths;
     if (!stopAsked()) {
         sentry::pTraces::scoped::InferChangesFromDb perfMonitor(syncDbId());
         exitCode = inferChangesFromDb(localIdsSet, remoteIdsSet);
@@ -124,13 +125,16 @@ void ComputeFSOperationWorker::execute() {
     }
     if (ok && !stopAsked()) {
         sentry::pTraces::scoped::ExploreLocalSnapshot perfMonitor(syncDbId());
-        exitCode = exploreSnapshotTree(ReplicaSide::Local, localIdsSet);
+        exitCode = exploreSnapshotTree(ReplicaSide::Local, localIdsSet, ignoredLocalFilePaths);
         ok = exitCode == ExitCode::Ok;
         if (ok) perfMonitor.stop();
     }
     if (ok && !stopAsked()) {
+        postponeDeleteOperationsForIgnoredLocalFiles(ignoredLocalFilePaths);
+    }
+    if (ok && !stopAsked()) {
         sentry::pTraces::scoped::ExploreRemoteSnapshot perfMonitor(syncDbId());
-        exitCode = exploreSnapshotTree(ReplicaSide::Remote, remoteIdsSet);
+        exitCode = exploreSnapshotTree(ReplicaSide::Remote, remoteIdsSet, ignoredLocalFilePaths);
         ok = exitCode == ExitCode::Ok;
         if (ok) perfMonitor.stop();
     }
@@ -493,7 +497,8 @@ ExitCode ComputeFSOperationWorker::inferChangesFromDb(NodeIdSet &localIdsSet, No
     return ExitCode::Ok;
 }
 
-ExitCode ComputeFSOperationWorker::exploreSnapshotTree(const ReplicaSide side, const NodeIdSet &idsSet) {
+ExitCode ComputeFSOperationWorker::exploreSnapshotTree(const ReplicaSide side, const NodeIdSet &idsSet,
+                                                       SyncPathSet &ignoredLocalFilePaths) {
     const std::shared_ptr<const Snapshot> snapshot = _syncPal->snapshot(side);
     const std::shared_ptr<FSOperationSet> opSet = _syncPal->operationSet(side);
 
@@ -572,6 +577,13 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(const ReplicaSide side, c
                 if (!Utility::isCreationDateValid(createdAt)) {
                     LOGW_SYNCPAL_INFO(_logger,
                                       L"Ignoring item with invalid creation time: " << Utility::formatSyncPath(snapshotPath));
+                    SyncPath normalizedPath;
+                    if (!Utility::normalizedSyncPath(snapshotPath, normalizedPath)) {
+                        normalizedPath = snapshotPath;
+                        LOGW_SYNCPAL_WARN(_logger, L"Failed to normalize ignored local file path: "
+                                                           << Utility::formatSyncPath(snapshotPath));
+                    }
+                    ignoredLocalFilePaths.insert(normalizedPath);
                     continue;
                 }
                 if (!checkAndFixLocalTimestamp(type, createdAt, _syncPal->localPath() / snapshotPath, snapshot->isLink(nodeId),
@@ -591,6 +603,28 @@ ExitCode ComputeFSOperationWorker::exploreSnapshotTree(const ReplicaSide side, c
     }
 
     return ExitCode::Ok;
+}
+
+void ComputeFSOperationWorker::postponeDeleteOperationsForIgnoredLocalFiles(const SyncPathSet &ignoredLocalFilePaths) {
+    if (ignoredLocalFilePaths.empty()) return;
+
+    const auto localOperationSet = _syncPal->operationSet(ReplicaSide::Local);
+    for (const auto &[operationId, operation]: localOperationSet->getAllOps()) {
+        if (operation->operationType() != OperationType::Delete || operation->objectType() != NodeType::File) continue;
+
+        SyncPath normalizedPath;
+        if (!Utility::normalizedSyncPath(operation->path(), normalizedPath)) {
+            normalizedPath = operation->path();
+            LOGW_SYNCPAL_WARN(_logger,
+                              L"Failed to normalize delete operation path: " << Utility::formatSyncPath(operation->path()));
+        }
+
+        if (ignoredLocalFilePaths.contains(normalizedPath)) {
+            LOGW_SYNCPAL_INFO(_logger, L"Ignoring delete operation while a local replacement has an invalid creation date: "
+                                               << Utility::formatSyncPath(operation->path()));
+            (void) localOperationSet->removeOp(operationId);
+        }
+    }
 }
 
 void ComputeFSOperationWorker::logOperationGeneration(const ReplicaSide side, const FSOpPtr fsOp) {

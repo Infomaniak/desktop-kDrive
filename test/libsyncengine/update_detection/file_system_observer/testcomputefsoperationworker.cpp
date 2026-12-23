@@ -745,6 +745,13 @@ void TestComputeFSOperationWorker::testCreateOpsWithInvalidCreationDate() {
             SnapshotItem("l_f", rootLocalId, Str("F"), invalidCreationDate, testhelpers::defaultTime + 3, NodeType::File,
                          testhelpers::defaultFileSize, false, true, true));
 
+    // Replacing a synced file with a new local ID at the same path must not delete the remote file while its replacement is
+    // ignored.
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.removeItem("l_aa");
+    (void) _syncPal->_localFSObserverWorker->_liveSnapshot.updateItem(
+            SnapshotItem("l_aa_replacement", "l_a", Str("AA"), invalidCreationDate, testhelpers::defaultTime + 4, NodeType::File,
+                         testhelpers::defaultFileSize, false, true, true));
+
     _syncPal->copySnapshots();
     _syncPal->computeFSOperationsWorker()->execute();
 
@@ -755,8 +762,12 @@ void TestComputeFSOperationWorker::testCreateOpsWithInvalidCreationDate() {
     CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_da", OperationType::Create, tmpOp));
 #if defined(KD_MACOS)
     CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_f", OperationType::Create, tmpOp));
+    CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa", OperationType::Delete, tmpOp));
+    CPPUNIT_ASSERT(!_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa_replacement", OperationType::Create, tmpOp));
 #else
     CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_f", OperationType::Create, tmpOp));
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa", OperationType::Delete, tmpOp));
+    CPPUNIT_ASSERT(_syncPal->operationSet(ReplicaSide::Local)->findOp("l_aa_replacement", OperationType::Create, tmpOp));
 #endif
 }
 
