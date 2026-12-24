@@ -82,6 +82,13 @@ ExitInfo SyncSetSupportsVirtualFilesJob::process() {
 ExitInfo SyncSetSupportsVirtualFilesJob::setSupportsVirtualFiles(const std::shared_ptr<SyncPal> syncPal, const bool value) {
     if (!syncPal) return ExitCode::LogicError;
 
+    auto &appServer = _commManager->appServer();
+    const std::scoped_lock lock(appServer.syncPalMapMutex);
+    const auto syncPalMapIt = appServer.syncPalMap.find(syncPal->syncDbId());
+    if (syncPalMapIt == appServer.syncPalMap.end() || syncPalMapIt->second != syncPal) {
+        return ExitCode::OperationCanceled;
+    }
+
     Sync sync;
     bool found = false;
     if (!ParmsDb::instance()->selectSync(syncPal->syncDbId(), sync, found)) {
@@ -100,11 +107,9 @@ ExitInfo SyncSetSupportsVirtualFilesJob::setSupportsVirtualFiles(const std::shar
         return exitInfo;
     }
 
-    VirtualFileMode newMode;
+    VirtualFileMode newMode = VirtualFileMode::Off;
     if (value && sync.virtualFileMode() == VirtualFileMode::Off) {
         newMode = KDC::bestAvailableVfsMode();
-    } else {
-        newMode = VirtualFileMode::Off;
     }
 
     if (newMode != sync.virtualFileMode()) {
