@@ -638,14 +638,16 @@ PinState VfsWin::pinState(const SyncPath &relativePathStd) {
 ExitInfo VfsWin::status(const SyncPath &filePath, VfsStatus &vfsStatus) {
     // Check if the file is a placeholder
     bool isDehydrated = false;
-    if (vfsGetPlaceHolderStatus(filePath.lexically_normal().native().c_str(), &vfsStatus.isPlaceholder, &isDehydrated, nullptr) !=
+    bool isSynced = false;
+    if (vfsGetPlaceHolderStatus(filePath.lexically_normal().native().c_str(), &vfsStatus.isPlaceholder, &isDehydrated,
+                                &isSynced) !=
         S_OK) {
         LOGW_WARN(logger(), L"Error in vfsGetPlaceHolderStatus: " << Utility::formatSyncPath(filePath));
         return handleVfsError(filePath);
     }
 
     vfsStatus.isHydrated = !isDehydrated;
-    vfsStatus.isSyncing = false;
+    vfsStatus.isSyncing = vfsStatus.fetchIsSyncing && !isSynced;
 
     return ExitCode::Ok;
 }
