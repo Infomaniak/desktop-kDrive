@@ -38,15 +38,14 @@
 
 namespace KDC {
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const SyncName &filename, const RemoteNodeId &remoteParentDirId, const SyncTime creationTime,
-                     const SyncTime modificationTime) :
+UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const SyncName &filename,
+                     const RemoteNodeId &remoteParentDirId, const SyncTime creationTime, const SyncTime modificationTime) :
     AbstractTokenNetworkJob(ApiType::Drive, 0, driveDbId, 0),
     _absoluteFilePath(absoluteFilePath),
     _filename(filename),
     _remoteParentDirId(remoteParentDirId),
     _creationTimeIn(creationTime),
-    _modificationTimeIn(modificationTime){
+    _modificationTimeIn(modificationTime) {
     _httpMethod = Poco::Net::HTTPRequest::HTTP_POST;
     _customTimeout = 60;
     _trials = TRIALS;
@@ -58,8 +57,8 @@ UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath
     }
 }
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const RemoteNodeId &fileId, const SyncTime modificationTime, const int64_t remoteSize) :
+UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const RemoteNodeId &fileId,
+                     const SyncTime modificationTime, const int64_t remoteSize) :
     UploadJob(driveDbId, absoluteFilePath, SyncName{}, RemoteNodeId{}, SyncTime{0}, modificationTime) {
     _fileId = fileId;
     _remoteSize = remoteSize;
@@ -223,11 +222,12 @@ std::string UploadJob::contentType() {
 
 ExitInfo UploadJob::readFile() {
     // Some applications generate locked temporary files during save operations. To avoid spurious "access denied" errors,
-    // we retry for 10 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still
-    // locked after 10 seconds, a file access error is displayed to the user. Proper handling is also implemented for
-    // "file not found" errors.
+    // we retry for 2 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still
+    // locked after 2 seconds, a file access error is displayed to the user. Proper handling is also implemented for
+    // "file not found" errors. A retry will be performed as soon as the editor has finished writing the file and the file is
+    // available again.
     std::ifstream file;
-    if (ExitInfo exitInfo = IoHelper::openFile(_absoluteFilePath, file, 10); !exitInfo) {
+    if (ExitInfo exitInfo = IoHelper::openFile(_absoluteFilePath, file, 2); !exitInfo) {
         LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_absoluteFilePath));
         return exitInfo;
     }

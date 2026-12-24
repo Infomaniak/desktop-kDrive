@@ -51,8 +51,13 @@ void SyncJob::setProgress(const int64_t newProgressSize) {
             const auto progressThresholdSize =
                     static_cast<int64_t>(static_cast<double>(_expectedFinishProgress) * progressThresholdSizePercent);
             const auto progressTimestamp = std::chrono::steady_clock::now();
-            if (_progressSize > _lastProgressSize + progressThresholdSize && _progressSize < _expectedFinishProgress &&
-                progressTimestamp > _lastProgressTimestamp + progressThresholdTime) {
+            bool notifyProgress = false;
+            notifyProgress = _lastProgressSize == -1 && _progressSize > _lastProgressSize;
+            notifyProgress |= _progressSize > _lastProgressSize + progressThresholdSize &&
+                              _progressSize < _expectedFinishProgress &&
+                              progressTimestamp > _lastProgressTimestamp + progressThresholdTime;
+
+            if (notifyProgress) {
                 const auto progressPercent = static_cast<int>(
                         round(static_cast<float>(_progressSize) / static_cast<float>(_expectedFinishProgress) * 100));
                 _lastProgressSize = _progressSize;

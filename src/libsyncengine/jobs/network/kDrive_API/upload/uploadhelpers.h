@@ -119,5 +119,4 @@ struct ResolveUploadNeedResult {
 
     return result;
 }
-
 } // namespace KDC

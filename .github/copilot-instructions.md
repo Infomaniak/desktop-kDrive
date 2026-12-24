@@ -20,6 +20,7 @@ Before proposing code or review comments:
 - Do not introduce new frameworks/patterns without clear repo precedent.
 - For non-trivial logic changes, suggest or add corresponding tests in `test/`.
 - Do not invent secrets, tokens, URLs, or environment values.
+- Helper functions should return `ExitInfo` only for the success/failure of the operation itself; business results (e.g. a check outcome) must be returned via an out parameter (e.g. `bool&`), and the caller converts them into the appropriate `ExitInfo`.
 
 ## Pull Request Review Rules
 - When reviewing a PR, inspect SonarCloud findings for the PR if a SonarCloud MCP/tool is available.
@@ -30,5 +31,5 @@ Before proposing code or review comments:
 - Do not duplicate SonarCloud findings verbatim unless they identify a concrete actionable problem in the changed code.
 
 ## Pull Request & Commit Rules (MANDATORY)
-- **Commit Format:** Follow the project's semantic-commit validation rules defined in [`.github/workflows/semantic-commit.yml`](https://github.com/Infomaniak/.github/blob/main/.github/workflows/semantic-commit.yml) and always write them in english.
-- Follow the project's rules from section "Pull Requests & Commits" in [AGENTS.md](https://github.com/Infomaniak/desktop-kDrive/blob/develop/AGENTS.md).
+- **Commit Format:** Follow the project's semantic-commit validation rules defined in [`.github/workflows/semantic-commit.yml`](https://github.com/Infomaniak/.github/blob/main/.github/workflows/semantic-commit.yml) and always write them in English.
+- Follow the project's rules from section "Pull Requests & Commits" in [AGENTS.md](https://github.com/Infomaniak/desktop-kDrive/blob/develop/AGENTS.md)
