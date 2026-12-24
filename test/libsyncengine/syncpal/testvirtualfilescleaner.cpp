@@ -32,7 +32,7 @@
 #include <set>
 
 #if defined(KD_WINDOWS)
-#include <windows.h>
+#include <Windows.h>
 #endif
 
 namespace KDC {
@@ -210,8 +210,8 @@ void TestVirtualFilesCleaner::testWipeRemovesUntrackedDehydratedPlaceholders() {
 void TestVirtualFilesCleaner::testWipeSkipsExcludedItems() {
     const auto initialTemplates = ExclusionTemplateCache::instance()->exclusionTemplates(false);
     auto templates = initialTemplates;
-    templates.emplace_back("*.excluded");
-    templates.emplace_back("excluded_dir");
+    (void) templates.emplace_back("*.excluded");
+    (void) templates.emplace_back("excluded_dir");
     (void) ExclusionTemplateCache::instance()->update(false, templates);
 
     (void) createItem("dehydrated_file.excluded", NodeType::File);

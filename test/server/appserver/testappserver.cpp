@@ -272,7 +272,7 @@ void TestAppServer::testConvertSyncFromVfsOnToVfsOff() {
     // deletes.
     const Sync sync = selectVfsConversionSync();
     CPPUNIT_ASSERT_EQUAL(VirtualFileMode::Off, sync.virtualFileMode());
-    CPPUNIT_ASSERT_EQUAL(SyncTime(0), sync.vfsRegisteredAt());
+    CPPUNIT_ASSERT_EQUAL(static_cast<SyncTime>(0), sync.vfsRegisteredAt());
 
     // The VFS_ON plugin is replaced by a VFS_OFF plugin, which is also the one used by the SyncPal.
     std::shared_ptr<Vfs> newVfs;

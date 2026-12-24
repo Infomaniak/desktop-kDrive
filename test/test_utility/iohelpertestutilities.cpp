@@ -36,7 +36,7 @@ void IoHelperTestUtilities::setFileSizeFunction(std::function<std::uintmax_t(con
     _fileSize = f;
 }
 void IoHelperTestUtilities::setIsDehydratedPlaceholderFunction(
-        std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> f) {
+        const std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> &f) {
     _isDehydratedPlaceholder = f;
 }
 

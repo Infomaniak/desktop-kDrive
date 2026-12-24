@@ -460,7 +460,7 @@ bool IoHelper::_isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrat
         ioError = dWordError2ioError(GetLastError(), logger());
         return false;
     }
-    FindClose(hFind);
+    (void) FindClose(hFind);
 
     const CF_PLACEHOLDER_STATE state = CfGetPlaceholderStateFromFindData(&findData);
     if (state == CF_PLACEHOLDER_STATE_INVALID) return true;
