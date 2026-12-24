@@ -492,8 +492,8 @@ bool Utility::checkIfDirEntryIsManaged(const DirectoryEntry &dirEntry, bool &isM
     auto tmpItemType = itemType;
     if (tmpItemType == ItemType()) {
         if (auto result = IoHelper::getItemTypeAndProcessIoError(dirEntry.path(), tmpItemType);
-            !result || itemType.ioError != IoError::Success) {
-            ioError = itemType.ioError;
+            !result || tmpItemType.ioError != IoError::Success) {
+            ioError = tmpItemType.ioError;
             return result;
         }
     }
