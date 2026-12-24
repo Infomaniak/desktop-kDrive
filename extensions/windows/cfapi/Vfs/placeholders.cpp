@@ -308,14 +308,14 @@ bool Placeholders::getInfo(const PCWSTR path, CF_PLACEHOLDER_STANDARD_INFO &info
         return true;
     }
 
-    winrt::handle fileHandle(CreateFile(path, WRITE_DAC, 0, nullptr, OPEN_EXISTING, dwFlagsAndAttributes, nullptr));
+    winrt::handle fileHandle(CreateFile(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                        nullptr, OPEN_EXISTING, dwFlagsAndAttributes, nullptr));
     if (fileHandle.get() == INVALID_HANDLE_VALUE) {
         TRACE_ERROR(L"Error in CreateFile: '%ls'", Utilities::getLastErrorMessage().c_str());
         return false;
     }
 
     try {
-        TRACE_DEBUG(L"Get placeholder info: path='%ls'", path);
         DWORD retLength = 0;
         HRESULT res = CfGetPlaceholderInfo(fileHandle.get(), CF_PLACEHOLDER_INFO_STANDARD, &info, sizeof(info), &retLength);
         if (res == HRESULT_FROM_WIN32(ERROR_MORE_DATA)) {
