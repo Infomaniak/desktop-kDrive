@@ -1037,6 +1037,10 @@ void SyncPalWorker::resetVfsFilesStatus() {
         }
 
         VfsStatus vfsStatus;
+#ifdef KD_WINDOWS
+        vfsStatus.fetchIsSyncing = true;
+#endif // KD_WINDOWS
+
         if (const auto exitInfo = _syncPal->vfs()->status(entry.path(), vfsStatus); !exitInfo) {
             LOGW_SYNCPAL_WARN(_logger, L"Error in vfsStatus : " << Utility::formatSyncPath(entry.path()) << L": " << exitInfo);
             ok = false;
