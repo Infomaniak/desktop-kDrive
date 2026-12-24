@@ -21,7 +21,7 @@
 #include "test_utility/timeouthelper.h"
 
 #if defined(KD_WINDOWS)
-#include <windows.h>
+#include <Windows.h>
 
 #include <memory>
 #endif
