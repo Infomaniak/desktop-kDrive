@@ -20,7 +20,6 @@
 
 #include "io/iohelper.h"
 #include "jobs/network/jobexceptions.h"
-#include "jobs/network/kDrive_API/upload/uploadhelpers.h"
 #include "jobs/network/networkjobsparams.h"
 #include "jobs/syncjobmanager.h"
 #include "utility/timerutility.h"

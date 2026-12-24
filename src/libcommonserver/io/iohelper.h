@@ -262,10 +262,10 @@ struct IoHelper {
         [[nodiscard]] static bool getValidDataLength(const SyncPath &path, uint64_t &validDataLength, IoError &ioError);
 
         //! Check whether the file indicated by `path` is potentially open by another process with write access.
-        //! Always false on non-Windows platforms.
         /*!
           \param path is the file system path of a file.
-          \param isOpenForWriting is set to true if a sharing violation occurs when opening the file without write sharing.
+          \param isOpenForWriting is set to true if a sharing violation occurs when opening the file without write sharing, always
+          false on non-Windows platforms.
           \param ioError holds the error associated to a failure of the underlying OS API call, if any.
           \return true if no unexpected error occurred, false otherwise.
         */
@@ -660,8 +660,12 @@ struct IoHelper {
         // The most common and expected errors during IO operations
         static bool isExpectedError(IoError ioError) noexcept;
 
-        static IoError checkFileWriteCompleted(const SyncPath &filePath,
-                                               bool &fileWriteCompleted, std::optional<uint64_t> fileSize = std::nullopt);
+        //! Check whether the file is possibly still being written (e.g. a preallocated file during a copy on Windows).
+        /*!
+          \param fileWriteCompleted is set to false if the file is possibly still being written, true otherwise (always false on non-windows os)
+          \return the result of the check operation.
+        */
+        static IoError checkFileWriteCompleted(const SyncPath &filePath, bool &fileWriteCompleted);
         static bool openFile(const SyncPath &path, std::ifstream &file, IoError &ioError, int timeOut = 10 /*in seconds*/);
         static ExitInfo openFile(const SyncPath &path, std::ifstream &file, int timeOut = 10 /*in seconds*/);
 #if defined(KD_WINDOWS)

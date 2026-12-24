@@ -146,34 +146,28 @@ IoError IoHelper::posixError2ioError(int error) noexcept {
     }
 }
 
-//! Check whether the file is possibly still being written (e.g. a preallocated file during a copy on Windows).
-/*!
-  \param fileWriteCompleted is set to false if the file is possibly still being written, true otherwise.
-  \param fileSize is the size of the file. If not provided, it is retrieved with IoHelper::getFileSize.
-  \return the result of the check operation.
-*/
-[[nodiscard]] inline IoError IoHelper::checkFileWriteCompleted(const SyncPath &filePath, bool &fileWriteCompleted,
-                                                               std::optional<uint64_t> fileSize) {
+[[nodiscard]] inline IoError IoHelper::checkFileWriteCompleted(const SyncPath &filePath, bool &fileWriteCompleted) {
     fileWriteCompleted = true;
-    if (!fileSize) {
-        uint64_t size = 0;
-        auto ioError = IoError::Success;
-        if (!getFileSize(filePath, size, ioError)) {
-            LOGW_WARN(logger(), L"Error in IoHelper::getFileSize: " << Utility::formatIoError(filePath, ioError));
-            return ioError;
-        }
-        if (ioError != IoError::Success) return ioError;
-        fileSize = size;
+#ifndef KD_WINDOWS
+    return IoError::Success;
+#endif // !KD_WINDOWS
+
+
+    uint64_t size = 0;
+    auto ioError = IoError::Success;
+    if (!getFileSize(filePath, size, ioError)) {
+        LOGW_WARN(logger(), L"Error in IoHelper::getFileSize: " << Utility::formatIoError(filePath, ioError));
+        return ioError;
     }
+    if (ioError != IoError::Success) return ioError;
 
     uint64_t validDataLength = 0;
-    auto ioError = IoError::Success;
     if (!getValidDataLength(filePath, validDataLength, ioError)) {
         LOGW_WARN(logger(), L"Error in IoHelper::getValidDataLength: " << Utility::formatIoError(filePath, ioError));
         return ioError;
     }
 
-    if (validDataLength >= *fileSize) return IoError::Success;
+    if (validDataLength >= size) return IoError::Success;
 
     bool isOpenForWriting = false;
     if (!IoHelper::isFileOpenForWriting(filePath, isOpenForWriting, ioError)) {
@@ -182,7 +176,7 @@ IoError IoHelper::posixError2ioError(int error) noexcept {
     }
 
     if (isOpenForWriting) {
-        LOGW_INFO(logger(), L"File is possibly still being written (VDL=" << validDataLength << L", size=" << *fileSize << L"): "
+        LOGW_INFO(logger(), L"File is possibly still being written (VDL=" << validDataLength << L", size=" << size << L"): "
                                                                           << Utility::formatSyncPath(filePath));
         fileWriteCompleted = false;
     }

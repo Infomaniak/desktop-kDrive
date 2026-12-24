@@ -164,7 +164,7 @@ void TestIo::testOpenPreallocatedFile() {
     CPPUNIT_ASSERT(file.read(content.data(), static_cast<std::streamsize>(content.size())));
     std::string expected(fileSize, '\0');
     expected.front() = prefix;
-    CPPUNIT_ASSERT(content == expected);
+    CPPUNIT_ASSERT_EQUAL(expected, content);
 }
 
 void TestIo::testOpenFullyWrittenFileWithActiveWriter() {
