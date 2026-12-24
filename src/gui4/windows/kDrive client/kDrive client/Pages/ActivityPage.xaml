@@ -102,7 +102,8 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Margin="{StaticResource Infomaniak.Style.Thickness.Uniform.L}">
+    <Grid Margin="{StaticResource Infomaniak.Style.Thickness.Uniform.L}"
+          RowSpacing="{StaticResource Infomaniak.Style.Spacing.XS}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -154,13 +155,13 @@
 
         <!-- Left main pane -->
         <Grid Grid.Row="1"
-              Grid.ColumnSpan="2">
+              Grid.ColumnSpan="2"
+              RowSpacing="{StaticResource Infomaniak.Style.Spacing.XS}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <controlsErrors:ErrorBar Grid.Row="0"
-                                     Margin="{StaticResource Infomaniak.Style.Thickness.Bottom.S}" />
+            <controlsErrors:ErrorBar Grid.Row="0" />
             <controls:SyncActivityTable Grid.Row="1"
                                         ShowIncomingActivity="{x:Bind ViewModel.SelectedSync.ShowIncomingActivity, Mode=OneWay}" />
         </Grid>
