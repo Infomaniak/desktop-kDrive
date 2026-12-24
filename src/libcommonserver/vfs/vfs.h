@@ -83,6 +83,7 @@ struct VfsStatus {
             isHydrated = other.isHydrated;
             isSyncing = other.isSyncing;
             progress = other.progress;
+            fetchIsSyncing = other.fetchIsSyncing;
             return *this;
         }
 };
