@@ -214,7 +214,6 @@ class AppServer : public SharedTools::QtSingleApplication {
         [[nodiscard]] ExitInfo stopSyncTask(SyncDbId syncDbId,
                                             const SyncPal::DbBehaviorAfterStop behavior = SyncPal::DbBehaviorAfterStop::Keep,
                                             uint8_t callerSyncPalRefCount = 0);
-        [[nodiscard]] ExitInfo setSupportsVirtualFiles(SyncDbId syncDbId, bool value);
         void setDistributionChannel(DistributionChannel versionChannel);
         VersionInfo getVersionInfo() const;
         UpdateState getUpdateState() const;
