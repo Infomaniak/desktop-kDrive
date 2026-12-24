@@ -774,7 +774,7 @@ void TestExecutorWorker::testHandleUnexpectedDehydratedPlaceholderChangedBeforeD
 
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), handleUnexpectedDehydratedPlaceholder(placeholder.failedUploadOp));
 
-    CPPUNIT_ASSERT_EQUAL(int32_t(2), checkCount);
+    CPPUNIT_ASSERT_EQUAL(static_cast<int32_t>(2), checkCount);
     CPPUNIT_ASSERT(_syncPal->restart());
     CPPUNIT_ASSERT(std::filesystem::exists(placeholder.localFilePath));
     CPPUNIT_ASSERT(!dbNodeExists(placeholder.dbNodeId));

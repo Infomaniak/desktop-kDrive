@@ -139,8 +139,10 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
         LOGW_WARN(logger(), L"Error in getXAttrValue: " << Utility::formatIoError(itemPath.native(), ioError));
         return false;
     }
-
-    if (ioError == IoError::NoSuchFileOrDirectory) {
+    if (ioError == IoError::AttrNotFound) {
+        ioError = IoError::Success;
+        return true;
+    } else if (ioError == IoError::NoSuchFileOrDirectory) {
         LOGW_WARN(logger(), L"Item does not exist anymore: " << Utility::formatSyncPath(itemPath.native()));
         return true;
     } else if (ioError == IoError::AccessDenied) {
@@ -148,8 +150,7 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
         return true;
     }
 
-    assert(ioError == IoError::Success ||
-           ioError == IoError::AttrNotFound); // For every other error type, an error should have been returned.
+    assert(ioError == IoError::Success); // For every other error type, an error should have been returned.
 
     if (!value.empty()) isDehydrated = (value != litesync_attrs::statusOffline);
 
