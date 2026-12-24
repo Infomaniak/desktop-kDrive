@@ -69,11 +69,11 @@ struct VfsStatus {
         int16_t progress{0};
 
 #ifdef KD_WINDOWS
-        // On Windows, the isSyncing status was never fetched by vfs::status and was only used when applying the status to a placeholder (vfs::forceStatus).
-        // Since the app relies on the macOS definition of isSyncing on read, which differs significantly from the Windows one,
-        // we need to preserve the existing behaviour by returning false for isSyncing by default on Windows.
-        // Methods that explicitly need to fetch the isSyncing status from the Windows VFS API can opt in by setting
-        // this flag to true. This behaviour must be dropped once macOS has migrated to the file provider API 
+        // On Windows, the isSyncing status was never fetched by vfs::status and was only used when applying the status to a
+        // placeholder (vfs::forceStatus). Since the app relies on the macOS definition of isSyncing on read, which differs
+        // significantly from the Windows one, we need to preserve the existing behaviour by returning false for isSyncing by
+        // default on Windows. Methods that explicitly need to fetch the isSyncing status from the Windows VFS API can opt in by
+        // setting this flag to true. This behaviour must be dropped once macOS has migrated to the file provider API
         bool fetchIsSyncing = false;
 #endif
 
@@ -83,7 +83,9 @@ struct VfsStatus {
             isHydrated = other.isHydrated;
             isSyncing = other.isSyncing;
             progress = other.progress;
+#ifdef KD_WINDOWS
             fetchIsSyncing = other.fetchIsSyncing;
+#endif
             return *this;
         }
 };
