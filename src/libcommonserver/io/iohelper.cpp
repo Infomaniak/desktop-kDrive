@@ -1287,7 +1287,7 @@ IoHelper::DirectoryIterator::DirectoryIterator(const SyncPath &directoryPath, bo
 
 bool IoHelper::DirectoryIterator::nextUnsafe(DirectoryEntry &nextEntry, bool &endOfDirectory, IoError &ioError) {
     _extendedCheck = false;
-    bool res = next(nextEntry, endOfDirectory, ioError);
+    const bool res = next(nextEntry, endOfDirectory, ioError);
     _extendedCheck = true;
     return res;
 }
