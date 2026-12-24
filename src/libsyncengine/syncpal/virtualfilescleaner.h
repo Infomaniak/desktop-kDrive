@@ -34,13 +34,11 @@ class VirtualFilesCleaner {
 
         explicit VirtualFilesCleaner(const SyncPath &path);
 
-        bool run();
-        bool removeDehydratedPlaceholders(std::vector<SyncPath> &failedToRemovePlaceholders);
-
-        inline ExitInfo exitInfo() const { return _exitInfo; }
+        ExitInfo run();
+        ExitInfo removeDehydratedPlaceholders(std::vector<SyncPath> &failedToRemovePlaceholders);
 
     private:
-        bool removePlaceholdersRecursively(const SyncPath &parentPath);
+        ExitInfo removePlaceholdersRecursively(const SyncPath &parentPath);
         bool folderCanBeProcessed(const DirectoryEntry &directoryEntry);
         bool checkFileType(const std::filesystem::directory_entry &entry, bool &hasFileType, IoError &ioError);
         bool checkIfItemShouldStayOnDisk(const std::filesystem::directory_entry &entry, const VfsStatus &vfsStatus,
@@ -51,8 +49,6 @@ class VirtualFilesCleaner {
         SyncPath _rootPath;
         std::shared_ptr<SyncDb> _syncDb = nullptr;
         std::shared_ptr<Vfs> _vfs;
-
-        ExitInfo _exitInfo = ExitCode::Unknown;
 };
 
 } // namespace KDC

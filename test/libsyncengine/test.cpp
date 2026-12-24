@@ -20,6 +20,7 @@
 #include "benchmark/benchmarkparalleljobs.h"
 #include "db/testsyncdb.h"
 #include "syncpal/testsyncpal.h"
+#include "syncpal/testvirtualfilescleaner.h"
 #include "syncpal/testsyncpalworker.h"
 #include "syncpal/testoperationprocessor.h"
 #include "syncpal/testconflictingfilescorrector.h"
@@ -48,6 +49,7 @@
 #include "jobs/network/kDrive_API/testloguploadjob.h"
 #include "jobs/network/kDrive_API/testsearchjob.h"
 #include "jobs/network/kDrive_API/testgetmysharedfilesjob.h"
+#include "jobs/network/kDrive_API/upload/testuploadjob.h"
 #include "jobs/network/testremotesnapshotitemhandler.h"
 #include "jobs/local/testlocaljobs.h"
 #include "jobs/testabstractjob.h"
@@ -78,6 +80,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestApiTranslator);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestNetworkJobs);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestLogUploadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestDownloadJob);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestUploadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestSearchJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestGetFilesSharedWithMeJob);
 
@@ -115,6 +118,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestOperationSorterWorker);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestExecutorWorker);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestFileRescuer);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestSyncPal);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestVirtualFilesCleaner);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestSyncPalWorker);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestIntegration);
 // CPPUNIT_TEST_SUITE_REGISTRATION(BenchmarkParallelJobs);

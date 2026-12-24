@@ -81,6 +81,8 @@ ExitInfo SyncSetSupportsVirtualFilesJob::process() {
 
 ExitInfo SyncSetSupportsVirtualFilesJob::setSupportsVirtualFiles(const std::shared_ptr<SyncPal> syncPal, const bool value) {
     if (!syncPal) return ExitCode::LogicError;
+    LOGW_INFO(_logger, L"Converting vfs mode of " << Utility::formatSyncPath(syncPal->localPath()) << L" to "
+                                                  << (value ? L"VFS_ON" : L"VFS_OFF"));
 
     auto &appServer = _commManager->appServer();
     const std::scoped_lock lock(appServer.syncPalMapMutex);
@@ -124,14 +126,20 @@ ExitInfo SyncSetSupportsVirtualFilesJob::setSupportsVirtualFiles(const std::shar
 
         if (newMode == VirtualFileMode::Off) {
 #if defined(KD_WINDOWS)
-            LOG_INFO(_logger, "Clearing node DB");
-            if (const auto exitCode = syncPal->clearNodes(); exitCode != ExitCode::Ok) {
-                LOG_WARN(_logger, "Error in SyncPal::clearNodes for syncDbId=" << sync.dbId() << " : " << exitCode);
+            // Calling stopVfs with the unregister flag deletes all dehydrated placeholders in the sync folder.
+            LOG_INFO(_logger, "Cancelling local deletes");
+            if (!syncPal->syncDb()->revertAllLocalDeletes()) {
+                LOG_WARN(_logger, "Error in SyncDB::revertAllLocalDeletes for syncDbId=" << sync.dbId());
+                return ExitCode::DataError;
             }
-#else
-            // Clear file system
-            syncPal->wipeVirtualFiles();
 #endif
+
+            // Remove dehydrated placeholders from the file system (also done on Windows because the platform only provides
+            // best-effort cleanup).
+            if (const auto exitInfo = syncPal->wipeVirtualFiles(); !exitInfo) {
+                LOG_WARN(_logger, "Error in SyncPal::wipeVirtualFiles for syncDbId=" << sync.dbId() << " : " << exitInfo);
+                return exitInfo;
+            }
         }
 
 #if defined(KD_WINDOWS)

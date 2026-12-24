@@ -37,6 +37,12 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testPropagateConflictToDbAndTree);
         CPPUNIT_TEST(testDeleteOpNodes);
         CPPUNIT_TEST(testHandleOpsFileNotFound);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholder);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderHydratedMeanwhile);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderReplacedMeanwhile);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderChangedBeforeDeletion);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderNotInDb);
+        CPPUNIT_TEST(testHandleUnexpectedDehydratedPlaceholderWithoutLocalNode);
         CPPUNIT_TEST(testInitSyncFileItem);
         CPPUNIT_TEST(testHandlePathContainsSymlinkError);
         CPPUNIT_TEST(testHandleLocalDeleteAccessError);
@@ -62,6 +68,12 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testInitSyncFileItem();
         void testDeleteOpNodes();
         void testHandleOpsFileNotFound();
+        void testHandleUnexpectedDehydratedPlaceholder();
+        void testHandleUnexpectedDehydratedPlaceholderHydratedMeanwhile();
+        void testHandleUnexpectedDehydratedPlaceholderReplacedMeanwhile();
+        void testHandleUnexpectedDehydratedPlaceholderChangedBeforeDeletion();
+        void testHandleUnexpectedDehydratedPlaceholderNotInDb();
+        void testHandleUnexpectedDehydratedPlaceholderWithoutLocalNode();
         void testHandlePathContainsSymlinkError();
         void testHandleLocalDeleteAccessError();
         void testHandleLocalCreateAccessErrorWithEscalation();
@@ -70,6 +82,19 @@ class TestExecutorWorker : public CppUnit::TestFixture, public TestBase {
         void testLateJobCallbacksAfterStop();
 
         bool opsExist(SyncOpPtr op);
+
+        struct UnexpectedDehydratedPlaceholder {
+                SyncPath localFilePath;
+                NodeId localNodeId;
+                DbNodeId dbNodeId = 0;
+                std::shared_ptr<Node> remoteNode;
+                SyncOpPtr failedUploadOp;
+                SyncOpPtr dependentOp;
+        };
+        UnexpectedDehydratedPlaceholder setUpUnexpectedDehydratedPlaceholder(const SyncName &fileName);
+        ExitInfo handleUnexpectedDehydratedPlaceholder(SyncOpPtr failedUploadOp);
+        static void mockIsDehydratedPlaceholder(bool isDehydratedPlaceholder);
+        bool dbNodeExists(DbNodeId dbNodeId) const;
         SyncOpPtr generateSyncOperation(const DbNodeId dbNodeId, const SyncName &filename,
                                         const OperationType opType = OperationType::None);
         SyncOpPtr generateSyncOperationWithNestedNodes(const DbNodeId dbNodeId, const SyncName &filename,

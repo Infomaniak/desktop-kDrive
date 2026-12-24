@@ -35,6 +35,10 @@ void IoHelperTestUtilities::setReadSymlinkFunction(std::function<SyncPath(const 
 void IoHelperTestUtilities::setFileSizeFunction(std::function<std::uintmax_t(const SyncPath &path, std::error_code &ec)> f) {
     _fileSize = f;
 }
+void IoHelperTestUtilities::setIsDehydratedPlaceholderFunction(
+        const std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> &f) {
+    _isDehydratedPlaceholder = f;
+}
 
 #if defined(KD_MACOS)
 void IoHelperTestUtilities::setReadAliasFunction(
@@ -51,6 +55,7 @@ void IoHelperTestUtilities::resetFunctions() {
     setIsSymlinkFunction(static_cast<bool (*)(const SyncPath &path, std::error_code &ec)>(&std::filesystem::is_symlink));
     setReadSymlinkFunction(static_cast<SyncPath (*)(const SyncPath &path, std::error_code &ec)>(&std::filesystem::read_symlink));
     setFileSizeFunction(static_cast<std::uintmax_t (*)(const SyncPath &path, std::error_code &ec)>(&std::filesystem::file_size));
+    setIsDehydratedPlaceholderFunction(&IoHelper::_isDehydratedPlaceholderFn);
 
 #if defined(KD_MACOS)
     // Default Utility::readAlias implementation

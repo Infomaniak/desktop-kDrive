@@ -221,7 +221,8 @@ bool Placeholders::getStatus(const PCWSTR filePath, bool *isPlaceholder, bool *i
         return true;
     }
 
-    winrt::handle fileHandle(CreateFile(filePath, WRITE_DAC, 0, nullptr, OPEN_EXISTING, dwFlagsAndAttributes, nullptr));
+    winrt::handle fileHandle(CreateFile(filePath, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                        nullptr, OPEN_EXISTING, dwFlagsAndAttributes, nullptr));
     if (fileHandle.get() == INVALID_HANDLE_VALUE) {
         TRACE_ERROR(L"Error in CreateFile: '%ls'", Utilities::getLastErrorMessage().c_str());
         return false;

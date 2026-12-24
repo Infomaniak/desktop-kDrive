@@ -47,6 +47,7 @@ set(testsyncengine_SRCS
         jobs/network/kDrive_API/testloguploadjob.h jobs/network/kDrive_API/testloguploadjob.cpp
         jobs/network/kDrive_API/testsearchjob.h jobs/network/kDrive_API/testsearchjob.cpp
         jobs/network/kDrive_API/testgetmysharedfilesjob.h jobs/network/kDrive_API/testgetmysharedfilesjob.cpp
+        jobs/network/kDrive_API/upload/testuploadjob.h jobs/network/kDrive_API/upload/testuploadjob.cpp
         ## Local jobs
         jobs/local/testlocaljobs.h jobs/local/testlocaljobs.cpp
         # Update Detection
@@ -84,6 +85,7 @@ set(testsyncengine_SRCS
         integration/testintegration_restart.cpp
         # SyncPal
         syncpal/testsyncpal.h syncpal/testsyncpal.cpp
+        syncpal/testvirtualfilescleaner.h syncpal/testvirtualfilescleaner.cpp
         syncpal/testsyncpalworker.h syncpal/testsyncpalworker.cpp
         syncpal/testoperationprocessor.h syncpal/testoperationprocessor.cpp
         syncpal/testconflictingfilescorrector.h syncpal/testconflictingfilescorrector.cpp
