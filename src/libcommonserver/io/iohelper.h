@@ -73,12 +73,25 @@ struct IoHelper {
                   \return true if no error occurred, false otherwise.
                 */
                 bool next(DirectoryEntry &nextEntry, bool &endOfDirectory, IoError &ioError);
+
+                //! Get the next directory entry.
+                /*!
+                  Calls to potentially throwing methods of nextEntry must be wrapped in a try-catch block
+                  or use their non-throwing overloads.
+
+                  \param nextEntry is set to the next directory entry.
+                  \param endOfDirectory is set to true when the end of the directory is reached.
+                  \param ioError holds the error returned when an underlying OS API call fails.
+                  \return true if no error occurred, false otherwise.
+                */
+                bool nextUnsafe(DirectoryEntry &nextEntry, bool &endOfDirectory, IoError &ioError);
                 void disableRecursionPending();
 
             private:
                 bool _recursive = false;
                 bool _firstElement = true;
                 bool _invalid = false;
+                bool _extendedCheck = true;
                 SyncPath _directoryPath;
                 std::filesystem::recursive_directory_iterator _dirIterator;
         };
