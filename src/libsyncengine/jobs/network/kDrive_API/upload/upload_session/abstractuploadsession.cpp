@@ -72,7 +72,6 @@ AbstractUploadSession::AbstractUploadSession(const SyncPath &filepath, const Syn
     _isAsynchronous = _nbParallelThread > 1;
 
     setProgressExpectedFinalValue(static_cast<int64_t>(_filesize));
-    setProgress(0);
 }
 
 AbstractUploadSession::~AbstractUploadSession() {
@@ -80,6 +79,8 @@ AbstractUploadSession::~AbstractUploadSession() {
 }
 
 ExitInfo AbstractUploadSession::runJob() {
+    setProgress(0);
+
     if (isExtendedLog()) {
         LOGW_DEBUG(_logger, L"Starting upload session " << jobId() << L" for file " << Path2WStr(_filePath.filename())
                                                         << L" with " << _nbParallelThread << L" threads");
@@ -270,11 +271,12 @@ ExitInfo AbstractUploadSession::sendChunks() {
     bool sendChunksCanceled = false;
 
     // Some applications generate locked temporary files during save operations. To avoid spurious "access denied" errors,
-    // we retry for 10 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still
-    // locked after 10 seconds, a file access error is displayed to the user. Proper handling is also implemented for
-    // "file not found" errors.
+    // we retry for 2 seconds, which is usually sufficient for the application to delete the tmp file. If the file is still
+    // locked after 2 seconds, a file access error is displayed to the user. Proper handling is also implemented for
+    // "file not found" errors. A retry will be performed as soon as the editor has finished writing the file and the file is
+    // available again.
     std::ifstream file;
-    if (const auto exitInfo = IoHelper::openFile(_filePath, file, 10); !exitInfo) {
+    if (const auto exitInfo = IoHelper::openFile(_filePath, file, 2); !exitInfo) {
         LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_filePath) << L" " << exitInfo);
         return exitInfo;
     }
