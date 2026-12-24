@@ -166,7 +166,7 @@ void SnapshotItem::addChild(const std::shared_ptr<SnapshotItem> &child) {
 
 void SnapshotItem::removeChild(const std::shared_ptr<SnapshotItem> &child) {
     _children.erase(child);
-            }
+}
 
 void SnapshotItem::removeAllChildren() {
     _children.clear();
