@@ -17,6 +17,7 @@
  */
 
 #import "litesynccommclient_mac.h"
+#import "../extensions/MacOSX/kDriveFinderSync/LoginItemAgent/xpcPeerValidation.h"
 #import "../extensions/MacOSX/kDriveLiteSync/Extension/xpcLiteSyncExtensionProtocol.h"
 #import "../extensions/MacOSX/kDriveLiteSync/kDriveModel/xpcLiteSyncExtensionRemoteProtocol.h"
 
@@ -308,6 +309,8 @@ class LiteSyncCommClientPrivate {
           [strongSelf scheduleRetryToConnectToLiteSyncExt];
       }
     };
+
+    KDXPCProtectConnection(_connection);
 
     // Resume connection
     NSLog(@ "[KD] Resume connection with LiteSync extension");

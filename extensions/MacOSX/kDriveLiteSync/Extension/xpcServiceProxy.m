@@ -17,11 +17,17 @@
  */
 
 #import "xpcServiceProxy.h"
+#import "../../kDriveFinderSync/LoginItemAgent/xpcPeerValidation.h"
 #import "../kDriveModel/xpcLiteSyncExtensionRemoteProtocol.h"
 
 @implementation XPCServiceProxy
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
+    if (!KDXPCShouldAcceptConnection(newConnection)) {
+        NSLog(@"[KD] Connection rejected by XPC peer validation");
+        return NO;
+    }
+
     // Set exported interface
     NSLog(@"[KD] Set exported interface for connection with app");
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(XPCLiteSyncExtensionProtocol)];
@@ -93,6 +99,7 @@
     NSLog(@"[KD] Initialize connection with Mach service %@", _serviceName);
     _listener = [[NSXPCListener alloc] initWithMachServiceName:_serviceName];
     _listener.delegate = self;
+    KDXPCProtectListener(_listener);
     
     // Resume connection
     NSLog(@"[KD] Resume connection");
