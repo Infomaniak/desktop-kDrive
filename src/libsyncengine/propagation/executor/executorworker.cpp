@@ -893,10 +893,10 @@ ExitInfo ExecutorWorker::generateEditJob(const SyncOpPtr syncOp, std::shared_ptr
             };
         } else {
             try {
-                job = std::make_shared<UploadJobEdit>(_syncPal->driveDbId(), _syncPal->localPath(), relativeLocalFilePath,
-                                                      syncOp->correspondingNode()->id().value_or(""),
-                                                      syncOp->affectedNode()->modificationTime().value_or(0),
-                                                      syncOp->correspondingNode()->size());
+                job = std::make_shared<UploadJobEdit>(
+                        _syncPal->driveDbId(), _syncPal->localPath(), relativeLocalFilePath,
+                        syncOp->correspondingNode()->id().value_or(""), syncOp->affectedNode()->createdAt().value_or(0),
+                        syncOp->affectedNode()->modificationTime().value_or(0), syncOp->correspondingNode()->size());
             } catch (std::exception const &e) {
                 LOGW_SYNCPAL_WARN(_logger, L"Error in UploadJobEdit for driveDbId=" << _syncPal->driveDbId() << L" : "
                                                                                     << CommonUtility::s2ws(e.what()));

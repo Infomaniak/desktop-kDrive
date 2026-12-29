@@ -314,24 +314,17 @@ UploadJobCreate::UploadJobCreate(const DriveDbId driveDbId, const SyncPath &sync
 void UploadJobCreate::setTargetQueryParameters(Poco::URI &uri) const {
     uri.addQueryParameter("file_name", SyncName2Str(_remoteFileName));
     uri.addQueryParameter("directory_id", _remoteParentDirId);
-    uri.addQueryParameter(createdAtKey, std::to_string(_creationTimeIn));
+    uri.addQueryParameter(createdAtKey, std::to_string(creationTimeIn()));
     // Ask the backend to reject name conflicts. It can still rename the file if the conflict is with a directory.
     uri.addQueryParameter(conflictKey, conflictErrorValue);
 }
 
 UploadJobEdit::UploadJobEdit(const DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
-                             const RemoteNodeId &fileId, const SyncTime modificationTime, const int64_t remoteSize) :
-    UploadJob(driveDbId, syncRootPath, relativeFilePath, 0, modificationTime),
+                             const RemoteNodeId &fileId, const SyncTime creationTime, const SyncTime modificationTime,
+                             const int64_t remoteSize /*= -1*/) :
+    UploadJob(driveDbId, syncRootPath, relativeFilePath, creationTime, modificationTime),
     _fileId(fileId),
-    _remoteSize(remoteSize) {
-    FileStat fileStat;
-    if (auto ioError = IoError::Unknown;
-        !IoHelper::getFileStat(absoluteFilePath(), &fileStat, ioError, IoHelper::PathCheckOption::Insensitive) ||
-        ioError != IoError::Success) {
-        LOGW_WARN(_logger, L"Failed to get FileStat for " << Utility::formatIoError(absoluteFilePath(), ioError));
-    }
-    _creationTimeIn = fileStat.creationTime;
-}
+    _remoteSize(remoteSize) {}
 
 ExitInfo UploadJobEdit::runJob() noexcept {
     if (_fileId.empty()) {
@@ -341,8 +334,8 @@ ExitInfo UploadJobEdit::runJob() noexcept {
 
     if (const auto exitInfo = checkSourcePath(); !exitInfo) return exitInfo;
 
-    const auto result = resolveUploadNeed(_logger, driveDbId(), absoluteFilePath(), _fileId, _remoteSize, _creationTimeIn,
-                                          _modificationTimeIn);
+    const auto result = resolveUploadNeed(_logger, driveDbId(), absoluteFilePath(), _fileId, _remoteSize, creationTimeIn(),
+                                          modificationTimeIn());
     if (const auto &fileDates = result.applyFileDatesResult) {
         setResult(fileDates->nodeId, fileDates->creationTime, fileDates->modificationTime, fileDates->size);
     }

@@ -551,7 +551,7 @@ void TestOperationSorterWorker::testFixMoveBeforeChange3() {
     (void) _syncPal->syncOps()->pushOp(editOp);
     (void) _syncPal->syncOps()->pushOp(moveOp);
 
-    _syncPal->_operationsSorterWorker->_filter.filterOperations();
+    (void) _syncPal->_operationsSorterWorker->_filter.filterOperations();
     _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
 
     CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());
@@ -670,7 +670,7 @@ void TestOperationSorterWorker::testCheckAllMethods() {
     (void) _syncPal->syncOps()->pushOp(moveOp);
 
     // ... but apply all sorter methods
-    _syncPal->_operationsSorterWorker->_filter.filterOperations();
+    (void) _syncPal->_operationsSorterWorker->_filter.filterOperations();
     _syncPal->_operationsSorterWorker->fixDeleteBeforeMove();
     _syncPal->_operationsSorterWorker->fixMoveBeforeCreate();
     _syncPal->_operationsSorterWorker->fixMoveBeforeDelete();

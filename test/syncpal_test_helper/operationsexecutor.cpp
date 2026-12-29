@@ -366,8 +366,9 @@ void OperationsExecutor::applyRemoteEdit(const OperationDesc &desc) {
 
     // UploadJob requires a modification time structurally; no date semantics are relevant here, so the current
     // time is used.
-    UploadJobEdit job(_syncPal->driveDbId(), fullPath.parent_path(), fullPath.filename(), fileId,
-                      std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()));
+    const auto timestamp = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    UploadJobEdit job(_syncPal->driveDbId(), fullPath.parent_path(), fullPath.filename(), fileId, timestamp, timestamp,
+                      desc.size);
     checkExitInfo(job.runSynchronously(), "Edit operation (upload)");
 }
 

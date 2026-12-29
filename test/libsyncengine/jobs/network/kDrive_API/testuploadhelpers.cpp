@@ -93,15 +93,15 @@ void TestUploadHelpers::testCheckUploadFileIdentitySkippedWhenUnknown() {
 void TestUploadHelpers::testCheckUploadFileIdentityAfterSymlinkSwap() {
     // Simulates the attack: the file path is swapped to a path traversing a symbolic link while the upload is waiting.
     const SyncPath realDirPath = _localTestDirPath.path() / "real_dir";
-    std::filesystem::create_directory(realDirPath);
+    (void) std::filesystem::create_directory(realDirPath);
     (void) createFileWithContent(realDirPath, "test.txt", "planned content");
 
     const SyncPath otherDirPath = _localTestDirPath.path() / "other_dir";
-    std::filesystem::create_directory(otherDirPath);
+    (void) std::filesystem::create_directory(otherDirPath);
     (void) createFileWithContent(otherDirPath, "test.txt", "attacker content");
 
     const SyncPath swappedPath = _localTestDirPath.path() / "swap_dir";
-    std::filesystem::create_directory(swappedPath);
+    (void) std::filesystem::create_directory(swappedPath);
     const SyncPath filePath = swappedPath / "test.txt";
     (void) createFileWithContent(swappedPath, "test.txt", "planned content");
 

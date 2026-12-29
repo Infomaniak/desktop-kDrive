@@ -41,14 +41,17 @@ class UploadJob : public AbstractTokenNetworkJob {
         [[nodiscard]] ExitInfo checkSourcePath() const;
         void setResult(const NodeId &nodeId, SyncTime creationTime, SyncTime modificationTime, int64_t size);
 
-        SyncTime _creationTimeIn = 0;
-        const SyncTime _modificationTimeIn = 0;
+        [[nodiscard]] SyncTime creationTimeIn() const { return _creationTimeIn; }
+        [[nodiscard]] SyncTime modificationTimeIn() const { return _modificationTimeIn; }
 
     private:
         ExitInfo canRun() override;
         [[nodiscard]] ExitInfo handleUnprocessableEntity(std::istream &inputStream, const Poco::URI &uri) override;
         std::string getSpecificUrl() override;
         std::string contentType() override;
+
+        SyncTime _creationTimeIn = 0;
+        const SyncTime _modificationTimeIn = 0;
 
         void setQueryParameters(Poco::URI &) override;
         virtual void setTargetQueryParameters(Poco::URI &uri) const = 0;
@@ -88,10 +91,12 @@ class UploadJobCreate : public UploadJob {
 class UploadJobEdit : public UploadJob {
     public:
         UploadJobEdit(DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
-                      const RemoteNodeId &fileId, SyncTime modificationTime, int64_t remoteSize = -1);
+                      const RemoteNodeId &fileId, SyncTime creationTime, SyncTime modificationTime, int64_t remoteSize = -1);
+
+    protected:
+        ExitInfo runJob() noexcept override;
 
     private:
-        ExitInfo runJob() noexcept override;
         void setTargetQueryParameters(Poco::URI &uri) const override;
 
         const RemoteNodeId _fileId;

@@ -2228,7 +2228,7 @@ void TestNetworkJobs::testDownloadChecksumHandling() {
         std::ofstream ofs(localFileV2, std::ios::binary);
         ofs << contentV2;
     }
-    UploadJobEdit uploadV2(_driveDbId, localTmpDir.path(), localFileV2.filename(), remoteFileId, updatedModTime);
+    UploadJobEdit uploadV2(_driveDbId, localTmpDir.path(), localFileV2.filename(), remoteFileId, initialModTime, updatedModTime);
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadV2.runSynchronously().code());
 
     // Local file still holds v1, remote now holds v2: mismatch must trigger a download.
