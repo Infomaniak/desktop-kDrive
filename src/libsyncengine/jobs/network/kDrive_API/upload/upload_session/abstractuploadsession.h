@@ -91,6 +91,7 @@ class AbstractUploadSession : public SyncJob {
 
         const SyncPath _syncRootPath;
         const SyncPath _absoluteFilePath;
+        NodeId _expectedNodeId; // Identity of the file to upload, captured when the upload session is created
         uint64_t _filesize = 0;
         uint64_t _nbParallelThread = 1;
         bool _isAsynchronous = false;

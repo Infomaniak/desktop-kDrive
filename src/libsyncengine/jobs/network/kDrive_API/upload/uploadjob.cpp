@@ -46,6 +46,7 @@ UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &syncRootPath, co
     _httpMethod = Poco::Net::HTTPRequest::HTTP_POST;
     _customTimeout = 60;
     _trials = TRIALS;
+    _expectedNodeId = captureUploadFileIdentity(_logger, _absoluteFilePath);
 }
 
 ExitInfo UploadJob::checkSourcePath() const {
@@ -186,6 +187,12 @@ ExitInfo UploadJob::readFile() {
     std::ifstream file;
     if (ExitInfo exitInfo = IoHelper::openFile(_absoluteFilePath, file, 10); !exitInfo) {
         LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_absoluteFilePath));
+        return exitInfo;
+    }
+
+    // The file is now opened: if its identity changed since the upload was planned (e.g. the path has been swapped to a
+    // symbolic link), the content about to be read is not the planned one and the upload must not proceed.
+    if (const auto exitInfo = checkUploadFileIdentity(_logger, _absoluteFilePath, _expectedNodeId); !exitInfo) {
         return exitInfo;
     }
 

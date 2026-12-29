@@ -60,6 +60,7 @@ class UploadJob : public AbstractTokenNetworkJob {
         const SyncPath _syncRootPath;
         const SyncPath _absoluteFilePath;
         std::string _contentHash;
+        NodeId _expectedNodeId; // Identity of the file to upload, captured when the upload is planned
 
         NodeId _nodeIdOut;
         SyncTime _creationTimeOut = 0;

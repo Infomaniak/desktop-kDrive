@@ -178,6 +178,7 @@ enum class ExitCause {
     HardlinkNotSupported, // Some operations are not supported on hard links in Windows LiteSync when two hard links point to
                           // different LiteSync roots.
     ShareLinkLimitReached,
+    FileIdentityMismatch, // The local file to upload is no longer the one planned for the upload.
     EnumEnd
 };
 

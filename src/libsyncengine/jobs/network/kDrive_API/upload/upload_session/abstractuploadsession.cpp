@@ -71,6 +71,8 @@ AbstractUploadSession::AbstractUploadSession(const SyncPath &syncRootPath, const
         throw std::runtime_error(CommonUtility::ws2s(exceptionMessage).c_str());
     }
 
+    _expectedNodeId = captureUploadFileIdentity(_logger, _absoluteFilePath);
+
     _isAsynchronous = _nbParallelThread > 1;
 
     setProgressExpectedFinalValue(static_cast<int64_t>(_filesize));
@@ -288,6 +290,13 @@ ExitInfo AbstractUploadSession::sendChunks() {
     std::ifstream file;
     if (const auto exitInfo = IoHelper::openFile(_absoluteFilePath, file, 10); !exitInfo) {
         LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_absoluteFilePath) << L" " << exitInfo);
+        return exitInfo;
+    }
+
+    // The file is now opened: if its identity changed since the upload was planned (e.g. the path has been swapped to a
+    // symbolic link), the content about to be read is not the planned one and the upload must not proceed.
+    if (const auto exitInfo = checkUploadFileIdentity(_logger, _absoluteFilePath, _expectedNodeId); !exitInfo) {
+        (void) cancelSession();
         return exitInfo;
     }
 
