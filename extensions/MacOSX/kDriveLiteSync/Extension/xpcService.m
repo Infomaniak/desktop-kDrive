@@ -402,7 +402,7 @@ const NSString *timeoutBlockKey = @"timeoutBlock";
 
     NSLog(@"[KD] Connection ended");
     @synchronized(_registeredFoldersMap) {
-        for (NSString *path in _registeredFoldersMap) {
+        for (NSString *path in [_registeredFoldersMap allKeys]) {
             if ([[_registeredFoldersMap objectForKey:path] containsObject:appId]) {
                 [[_registeredFoldersMap objectForKey:path] removeObject:appId];
 
@@ -435,7 +435,7 @@ const NSString *timeoutBlockKey = @"timeoutBlock";
     NSLog(@"[KD] Freeing all stopped processes for path: %@", path);
     
     @synchronized (_fetchThumbnailMap) {
-        for (NSString *filePath in _fetchThumbnailMap) {
+        for (NSString *filePath in [_fetchThumbnailMap allKeys]) {
             if ([filePath hasPrefix:path]) {
                 NSLog(@"[KD] Freeing fetch thumbnail processes for file: %@", filePath);
                 [self updateThumbnailFetchStatus:nil filePath:filePath fileStatus:@"Cancelled"];
@@ -443,7 +443,7 @@ const NSString *timeoutBlockKey = @"timeoutBlock";
         }
     }
     @synchronized (_fetchMap) {
-        for (NSString *filePath in _fetchMap) {
+        for (NSString *filePath in [_fetchMap allKeys]) {
             if ([filePath hasPrefix:path]) {
                 NSLog(@"[KD] Freeing fetch processes for file: %@", filePath);
                 [self updateFetchStatus:nil filePath:filePath fileStatus:@"Cancelled"];
