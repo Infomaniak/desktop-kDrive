@@ -94,9 +94,9 @@ class OperationSorterWorker : public OperationProcessor {
          */
         void fixCreateBeforeCreate();
         /**
-         * @brief edit before move, e.g. user moves an object "a" to "b" and then edit it.
+         * @brief move before change (edit or create), e.g. user moves an object "a" to "b" and then edit it.
          */
-        void fixEditBeforeMove();
+        void fixMoveBeforeChange();
         /**
          * @brief move before move (parent-child flip), e.g. user moves directory "A/B" to "C", then moves directory "A" to
          * "C/A" (parent-child relationships are now flipped).

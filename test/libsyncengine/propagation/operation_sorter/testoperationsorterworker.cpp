@@ -488,8 +488,8 @@ void TestOperationSorterWorker::testFixCreateBeforeCreateSameIdOnBothSide() {
     CPPUNIT_ASSERT(!_syncPal->_operationsSorterWorker->hasOrderChanged());
 }
 
-// edit before move, e.g. user moves an object "a" to "b" and then edit it.
-void TestOperationSorterWorker::testFixEditBeforeMove() {
+// move before change (edit), e.g. user moves an object "a" to "b" and then edit it.
+void TestOperationSorterWorker::testFixMoveBeforeChange() {
     generateLotsOfDummySyncOperations(OperationType::Move, OperationType::Edit);
 
     // Move A/AA/AAA to AAA
@@ -504,7 +504,7 @@ void TestOperationSorterWorker::testFixEditBeforeMove() {
     (void) _syncPal->syncOps()->pushOp(moveOp);
 
     _syncPal->_operationsSorterWorker->_filter.filterOperations();
-    _syncPal->_operationsSorterWorker->fixEditBeforeMove();
+    _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
 
     CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());
     std::unordered_map<UniqueId, uint32_t> mapIndex = {{editOp->id(), 0}, {moveOp->id(), 0}};
@@ -512,8 +512,8 @@ void TestOperationSorterWorker::testFixEditBeforeMove() {
     CPPUNIT_ASSERT_LESS(mapIndex[editOp->id()], mapIndex[moveOp->id()]);
 }
 
-// edit before move, e.g. user moves an object "x" to "y" and edit "x/a" on the other side
-void TestOperationSorterWorker::testFixEditBeforeMove2() {
+// move before change (edit), e.g. user moves an object "x" to "y" and edit "x/a" on the other side
+void TestOperationSorterWorker::testFixMoveBeforeChange2() {
     generateLotsOfDummySyncOperations(OperationType::Move, OperationType::Edit);
 
     // Move A/AA to AA
@@ -528,12 +528,60 @@ void TestOperationSorterWorker::testFixEditBeforeMove2() {
     (void) _syncPal->syncOps()->pushOp(moveOp);
 
     _syncPal->_operationsSorterWorker->_filter.filterOperations();
-    _syncPal->_operationsSorterWorker->fixEditBeforeMove();
+    _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
 
     CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());
     std::unordered_map<UniqueId, uint32_t> mapIndex = {{editOp->id(), 0}, {moveOp->id(), 0}};
     findIndexesInOpList(mapIndex);
     CPPUNIT_ASSERT_LESS(mapIndex[editOp->id()], mapIndex[moveOp->id()]);
+}
+
+// move before change (edit), e.g. user moves an object "x" to "y" and edit "x/a" on the same side
+void TestOperationSorterWorker::testFixMoveBeforeChange3() {
+    generateLotsOfDummySyncOperations(OperationType::Move, OperationType::Edit);
+
+    // Move A/AA to AA
+    const auto nodeAA = _testSituationGenerator.moveNode(ReplicaSide::Remote, "aa", {});
+    const auto moveOp = generateSyncOperation(OperationType::Move, nodeAA);
+
+    // Edit A/AA/AAA
+    const auto nodeAAA = _testSituationGenerator.editNode(ReplicaSide::Remote, "aaa");
+    const auto editOp = generateSyncOperation(OperationType::Edit, nodeAAA);
+
+    (void) _syncPal->syncOps()->pushOp(editOp);
+    (void) _syncPal->syncOps()->pushOp(moveOp);
+
+    _syncPal->_operationsSorterWorker->_filter.filterOperations();
+    _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
+
+    CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());
+    std::unordered_map<UniqueId, uint32_t> mapIndex = {{editOp->id(), 0}, {moveOp->id(), 0}};
+    findIndexesInOpList(mapIndex);
+    CPPUNIT_ASSERT_LESS(mapIndex[editOp->id()], mapIndex[moveOp->id()]);
+}
+
+// move before change (create), e.g. user moves an object "x" to "y" and creates a new file inside "x" on the same side
+void TestOperationSorterWorker::testFixMoveBeforeChangeInsideMovedFolder() {
+    generateLotsOfDummySyncOperations(OperationType::Move, OperationType::Create);
+
+    // Move A/AA to AA
+    const auto nodeAA = _testSituationGenerator.moveNode(ReplicaSide::Remote, "aa", {});
+    const auto moveOp = generateSyncOperation(OperationType::Move, nodeAA);
+
+    // Create A/AA/AA2 inside the moved folder
+    const auto nodeAA2 = _testSituationGenerator.createNode(ReplicaSide::Remote, NodeType::File, "aa2", "aa");
+    const auto createOp = generateSyncOperation(OperationType::Create, nodeAA2);
+
+    (void) _syncPal->syncOps()->pushOp(createOp);
+    (void) _syncPal->syncOps()->pushOp(moveOp);
+
+    _syncPal->_operationsSorterWorker->_filter.filterOperations();
+    _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
+
+    CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());
+    std::unordered_map<UniqueId, uint32_t> mapIndex = {{createOp->id(), 0}, {moveOp->id(), 0}};
+    findIndexesInOpList(mapIndex);
+    CPPUNIT_ASSERT_LESS(mapIndex[createOp->id()], mapIndex[moveOp->id()]);
 }
 
 // move before move (parent-child flip), e.g. user moves directory "A/B" to "D", then moves directory "A" to "D/A" (parent-child
@@ -630,7 +678,7 @@ void TestOperationSorterWorker::testCheckAllMethods() {
     _syncPal->_operationsSorterWorker->fixDeleteBeforeCreate();
     _syncPal->_operationsSorterWorker->fixMoveBeforeMoveOccupied();
     _syncPal->_operationsSorterWorker->fixCreateBeforeCreate();
-    _syncPal->_operationsSorterWorker->fixEditBeforeMove();
+    _syncPal->_operationsSorterWorker->fixMoveBeforeChange();
     _syncPal->_operationsSorterWorker->fixMoveBeforeMoveHierarchyFlip();
 
     CPPUNIT_ASSERT_EQUAL(true, _syncPal->_operationsSorterWorker->hasOrderChanged());

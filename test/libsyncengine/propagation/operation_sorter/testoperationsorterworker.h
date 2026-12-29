@@ -37,8 +37,10 @@ class TestOperationSorterWorker final : public CppUnit::TestFixture, public Test
         CPPUNIT_TEST(testFixCreateBeforeCreate);
         CPPUNIT_TEST(testFixCreateBeforeCreateComplexOrdering);
         CPPUNIT_TEST(testFixCreateBeforeCreateSameIdOnBothSide);
-        CPPUNIT_TEST(testFixEditBeforeMove);
-        CPPUNIT_TEST(testFixEditBeforeMove2);
+        CPPUNIT_TEST(testFixMoveBeforeChange);
+        CPPUNIT_TEST(testFixMoveBeforeChange2);
+        CPPUNIT_TEST(testFixMoveBeforeChange3);
+        CPPUNIT_TEST(testFixMoveBeforeChangeInsideMovedFolder);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip2);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip3);
@@ -67,8 +69,10 @@ class TestOperationSorterWorker final : public CppUnit::TestFixture, public Test
         void testFixCreateBeforeCreateComplexOrdering();
         void testFixCreateBeforeCreateSameIdOnBothSide();
 
-        void testFixEditBeforeMove();
-        void testFixEditBeforeMove2();
+        void testFixMoveBeforeChange();
+        void testFixMoveBeforeChange2();
+        void testFixMoveBeforeChange3();
+        void testFixMoveBeforeChangeInsideMovedFolder();
         void testFixMoveBeforeMoveParentChildFlip();
         void testFixMoveBeforeMoveParentChildFlip2();
         void testFixMoveBeforeMoveParentChildFlip3();

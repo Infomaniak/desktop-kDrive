@@ -75,7 +75,7 @@ void OperationSorterWorker::sortOperations() {
         fixDeleteBeforeCreate();
         fixMoveBeforeMoveOccupied();
         fixCreateBeforeCreate();
-        fixEditBeforeMove();
+        fixMoveBeforeChange();
         fixMoveBeforeMoveHierarchyFlip();
 
         // Cycles can occur only in presence of at least 1 Move operation.
@@ -318,31 +318,33 @@ SyncOpPtr OperationSorterWorker::getAncestorOpWithHighestIndex(const std::unorde
     return ancestorOpWithHighestIndex;
 }
 
-void OperationSorterWorker::fixEditBeforeMove() {
-    LOG_SYNCPAL_DEBUG(_logger, "Start fixEditBeforeMove");
-    for (const auto &[_, opList]: _filter.fixEditBeforeMoveCandidates()) {
+void OperationSorterWorker::fixMoveBeforeChange() {
+    LOG_SYNCPAL_DEBUG(_logger, "Start fixMoveBeforeChange");
+    for (const auto &[_, opList]: _filter.moveBeforeChangeCandidates()) {
         if (opList.size() < 2) {
             continue; // We are looking for nodes affected by both EDIT and MOVE operations
         }
-        // opList contains one MOVE operation and all the EDIT operations that are under the node affected by the MOVE
+        // opList contains one MOVE operation and all the EDIT and CREATE operations that are under the node affected by the
+        // MOVE
 
         auto moveOpIt =
                 std::find_if(opList.begin(), opList.end(), [](const SyncOpPtr &op) { return op->type() == OperationType::Move; });
         if (moveOpIt == opList.end()) {
-            LOG_IF_FAIL("fixEditBeforeMove: No MOVE operation found in the list of operations. This should not happen." && false)
+            LOG_IF_FAIL("fixMoveBeforeChange: No MOVE operation found in the list of operations. This should not happen." &&
+                        false)
             continue;
         }
 
-        // Ensure that all EDIT operations under the node affected by the MOVE operation are executed after the MOVE operation
-        // Otherwise, this may cause issues with path changes between the edit job generation and its execution (due to the
-        // MOVE) in the executor step.
+        // Ensure that all EDIT and CREATE operations under the node affected by the MOVE operation are executed after the MOVE
+        // operation. Otherwise, this may cause issues with path changes between the job generation and its execution (due to
+        // the MOVE) in the executor step.
         for (auto &op: opList) {
-            if (op->type() == OperationType::Edit) {
+            if (op->type() == OperationType::Edit || op->type() == OperationType::Create) {
                 moveFirstAfterSecond(op, *moveOpIt);
             }
         }
     }
-    LOG_SYNCPAL_DEBUG(_logger, "End fixEditBeforeMove");
+    LOG_SYNCPAL_DEBUG(_logger, "End fixMoveBeforeChange");
 }
 
 void OperationSorterWorker::fixMoveBeforeMoveHierarchyFlip() {

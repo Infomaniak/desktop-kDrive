@@ -68,7 +68,7 @@ class OperationSorterFilter {
         [[nodiscard]] const std::list<std::pair<SyncOpPtr, SyncOpPtr>> &fixMoveBeforeMoveOccupiedCandidates() const {
             return _fixMoveBeforeMoveOccupiedCandidates;
         }
-        [[nodiscard]] const NodeIdToOpListMap &fixEditBeforeMoveCandidates() const { return _fixEditBeforeMoveCandidates; }
+        [[nodiscard]] const NodeIdToOpListMap &moveBeforeChangeCandidates() const { return _moveBeforeChangeCandidates; }
         [[nodiscard]] const std::list<std::pair<SyncOpPtr, SyncOpPtr>> &fixMoveBeforeMoveHierarchyFlipCandidates() const {
             return _fixMoveBeforeMoveHierarchyFlipCandidates;
         }
@@ -122,10 +122,11 @@ class OperationSorterFilter {
         void filterMoveBeforeMoveOccupiedCandidates(const SyncOpPtr &op, OpLocationToOpMap &moveOriginCandidates,
                                                     OpLocationToOpMap &moveDestinationCandidates);
         /**
-         * @brief Select only the operations that have both an EDIT and a MOVE operation.
+         * @brief Select the operations involved in a move-before-change ordering: the MOVE operations, and the EDIT or CREATE
+         * operations (changes) that apply to the moved item or to an item located within it, ON EITHER SIDE (this ).
          * @param op The SyncOperation to be checked.
          */
-        void filterEditBeforeMoveCandidates(const SyncOpPtr &op);
+        void filterMoveBeforeChangeCandidates(const SyncOpPtr &op);
         /**
          * @brief If the origin path of opA contains the origin path of opB and, the destination path of opB contains the
          * destination path of opA, then we are in a case of moveMoveHierarchyFlip.
@@ -141,7 +142,7 @@ class OperationSorterFilter {
         std::list<std::pair<SyncOpPtr, SyncOpPtr>> _fixCreateBeforeMoveCandidates;
         std::list<std::pair<SyncOpPtr, SyncOpPtr>> _fixDeleteBeforeCreateCandidates;
         std::list<std::pair<SyncOpPtr, SyncOpPtr>> _fixMoveBeforeMoveOccupiedCandidates;
-        NodeIdToOpListMap _fixEditBeforeMoveCandidates;
+        NodeIdToOpListMap _moveBeforeChangeCandidates;
         std::list<std::pair<SyncOpPtr, SyncOpPtr>> _fixMoveBeforeMoveHierarchyFlipCandidates;
 };
 
