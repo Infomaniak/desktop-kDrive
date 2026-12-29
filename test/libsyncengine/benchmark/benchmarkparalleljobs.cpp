@@ -186,8 +186,9 @@ std::list<std::shared_ptr<SyncJob>> BenchmarkParallelJobs::generateUploadJobs(co
 
         const auto timeInput =
                 std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
-        const auto job = std::make_shared<UploadJob>(driveDbId, dirEntry.path(), dirEntry.path().filename().native(),
-                                                     remoteTmpDirId, timeInput.count(), timeInput.count());
+        const auto job = std::make_shared<UploadJobCreate>(driveDbId, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                                                           dirEntry.path().filename().native(), remoteTmpDirId, timeInput.count(),
+                                                           timeInput.count());
         (void) jobs.push_back(job);
     }
     return jobs;
@@ -204,9 +205,9 @@ std::list<std::shared_ptr<SyncJob>> BenchmarkParallelJobs::generateUploadSession
 
         const auto timeInput =
                 std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
-        const auto job =
-                std::make_shared<DriveUploadSession>(driveDbId, nullptr, dirEntry.path(), dirEntry.path().filename().native(),
-                                                     remoteTmpDirId, timeInput.count(), timeInput.count(), nbParallelChunkJobs);
+        const auto job = std::make_shared<DriveUploadSession>(
+                driveDbId, nullptr, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                dirEntry.path().filename().native(), remoteTmpDirId, timeInput.count(), timeInput.count(), nbParallelChunkJobs);
         (void) jobs.push_back(job);
     }
     return jobs;

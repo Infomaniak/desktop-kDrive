@@ -32,6 +32,15 @@
 
 namespace KDC {
 
+[[nodiscard]] inline ExitInfo checkUploadPath(const log4cplus::Logger &logger, const SyncPath &filePath,
+                                              const SyncPath &syncRootPath) {
+    if (const auto ioError = IoHelper::checkIfPathTraversesLink(filePath, syncRootPath); ioError != IoError::Success) {
+        LOGW_WARN(logger, L"Error in IoHelper::checkIfPathTraversesLink: " << Utility::formatIoError(filePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+    return ExitCode::Ok;
+}
+
 struct ApplyFileDatesResult {
         ExitInfo exitInfo = ExitCode::Ok;
         NodeId nodeId;

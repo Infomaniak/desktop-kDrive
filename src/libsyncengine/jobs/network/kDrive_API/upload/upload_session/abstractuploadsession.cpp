@@ -17,6 +17,7 @@
  */
 
 #include "abstractuploadsession.h"
+#include "jobs/network/kDrive_API/upload/uploadhelpers.h"
 
 #include "io/iohelper.h"
 #include "jobs/network/jobexceptions.h"
@@ -37,34 +38,35 @@
 
 namespace KDC {
 
-AbstractUploadSession::AbstractUploadSession(const SyncPath &filepath, const SyncName &filename,
+AbstractUploadSession::AbstractUploadSession(const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
                                              const uint64_t nbParallelThread) :
     _logger(Log::instance()->getLogger()),
-    _filePath(filepath),
-    _filename(filename),
+    _syncRootPath(syncRootPath),
+    _absoluteFilePath(syncRootPath / relativeFilePath),
     _nbParallelThread(nbParallelThread) {
     auto ioError = IoError::Success;
-    if (!IoHelper::getFileSize(_filePath, _filesize, ioError)) {
-        const std::wstring exceptionMessage = L"Error in IoHelper::getFileSize for " + Utility::formatIoError(_filePath, ioError);
+    if (!IoHelper::getFileSize(_absoluteFilePath, _filesize, ioError)) {
+        const std::wstring exceptionMessage =
+                L"Error in IoHelper::getFileSize for " + Utility::formatIoError(_absoluteFilePath, ioError);
         LOGW_WARN(_logger, exceptionMessage);
         throw std::runtime_error(CommonUtility::ws2s(exceptionMessage).c_str());
     }
 
     if (ioError == IoError::NoSuchFileOrDirectory) {
-        const std::wstring exceptionMessage = L"File does not exist: " + Utility::formatSyncPath(_filePath);
+        const std::wstring exceptionMessage = L"File does not exist: " + Utility::formatSyncPath(_absoluteFilePath);
         LOGW_WARN(_logger, exceptionMessage);
         throw std::runtime_error(CommonUtility::ws2s(exceptionMessage).c_str());
     }
 
     if (ioError == IoError::AccessDenied) {
-        const std::wstring exceptionMessage = L"File search permission missing: " + Utility::formatSyncPath(_filePath);
+        const std::wstring exceptionMessage = L"File search permission missing: " + Utility::formatSyncPath(_absoluteFilePath);
         LOGW_WARN(_logger, exceptionMessage);
         throw std::runtime_error(CommonUtility::ws2s(exceptionMessage).c_str());
     }
 
     assert(ioError == IoError::Success);
     if (ioError != IoError::Success) {
-        const std::wstring exceptionMessage = L"Unable to read file size for " + Utility::formatSyncPath(_filePath);
+        const std::wstring exceptionMessage = L"Unable to read file size for " + Utility::formatSyncPath(_absoluteFilePath);
         LOGW_WARN(_logger, exceptionMessage);
         throw std::runtime_error(CommonUtility::ws2s(exceptionMessage).c_str());
     }
@@ -79,9 +81,13 @@ AbstractUploadSession::~AbstractUploadSession() {
     abortChunkJobs();
 }
 
+ExitInfo AbstractUploadSession::checkSourcePath() const {
+    return checkUploadPath(_logger, _absoluteFilePath, _syncRootPath);
+}
+
 ExitInfo AbstractUploadSession::runJob() {
     if (isExtendedLog()) {
-        LOGW_DEBUG(_logger, L"Starting upload session " << jobId() << L" for file " << Path2WStr(_filePath.filename())
+        LOGW_DEBUG(_logger, L"Starting upload session " << jobId() << L" for file " << Path2WStr(_absoluteFilePath.filename())
                                                         << L" with " << _nbParallelThread << L" threads");
     }
 
@@ -133,7 +139,7 @@ void AbstractUploadSession::uploadChunkCallback(const UniqueId jobId) {
     if (!jobInfo.empty() && jobInfo.mapped()) {
         if (jobInfo.mapped()->hasHttpError() || !jobInfo.mapped()->exitInfo()) {
             LOGW_WARN(_logger, L"Failed to upload chunk " << jobInfo.mapped()->chunkNb() << L" of file "
-                                                          << Path2WStr(_filePath.filename()));
+                                                          << Path2WStr(_absoluteFilePath.filename()));
             _jobExecutionError = true;
             _chunkJobExitInfo = jobInfo.mapped()->exitInfo();
         }
@@ -152,7 +158,7 @@ void AbstractUploadSession::abort() {
 
 ExitInfo AbstractUploadSession::handleCancelJobResult(const std::shared_ptr<UploadSessionCancelJob> cancelJob) {
     if (cancelJob->hasHttpError()) {
-        LOGW_WARN(_logger, L"Failed to cancel upload session for " << Utility::formatSyncPath(_filePath.filename()));
+        LOGW_WARN(_logger, L"Failed to cancel upload session for " << Utility::formatSyncPath(_absoluteFilePath.filename()));
         return ExitCode::DataError;
     }
     return ExitCode::Ok;
@@ -171,18 +177,18 @@ ExitInfo AbstractUploadSession::canRun() {
     // Check that the item still exist
     bool exists = false;
     auto ioError = IoError::Success;
-    if (!IoHelper::checkIfPathExists(_filePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
-        LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_filePath, ioError));
+    if (!IoHelper::checkIfPathExists(_absoluteFilePath, exists, ioError, IoHelper::PathCheckOption::Insensitive)) {
+        LOGW_WARN(_logger, L"Error in IoHelper::checkIfPathExists: " << Utility::formatIoError(_absoluteFilePath, ioError));
         return ExitCode::SystemError;
     }
     if (ioError == IoError::AccessDenied) {
-        LOGW_WARN(_logger, L"Access denied to " << Utility::formatSyncPath(_filePath));
+        LOGW_WARN(_logger, L"Access denied to " << Utility::formatSyncPath(_absoluteFilePath));
         return {ExitCode::SystemError, ExitCause::FileAccessError};
     }
 
     if (!exists) {
-        LOGW_DEBUG(_logger,
-                   L"Item does not exist anymore. Aborting current sync and restart " << Utility::formatSyncPath(_filePath));
+        LOGW_DEBUG(_logger, L"Item does not exist anymore. Aborting current sync and restart "
+                                    << Utility::formatSyncPath(_absoluteFilePath));
         return {ExitCode::DataError, ExitCause::NotFound};
     }
 
@@ -200,7 +206,8 @@ ExitInfo AbstractUploadSession::initChunks() {
 
     _totalChunks = static_cast<uint64_t>(std::ceil(static_cast<double>(_filesize) / static_cast<double>(_chunkSize)));
     if (_totalChunks > maxTotalChunks) {
-        LOGW_WARN(_logger, L"Impossible to upload file " << Path2WStr(_filePath.filename()) << L" because it is too big!");
+        LOGW_WARN(_logger,
+                  L"Impossible to upload file " << Path2WStr(_absoluteFilePath.filename()) << L" because it is too big!");
         return ExitCode::DataError;
     }
 
@@ -221,7 +228,7 @@ ExitInfo AbstractUploadSession::startSession() {
     startJob->setScope(scope());
 
     if (const auto exitInfo = startJob->runSynchronously(); startJob->hasHttpError() || exitInfo.code() != ExitCode::Ok) {
-        LOGW_ERROR(_logger, L"Failed to start upload session for " << Utility::formatSyncPath(_filePath.filename()));
+        LOGW_ERROR(_logger, L"Failed to start upload session for " << Utility::formatSyncPath(_absoluteFilePath.filename()));
         return startJob->exitInfo();
     }
 
@@ -238,8 +245,8 @@ ExitInfo AbstractUploadSession::startSession() {
     }
 
     // The v2 log upload session returns no upload URL: chunks go to the API URL.
-    const bool uploadUrlMandatory = _uploadSessionType != UploadSessionType::Log;
-    if (!JsonParserUtility::extractValue(dataObj, uploadUrlKey, _sessionInfo.url, uploadUrlMandatory)) {
+    if (const bool uploadUrlMandatory = _uploadSessionType != UploadSessionType::Log;
+        !JsonParserUtility::extractValue(dataObj, uploadUrlKey, _sessionInfo.url, uploadUrlMandatory)) {
         LOG_WARN(_logger, "Failed to extract upload session url");
         return ExitCode::DataError;
     }
@@ -263,6 +270,12 @@ ExitInfo AbstractUploadSession::sendChunks() {
         LOG_WARN(_logger, "Impossible to upload chunks without a valid session token");
         return ExitCode::DataError;
     }
+
+    if (const auto exitInfo = checkSourcePath(); !exitInfo) {
+        (void) cancelSession();
+        return exitInfo;
+    }
+
     bool readError = false;
     bool checksumError = false;
     bool jobCreationError = false;
@@ -273,21 +286,21 @@ ExitInfo AbstractUploadSession::sendChunks() {
     // locked after 10 seconds, a file access error is displayed to the user. Proper handling is also implemented for
     // "file not found" errors.
     std::ifstream file;
-    if (const auto exitInfo = IoHelper::openFile(_filePath, file, 10); !exitInfo) {
-        LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_filePath) << L" " << exitInfo);
+    if (const auto exitInfo = IoHelper::openFile(_absoluteFilePath, file, 10); !exitInfo) {
+        LOGW_WARN(_logger, L"Failed to open file " << Utility::formatSyncPath(_absoluteFilePath) << L" " << exitInfo);
         return exitInfo;
     }
 
     // Create a hash state
     XXH3_state_t *const state = XXH3_createState();
     if (!state) {
-        LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_filePath));
+        LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_absoluteFilePath));
         return ExitCode::SystemError;
     }
 
     // Initialize state with selected seed
     if (XXH3_64bits_reset(state) == XXH_ERROR) {
-        LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_filePath));
+        LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_absoluteFilePath));
         return ExitCode::SystemError;
     }
 
@@ -301,13 +314,13 @@ ExitInfo AbstractUploadSession::sendChunks() {
         (void) file.read(memblock.get(), static_cast<std::streamsize>(_chunkSize));
         if (file.bad() && !file.fail()) {
             // Read/writing error and not logical error
-            LOGW_WARN(_logger, L"Failed to read chunk - path=" << Path2WStr(_filePath));
+            LOGW_WARN(_logger, L"Failed to read chunk - path=" << Path2WStr(_absoluteFilePath));
             readError = true;
             break;
         }
 
         std::error_code ec; // Using noexcept signature of file_size.
-        if (const auto actualFileSize = std::filesystem::file_size(_filePath, ec); actualFileSize != _filesize) {
+        if (const auto actualFileSize = std::filesystem::file_size(_absoluteFilePath, ec); actualFileSize != _filesize) {
             LOG_ERROR(_logger, "File size has changed while uploading.");
             sentry::Handler::captureMessage(sentry::Level::Warning, "Upload chunk error", "File size has changed");
             readError = true;
@@ -335,7 +348,7 @@ ExitInfo AbstractUploadSession::sendChunks() {
         chunkJob->setScope(scope());
 
         if (XXH3_64bits_update(state, chunkJob->chunkHash().data(), chunkJob->chunkHash().length()) == XXH_ERROR) {
-            LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_filePath));
+            LOGW_WARN(_logger, L"Checksum computation " << jobId() << L" failed for file " << Path2WStr(_absoluteFilePath));
             checksumError = true;
             break;
         }
@@ -366,7 +379,8 @@ ExitInfo AbstractUploadSession::sendChunks() {
 
             _chunkJobExitInfo = chunkJob->runSynchronously();
             if (!_chunkJobExitInfo || chunkJob->hasHttpError()) {
-                LOGW_WARN(_logger, L"Failed to upload chunk " << chunkNb << L" of file " << Path2WStr(_filePath.filename()));
+                LOGW_WARN(_logger,
+                          L"Failed to upload chunk " << chunkNb << L" of file " << Path2WStr(_absoluteFilePath.filename()));
                 _jobExecutionError = true;
                 break;
             }
@@ -436,8 +450,9 @@ ExitInfo AbstractUploadSession::closeSession() {
     finishJob->setScope(scope());
 
     if (const auto exitInfo = finishJob->runSynchronously(); !exitInfo || finishJob->hasHttpError()) {
-        LOGW_WARN(_logger, L"Error in UploadSessionFinishJob::runSynchronously: "
-                                   << exitInfo << L" " << Utility::formatSyncPath(_filePath) << L". Cancelling upload session.");
+        LOGW_WARN(_logger, L"Error in UploadSessionFinishJob::runSynchronously: " << exitInfo << L" "
+                                                                                  << Utility::formatSyncPath(_absoluteFilePath)
+                                                                                  << L". Cancelling upload session.");
         // Cancelling the session is a backend requirement. Otherwise, subsequent upload attempts will fail.
         (void) cancelSession();
         return exitInfo;

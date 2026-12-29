@@ -42,7 +42,7 @@ class AbstractUploadSession : public SyncJob {
             StateFinished
         };
 
-        AbstractUploadSession(const SyncPath &filepath, const SyncName &filename, uint64_t nbParallelThread);
+        AbstractUploadSession(const SyncPath &syncRootPath, const SyncPath &relativeFilePath, uint64_t nbParallelThread);
         ~AbstractUploadSession() override;
         void uploadChunkCallback(UniqueId jobId);
         void abort() override;
@@ -63,12 +63,12 @@ class AbstractUploadSession : public SyncJob {
         virtual ExitInfo handleFinishJobResult(const std::shared_ptr<UploadSessionFinishJob> finishJob) = 0;
         virtual ExitInfo handleCancelJobResult(const std::shared_ptr<UploadSessionCancelJob> cancelJob);
 
-        [[nodiscard]] SyncPath getFilePath() const { return _filePath; }
+        [[nodiscard]] const SyncPath &getAbsoluteFilePath() const { return _absoluteFilePath; }
+        [[nodiscard]] ExitInfo checkSourcePath() const;
         [[nodiscard]] log4cplus::Logger &getLogger() { return _logger; }
         [[nodiscard]] uint64_t getTotalChunks() const { return _totalChunks; }
         [[nodiscard]] std::string getTotalChunkHash() const { return _totalChunkHash; }
         [[nodiscard]] uint64_t getFileSize() const { return _filesize; }
-        [[nodiscard]] SyncName getFileName() const { return _filename; }
         [[nodiscard]] SessionInfo getSessionInfo() const { return _sessionInfo; }
         [[nodiscard]] std::string getSessionToken() const { return _sessionInfo.token; }
         [[nodiscard]] bool isCancelled() const noexcept { return _sessionCancelled; }
@@ -89,8 +89,8 @@ class AbstractUploadSession : public SyncJob {
         log4cplus::Logger _logger;
         UploadSessionState _state = StateInitChunk;
 
-        SyncPath _filePath;
-        SyncName _filename;
+        const SyncPath _syncRootPath;
+        const SyncPath _absoluteFilePath;
         uint64_t _filesize = 0;
         uint64_t _nbParallelThread = 1;
         bool _isAsynchronous = false;

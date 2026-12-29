@@ -18,15 +18,13 @@
 
 #include "uploadjob.h"
 
-
 #include "uploadhelpers.h"
 
 #include "jobs/network/jobexceptions.h"
 #include "jobs/network/kDrive_API/apitranslator.h"
 
 #include "uploadjobreplyhandler.h"
-#include "io/filestat.h"
-
+#include "libcommonserver/io/filestat.h"
 #include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/utility/jsonparserutility.h"
 #include "libcommonserver/utility/utility.h"
@@ -38,40 +36,20 @@
 
 namespace KDC {
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const SyncName &filename, const RemoteNodeId &remoteParentDirId, const SyncTime creationTime,
-                     const SyncTime modificationTime) :
+UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                     const SyncTime creationTime, const SyncTime modificationTime) :
     AbstractTokenNetworkJob(ApiType::Drive, 0, driveDbId, 0),
-    _absoluteFilePath(absoluteFilePath),
-    _filename(filename),
-    _remoteParentDirId(remoteParentDirId),
     _creationTimeIn(creationTime),
-    _modificationTimeIn(modificationTime){
+    _modificationTimeIn(modificationTime),
+    _syncRootPath(syncRootPath),
+    _absoluteFilePath(syncRootPath / relativeFilePath) {
     _httpMethod = Poco::Net::HTTPRequest::HTTP_POST;
     _customTimeout = 60;
     _trials = TRIALS;
-
-
-    if (const auto exitInfo = ApiTranslator::translateV2ToV3(userDbId(), driveId(), _remoteParentDirId); !exitInfo) {
-        LOG_WARN(Log::instance()->getLogger(), "Error in ApiTranslator::translateV2ToV3: " << exitInfo);
-        throw JobException("Translation error in UploadJob::UploadJob.");
-    }
 }
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const RemoteNodeId &fileId, const SyncTime modificationTime, const int64_t remoteSize) :
-    UploadJob(driveDbId, absoluteFilePath, SyncName{}, RemoteNodeId{}, SyncTime{0}, modificationTime) {
-    _fileId = fileId;
-    _remoteSize = remoteSize;
-
-    // Retrieve creation date from the local file
-    FileStat fileStat;
-    if (auto ioError = IoError::Unknown;
-        !IoHelper::getFileStat(_absoluteFilePath, &fileStat, ioError, IoHelper::PathCheckOption::Insensitive) ||
-        ioError != IoError::Success) {
-        LOGW_WARN(_logger, L"Failed to get FileStat for " << Utility::formatSyncPath(_absoluteFilePath) << L": " << ioError);
-    }
-    _creationTimeIn = fileStat.creationTime;
+ExitInfo UploadJob::checkSourcePath() const {
+    return checkUploadPath(_logger, _absoluteFilePath, _syncRootPath);
 }
 
 ExitInfo UploadJob::canRun() {
@@ -108,23 +86,6 @@ ExitInfo UploadJob::handleUnprocessableEntity(std::istream &inputStream, const P
     return AbstractTokenNetworkJob::handleError(replyBody, uri);
 }
 
-ExitInfo UploadJob::runJob() noexcept {
-    if (!_fileId.empty()) {
-        const auto result = KDC::resolveUploadNeed(_logger, driveDbId(), _absoluteFilePath, _fileId, _remoteSize, _creationTimeIn,
-                                                   _modificationTimeIn);
-        if (result.applyFileDatesResult) {
-            _nodeIdOut = result.applyFileDatesResult->nodeId;
-            _creationTimeOut = result.applyFileDatesResult->creationTime;
-            _modificationTimeOut = result.applyFileDatesResult->modificationTime;
-            _sizeOut = result.applyFileDatesResult->size;
-        }
-        if (!result.shouldUpload && result.exitInfo) return ExitCode::Ok;
-        LOGW_DEBUG(_logger, L"resolveUploadNeed: proceeding with upload - " << result.exitInfo);
-    }
-
-    return AbstractTokenNetworkJob::runJob();
-}
-
 ExitInfo UploadJob::handleResponse(std::istream &is) {
     if (const auto exitInfo = AbstractTokenNetworkJob::handleResponse(is); !exitInfo) {
         return exitInfo;
@@ -133,12 +94,16 @@ ExitInfo UploadJob::handleResponse(std::istream &is) {
     UploadJobReplyHandler replyHandler(_absoluteFilePath, IoHelper::isLink(_linkType), _creationTimeIn, _modificationTimeIn);
     if (!replyHandler.extractData(jsonRes())) return {ExitCode::BackError, ExitCause::MissingReplyData};
 
-    _nodeIdOut = replyHandler.nodeId();
-    _creationTimeOut = replyHandler.creationTime();
-    _modificationTimeOut = replyHandler.modificationTime();
-    _sizeOut = replyHandler.size();
-
+    setResult(replyHandler.nodeId(), replyHandler.creationTime(), replyHandler.modificationTime(), replyHandler.size());
     return ExitCode::Ok;
+}
+
+void UploadJob::setResult(const NodeId &nodeId, const SyncTime creationTime, const SyncTime modificationTime,
+                          const int64_t size) {
+    _nodeIdOut = nodeId;
+    _creationTimeOut = creationTime;
+    _modificationTimeOut = modificationTime;
+    _sizeOut = size;
 }
 
 std::string UploadJob::getSpecificUrl() {
@@ -148,17 +113,7 @@ std::string UploadJob::getSpecificUrl() {
 }
 
 void UploadJob::setQueryParameters(Poco::URI &uri) {
-    if (_fileId.empty()) {
-        uri.addQueryParameter("file_name", SyncName2Str(_filename));
-        uri.addQueryParameter("directory_id", _remoteParentDirId);
-        uri.addQueryParameter(createdAtKey, std::to_string(_creationTimeIn));
-        // If an item already exists on the remote side with the same name, we want the backend to return an error.
-        // However, in case of conflict with a directory, the backend will change the error resolution to `rename` and
-        // automatically rename the uploaded file with a suffix counter (e.g.: test (1).txt)
-        uri.addQueryParameter(conflictKey, conflictErrorValue);
-    } else {
-        uri.addQueryParameter("file_id", _fileId);
-    }
+    setTargetQueryParameters(uri);
 
     uri.addQueryParameter("total_size", std::to_string(_data.size()));
 
@@ -176,7 +131,7 @@ void UploadJob::setQueryParameters(Poco::URI &uri) {
 
 ExitInfo UploadJob::setData() {
     ItemType itemType;
-    if (auto result = IoHelper::getItemTypeAndProcessIoError(_absoluteFilePath, itemType);
+    if (const auto result = IoHelper::getItemTypeAndProcessIoError(_absoluteFilePath, itemType);
         !result || itemType.ioError != IoError::Success) {
         if (!result) {
             return ExitCode::SystemError;
@@ -193,6 +148,8 @@ ExitInfo UploadJob::setData() {
 
     _linkType = itemType.linkType;
     _targetType = itemType.targetType;
+
+    if (const auto exitInfo = checkSourcePath(); !exitInfo) return exitInfo;
 
     if (IoHelper::isLink(_linkType)) {
         LOG_DEBUG(_logger, "Read link data - type=" << _linkType);
@@ -333,6 +290,63 @@ ExitInfo UploadJob::readLink() {
 
     assert(!_data.empty());
     return ExitCode::Ok;
+}
+
+UploadJobCreate::UploadJobCreate(const DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                                 const SyncName &remoteFileName, const RemoteNodeId &remoteParentDirId,
+                                 const SyncTime creationTime, const SyncTime modificationTime) :
+    UploadJob(driveDbId, syncRootPath, relativeFilePath, creationTime, modificationTime),
+    _remoteFileName(remoteFileName),
+    _remoteParentDirId(remoteParentDirId) {
+    if (const auto exitInfo = ApiTranslator::translateV2ToV3(userDbId(), driveId(), _remoteParentDirId); !exitInfo) {
+        LOG_WARN(_logger, "Error in ApiTranslator::translateV2ToV3: " << exitInfo);
+        throw JobException("Translation error in UploadJobCreate.");
+    }
+}
+
+void UploadJobCreate::setTargetQueryParameters(Poco::URI &uri) const {
+    uri.addQueryParameter("file_name", SyncName2Str(_remoteFileName));
+    uri.addQueryParameter("directory_id", _remoteParentDirId);
+    uri.addQueryParameter(createdAtKey, std::to_string(_creationTimeIn));
+    // Ask the backend to reject name conflicts. It can still rename the file if the conflict is with a directory.
+    uri.addQueryParameter(conflictKey, conflictErrorValue);
+}
+
+UploadJobEdit::UploadJobEdit(const DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                             const RemoteNodeId &fileId, const SyncTime modificationTime, const int64_t remoteSize) :
+    UploadJob(driveDbId, syncRootPath, relativeFilePath, 0, modificationTime),
+    _fileId(fileId),
+    _remoteSize(remoteSize) {
+    FileStat fileStat;
+    if (auto ioError = IoError::Unknown;
+        !IoHelper::getFileStat(absoluteFilePath(), &fileStat, ioError, IoHelper::PathCheckOption::Insensitive) ||
+        ioError != IoError::Success) {
+        LOGW_WARN(_logger, L"Failed to get FileStat for " << Utility::formatIoError(absoluteFilePath(), ioError));
+    }
+    _creationTimeIn = fileStat.creationTime;
+}
+
+ExitInfo UploadJobEdit::runJob() noexcept {
+    if (_fileId.empty()) {
+        LOG_WARN(_logger, "Cannot edit a file without a remote ID");
+        return ExitCode::DataError;
+    }
+
+    if (const auto exitInfo = checkSourcePath(); !exitInfo) return exitInfo;
+
+    const auto result = resolveUploadNeed(_logger, driveDbId(), absoluteFilePath(), _fileId, _remoteSize, _creationTimeIn,
+                                          _modificationTimeIn);
+    if (const auto &fileDates = result.applyFileDatesResult) {
+        setResult(fileDates->nodeId, fileDates->creationTime, fileDates->modificationTime, fileDates->size);
+    }
+    if (!result.shouldUpload && result.exitInfo) return ExitCode::Ok;
+    LOGW_DEBUG(_logger, L"resolveUploadNeed: proceeding with upload - " << result.exitInfo);
+
+    return UploadJob::runJob();
+}
+
+void UploadJobEdit::setTargetQueryParameters(Poco::URI &uri) const {
+    uri.addQueryParameter("file_id", _fileId);
 }
 
 } // namespace KDC

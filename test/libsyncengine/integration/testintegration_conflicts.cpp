@@ -283,7 +283,8 @@ NodeId createRemoteFile(const DriveDbId driveDbId, const SyncName &name, const R
 
     const auto timestamp = duration_cast<std::chrono::seconds>(
             time_point_cast<std::chrono::seconds>(std::chrono::system_clock::now()).time_since_epoch());
-    UploadJob job(driveDbId, tmpFilePath, name, remoteParentFileId, timestamp.count(), timestamp.count());
+    UploadJobCreate job(driveDbId, temporaryDir.path(), tmpFilePath.filename(), name, remoteParentFileId, timestamp.count(),
+                        timestamp.count());
     (void) job.runSynchronously();
     if (creationTime) {
         *creationTime = job.creationTime();
@@ -304,7 +305,6 @@ struct RemoteNodeInfo {
 };
 
 void generateInitialTestSituation(const DriveDbId driveDbId, const RemoteNodeId &parentId, RemoteNodeInfo &info) {
-
     // .
     // `-- A
     //     |-- AA
