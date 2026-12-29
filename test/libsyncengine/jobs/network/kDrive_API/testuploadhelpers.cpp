@@ -72,9 +72,8 @@ void TestUploadHelpers::testCheckUploadFileIdentityAfterReplacement() {
     const log4cplus::Logger &logger = Log::instance()->getLogger();
     const NodeId nodeId = captureUploadFileIdentity(logger, filePath);
 
-    // Replace the file with another one: the identity must change
-    IoError ioError = IoError::Success;
-    CPPUNIT_ASSERT(IoHelper::deleteItem(filePath, ioError));
+    // Keep the original inode allocated so the replacement cannot reuse it.
+    std::filesystem::rename(filePath, _localTestDirPath.path() / "original.txt");
     (void) createFileWithContent(_localTestDirPath.path(), "test.txt", "substituted content");
 
     const ExitInfo exitInfo = checkUploadFileIdentity(logger, filePath, nodeId);
