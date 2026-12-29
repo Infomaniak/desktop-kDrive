@@ -53,12 +53,14 @@ const NSString *timeoutBlockKey = @"timeoutBlock";
         *folderPath = nil;
     }
     
-    for (NSString *path in _registeredFoldersMap) {
-        if ([filePath hasPrefix:[path stringByAppendingString:@"/"]]) {
-            if (folderPath) {
-                *folderPath = [path copy];
+    @synchronized(_registeredFoldersMap) {
+        for (NSString *path in _registeredFoldersMap) {
+            if ([filePath hasPrefix:[path stringByAppendingString:@"/"]]) {
+                if (folderPath) {
+                    *folderPath = [path copy];
+                }
+                return TRUE;
             }
-            return TRUE;
         }
     }
     return FALSE;
