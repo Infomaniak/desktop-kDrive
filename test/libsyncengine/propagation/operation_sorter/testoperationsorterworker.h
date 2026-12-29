@@ -41,6 +41,7 @@ class TestOperationSorterWorker final : public CppUnit::TestFixture, public Test
         CPPUNIT_TEST(testFixMoveBeforeChange2);
         CPPUNIT_TEST(testFixMoveBeforeChange3);
         CPPUNIT_TEST(testFixMoveBeforeChangeInsideMovedFolder);
+        CPPUNIT_TEST(testFixMoveBeforeChangeNestedMoves);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip2);
         CPPUNIT_TEST(testFixMoveBeforeMoveParentChildFlip3);
@@ -73,6 +74,7 @@ class TestOperationSorterWorker final : public CppUnit::TestFixture, public Test
         void testFixMoveBeforeChange2();
         void testFixMoveBeforeChange3();
         void testFixMoveBeforeChangeInsideMovedFolder();
+        void testFixMoveBeforeChangeNestedMoves();
         void testFixMoveBeforeMoveParentChildFlip();
         void testFixMoveBeforeMoveParentChildFlip2();
         void testFixMoveBeforeMoveParentChildFlip3();

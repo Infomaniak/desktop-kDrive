@@ -264,11 +264,11 @@ void OperationSorterFilter::filterMoveBeforeChangeCandidates(const SyncOpPtr &op
         // If the item has been edited or created, the propagation of the change must be ordered after the propagation of the
         // move of any of its ancestors. Otherwise, the job generated to propagate the change may operate on a path that has
         // been freed by the move in the meantime, e.g. if another item has taken over the former name of the moved ancestor.
-        // This must be checked on the side where the change was made...
+        // All moved ancestors are collected, since nested moves (e.g. "A" and "A/C") all change the path of the item. This must
+        // be checked on the side where the change was made...
         for (auto node = op->affectedNode()->parentNode(); node; node = node->parentNode()) {
             if (node->hasChangeEvent(OperationType::Move)) {
                 (void) _moveBeforeChangeCandidates[node->idb().value()].emplace_back(op);
-                break;
             }
         }
 
@@ -276,7 +276,6 @@ void OperationSorterFilter::filterMoveBeforeChangeCandidates(const SyncOpPtr &op
         for (auto node = op->correspondingNode(); node; node = node->parentNode()) {
             if (node->hasChangeEvent(OperationType::Move)) {
                 (void) _moveBeforeChangeCandidates[node->idb().value()].emplace_back(op);
-                break;
             }
         }
     }
