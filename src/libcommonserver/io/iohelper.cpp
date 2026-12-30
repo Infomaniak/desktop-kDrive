@@ -911,7 +911,8 @@ IoError IoHelper::checkIfPathTraversesLink(const SyncPath &path, const SyncPath 
     for (SyncPath tmpPath = path.parent_path(); CommonUtility::isStrictDescendant(tmpPath, syncRootPath);
          tmpPath = tmpPath.parent_path()) {
         ItemType itemType;
-        if (auto result = getItemTypeAndProcessIoError(tmpPath, itemType); !result || itemType.ioError != IoError::Success) {
+        if (const auto result = getItemTypeAndProcessIoError(tmpPath, itemType);
+            !result || itemType.ioError != IoError::Success) {
             return itemType.ioError;
         }
 

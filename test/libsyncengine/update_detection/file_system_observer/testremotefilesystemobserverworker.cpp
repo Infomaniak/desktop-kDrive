@@ -182,7 +182,8 @@ void TestRemoteFileSystemObserverWorker::testUpdateSnapshot() {
         {
             using namespace std::chrono;
             const auto time = system_clock::to_time_t(system_clock::now());
-            UploadJob job(_driveDbId, testFilePath, testFileName, remoteTmpDir.id(), time, time);
+            UploadJobCreate job(_driveDbId, temporaryDirectory.path(), testFilePath.filename(), testFileName, remoteTmpDir.id(),
+                                time, time);
             (void) job.runSynchronously();
 
             // Extract file ID
@@ -228,7 +229,7 @@ void TestRemoteFileSystemObserverWorker::testUpdateSnapshot() {
         Utility::msleep(1000);
 
         const std::time_t time = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-        UploadJob job(_driveDbId, testFilePath, _testFileId, time);
+        UploadJobEdit job(_driveDbId, temporaryDirectory.path(), testFilePath.filename(), _testFileId, time, time);
         (void) job.runSynchronously();
 
         // Get activity from the server

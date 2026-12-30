@@ -110,8 +110,8 @@ void TestIntegration::setUp() {
         const auto tmpFilePath = temporaryDir.path() / ("tmpFile_" + CommonUtility::generateRandomStringAlphaNum(10));
         testhelpers::generateOrEditTestFile(tmpFilePath);
         // Upload the temporary file to create on remote replica the file that will be used in tests.
-        UploadJob job(_driveDbId, tmpFilePath, tmpFilePath.filename(), _remoteSyncDir.id(), testhelpers::defaultTime,
-                      testhelpers::defaultTime);
+        UploadJobCreate job(_driveDbId, temporaryDir.path(), tmpFilePath.filename(), tmpFilePath.filename().native(),
+                            _remoteSyncDir.id(), testhelpers::defaultTime, testhelpers::defaultTime);
         (void) job.runSynchronously();
         _testFileRemoteId = job.nodeId();
     }

@@ -279,7 +279,8 @@ void InitialSituationSetter::insertRemoteItem(const ItemDesc &desc, const SyncNa
             const SyncPath localFilePath = localFilePathForUpload(desc);
             // Use the same fixed timestamp as the local side (see _now) so both copies of the same logical
             // item, as well as sibling items, share consistent creation/modification times.
-            UploadJob job(_syncPal->driveDbId(), localFilePath, desc.name, parentRemoteId, _now, _now);
+            UploadJobCreate job(_syncPal->driveDbId(), localFilePath.parent_path(), localFilePath.filename(), desc.name,
+                                parentRemoteId, _now, _now);
             const ExitInfo exitInfo = job.runSynchronously();
             if (!exitInfo) {
                 throw SituationGeneratorException("Failed to upload remote file '" + SyncName2Str(desc.name) +

@@ -32,6 +32,46 @@
 
 namespace KDC {
 
+[[nodiscard]] inline ExitInfo checkUploadPath(const log4cplus::Logger &logger, const SyncPath &filePath,
+                                              const SyncPath &syncRootPath) {
+    if (const auto ioError = IoHelper::checkIfPathTraversesLink(filePath, syncRootPath); ioError != IoError::Success) {
+        LOGW_WARN(logger, L"Error in IoHelper::checkIfPathTraversesLink: " << Utility::formatIoError(filePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+    return ExitCode::Ok;
+}
+
+// Returns the node ID of the file to upload, captured when the upload operation is planned. Returns an empty node ID if the
+// identity could not be captured, in which case checkUploadFileIdentity skips the verification.
+[[nodiscard]] inline NodeId captureUploadFileIdentity(const log4cplus::Logger &logger, const SyncPath &filePath) {
+    NodeId nodeId;
+    if (!IoHelper::getNodeId(filePath, nodeId)) {
+        LOGW_WARN(logger, L"Failed to get node ID for " << Utility::formatSyncPath(filePath));
+        return {};
+    }
+    return nodeId;
+}
+
+// Checks that the file to upload is still the one whose identity was captured when the upload operation was planned. Must be
+// called once the file is opened, before its content is read: if the file has been replaced in the meantime (e.g. by a
+// symbolic link swap), the opened file is no longer the planned one and the upload must not proceed.
+[[nodiscard]] inline ExitInfo checkUploadFileIdentity(const log4cplus::Logger &logger, const SyncPath &filePath,
+                                                      const NodeId &expectedNodeId) {
+    if (expectedNodeId.empty()) return ExitCode::Ok; // Identity not captured at planning time: verification skipped
+
+    NodeId nodeId;
+    if (!IoHelper::getNodeId(filePath, nodeId)) {
+        LOGW_WARN(logger, L"Failed to get node ID for " << Utility::formatSyncPath(filePath));
+        return {ExitCode::SystemError, ExitCause::FileAccessError};
+    }
+
+    if (nodeId != expectedNodeId) {
+        LOGW_WARN(logger, L"File identity has changed since upload was planned: " << Utility::formatSyncPath(filePath));
+        return {ExitCode::SystemError, ExitCause::FileIdentityMismatch};
+    }
+    return ExitCode::Ok;
+}
+
 struct ApplyFileDatesResult {
         ExitInfo exitInfo = ExitCode::Ok;
         NodeId nodeId;

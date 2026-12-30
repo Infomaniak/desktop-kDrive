@@ -767,6 +767,40 @@ void TestExecutorWorker::testHandlePathContainsSymlinkError() {
     CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Remote)->exists(*remoteParent->id()));
 }
 
+// A file replaced while its upload was queued (e.g. atomic save) must not stop the sync: the stale upload is dropped and the
+// sync is restarted, without blacklisting the file.
+void TestExecutorWorker::testHandleFileIdentityMismatchError() {
+    _syncPal->_syncOps->clear();
+    _syncPal->setRestart(false);
+
+    const auto localFile =
+            std::make_shared<Node>(ReplicaSide::Local, Str("file.txt"), NodeType::File, OperationType::Edit, "local-file-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(localFile->moveTo(_syncPal->updateTree(ReplicaSide::Local)->rootNode()));
+    const auto remoteFile =
+            std::make_shared<Node>(ReplicaSide::Remote, Str("file.txt"), NodeType::File, OperationType::None, "remote-file-id",
+                                   testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(remoteFile->moveTo(_syncPal->updateTree(ReplicaSide::Remote)->rootNode()));
+    _syncPal->updateTree(ReplicaSide::Local)->insertNode(localFile);
+    _syncPal->updateTree(ReplicaSide::Remote)->insertNode(remoteFile);
+
+    const auto editOp = std::make_shared<SyncOperation>();
+    editOp->setAffectedNode(localFile);
+    editOp->setCorrespondingNode(remoteFile);
+    editOp->setTargetSide(ReplicaSide::Remote);
+    editOp->setType(OperationType::Edit);
+    (void) _syncPal->_syncOps->pushOp(editOp);
+    _executorWorker->_opList = _syncPal->_syncOps->opSortedList();
+
+    const ExitInfo exitInfo =
+            _executorWorker->handleExecutorError(editOp, {ExitCode::SystemError, ExitCause::FileIdentityMismatch});
+
+    CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(!_syncPal->isTmpBlacklisted(localFile->getPath(), ReplicaSide::Local));
+    CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists(*localFile->id()));
+}
+
 void TestExecutorWorker::testHandleLocalDeleteAccessError() {
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
@@ -1077,7 +1111,8 @@ void TestExecutorWorker::testCheckAlreadyExcluded() {
     std::ofstream(localFilePath2).close();
 
     // Upload file 1
-    UploadJob uploadJob1(_driveDbId, localFilePath1, localFilePath1.filename(), remoteTmpDir.id(), 0, 0);
+    UploadJobCreate uploadJob1(_driveDbId, _localTempDir.path(), localFilePath1.filename(), localFilePath1.filename().native(),
+                               remoteTmpDir.id(), 0, 0);
     uploadJob1.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadJob1.exitInfo().code());
 
@@ -1088,7 +1123,8 @@ void TestExecutorWorker::testCheckAlreadyExcluded() {
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
 
     // Upload file 2
-    UploadJob uploadJob2(_driveDbId, localFilePath2, localFilePath2.filename(), remoteTmpDir.id(), 0, 0);
+    UploadJobCreate uploadJob2(_driveDbId, _localTempDir.path(), localFilePath2.filename(), localFilePath2.filename().native(),
+                               remoteTmpDir.id(), 0, 0);
     uploadJob2.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadJob2.exitInfo().code());
 

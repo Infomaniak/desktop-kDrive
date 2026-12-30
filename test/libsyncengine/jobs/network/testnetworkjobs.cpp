@@ -524,8 +524,8 @@ void TestNetworkJobs::testDownload() {
         ofs.close();
 
         // Upload file
-        UploadJob uploadJob(_driveDbId, local9MoFilePath, Str2SyncName("9Mo.txt"), remoteTmpDir.id(), testhelpers::defaultTime,
-                            testhelpers::defaultTime);
+        UploadJobCreate uploadJob(_driveDbId, temporaryDirectory.path(), local9MoFilePath.filename(), Str2SyncName("9Mo.txt"),
+                                  remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime);
         (void) uploadJob.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadJob.exitInfo().code());
 
@@ -562,7 +562,8 @@ void TestNetworkJobs::testDownload() {
         std::ofstream(local0bytesFilePath).close();
 
         // Upload file
-        UploadJob uploadJob(_driveDbId, local0bytesFilePath, Str2SyncName("0bytes.txt"), remoteTmpDir.id(), 0, 0);
+        UploadJobCreate uploadJob(_driveDbId, temporaryDirectory.path(), local0bytesFilePath.filename(),
+                                  Str2SyncName("0bytes.txt"), remoteTmpDir.id(), 0, 0);
         uploadJob.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadJob.exitInfo().code());
         const NodeId remote0bytesFileId = uploadJob.nodeId();
@@ -1225,8 +1226,9 @@ void TestNetworkJobs::testUpload(const SyncTime creationTimeIn, const SyncTime m
     IoHelper::getFileStat(localFilePath, &fileStat, exist, IoHelper::PathCheckOption::Insensitive);
 
     const RemoteTemporaryDirectory remoteTmpDir(_driveDbId, _remoteDirId, "testUpload");
-    UploadJob job(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), creationTimeIn,
-                  modificationTimeIn);
+    const SyncName remoteFileName = Str("remote_file.txt");
+    UploadJobCreate job(_driveDbId, temporaryDirectory.path(), localFilePath.filename(), remoteFileName, remoteTmpDir.id(),
+                        creationTimeIn, modificationTimeIn);
     ExitCode exitCode = job.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), ExitInfo(exitCode));
     CPPUNIT_ASSERT_EQUAL(fileStat.size, job.size());
@@ -1242,7 +1244,7 @@ void TestNetworkJobs::testUpload(const SyncTime creationTimeIn, const SyncTime m
         (void) JsonParserUtility::extractValue(dataObj, createdAtKey, creationTimeOut, false);
         (void) JsonParserUtility::extractValue(dataObj, lastModifiedAtKey, modificationTimeOut, false);
     }
-    CPPUNIT_ASSERT_EQUAL(Path2Str(localFilePath.filename()), name);
+    CPPUNIT_ASSERT_EQUAL(SyncName2Str(remoteFileName), name);
 }
 
 void TestNetworkJobs::testUpload() {
@@ -1262,22 +1264,16 @@ void TestNetworkJobs::testUpload() {
     CPPUNIT_ASSERT_LESS(modificationTimeIn.count(), modificationTimeOut);
 }
 
-class MockUploadJob : public UploadJob {
+class MockUploadJobEdit : public UploadJobEdit {
     public:
-        MockUploadJob(const DriveDbId driveDbId, const SyncPath &localFilePath, const SyncName &remoteFileName,
-                      const NodeId &remoteParentId, const SyncTime creationTime, const SyncTime modificationTime) :
-            UploadJob(driveDbId, localFilePath, remoteFileName, remoteParentId, creationTime, modificationTime) {}
-
-        MockUploadJob(const DriveDbId driveDbId, const SyncPath &localFilePath, const NodeId &fileId,
-                      const SyncTime modificationTime, const int64_t remoteSize) :
-            UploadJob(driveDbId, localFilePath, fileId, modificationTime, remoteSize) {}
+        using UploadJobEdit::UploadJobEdit;
 
         bool uploadPerformed() const { return _uploadPerformed; }
 
     protected:
         ExitInfo handleResponse(std::istream &is) override {
             _uploadPerformed = true;
-            return UploadJob::handleResponse(is);
+            return UploadJobEdit::handleResponse(is);
         }
 
     private:
@@ -1285,7 +1281,7 @@ class MockUploadJob : public UploadJob {
 };
 
 void TestNetworkJobs::testUploadChecksum() {
-    // Upload a file, then modify its content and re-upload using the EDIT constructor.
+    // Upload a file, then modify its content and re-upload it with UploadJobEdit.
     // The hash will differ, so the job must perform a real upload and return a valid node ID.
     const LocalTemporaryDirectory localTmpDir("testUploadChecksum");
     const RemoteTemporaryDirectory remoteTmpDir(_driveDbId, _remoteDirId, "testUploadChecksum");
@@ -1301,12 +1297,12 @@ void TestNetworkJobs::testUploadChecksum() {
     NodeId nodeId;
     int64_t uploadedSize = 0;
     {
-        MockUploadJob createJob(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), creationTime,
-                                modificationTime);
+        UploadJobCreate createJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), localFilePath.filename().native(),
+                                  remoteTmpDir.id(), creationTime, modificationTime);
         const ExitInfo exitInfo = createJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
-        CPPUNIT_ASSERT_MESSAGE("CREATE upload must have been performed", createJob.uploadPerformed());
         nodeId = createJob.nodeId();
+        CPPUNIT_ASSERT(!nodeId.empty());
         uploadedSize = createJob.size();
 
         // Verify server-side checksum and client-side checksum match for the uploaded file ( file size < 100MB → "xxhash" format)
@@ -1321,10 +1317,12 @@ void TestNetworkJobs::testUploadChecksum() {
 
     // EDIT upload — checksum mismatch expected → must upload
     {
-        MockUploadJob editJob(_driveDbId, localFilePath, nodeId, modificationTime, uploadedSize);
+        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, creationTime,
+                                  modificationTime, uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         CPPUNIT_ASSERT_MESSAGE("Hash mismatch: a real upload should have occurred", editJob.uploadPerformed());
+        CPPUNIT_ASSERT_EQUAL(nodeId, editJob.nodeId());
         CPPUNIT_ASSERT_EQUAL(modificationTime, editJob.modificationTime());
         uploadedSize = editJob.size();
     }
@@ -1332,11 +1330,13 @@ void TestNetworkJobs::testUploadChecksum() {
     // EDIT upload — same file content
     modificationTime += 10;
     {
-        MockUploadJob editJob(_driveDbId, localFilePath, nodeId, modificationTime, uploadedSize);
+        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, creationTime,
+                                  modificationTime, uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         // No real upload: hash matched, only the modification date was updated
         CPPUNIT_ASSERT_MESSAGE("Hash match: upload must have been skipped", !editJob.uploadPerformed());
+        CPPUNIT_ASSERT_EQUAL(nodeId, editJob.nodeId());
         // The modification time must reflect the server-confirmed value via PostFileModificationDateJob
         CPPUNIT_ASSERT_EQUAL(modificationTime, editJob.modificationTime());
     }
@@ -1367,8 +1367,8 @@ void TestNetworkJobs::testUploadSessionChecksum() {
     NodeId nodeId;
     int64_t uploadedSize = 0;
     {
-        DriveUploadSession createJob(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(),
-                                     creationTime, modificationTime, 2);
+        DriveUploadSession createJob(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                     localFilePath.filename().native(), remoteTmpDir.id(), creationTime, modificationTime, 2);
         const ExitInfo exitInfo = createJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         nodeId = createJob.nodeId();
@@ -1388,7 +1388,8 @@ void TestNetworkJobs::testUploadSessionChecksum() {
 
     // EDIT upload — checksum mismatch expected → must upload
     {
-        DriveUploadSession editJob(_driveDbId, nullptr, localFilePath, nodeId, modificationTime, 2, uploadedSize);
+        DriveUploadSession editJob(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(), nodeId, modificationTime, 2,
+                                   uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         // A real upload must have occurred: progress should be greater than 0 and the returned node ID must be non-empty
@@ -1401,7 +1402,8 @@ void TestNetworkJobs::testUploadSessionChecksum() {
     // EDIT upload — same file content, only the modification time differs → must skip upload
     modificationTime += 10;
     {
-        DriveUploadSession editJob(_driveDbId, nullptr, localFilePath, nodeId, modificationTime, 2, uploadedSize);
+        DriveUploadSession editJob(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(), nodeId, modificationTime, 2,
+                                   uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         // No real upload: progress should be 0 and the returned node ID must be non-empty
@@ -1428,8 +1430,8 @@ void TestNetworkJobs::testDriveUploadSessionWithSizeMismatchError() {
     const LocalTemporaryDirectory localTmpDir(context);
     const SyncPath localFilePath = testhelpers::generateBigFile(localTmpDir.path(), 20);
 
-    DriveUploadSession job(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(),
-                           testhelpers::defaultTime, testhelpers::defaultTime, 2);
+    DriveUploadSession job(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(), localFilePath.filename().native(),
+                           remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 2);
 
     {
         std::ofstream os(localFilePath, std::ios_base::app);
@@ -1451,8 +1453,8 @@ void TestNetworkJobs::testDriveUploadSessionWithNullChunkSizeError() {
     const LocalTemporaryDirectory localTmpDir(context);
     const SyncPath localFilePath = testhelpers::generateBigFile(localTmpDir.path(), 20);
 
-    DriveUploadSession job(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(),
-                           testhelpers::defaultTime, testhelpers::defaultTime, 2);
+    DriveUploadSession job(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(), localFilePath.filename().native(),
+                           remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 2);
 
     {
         std::ofstream os(localFilePath);
@@ -1472,7 +1474,8 @@ void TestNetworkJobs::testUploadAborted() {
     const LocalTemporaryDirectory temporaryDirectory("testUploadAborted");
     const SyncPath localFilePath = testhelpers::generateBigFile(temporaryDirectory.path(), 97);
 
-    auto job = std::make_shared<UploadJob>(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), 0, 0);
+    auto job = std::make_shared<UploadJobCreate>(_driveDbId, temporaryDirectory.path(), localFilePath.filename(),
+                                                 localFilePath.filename().native(), remoteTmpDir.id(), 0, 0);
     SyncJobManagerSingleton::instance()->queueAsyncJob(job);
 
     int counter = 0;
@@ -1501,8 +1504,9 @@ void TestNetworkJobs::testDriveUploadSessionConstructorException() {
     // The constructor of DriveUploadSession will attempt to retrieve the file size of directory.
 
     CPPUNIT_ASSERT_THROW_MESSAGE("DriveUploadSession() didn't throw as expected",
-                                 DriveUploadSession(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(),
-                                                    remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 1),
+                                 DriveUploadSession(_driveDbId, nullptr, localFilePath.parent_path(), localFilePath.filename(),
+                                                    localFilePath.filename().native(), remoteTmpDir.id(),
+                                                    testhelpers::defaultTime, testhelpers::defaultTime, 1),
                                  std::runtime_error);
 }
 
@@ -1519,8 +1523,9 @@ void TestNetworkJobs::testDriveUploadSessionSynchronous() {
     FileStat fileStat;
     IoHelper::getFileStat(localFilePath, &fileStat, exist, IoHelper::PathCheckOption::Insensitive);
 
-    DriveUploadSession driveUploadSessionJobCreate(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(),
-                                                   remoteTmpDir.id(), fileStat.creationTime, fileStat.modificationTime, 1);
+    DriveUploadSession driveUploadSessionJobCreate(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                                   localFilePath.filename().native(), remoteTmpDir.id(), fileStat.creationTime,
+                                                   fileStat.modificationTime, 1);
     ExitCode exitCode = driveUploadSessionJobCreate.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitCode);
     CPPUNIT_ASSERT_EQUAL(fileStat.creationTime, driveUploadSessionJobCreate.creationTime());
@@ -1534,8 +1539,8 @@ void TestNetworkJobs::testDriveUploadSessionSynchronous() {
     testhelpers::generateOrEditTestFile(localFilePath);
     IoHelper::getFileStat(localFilePath, &fileStat, exist, IoHelper::PathCheckOption::Insensitive);
 
-    DriveUploadSession driveUploadSessionJobEdit(_driveDbId, nullptr, localFilePath, driveUploadSessionJobCreate.nodeId(),
-                                                 fileStat.modificationTime, 1);
+    DriveUploadSession driveUploadSessionJobEdit(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                                 driveUploadSessionJobCreate.nodeId(), fileStat.modificationTime, 1);
     exitCode = driveUploadSessionJobEdit.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitCode);
     CPPUNIT_ASSERT_EQUAL(fileStat.creationTime, driveUploadSessionJobEdit.creationTime());
@@ -1552,8 +1557,9 @@ void TestNetworkJobs::testDriveUploadSessionAsynchronous() {
     const LocalTemporaryDirectory localTmpDir("testDriveUploadSessionASynchronous");
     const SyncPath localFilePath = testhelpers::generateBigFile(localTmpDir.path(), 97);
 
-    DriveUploadSession driveUploadSessionJobCreate(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(),
-                                                   remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 3);
+    DriveUploadSession driveUploadSessionJobCreate(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                                   localFilePath.filename().native(), remoteTmpDir.id(), testhelpers::defaultTime,
+                                                   testhelpers::defaultTime, 3);
     auto exitInfo = driveUploadSessionJobCreate.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
     CPPUNIT_ASSERT_EQUAL(testhelpers::defaultTime, driveUploadSessionJobCreate.modificationTime());
@@ -1567,8 +1573,8 @@ void TestNetworkJobs::testDriveUploadSessionAsynchronous() {
     FileStat fileStat;
     IoHelper::getFileStat(localFilePath, &fileStat, exist, IoHelper::PathCheckOption::Insensitive);
 
-    DriveUploadSession driveUploadSessionJobEdit(_driveDbId, nullptr, localFilePath, driveUploadSessionJobCreate.nodeId(),
-                                                 testhelpers::defaultTime + 1, 3);
+    DriveUploadSession driveUploadSessionJobEdit(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                                 driveUploadSessionJobCreate.nodeId(), testhelpers::defaultTime + 1, 3);
     exitInfo = driveUploadSessionJobEdit.runSynchronously();
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
     CPPUNIT_ASSERT_EQUAL(testhelpers::defaultTime + 1, driveUploadSessionJobEdit.modificationTime());
@@ -1585,12 +1591,13 @@ void TestNetworkJobs::testDefuncted() { // Create a file
 
     ExitCode exitCode = ExitCode::Unknown;
     NodeId newNodeId;
+    const SyncName remoteFileName = Str("remote_file.txt");
     const uint64_t initialNbParallelThreads = _nbParallelThreads;
     while (_nbParallelThreads > 0) {
         LOG_DEBUG(Log::instance()->getLogger(), "$$$$$ testDefuncted - " << _nbParallelThreads << " threads");
-        DriveUploadSession driveUploadSessionJob(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(),
-                                                 remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime,
-                                                 _nbParallelThreads);
+        DriveUploadSession driveUploadSessionJob(_driveDbId, nullptr, localTmpDir.path(), localFilePath.filename(),
+                                                 remoteFileName, remoteTmpDir.id(), testhelpers::defaultTime,
+                                                 testhelpers::defaultTime, _nbParallelThreads);
         exitCode = driveUploadSessionJob.runSynchronously();
         if (exitCode == ExitCode::Ok) {
             newNodeId = driveUploadSessionJob.nodeId();
@@ -1618,7 +1625,7 @@ void TestNetworkJobs::testDefuncted() { // Create a file
     CPPUNIT_ASSERT(resObj);
     Poco::JSON::Array::Ptr dataArray = resObj->getArray(dataKey);
     CPPUNIT_ASSERT(dataArray->getObject(0)->get(idKey) == newNodeId);
-    CPPUNIT_ASSERT(dataArray->getObject(0)->get(nameKey) == localFilePath.filename().string());
+    CPPUNIT_ASSERT(dataArray->getObject(0)->get(nameKey) == SyncName2Str(remoteFileName));
 }
 
 void TestNetworkJobs::testDriveUploadSessionSynchronousAborted() {
@@ -1633,9 +1640,9 @@ void TestNetworkJobs::testDriveUploadSessionSynchronousAborted() {
     LOG_DEBUG(Log::instance()->getLogger(),
               "$$$$$ testDriveUploadSessionSynchronousAborted - " << _nbParallelThreads << " threads");
 
-    auto DriveUploadSessionJob =
-            std::make_shared<DriveUploadSession>(_driveDbId, nullptr, localFilePath, localFilePath.filename().native(),
-                                                 remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 1);
+    auto DriveUploadSessionJob = std::make_shared<DriveUploadSession>(
+            _driveDbId, nullptr, temporaryDirectory.path(), localFilePath.filename(), localFilePath.filename().native(),
+            remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, 1);
     SyncJobManagerSingleton::instance()->queueAsyncJob(DriveUploadSessionJob);
 
     Count counter = 0;
@@ -1661,8 +1668,8 @@ void TestNetworkJobs::testDriveUploadSessionAsynchronousAborted() {
     const SyncPath localFilePath = testhelpers::generateBigFile(temporaryDirectory.path(), 97);
 
     auto driveUploadSessionJob = std::make_shared<DriveUploadSession>(
-            _driveDbId, nullptr, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), testhelpers::defaultTime,
-            testhelpers::defaultTime, _nbParallelThreads);
+            _driveDbId, nullptr, temporaryDirectory.path(), localFilePath.filename(), localFilePath.filename().native(),
+            remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime, _nbParallelThreads);
     SyncJobManagerSingleton::instance()->queueAsyncJob(driveUploadSessionJob);
 
     int counter = 0;
@@ -1690,7 +1697,7 @@ void TestNetworkJobs::testDriveUploadSessionAsynchronousAborted() {
 void TestNetworkJobs::testUploadSessionCancelDetachesQueuedChunks() {
     const LocalTemporaryDirectory directory;
     const auto path = createUploadFile(directory);
-    DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+    DriveUploadSession session(_driveDbId, nullptr, path.parent_path(), path.filename(), path.filename().native(), "", 0, 0, 2);
     uint32_t mainCallbackCount = 0;
     const auto chunk = createUploadChunk(_driveDbId, path, mainCallbackCount);
     uint32_t additionalCallbackCount = 0;
@@ -1719,7 +1726,8 @@ void TestNetworkJobs::testUploadSessionDestructionDetachesLateCallback() {
     uint32_t additionalCallbackCount = 0;
     chunk->setAdditionalCallback([&additionalCallbackCount](UniqueId) { ++additionalCallbackCount; });
     {
-        DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+        DriveUploadSession session(_driveDbId, nullptr, path.parent_path(), path.filename(), path.filename().native(), "", 0, 0,
+                                   2);
         session._ongoingChunkJobs.emplace(chunk->jobId(), chunk);
         session._threadCounter = 1;
     }
@@ -1734,7 +1742,7 @@ void TestNetworkJobs::testUploadSessionDestructionDetachesLateCallback() {
 void TestNetworkJobs::testUploadSessionCancelWaitsForCallback() {
     const LocalTemporaryDirectory directory;
     const auto path = createUploadFile(directory);
-    DriveUploadSession session(_driveDbId, nullptr, path, path.filename().native(), "", 0, 0, 2);
+    DriveUploadSession session(_driveDbId, nullptr, path.parent_path(), path.filename(), path.filename().native(), "", 0, 0, 2);
     uint32_t mainCallbackCount = 0;
     const auto chunk = createUploadChunk(_driveDbId, path, mainCallbackCount);
     std::promise<void> entered;
@@ -1999,8 +2007,8 @@ void TestNetworkJobs::testGetAllFilesInDirectory() {
         IoHelper::getFileStat(localFilePath, &fileStat, exists, IoHelper::PathCheckOption::Insensitive);
 
         testFileSizes.push_back(fileStat.size);
-        UploadJob job(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), creationTimeIn.count(),
-                      modificationTimeIn.count());
+        UploadJobCreate job(_driveDbId, localFilePath.parent_path(), localFilePath.filename(), localFilePath.filename().native(),
+                            remoteTmpDir.id(), creationTimeIn.count(), modificationTimeIn.count());
         const ExitInfo exitInfo = job.runSynchronously();
         CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), exitInfo);
     }
@@ -2098,8 +2106,8 @@ void TestNetworkJobs::testPostFileModificationDate() {
     for (const auto &testCase: testCases) {
         const SyncPath localFilePath = localTmpDir.path() / testCase.fileName;
         testhelpers::generateOrEditTestFile(localFilePath);
-        UploadJob uploadJob(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), nowTimeStampSec,
-                            nowTimeStampSec);
+        UploadJobCreate uploadJob(_driveDbId, localFilePath.parent_path(), localFilePath.filename(),
+                                  localFilePath.filename().native(), remoteTmpDir.id(), nowTimeStampSec, nowTimeStampSec);
         ExitInfo exitInfo = uploadJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         const NodeId nodeId = uploadJob.nodeId();
@@ -2123,8 +2131,8 @@ void TestNetworkJobs::testPostFileModificationDate() {
     {
         const SyncPath localFilePath = localTmpDir.path() / "test_future.txt";
         testhelpers::generateOrEditTestFile(localFilePath);
-        UploadJob uploadJob(_driveDbId, localFilePath, localFilePath.filename().native(), remoteTmpDir.id(), nowTimeStampSec,
-                            nowTimeStampSec);
+        UploadJobCreate uploadJob(_driveDbId, localFilePath.parent_path(), localFilePath.filename(),
+                                  localFilePath.filename().native(), remoteTmpDir.id(), nowTimeStampSec, nowTimeStampSec);
         const ExitInfo uploadExitInfo = uploadJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(uploadExitInfo), uploadExitInfo);
         const NodeId nodeId = uploadJob.nodeId();
@@ -2159,8 +2167,8 @@ void TestNetworkJobs::testDownloadChecksumHandling() {
         std::ofstream ofs(localFileV1, std::ios::binary);
         ofs << contentV1;
     }
-    UploadJob uploadV1(_driveDbId, localFileV1, localFileV1.filename().native(), remoteTmpDir.id(), initialModTime,
-                       initialModTime);
+    UploadJobCreate uploadV1(_driveDbId, localTmpDir.path(), localFileV1.filename(), localFileV1.filename().native(),
+                             remoteTmpDir.id(), initialModTime, initialModTime);
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadV1.runSynchronously().code());
     const NodeId remoteFileId = uploadV1.nodeId();
     CPPUNIT_ASSERT(!remoteFileId.empty());
@@ -2220,7 +2228,7 @@ void TestNetworkJobs::testDownloadChecksumHandling() {
         std::ofstream ofs(localFileV2, std::ios::binary);
         ofs << contentV2;
     }
-    UploadJob uploadV2(_driveDbId, localFileV2, remoteFileId, updatedModTime);
+    UploadJobEdit uploadV2(_driveDbId, localTmpDir.path(), localFileV2.filename(), remoteFileId, initialModTime, updatedModTime);
     CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, uploadV2.runSynchronously().code());
 
     // Local file still holds v1, remote now holds v2: mismatch must trigger a download.

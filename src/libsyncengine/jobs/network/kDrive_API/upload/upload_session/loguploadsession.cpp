@@ -25,7 +25,7 @@
 namespace KDC {
 
 LogUploadSession::LogUploadSession(const SyncPath &filepath, const uint64_t nbParallelThread) :
-    AbstractUploadSession(filepath, filepath.filename(), nbParallelThread) {
+    AbstractUploadSession({}, filepath, nbParallelThread) {
     _uploadSessionType = UploadSessionType::Log;
 }
 
@@ -34,21 +34,22 @@ ExitInfo LogUploadSession::runJobInit() {
 }
 
 std::shared_ptr<UploadSessionStartJob> LogUploadSession::createStartJob() {
-    return std::make_shared<UploadSessionStartJob>(UploadSessionType::Log, getFileName(), getFileSize(), getTotalChunks());
+    return std::make_shared<UploadSessionStartJob>(UploadSessionType::Log, getAbsoluteFilePath().filename().native(),
+                                                   getFileSize(), getTotalChunks());
 }
 
 std::shared_ptr<UploadSessionChunkJob> LogUploadSession::createChunkJob(const std::string &chunkContent, uint64_t chunkNb,
                                                                         std::streamsize actualChunkSize) {
-    return std::make_shared<UploadSessionChunkJob>(UploadSessionType::Log, getFilePath(), getSessionInfo(), chunkContent, chunkNb,
-                                                   actualChunkSize, jobId());
+    return std::make_shared<UploadSessionChunkJob>(UploadSessionType::Log, getAbsoluteFilePath(), getSessionInfo(), chunkContent,
+                                                   chunkNb, actualChunkSize, jobId());
 }
 
 std::shared_ptr<UploadSessionFinishJob> LogUploadSession::createFinishJob() {
     SyncTime modtimeIn =
             std::chrono::time_point_cast<std::chrono::seconds>(std::chrono::system_clock::now()).time_since_epoch().count();
 
-    return std::make_shared<UploadSessionFinishJob>(UploadSessionType::Log, getFilePath(), getSessionToken(), getTotalChunkHash(),
-                                                    getTotalChunks(), modtimeIn, modtimeIn);
+    return std::make_shared<UploadSessionFinishJob>(UploadSessionType::Log, getAbsoluteFilePath(), getSessionToken(),
+                                                    getTotalChunkHash(), getTotalChunks(), modtimeIn, modtimeIn);
 }
 
 std::shared_ptr<UploadSessionCancelJob> LogUploadSession::createCancelJob() {

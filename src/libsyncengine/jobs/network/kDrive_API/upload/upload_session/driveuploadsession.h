@@ -28,12 +28,12 @@ namespace KDC {
 class DriveUploadSession : public AbstractUploadSession {
     public:
         // Using file name and parent ID, for file creation only.
-        DriveUploadSession(DriveDbId driveDbId, std::shared_ptr<SyncDb> syncDb,
-                           const SyncPath &filepath, const SyncName &filename, RemoteNodeId remoteParentDirId,
+        DriveUploadSession(DriveDbId driveDbId, const std::shared_ptr<SyncDb> &syncDb, const SyncPath &syncRootPath,
+                           const SyncPath &relativeFilePath, const SyncName &remoteFileName, RemoteNodeId remoteParentDirId,
                            SyncTime creationTime, SyncTime modificationTime, uint64_t nbParallelThread);
         // Using file ID, for file edition only.
-        DriveUploadSession(DriveDbId driveDbId, std::shared_ptr<SyncDb> syncDb,
-                           const SyncPath &filepath, const RemoteNodeId &fileId, SyncTime modificationTime,
+        DriveUploadSession(DriveDbId driveDbId, const std::shared_ptr<SyncDb> &syncDb, const SyncPath &syncRootPath,
+                           const SyncPath &relativeFilePath, const RemoteNodeId &fileId, SyncTime modificationTime,
                            uint64_t nbParallelThread, int64_t remoteSize = -1);
 
         const NodeId &nodeId() const { return _nodeId; }
@@ -64,6 +64,7 @@ class DriveUploadSession : public AbstractUploadSession {
         const SyncTime _modificationTimeIn = 0;
 
         int64_t _uploadSessionTokenDbId = 0;
+        const SyncName _remoteFileName;
         NodeId _remoteParentDirId;
 
         NodeId _nodeId;

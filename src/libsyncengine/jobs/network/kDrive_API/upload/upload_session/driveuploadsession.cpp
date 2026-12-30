@@ -27,14 +27,17 @@
 
 namespace KDC {
 
-DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::shared_ptr<SyncDb> syncDb, const SyncPath &filePath,
-                                       const SyncName &filename, RemoteNodeId remoteParentDirId, const SyncTime creationTime,
-                                       const SyncTime modificationTime, const uint64_t nbParallelThread) :
-    AbstractUploadSession(filePath, filename, nbParallelThread),
+DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::shared_ptr<SyncDb> &syncDb,
+                                       const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                                       const SyncName &remoteFileName, RemoteNodeId remoteParentDirId,
+                                       const SyncTime creationTime, const SyncTime modificationTime,
+                                       const uint64_t nbParallelThread) :
+    AbstractUploadSession(syncRootPath, relativeFilePath, nbParallelThread),
     _driveDbId(driveDbId),
     _syncDb(syncDb),
     _creationTimeIn(creationTime),
     _modificationTimeIn(modificationTime),
+    _remoteFileName(remoteFileName),
     _remoteParentDirId(remoteParentDirId) {
     _uploadSessionType = UploadSessionType::Drive;
 
@@ -44,10 +47,12 @@ DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::sha
     }
 }
 
-DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::shared_ptr<SyncDb> syncDb, const SyncPath &filePath,
-                                       const RemoteNodeId &fileId, const SyncTime modificationTime,
-                                       const uint64_t nbParallelThread, const int64_t remoteSize /*= -1*/) :
-    DriveUploadSession(driveDbId, syncDb, filePath, SyncName(), fileId, 0, modificationTime, nbParallelThread) {
+DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::shared_ptr<SyncDb> &syncDb,
+                                       const SyncPath &syncRootPath, const SyncPath &relativeFilePath, const RemoteNodeId &fileId,
+                                       const SyncTime modificationTime, const uint64_t nbParallelThread,
+                                       const int64_t remoteSize) :
+    DriveUploadSession(driveDbId, syncDb, syncRootPath, relativeFilePath, SyncName(), fileId, 0, modificationTime,
+                       nbParallelThread) {
     _fileId = fileId;
     _remoteSize = remoteSize;
 
@@ -55,17 +60,19 @@ DriveUploadSession::DriveUploadSession(const DriveDbId driveDbId, const std::sha
     FileStat fileStat;
 
     if (auto ioError = IoError::Unknown;
-        !IoHelper::getFileStat(filePath, &fileStat, ioError, IoHelper::PathCheckOption::Insensitive) ||
+        !IoHelper::getFileStat(getAbsoluteFilePath(), &fileStat, ioError, IoHelper::PathCheckOption::Insensitive) ||
         ioError != IoError::Success) {
-        LOGW_WARN(getLogger(), L"Failed to get FileStat for " << Utility::formatSyncPath(filePath) << L": " << ioError);
+        LOGW_WARN(getLogger(), L"Failed to get FileStat for " << Utility::formatIoError(getAbsoluteFilePath(), ioError));
     }
     _creationTimeIn = fileStat.creationTime;
 }
 
 ExitInfo DriveUploadSession::runJob() noexcept {
+    if (const auto exitInfo = checkSourcePath(); !exitInfo) return exitInfo;
+
     if (!_fileId.empty()) {
-        const auto result = KDC::resolveUploadNeed(getLogger(), _driveDbId, getFilePath(), _fileId, _remoteSize, _creationTimeIn,
-                                                   _modificationTimeIn);
+        const auto result = KDC::resolveUploadNeed(getLogger(), _driveDbId, getAbsoluteFilePath(), _fileId, _remoteSize,
+                                                   _creationTimeIn, _modificationTimeIn);
         if (result.applyFileDatesResult) {
             _nodeId = result.applyFileDatesResult->nodeId;
             _creationTimeOut = result.applyFileDatesResult->creationTime;
@@ -84,7 +91,7 @@ ExitInfo DriveUploadSession::runJobInit() {
 
 std::shared_ptr<UploadSessionStartJob> DriveUploadSession::createStartJob() {
     if (_fileId.empty()) {
-        return std::make_shared<UploadSessionStartJob>(UploadSessionType::Drive, _driveDbId, getFileName(), getFileSize(),
+        return std::make_shared<UploadSessionStartJob>(UploadSessionType::Drive, _driveDbId, _remoteFileName, getFileSize(),
                                                        _remoteParentDirId, getTotalChunks());
     } else {
         return std::make_shared<UploadSessionStartJob>(UploadSessionType::Drive, _driveDbId, _fileId, getFileSize(),
@@ -94,17 +101,19 @@ std::shared_ptr<UploadSessionStartJob> DriveUploadSession::createStartJob() {
 
 std::shared_ptr<UploadSessionChunkJob> DriveUploadSession::createChunkJob(const std::string &chunkContent, uint64_t chunkNb,
                                                                           std::streamsize actualChunkSize) {
-    return std::make_shared<UploadSessionChunkJob>(UploadSessionType::Drive, _driveDbId, getFilePath(), getSessionInfo(),
+    return std::make_shared<UploadSessionChunkJob>(UploadSessionType::Drive, _driveDbId, getAbsoluteFilePath(), getSessionInfo(),
                                                    chunkContent, chunkNb, actualChunkSize, jobId());
 }
 
 std::shared_ptr<UploadSessionFinishJob> DriveUploadSession::createFinishJob() {
-    return std::make_shared<UploadSessionFinishJob>(UploadSessionType::Drive, _driveDbId, getFilePath(), getSessionInfo().token,
-                                                    getTotalChunkHash(), getTotalChunks(), _creationTimeIn, _modificationTimeIn);
+    return std::make_shared<UploadSessionFinishJob>(UploadSessionType::Drive, _driveDbId, getAbsoluteFilePath(),
+                                                    getSessionInfo().token, getTotalChunkHash(), getTotalChunks(),
+                                                    _creationTimeIn, _modificationTimeIn);
 }
 
 std::shared_ptr<UploadSessionCancelJob> DriveUploadSession::createCancelJob() {
-    return std::make_shared<UploadSessionCancelJob>(UploadSessionType::Drive, _driveDbId, getFilePath(), getSessionToken());
+    return std::make_shared<UploadSessionCancelJob>(UploadSessionType::Drive, _driveDbId, getAbsoluteFilePath(),
+                                                    getSessionToken());
 }
 
 ExitInfo DriveUploadSession::handleStartJobResult(const std::shared_ptr<UploadSessionStartJob> startJob,

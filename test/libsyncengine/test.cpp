@@ -68,6 +68,8 @@
 #include "update_detection/file_system_observer/testfolderwatcherwin.h"
 #endif
 
+#include "jobs/network/kDrive_API/testuploadhelpers.h"
+
 namespace KDC {
 CPPUNIT_TEST_SUITE_REGISTRATION(TestOperationProcessor);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestExclusionTemplateCache);
@@ -75,6 +77,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION(TestExclusionTemplateCache);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestAbstractNetworkJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestDirectDownloadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestApiTranslator);
+CPPUNIT_TEST_SUITE_REGISTRATION(TestUploadHelpers);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestNetworkJobs);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestLogUploadJob);
 CPPUNIT_TEST_SUITE_REGISTRATION(TestDownloadJob);

@@ -272,6 +272,8 @@ std::string toString(const ExitCause e) {
             return "HardlinkNotSupported";
         case ExitCause::ShareLinkLimitReached:
             return "ShareLinkLimitReached";
+        case ExitCause::FileIdentityMismatch:
+            return "FileIdentityMismatch";
         default:
             return noConversionStr;
     }

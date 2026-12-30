@@ -104,8 +104,8 @@ void TestSyncJobManagerSingleton::testWithoutCallback() {
             continue;
         }
 
-        const auto job = std::make_shared<UploadJob>(_driveDbId, dirEntry.path(), dirEntry.path().filename().native(),
-                                                     remoteTmpDir.id(), 0, 0);
+        const auto job = std::make_shared<UploadJobCreate>(_driveDbId, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                                                           dirEntry.path().filename().native(), remoteTmpDir.id(), 0, 0);
         SyncJobManagerSingleton::instance()->queueAsyncJob(job);
         jobIds.push(job->jobId());
         ++counter;
@@ -146,8 +146,8 @@ void TestSyncJobManagerSingleton::testWithCallback() {
             continue;
         }
 
-        auto job = std::make_shared<UploadJob>(_driveDbId, dirEntry.path(), dirEntry.path().filename().native(),
-                                               remoteTmpDir.id(), 0, 0);
+        auto job = std::make_shared<UploadJobCreate>(_driveDbId, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                                                     dirEntry.path().filename().native(), remoteTmpDir.id(), 0, 0);
         job->setAdditionalCallback(std::bind_front(&TestSyncJobManagerSingleton::callback, this));
         SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
         ++counter;
@@ -202,7 +202,8 @@ void TestSyncJobManagerSingleton::testCancelJobs() {
 
     // Upload all files in testDir
     for (auto &dirEntry: std::filesystem::directory_iterator(localTmpDir.path())) {
-        auto job = std::make_shared<UploadJob>(_driveDbId, dirEntry.path(), dirEntry.path().filename().native(), remoteTmpDir.id(), 0, 0);
+        auto job = std::make_shared<UploadJobCreate>(_driveDbId, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                                                     dirEntry.path().filename().native(), remoteTmpDir.id(), 0, 0);
         job->setAdditionalCallback(std::bind_front(&TestSyncJobManagerSingleton::callback, this));
         SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
         const std::scoped_lock lock(_mutex);
@@ -258,11 +259,16 @@ void TestSyncJobManagerSingleton::testJobPriority() {
                                                 "TestSyncJobManagerSingleton testJobPriority");
 
     // Upload all files in testDir
-    const auto job1 = std::make_shared<UploadJob>(_driveDbId, pict1Path, pict1Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job2 = std::make_shared<UploadJob>(_driveDbId, pict2Path, pict2Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job3 = std::make_shared<UploadJob>(_driveDbId, pict3Path, pict3Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job4 = std::make_shared<UploadJob>(_driveDbId, pict4Path, pict4Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job5 = std::make_shared<UploadJob>(_driveDbId, pict5Path, pict5Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job1 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict1Path.filename(),
+                                                        pict1Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job2 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict2Path.filename(),
+                                                        pict2Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job3 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict3Path.filename(),
+                                                        pict3Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job4 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict4Path.filename(),
+                                                        pict4Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job5 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict5Path.filename(),
+                                                        pict5Path.filename().native(), remoteTmpDir.id(), 0, 0);
 
     SyncJobManagerSingleton::instance()->queueAsyncJob(job1, Poco::Thread::PRIO_LOWEST);
     SyncJobManagerSingleton::instance()->queueAsyncJob(job2, Poco::Thread::PRIO_LOW);
@@ -288,11 +294,16 @@ void TestSyncJobManagerSingleton::testJobPriority2() {
     const RemoteTemporaryDirectory remoteTmpDir(_driveDbId, _testVariables.remoteDirId,
                                                 "TestSyncJobManagerSingleton testJobPriority2");
     // Upload all files in testDir
-    const auto job1 = std::make_shared<UploadJob>(_driveDbId, pict1Path, pict1Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job2 = std::make_shared<UploadJob>(_driveDbId, pict2Path, pict2Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job3 = std::make_shared<UploadJob>(_driveDbId, pict3Path, pict3Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job4 = std::make_shared<UploadJob>(_driveDbId, pict4Path, pict4Path.filename().native(), remoteTmpDir.id(), 0, 0);
-    const auto job5 = std::make_shared<UploadJob>(_driveDbId, pict5Path, pict5Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job1 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict1Path.filename(),
+                                                        pict1Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job2 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict2Path.filename(),
+                                                        pict2Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job3 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict3Path.filename(),
+                                                        pict3Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job4 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict4Path.filename(),
+                                                        pict4Path.filename().native(), remoteTmpDir.id(), 0, 0);
+    const auto job5 = std::make_shared<UploadJobCreate>(_driveDbId, _localTestDirPath_pictures, pict5Path.filename(),
+                                                        pict5Path.filename().native(), remoteTmpDir.id(), 0, 0);
 
     SyncJobManagerSingleton::instance()->queueAsyncJob(job1, Poco::Thread::PRIO_NORMAL);
     SyncJobManagerSingleton::instance()->queueAsyncJob(job2, Poco::Thread::PRIO_NORMAL);
@@ -320,7 +331,9 @@ void TestSyncJobManagerSingleton::testCanRunjob() {
         const auto filepath = testhelpers::generateBigFile(localTmpDir.path(), 1); // Generate 1 file of 1 MB
         std::vector<UniqueId> jobIds;
         for (auto i = 0; i < 20; i++) {
-            const auto job = std::make_shared<UploadJob>(_driveDbId, filepath, filepath.filename().native(), remoteTmpDir.id(), testhelpers::defaultTime, testhelpers::defaultTime);
+            const auto job = std::make_shared<UploadJobCreate>(_driveDbId, localTmpDir.path(), filepath.filename(),
+                                                               filepath.filename().native(), remoteTmpDir.id(),
+                                                               testhelpers::defaultTime, testhelpers::defaultTime);
             CPPUNIT_ASSERT_EQUAL(true, SyncJobManagerSingleton::instance()->canRunJob(job));
             SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
             jobIds.push_back(job->jobId());
@@ -345,8 +358,9 @@ void TestSyncJobManagerSingleton::testCanRunjob() {
         const auto filepath = testhelpers::generateBigFile(localTmpDir.path(), 50); // Generate 1 file of 50 MB
         const auto createUploadSessionJob = [](const DriveDbId driveDbId_, const SyncPath &path,
                                                const RemoteNodeId &remoteDirNodeId) {
-            return std::make_shared<DriveUploadSession>(driveDbId_, nullptr, path, path.filename().native(), remoteDirNodeId,
-                                                        testhelpers::defaultTime, testhelpers::defaultTime, 3);
+            return std::make_shared<DriveUploadSession>(driveDbId_, nullptr, path.parent_path(), path.filename(),
+                                                        path.filename().native(), remoteDirNodeId, testhelpers::defaultTime,
+                                                        testhelpers::defaultTime, 3);
         };
 
         const auto job1 = createUploadSessionJob(_driveDbId, filepath, remoteTmpDir.id());
@@ -477,17 +491,18 @@ void TestSyncJobManagerSingleton::testWithCallbackBigFiles(const SyncPath &dirPa
             }
 
             if (size <= useUploadSessionThreshold) {
-                auto job = std::make_shared<UploadJob>(_driveDbId, dirEntry.path(), dirEntry.path().filename().native(),
-                                                       remoteTmpDir.id(), 0, 0);
+                auto job =
+                        std::make_shared<UploadJobCreate>(_driveDbId, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                                                          dirEntry.path().filename().native(), remoteTmpDir.id(), 0, 0);
                 job->setAdditionalCallback(std::bind_front(&TestSyncJobManagerSingleton::callback, this));
                 SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
                 const std::scoped_lock lock(_mutex);
                 (void) _ongoingJobs.try_emplace(job->jobId(), job);
             } else {
                 auto job = std::make_shared<DriveUploadSession>(
-                        _driveDbId, nullptr, dirEntry.path(), dirEntry.path().filename().native(), remoteTmpDir.id(),
-                        testhelpers::defaultTime, testhelpers::defaultTime,
-                        ParametersCache::instance()->parameters().uploadSessionParallelJobs());
+                        _driveDbId, nullptr, dirEntry.path().parent_path(), dirEntry.path().filename(),
+                        dirEntry.path().filename().native(), remoteTmpDir.id(), testhelpers::defaultTime,
+                        testhelpers::defaultTime, ParametersCache::instance()->parameters().uploadSessionParallelJobs());
                 job->setAdditionalCallback(std::bind_front(&TestSyncJobManagerSingleton::callback, this));
                 SyncJobManagerSingleton::instance()->queueAsyncJob(job, Poco::Thread::PRIO_NORMAL);
                 const std::scoped_lock lock(_mutex);

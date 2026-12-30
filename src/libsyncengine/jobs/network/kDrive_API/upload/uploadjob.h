@@ -21,51 +21,49 @@
 #include "jobs/network/abstracttokennetworkjob.h"
 
 #include "libcommon/utility/types.h"
-#include "libcommonserver/vfs/vfs.h"
-
-/**
- * WARNING:
- * Do not use this class to upload a file larger than 1GB. Instead, create an upload session and attach chunks.
- */
 
 namespace KDC {
 
+// Shared single-request upload for UploadJobCreate and UploadJobEdit. Use an upload session for files larger than 1 GB.
 class UploadJob : public AbstractTokenNetworkJob {
     public:
-        // Using file name and parent ID, for file creation only.
-        UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const SyncName &filename,
-                  const RemoteNodeId &remoteParentDirId, SyncTime creationTime, SyncTime modificationTime);
-        // Using file ID, for file edition only.
-        UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const RemoteNodeId &fileId,
-                  SyncTime modificationTime, const int64_t remoteSize = -1);
-
         const NodeId &nodeId() const { return _nodeIdOut; }
         SyncTime creationTime() const { return _creationTimeOut; }
         SyncTime modificationTime() const { return _modificationTimeOut; }
         int64_t size() const { return _sizeOut; }
 
     protected:
-        ExitInfo canRun() override;
+        UploadJob(DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath, SyncTime creationTime,
+                  SyncTime modificationTime);
+
         ExitInfo handleResponse(std::istream &is) override;
-        [[nodiscard]] ExitInfo handleUnprocessableEntity(std::istream &inputStream, const Poco::URI &uri) override;
+        [[nodiscard]] const SyncPath &absoluteFilePath() const { return _absoluteFilePath; }
+        [[nodiscard]] ExitInfo checkSourcePath() const;
+        void setResult(const NodeId &nodeId, SyncTime creationTime, SyncTime modificationTime, int64_t size);
+
+        [[nodiscard]] SyncTime creationTimeIn() const { return _creationTimeIn; }
+        [[nodiscard]] SyncTime modificationTimeIn() const { return _modificationTimeIn; }
 
     private:
-        ExitInfo runJob() noexcept override;
+        ExitInfo canRun() override;
+        [[nodiscard]] ExitInfo handleUnprocessableEntity(std::istream &inputStream, const Poco::URI &uri) override;
         std::string getSpecificUrl() override;
-        void setQueryParameters(Poco::URI &) override;
-        ExitInfo setData() override;
         std::string contentType() override;
+
+        SyncTime _creationTimeIn = 0;
+        const SyncTime _modificationTimeIn = 0;
+
+        void setQueryParameters(Poco::URI &) override;
+        virtual void setTargetQueryParameters(Poco::URI &uri) const = 0;
+        ExitInfo setData() override;
 
         ExitInfo readFile();
         ExitInfo readLink();
 
-        SyncPath _absoluteFilePath;
-        SyncName _filename;
-        NodeId _fileId;
-        NodeId _remoteParentDirId;
+        const SyncPath _syncRootPath;
+        const SyncPath _absoluteFilePath;
         std::string _contentHash;
-        SyncTime _creationTimeIn = 0;
-        SyncTime _modificationTimeIn = 0;
+        NodeId _expectedNodeId; // Identity of the file to upload, captured when the upload is planned
 
         NodeId _nodeIdOut;
         SyncTime _creationTimeOut = 0;
@@ -75,10 +73,34 @@ class UploadJob : public AbstractTokenNetworkJob {
         LinkType _linkType = LinkType::None;
         SyncPath _linkTarget;
         NodeType _targetType = NodeType::File;
+};
 
-        int64_t _remoteSize = -1;
+class UploadJobCreate : public UploadJob {
+    public:
+        UploadJobCreate(DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                        const SyncName &remoteFileName, const RemoteNodeId &remoteParentDirId, SyncTime creationTime,
+                        SyncTime modificationTime);
 
-        friend class TestNetworkJobs;
+    private:
+        void setTargetQueryParameters(Poco::URI &uri) const override;
+
+        const SyncName _remoteFileName;
+        RemoteNodeId _remoteParentDirId;
+};
+
+class UploadJobEdit : public UploadJob {
+    public:
+        UploadJobEdit(DriveDbId driveDbId, const SyncPath &syncRootPath, const SyncPath &relativeFilePath,
+                      const RemoteNodeId &fileId, SyncTime creationTime, SyncTime modificationTime, int64_t remoteSize = -1);
+
+    protected:
+        ExitInfo runJob() noexcept override;
+
+    private:
+        void setTargetQueryParameters(Poco::URI &uri) const override;
+
+        const RemoteNodeId _fileId;
+        const int64_t _remoteSize;
 };
 
 } // namespace KDC

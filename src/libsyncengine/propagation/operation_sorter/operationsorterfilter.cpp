@@ -59,7 +59,7 @@ ExitCode OperationSorterFilter::filterOperations() {
         filterCreateBeforeMoveCandidates(op, createdDirectoryPaths, moveDestinationPaths);
         filterDeleteBeforeCreateCandidates(op, deleteBeforeCreateCandidates);
         filterMoveBeforeMoveOccupiedCandidates(op, moveOriginCandidates, moveDestinationCandidates);
-        filterEditBeforeMoveCandidates(op);
+        filterMoveBeforeChangeCandidates(op);
         filterMoveBeforeMoveHierarchyFlipCandidates(op, moveBeforeMoveHierarchyFlipCandidates);
     }
     return ExitCode::Ok;
@@ -72,7 +72,7 @@ void OperationSorterFilter::clear() {
     _fixCreateBeforeMoveCandidates.clear();
     _fixDeleteBeforeCreateCandidates.clear();
     _fixMoveBeforeMoveOccupiedCandidates.clear();
-    _fixEditBeforeMoveCandidates.clear();
+    _moveBeforeChangeCandidates.clear();
     _fixMoveBeforeMoveHierarchyFlipCandidates.clear();
 }
 
@@ -254,27 +254,29 @@ void OperationSorterFilter::filterMoveBeforeMoveOccupiedCandidates(const SyncOpP
     (void) moveDestinationCandidates.try_emplace(destinationOpLocation, op);
 }
 
-void OperationSorterFilter::filterEditBeforeMoveCandidates(const SyncOpPtr &op) {
-    if (op->affectedNode()->hasChangeEvent(OperationType::Edit) && op->affectedNode()->hasChangeEvent(OperationType::Move)) {
-        (void) _fixEditBeforeMoveCandidates[op->affectedNode()->idb().value()].emplace_back(op);
-        return;
-    }
-
+void OperationSorterFilter::filterMoveBeforeChangeCandidates(const SyncOpPtr &op) {
     if (op->affectedNode()->hasChangeEvent(OperationType::Move)) {
-        (void) _fixEditBeforeMoveCandidates[op->affectedNode()->idb().value()].emplace_back(op);
+        (void) _moveBeforeChangeCandidates[op->affectedNode()->idb().value()].emplace_back(op);
         return;
     }
 
-    if (op->affectedNode()->hasChangeEvent(OperationType::Edit)) {
-        // If the node has an edit event, we need to check if it or any of its ancestors has a move event on the corresponding
-        // side.
-        auto correspondingNode = op->correspondingNode();
-        while (correspondingNode) {
-            if (correspondingNode->hasChangeEvent(OperationType::Move)) {
-                (void) _fixEditBeforeMoveCandidates[correspondingNode->idb().value()].emplace_back(op);
-                break;
+    if (op->affectedNode()->hasChangeEvent(OperationType::Edit) || op->affectedNode()->hasChangeEvent(OperationType::Create)) {
+        // If the item has been edited or created, the propagation of the change must be ordered after the propagation of the
+        // move of any of its ancestors. Otherwise, the job generated to propagate the change may operate on a path that has
+        // been freed by the move in the meantime, e.g. if another item has taken over the former name of the moved ancestor.
+        // All moved ancestors are collected, since nested moves (e.g. "A" and "A/C") all change the path of the item. This must
+        // be checked on the side where the change was made...
+        for (auto node = op->affectedNode()->parentNode(); node; node = node->parentNode()) {
+            if (node->hasChangeEvent(OperationType::Move)) {
+                (void) _moveBeforeChangeCandidates[node->idb().value()].emplace_back(op);
             }
-            correspondingNode = correspondingNode->parentNode();
+        }
+
+        // ...as well as on the corresponding side, e.g. a remote move of an ancestor of a locally edited item.
+        for (auto node = op->correspondingNode(); node; node = node->parentNode()) {
+            if (node->hasChangeEvent(OperationType::Move)) {
+                (void) _moveBeforeChangeCandidates[node->idb().value()].emplace_back(op);
+            }
         }
     }
 }

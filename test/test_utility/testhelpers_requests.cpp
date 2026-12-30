@@ -36,7 +36,8 @@ void editRemoteFile(const DriveDbId driveDbId, const NodeId &remoteFileId, SyncT
 
     const auto timestamp = duration_cast<std::chrono::seconds>(
             time_point_cast<std::chrono::seconds>(std::chrono::system_clock::now()).time_since_epoch());
-    UploadJob job(driveDbId, tmpFilePath, remoteFileId, timestamp.count());
+    UploadJobEdit job(driveDbId, temporaryDir.path(), tmpFilePath.filename(), remoteFileId, timestamp.count(), timestamp.count(),
+                      0);
     (void) job.runSynchronously();
     if (creationTime) {
         *creationTime = job.creationTime();

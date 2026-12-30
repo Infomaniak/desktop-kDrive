@@ -580,7 +580,7 @@ ExitInfo ExecutorWorker::generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<Syn
             }
         }
     } else {
-        SyncPath relativeLocalFilePath = syncOp->nodePath(ReplicaSide::Local);
+        const SyncPath relativeLocalFilePath = syncOp->nodePath(ReplicaSide::Local);
         SyncPath absoluteLocalFilePath = _syncPal->localPath() / relativeLocalFilePath;
         if (syncOp->affectedNode()->type() == NodeType::Directory) {
             if (ExitInfo exitInfo = convertToPlaceholder(relativeLocalFilePath, syncOp->targetSide() == ReplicaSide::Remote);
@@ -652,8 +652,9 @@ ExitInfo ExecutorWorker::generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<Syn
                 try {
                     const int uploadSessionParallelJobs = ParametersCache::instance()->parameters().uploadSessionParallelJobs();
                     job = std::make_shared<DriveUploadSession>(
-                            _syncPal->driveDbId(), _syncPal->syncDb(), absoluteLocalFilePath, syncOp->affectedNode()->name(),
-                            newCorrespondingParentNode->id().value_or(""), syncOp->affectedNode()->createdAt().value_or(0),
+                            _syncPal->driveDbId(), _syncPal->syncDb(), _syncPal->localPath(), relativeLocalFilePath,
+                            syncOp->affectedNode()->name(), newCorrespondingParentNode->id().value_or(""),
+                            syncOp->affectedNode()->createdAt().value_or(0),
                             syncOp->affectedNode()->modificationTime().value_or(0), uploadSessionParallelJobs);
                 } catch (std::exception const &e) {
                     LOGW_SYNCPAL_WARN(_logger,
@@ -662,13 +663,13 @@ ExitInfo ExecutorWorker::generateCreateJob(SyncOpPtr syncOp, std::shared_ptr<Syn
                 }
             } else {
                 try {
-                    job = std::make_shared<UploadJob>(
-                            _syncPal->driveDbId(), absoluteLocalFilePath, syncOp->affectedNode()->name(),
+                    job = std::make_shared<UploadJobCreate>(
+                            _syncPal->driveDbId(), _syncPal->localPath(), relativeLocalFilePath, syncOp->affectedNode()->name(),
                             newCorrespondingParentNode->id().value_or(""), syncOp->affectedNode()->createdAt().value_or(0),
                             syncOp->affectedNode()->modificationTime().value_or(0));
                 } catch (std::exception const &e) {
-                    LOGW_SYNCPAL_WARN(_logger, L"Error in UploadJob::UploadJob for driveDbId=" << _syncPal->driveDbId() << L" : "
-                                                                                               << CommonUtility::s2ws(e.what()));
+                    LOGW_SYNCPAL_WARN(_logger, L"Error in UploadJobCreate for driveDbId=" << _syncPal->driveDbId() << L" : "
+                                                                                          << CommonUtility::s2ws(e.what()));
                     return ExitCode::DataError;
                 }
             }
@@ -825,7 +826,7 @@ ExitInfo ExecutorWorker::handleEditOp(SyncOpPtr syncOp, std::shared_ptr<SyncJob>
     return ExitCode::Ok;
 }
 
-ExitInfo ExecutorWorker::generateEditJob(SyncOpPtr syncOp, std::shared_ptr<SyncJob> &job) {
+ExitInfo ExecutorWorker::generateEditJob(const SyncOpPtr syncOp, std::shared_ptr<SyncJob> &job) {
     // 1. If omit-flag is False, propagate the file to replicaY, replacing the existing one.
     SyncPath relativeLocalFilePath;
     SyncPath absoluteLocalFilePath;
@@ -882,8 +883,8 @@ ExitInfo ExecutorWorker::generateEditJob(SyncOpPtr syncOp, std::shared_ptr<SyncJ
         if (filesize > bigFileThreshold) {
             try {
                 int uploadSessionParallelJobs = ParametersCache::instance()->parameters().uploadSessionParallelJobs();
-                job = std::make_shared<DriveUploadSession>(_syncPal->driveDbId(), _syncPal->syncDb(), absoluteLocalFilePath,
-                                                           syncOp->correspondingNode()->id().value_or(""),
+                job = std::make_shared<DriveUploadSession>(_syncPal->driveDbId(), _syncPal->syncDb(), _syncPal->localPath(),
+                                                           relativeLocalFilePath, syncOp->correspondingNode()->id().value_or(""),
                                                            syncOp->affectedNode()->modificationTime().value_or(0),
                                                            uploadSessionParallelJobs, syncOp->correspondingNode()->size());
             } catch (std::exception const &e) {
@@ -892,12 +893,13 @@ ExitInfo ExecutorWorker::generateEditJob(SyncOpPtr syncOp, std::shared_ptr<SyncJ
             };
         } else {
             try {
-                job = std::make_shared<UploadJob>(
-                        _syncPal->driveDbId(), absoluteLocalFilePath, syncOp->correspondingNode()->id().value_or(""),
+                job = std::make_shared<UploadJobEdit>(
+                        _syncPal->driveDbId(), _syncPal->localPath(), relativeLocalFilePath,
+                        syncOp->correspondingNode()->id().value_or(""), syncOp->affectedNode()->createdAt().value_or(0),
                         syncOp->affectedNode()->modificationTime().value_or(0), syncOp->correspondingNode()->size());
             } catch (std::exception const &e) {
-                LOGW_SYNCPAL_WARN(_logger, L"Error in UploadJob::UploadJob for driveDbId=" << _syncPal->driveDbId() << L" : "
-                                                                                           << CommonUtility::s2ws(e.what()));
+                LOGW_SYNCPAL_WARN(_logger, L"Error in UploadJobEdit for driveDbId=" << _syncPal->driveDbId() << L" : "
+                                                                                    << CommonUtility::s2ws(e.what()));
                 return ExitCode::DataError;
             }
         }
@@ -907,7 +909,7 @@ ExitInfo ExecutorWorker::generateEditJob(SyncOpPtr syncOp, std::shared_ptr<SyncJ
 
     // update vfs status
     VfsStatus vfsStatus;
-    if (ExitInfo exitInfo = _syncPal->vfs()->status(absoluteLocalFilePath, vfsStatus); !exitInfo) {
+    if (const auto exitInfo = _syncPal->vfs()->status(absoluteLocalFilePath, vfsStatus); !exitInfo) {
         LOGW_SYNCPAL_WARN(_logger,
                           L"Error in vfsStatus : " << Utility::formatSyncPath(absoluteLocalFilePath) << L": " << exitInfo);
     } else {
@@ -2315,7 +2317,10 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::HardlinkNotSupported)): {
             return handleOpsLocalFileAccessError(syncOp, opsExitInfo);
         }
-        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)): {
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)):
+        // The file to upload has been replaced since the upload was planned, e.g. by an atomic save: the stale upload is
+        // rejected, and the next sync will propagate the file under its new identity.
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::FileIdentityMismatch)): {
             return handleOpsFileNotFound(syncOp, opsExitInfo);
         }
         case static_cast<int32_t>(ExitInfo(ExitCode::BackError, ExitCause::FileExists)):
