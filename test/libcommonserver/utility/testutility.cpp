@@ -121,10 +121,13 @@ void TestUtility::testFreeDiskSpace() {
 }
 
 void TestUtility::testIsCreationDateValid(void) {
-    CPPUNIT_ASSERT_MESSAGE("Creation date should not be valid when it is 0.", !Utility::isCreationDateValid(0));
+    // Epoch zero is a valid creation date on all platforms.
+    CPPUNIT_ASSERT_MESSAGE("Creation date should be valid when it is 0.", Utility::isCreationDateValid(0));
+#if defined(KD_MACOS)
     // 443779200 correspond to "Tuesday 24 January 1984 08:00:00" which is a default date set by macOS
     CPPUNIT_ASSERT_MESSAGE("Creation date should not be valid when it is 443779200 (Default on MacOs).",
-                           !Utility::isCreationDateValid(443779200));
+                           !Utility::isCreationDateValid(Utility::macOsPlaceholderCreationDate));
+#endif
     auto currentTime = std::chrono::system_clock::now();
     auto currentTimePoint = std::chrono::time_point_cast<std::chrono::seconds>(currentTime);
     auto currentTimestamp = currentTimePoint.time_since_epoch().count();
@@ -706,7 +709,7 @@ void TestUtility::testWriteFileIfChanged() {
     };
     // A rewrite replaces the file with a new one: its inode tells whether it was written.
     const auto inode = [&path] {
-        struct stat fileStat {};
+        struct stat fileStat{};
         CPPUNIT_ASSERT_EQUAL(0, stat(path.c_str(), &fileStat));
         return fileStat.st_ino;
     };
