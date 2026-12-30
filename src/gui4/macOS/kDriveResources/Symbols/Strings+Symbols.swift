@@ -154,8 +154,6 @@ public enum KDriveLocalizable {
   public static let buttonFeedback = KDriveLocalizable.tr("Localizable", "buttonFeedback", fallback: "Share an idea")
   /// loco:6930506962426d4ff30af473
   public static let buttonFinishInstallation = KDriveLocalizable.tr("Localizable", "buttonFinishInstallation", fallback: "Finish installation")
-  /// loco:698052d464e4b53cef0e9272
-  public static let buttonFixErrors = KDriveLocalizable.tr("Localizable", "buttonFixErrors", fallback: "Fix errors")
   /// loco:6992eabc63e4de22f10535b2
   public static let buttonHelpdesk = KDriveLocalizable.tr("Localizable", "buttonHelpdesk", fallback: "Support")
   /// loco:69304d546385bb9cfc03e524
@@ -238,6 +236,8 @@ public enum KDriveLocalizable {
   public static let buttonSendLog = KDriveLocalizable.tr("Localizable", "buttonSendLog", fallback: "Send debug folder")
   /// loco:69a7ed31e3754291a4029e52
   public static let buttonSettings = KDriveLocalizable.tr("Localizable", "buttonSettings", fallback: "Open settings")
+  /// loco:6b2a445b6a9ee281ac062b13
+  public static let buttonShowErrors = KDriveLocalizable.tr("Localizable", "buttonShowErrors", fallback: "Show errors")
   /// loco:69240f7b15d05a975c07dc13
   public static let buttonShowOffers = KDriveLocalizable.tr("Localizable", "buttonShowOffers", fallback: "View offers")
   /// loco:698af1b4d7cad5e8710909b2
