@@ -160,6 +160,17 @@ BOOL fileHasCustomIcon(NSString *path)
     return FALSE;
 }
 
+// Status is "O", "F" or "H<percentage>". The bounded buffer avoids sizing a stack array from an owner-controlled attribute.
+static BOOL isFileOnline(NSString *path)
+{
+    char status[4];
+    ssize_t length = getxattr([path UTF8String], [EXT_ATTR_STATUS UTF8String], status, sizeof(status), 0, 0);
+    if (length < 0 && errno != ENOATTR) {
+        NSLog(@"[KD] ERROR: getxattr() failed for file %@: %d", path, errno);
+    }
+    return length > 0 && status[0] == EXT_ATTR_STATUS_ONLINE[0];
+}
+
 // Filter auth open events
 static BOOL processAuthOpen(const es_message_t *msg, BOOL *thumbnail)
 {
@@ -187,20 +198,8 @@ static BOOL processAuthOpen(const es_message_t *msg, BOOL *thumbnail)
     }
     
     // Check file status
-    long bufferLength = getxattr([filePath UTF8String], [EXT_ATTR_STATUS UTF8String], NULL, 0, 0, 0);
-    if (bufferLength >= 0) {
-        char status[bufferLength];
-        if (getxattr([filePath UTF8String], [EXT_ATTR_STATUS UTF8String], status, bufferLength, 0, 0) != bufferLength) {
-            NSLog(@"[KD] ERROR: fgetxattr() failed for file %@: %d", filePath, errno);
-            return FALSE;
-        }
-
-        if (status[0] != EXT_ATTR_STATUS_ONLINE[0]) {
-            // The file is not dehydrated.
-            return FALSE;
-        }
-    }
-    else {
+    if (!isFileOnline(filePath)) {
+        // The file is not dehydrated.
         return FALSE;
     }
     
@@ -288,19 +287,7 @@ static BOOL processAuthRename(const es_message_t *msg)
     }
     
     // Check file status
-    long bufferLength = getxattr([sourcePath UTF8String], [EXT_ATTR_STATUS UTF8String], NULL, 0, 0, 0);
-    if (bufferLength >= 0) {
-        char status[bufferLength];
-        if (getxattr([sourcePath UTF8String], [EXT_ATTR_STATUS UTF8String], status, bufferLength, 0, 0) != bufferLength) {
-            NSLog(@"[KD] ERROR: fgetxattr() failed for file %@: %d", sourcePath, errno);
-            return FALSE;
-        }
-        
-        if (status[0] != EXT_ATTR_STATUS_ONLINE[0]) {
-            return FALSE;
-        }
-    }
-    else {
+    if (!isFileOnline(sourcePath)) {
         return FALSE;
     }
         
