@@ -2326,6 +2326,9 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::OperationCanceled)): {
             return ExitCode::Ok;
         }
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder)): {
+            return handleOpsUnexpectedDehydratedPlaceholder(syncOp, opsExitInfo);
+        }
         default: {
             break;
         }
@@ -2428,6 +2431,104 @@ ExitInfo ExecutorWorker::handleOpsBlacklistRemoteFile(SyncOpPtr syncOp, const Ex
 
     _syncPal->setRestart(true);
 
+    return ExitCode::Ok;
+}
+
+ExitInfo ExecutorWorker::handleOpsUnexpectedDehydratedPlaceholder(const SyncOpPtr syncOp,
+                                                                  [[maybe_unused]] const ExitInfo &opsExitInfo) {
+    // This can happen when a dehydrated placeholder remains after a sync conversion or from a previous sync.
+    const auto localNode =
+            syncOp->affectedNode()->side() == ReplicaSide::Local ? syncOp->affectedNode() : syncOp->correspondingNode();
+    if (!localNode) {
+        LOG_SYNCPAL_WARN(_logger, "Local node not found in ExecutorWorker::handleOpsUnexpectedDehydratedPlaceholder");
+        return ExitCode::DataError;
+    }
+    const SyncPath absoluteLocalPath = _syncPal->localPath() / localNode->getPath();
+
+    _syncPal->setRestart(true);
+
+    if (auto exitInfo = removeDependentOps(syncOp); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::removeDependentOps");
+        return exitInfo;
+    }
+
+    // The error is handled after the upload job has completed: the item may have been hydrated, edited or replaced in the
+    // meantime. In that case, the restart is enough and nothing must be deleted.
+    bool isSameDehydratedPlaceholder = false;
+    if (const auto exitInfo = checkIfSameDehydratedPlaceholder(absoluteLocalPath, localNode->id(), isSameDehydratedPlaceholder);
+        !exitInfo) {
+        return exitInfo;
+    }
+    if (!isSameDehydratedPlaceholder) {
+        LOGW_SYNCPAL_INFO(_logger, L"Item is no longer the same dehydrated placeholder, restarting without cleanup: "
+                                           << Utility::formatSyncPath(absoluteLocalPath));
+        return ExitCode::Ok;
+    }
+
+    // Remove the item from DB (if it exists) so it will be re-created on next sync
+    if (localNode->idb().has_value()) {
+        if (const auto exitInfo = deleteFromDb(localNode); !exitInfo) {
+            LOGW_SYNCPAL_WARN(_logger, L"Failed to remove " << Utility::formatSyncPath(absoluteLocalPath) << L" from DB");
+            return exitInfo;
+        }
+    }
+
+    // Clear update tree
+    if (!deleteOpNodes(syncOp)) {
+        LOG_SYNCPAL_WARN(_logger, "Error in ExecutorWorker::deleteOpNodes");
+        return ExitCode::DataError;
+    }
+
+    // Check again just before the deletion. If the item has changed since the first check, it is kept: as it is no longer in
+    // the DB, it will be detected as a new local item on next sync.
+    if (const auto exitInfo = checkIfSameDehydratedPlaceholder(absoluteLocalPath, localNode->id(), isSameDehydratedPlaceholder);
+        !exitInfo) {
+        return exitInfo;
+    }
+    if (!isSameDehydratedPlaceholder) {
+        LOGW_SYNCPAL_INFO(_logger,
+                          L"Item changed before its deletion, keeping it: " << Utility::formatSyncPath(absoluteLocalPath));
+        return ExitCode::Ok;
+    }
+
+    // Delete the local placeholder
+    SyncLocalDeleteJob deleteJob(_syncPal, absoluteLocalPath);
+    if (const auto exitInfo = deleteJob.runSynchronously(); !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Failed to delete local item " << Utility::formatSyncPath(absoluteLocalPath) << L" " << exitInfo);
+        return exitInfo;
+    }
+
+    return ExitCode::Ok;
+}
+
+// Sets `result` to true if the item at `absolutePath` still has the local id `expectedNodeId` and is still a dehydrated
+// placeholder. A missing item is not an error: `result` is set to false.
+ExitInfo ExecutorWorker::checkIfSameDehydratedPlaceholder(const SyncPath &absolutePath,
+                                                          const std::optional<NodeId> &expectedNodeId, bool &result) const {
+    result = false;
+
+    if (!expectedNodeId.has_value()) {
+        LOGW_SYNCPAL_WARN(_logger, L"Local node has no id for " << Utility::formatSyncPath(absolutePath));
+        return ExitCode::Ok;
+    }
+
+    NodeId currentNodeId;
+    if (!IoHelper::getNodeId(absolutePath, currentNodeId)) {
+        LOGW_SYNCPAL_DEBUG(_logger, L"Unable to get the node id of " << Utility::formatSyncPath(absolutePath));
+        return ExitCode::Ok;
+    }
+    if (currentNodeId != *expectedNodeId) return ExitCode::Ok;
+
+    bool isDehydrated = false;
+    IoError ioError = IoError::Success;
+    if (!IoHelper::isDehydratedPlaceholder(absolutePath, isDehydrated, ioError)) {
+        LOGW_SYNCPAL_WARN(_logger,
+                          L"Error in IoHelper::isDehydratedPlaceholder: " << Utility::formatIoError(absolutePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
+    result = ioError == IoError::Success && isDehydrated;
     return ExitCode::Ok;
 }
 

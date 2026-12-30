@@ -61,6 +61,9 @@ std::function<bool(const SyncPath &path, const std::filesystem::file_status &sta
 
 std::function<bool(const SyncPath &path, NodeId &nodeId)> IoHelper::_getNodeId = IoHelper::_getNodeIdFn;
 
+std::function<bool(const SyncPath &path, bool &isDehydrated, IoError &ioError)> IoHelper::_isDehydratedPlaceholder =
+        IoHelper::_isDehydratedPlaceholderFn;
+
 
 bool IoHelper::_unsuportedFSLogged = false;
 
@@ -185,17 +188,7 @@ bool IoHelper::openFile(const SyncPath &path, std::ifstream &file, IoError &ioEr
 ExitInfo IoHelper::openFile(const SyncPath &path, std::ifstream &file, int timeOut /*in seconds*/) {
     IoError ioError = IoError::Success;
     openFile(path, file, ioError, timeOut);
-    switch (ioError) {
-        case IoError::Success:
-            return ExitCode::Ok;
-        case IoError::AccessDenied:
-            return ExitInfo{ExitCode::SystemError, ExitCause::FileAccessError};
-        case IoError::NoSuchFileOrDirectory:
-            return ExitInfo{ExitCode::SystemError, ExitCause::NotFound};
-        default:
-            LOGW_WARN(logger(), L"Unexpected read error for " << Utility::formatIoError(path, ioError));
-            return ExitCode::SystemError;
-    }
+    return toExitInfo(ioError);
 }
 
 bool IoHelper::isExpectedError(IoError ioError) noexcept {
@@ -711,6 +704,10 @@ bool IoHelper::checkIfPathExistsWithSameNodeId(const SyncPath &path, const NodeI
     }
 
     return true;
+}
+
+bool IoHelper::isDehydratedPlaceholder(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    return _isDehydratedPlaceholder(path, isDehydrated, ioError);
 }
 
 bool IoHelper::getFileStat(const SyncPath &path, FileStat *const filestat, IoError &ioError, PathCheckOption option) noexcept {

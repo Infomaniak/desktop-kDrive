@@ -89,6 +89,21 @@ ExitInfo AbstractUploadSession::runJob() {
 
     assert(_uploadSessionType != UploadSessionType::Unknown);
 
+    IoError ioError = IoError::Unknown;
+    bool isDehydratedPlaceholder = false;
+
+    // This check is required even for VFS::OFF syncs to prevent uploading dehydrated placeholders
+    // left over from a previous sync or an incomplete conversion from VFS::ON to VFS::OFF.
+    if (!IoHelper::isDehydratedPlaceholder(_filePath, isDehydratedPlaceholder, ioError)) {
+        LOGW_WARN(_logger, L"Error in IoHelper::isDehydratedPlaceholder for " << Utility::formatIoError(_filePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
+    if (isDehydratedPlaceholder) {
+        LOGW_WARN(_logger, L"File is a dehydrated placeholder: " << Utility::formatSyncPath(_filePath));
+        return {ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder};
+    }
+
     (void) runJobInit();
     ExitInfo exitInfo;
     while (_state != StateFinished && !isAborted()) {

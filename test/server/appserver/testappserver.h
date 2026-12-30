@@ -19,6 +19,7 @@
 #include "testincludes.h"
 #include "appserver.h"
 #include "test_utility/localtemporarydirectory.h"
+#include "mocks/libsyncengine/vfs/mockvfs.h"
 
 namespace KDC {
 
@@ -61,6 +62,9 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST(testManageInvalidTokenErrorForUser);
         CPPUNIT_TEST(testDriveAccessErrorWithInvalidToken);
         CPPUNIT_TEST(testProxyConfigUpdate);
+        CPPUNIT_TEST(testConvertSyncFromVfsOnToVfsOff);
+        CPPUNIT_TEST(testConvertSyncAbortedWhenWipeFails);
+        CPPUNIT_TEST(testConvertSyncWithoutModeChange);
         CPPUNIT_TEST(testCleanup); // Must be the last test
         CPPUNIT_TEST_SUITE_END();
 
@@ -75,6 +79,9 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         void testManageInvalidTokenErrorForUser();
         void testDriveAccessErrorWithInvalidToken();
         void testProxyConfigUpdate();
+        void testConvertSyncFromVfsOnToVfsOff();
+        void testConvertSyncAbortedWhenWipeFails();
+        void testConvertSyncWithoutModeChange();
 
         void testCleanup();
 
@@ -85,6 +92,18 @@ class TestAppServer : public CppUnit::TestFixture, public TestBase {
         bool waitForSyncStatus(int syncDbId, SyncStatus targetStatus) const;
         bool waitForTokenCheck(UserDbId userDbId) const;
         bool syncIsActive(int syncDbId) const;
+
+        // Sync conversion (SyncSetSupportsVirtualFilesJob) helpers
+        std::shared_ptr<MockVfs<VfsOff>> setUpVfsConversionSync(VirtualFileMode mode);
+        void tearDownVfsConversionSync();
+        void createVfsConversionItem(const SyncName &name, bool onDisk, const NodeId &localNodeId = {});
+        bool vfsConversionItemExistsOnDisk(const SyncName &name) const;
+        bool vfsConversionItemExistsInDb(const SyncName &name) const;
+        ExitInfo runSetSupportsVirtualFilesJob(bool value) const;
+        Sync selectVfsConversionSync() const;
+
+        bool _vfsConversionSyncCreated = false;
+        SyncPath _vfsConversionSyncPath;
 };
 
 } // namespace KDC

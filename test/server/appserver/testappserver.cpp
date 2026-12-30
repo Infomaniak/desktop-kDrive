@@ -19,12 +19,15 @@
 #include "testappserver.h"
 
 #include "comm/guijobmanager.h"
+#include "comm/guijobs/syncsetsupportsvirtualfilesjob.h"
 #include "utility/types.h"
 #include "requests/parameterscache.h"
 #include "libcommonserver/keychainmanager/keychainmanager.h"
 #include "mocks/mockkeychainstorage.h"
 #include "libcommon/utility/utility.h"
 #include "libsyncengine/jobs/syncjobmanager.h"
+#include "libsyncengine/db/syncdb.h"
+#include "libcommonserver/utility/utility.h"
 #include "mocks/libcommonserver/db/mockdb.h"
 
 #include "test_utility/testhelpers.h"
@@ -34,6 +37,29 @@
 #include <set>
 
 namespace KDC {
+
+namespace {
+// The converted sync belongs to a dedicated user holding a dummy token: the job restarts the sync once converted, and the
+// sync must not be able to reach the test drive.
+constexpr UserDbId vfsConversionUserDbId = 901;
+constexpr AccountDbId vfsConversionAccountDbId = 901;
+constexpr DriveDbId vfsConversionDriveDbId = 901;
+constexpr SyncDbId vfsConversionSyncDbId = 901;
+#if defined(KD_WINDOWS)
+// The conversion from VFS_ON to VFS_OFF restores the legacy navigation pane entry of the sync: use a dedicated CLSID.
+const std::string vfsConversionClsid = "{5E7D8C2A-4B3F-4E1D-9A6C-7B8E9F0A1D2C}";
+#endif
+
+#if defined(KD_WINDOWS) || defined(KD_MACOS)
+VirtualFileMode vfsOnMode() {
+#if defined(KD_WINDOWS)
+    return VirtualFileMode::Win;
+#else
+    return VirtualFileMode::Mac;
+#endif
+}
+#endif
+} // namespace
 
 void TestAppServer::setUp() {
     TestBase::start();
@@ -96,6 +122,10 @@ void TestAppServer::setUp() {
 }
 
 void TestAppServer::tearDown() {
+    if (_vfsConversionSyncCreated) {
+        // Also reached when an assertion of a conversion test failed, so that the next tests are not affected.
+        tearDownVfsConversionSync();
+    }
     TestBase::stop();
 }
 
@@ -219,6 +249,103 @@ void TestAppServer::testStartAndStopSync() {
     CPPUNIT_ASSERT(_appPtr->vfsMap.empty());
     CPPUNIT_ASSERT(IoHelper::checkIfPathExists(syncDbPath, exists, ioError, IoHelper::PathCheckOption::Insensitive));
     CPPUNIT_ASSERT(!exists);
+}
+
+void TestAppServer::testConvertSyncFromVfsOnToVfsOff() {
+#if defined(KD_WINDOWS) || defined(KD_MACOS)
+    const auto mockVfs = setUpVfsConversionSync(vfsOnMode());
+    createVfsConversionItem(Str("dehydrated.txt"), true);
+    createVfsConversionItem(Str("hydrated.txt"), true);
+    createVfsConversionItem(Str("regular.txt"), true);
+#if defined(KD_WINDOWS)
+    // A placeholder already deleted by the unregistration of the sync root: it is still in the DB but no longer on disk.
+    createVfsConversionItem(Str("deleted_by_unregistration.txt"), false, "missing_local_node_id");
+#endif
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), runSetSupportsVirtualFilesJob(false));
+
+    // The job restarts the converted sync: stop it before checking the local state.
+    CPPUNIT_ASSERT(_appPtr->stopSyncPal(vfsConversionSyncDbId, SyncPal::PauseCaller::User));
+    CPPUNIT_ASSERT(waitForSyncStatus(vfsConversionSyncDbId, SyncStatus::Stopped));
+
+    // The sync is stored as VFS_OFF, with a VFS registration time reset so that the next registration does not revert local
+    // deletes.
+    const Sync sync = selectVfsConversionSync();
+    CPPUNIT_ASSERT_EQUAL(VirtualFileMode::Off, sync.virtualFileMode());
+    CPPUNIT_ASSERT_EQUAL(static_cast<SyncTime>(0), sync.vfsRegisteredAt());
+
+    // The VFS_ON plugin is replaced by a VFS_OFF plugin, which is also the one used by the SyncPal.
+    std::shared_ptr<Vfs> newVfs;
+    {
+        const std::scoped_lock lock(_appPtr->vfsMapMutex);
+        CPPUNIT_ASSERT(_appPtr->getVfs(vfsConversionSyncDbId, newVfs));
+    }
+    CPPUNIT_ASSERT(newVfs != mockVfs);
+    CPPUNIT_ASSERT_EQUAL(VirtualFileMode::Off, newVfs->mode());
+    CPPUNIT_ASSERT(_appPtr->syncPalMap[vfsConversionSyncDbId]->vfs() == newVfs);
+
+    // The dehydrated placeholder is removed from the disk and from the DB, so that it is downloaded again instead of being
+    // uploaded as an empty file. The other items are kept.
+    CPPUNIT_ASSERT(!vfsConversionItemExistsOnDisk(Str("dehydrated.txt")));
+    CPPUNIT_ASSERT(!vfsConversionItemExistsInDb(Str("dehydrated.txt")));
+    for (const SyncName &name: {SyncName(Str("hydrated.txt")), SyncName(Str("regular.txt"))}) {
+        CPPUNIT_ASSERT(vfsConversionItemExistsOnDisk(name));
+        CPPUNIT_ASSERT(vfsConversionItemExistsInDb(name));
+    }
+
+#if defined(KD_WINDOWS)
+    // The local deletes are reverted while the sync is still stored as VFS_ON (the revert is skipped otherwise), so that the
+    // placeholders deleted by the unregistration are not deleted on the server.
+    CPPUNIT_ASSERT(!vfsConversionItemExistsInDb(Str("deleted_by_unregistration.txt")));
+
+    // The legacy navigation pane entry replaces the one of the unregistered sync root.
+    CPPUNIT_ASSERT(Utility::registryExistKeyTree(HKEY_CURRENT_USER,
+                                                 L"Software\\Classes\\CLSID\\" + CommonUtility::s2ws(vfsConversionClsid)));
+#endif
+#endif
+}
+
+void TestAppServer::testConvertSyncAbortedWhenWipeFails() {
+#if defined(KD_WINDOWS) || defined(KD_MACOS)
+    const auto mockVfs = setUpVfsConversionSync(vfsOnMode());
+    createVfsConversionItem(Str("dehydrated.txt"), true);
+    mockVfs->setMockStatus(
+            [](const SyncPath &, VfsStatus &) { return ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError); });
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileAccessError), runSetSupportsVirtualFilesJob(false));
+
+    // The conversion stops before the mode change: the sync must not be restarted as VFS_OFF with dehydrated placeholders left
+    // on disk, as they would be uploaded as empty files.
+    CPPUNIT_ASSERT_EQUAL(vfsOnMode(), selectVfsConversionSync().virtualFileMode());
+    CPPUNIT_ASSERT(!_appPtr->syncPalMap[vfsConversionSyncDbId]->isRunning());
+    {
+        const std::scoped_lock lock(_appPtr->vfsMapMutex);
+        CPPUNIT_ASSERT(_appPtr->vfsMap[vfsConversionSyncDbId] == mockVfs);
+    }
+    CPPUNIT_ASSERT(vfsConversionItemExistsOnDisk(Str("dehydrated.txt")));
+    CPPUNIT_ASSERT(vfsConversionItemExistsInDb(Str("dehydrated.txt")));
+#if defined(KD_WINDOWS)
+    CPPUNIT_ASSERT(!Utility::registryExistKeyTree(HKEY_CURRENT_USER,
+                                                  L"Software\\Classes\\CLSID\\" + CommonUtility::s2ws(vfsConversionClsid)));
+#endif
+#endif
+}
+
+void TestAppServer::testConvertSyncWithoutModeChange() {
+    const auto mockVfs = setUpVfsConversionSync(VirtualFileMode::Off);
+    createVfsConversionItem(Str("dehydrated.txt"), true);
+
+    // Disabling the VFS of a sync already in VFS_OFF mode is a no-op.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), runSetSupportsVirtualFilesJob(false));
+
+    CPPUNIT_ASSERT_EQUAL(VirtualFileMode::Off, selectVfsConversionSync().virtualFileMode());
+    CPPUNIT_ASSERT(!_appPtr->syncPalMap[vfsConversionSyncDbId]->isRunning());
+    {
+        const std::scoped_lock lock(_appPtr->vfsMapMutex);
+        CPPUNIT_ASSERT(_appPtr->vfsMap[vfsConversionSyncDbId] == mockVfs);
+    }
+    CPPUNIT_ASSERT(vfsConversionItemExistsOnDisk(Str("dehydrated.txt")));
+    CPPUNIT_ASSERT(vfsConversionItemExistsInDb(Str("dehydrated.txt")));
 }
 
 void TestAppServer::testCleanup() {
@@ -582,6 +709,121 @@ bool TestAppServer::waitForTokenCheck(const UserDbId userDbId) const {
 bool TestAppServer::syncIsActive(const int syncDbId) const {
     const auto status = _appPtr->syncPalMap[syncDbId]->status();
     return status == SyncStatus::Starting || status == SyncStatus::Running || status == SyncStatus::Idle;
+}
+
+std::shared_ptr<MockVfs<VfsOff>> TestAppServer::setUpVfsConversionSync(const VirtualFileMode mode) {
+    _vfsConversionSyncCreated = true;
+
+    const std::string keychainKey("vfs_conversion_key");
+    ApiToken apiToken;
+    apiToken.setAccessToken("dummy_access_token");
+    (void) KeyChainManager::instance()->writeData(keychainKey, apiToken.reconstructJsonString());
+
+    const User user(vfsConversionUserDbId, 424242, keychainKey);
+    CPPUNIT_ASSERT(ParmsDb::instance()->insertUser(user));
+    const Account account(vfsConversionAccountDbId, 434343, user.dbId(), "vfs_conversion_account");
+    CPPUNIT_ASSERT(ParmsDb::instance()->insertAccount(account));
+    const Drive drive(vfsConversionDriveDbId, 444444, account.dbId());
+    CPPUNIT_ASSERT(ParmsDb::instance()->insertDrive(drive));
+
+    _vfsConversionSyncPath = _localTempDir.path() / "vfs_conversion_sync";
+    (void) std::filesystem::create_directories(_vfsConversionSyncPath);
+
+    Sync sync(vfsConversionSyncDbId, drive.dbId(), _vfsConversionSyncPath, "", "/vfs_conversion");
+    sync.setVirtualFileMode(mode);
+    sync.setVfsRegisteredAt(testhelpers::defaultTime);
+#if defined(KD_WINDOWS)
+    sync.setNavigationPaneClsid(vfsConversionClsid);
+#endif
+    CPPUNIT_ASSERT(ParmsDb::instance()->insertSync(sync));
+
+    // The VFS plugin of the sync is a mock simulating the VFS status of the items according to their name prefix.
+    auto mockVfs = std::make_shared<MockVfs<VfsOff>>(VfsSetupParams(Log::instance()->getLogger()));
+    mockVfs->setMockStatus([](const SyncPath &path, VfsStatus &vfsStatus) {
+        const SyncName name = path.filename().native();
+        vfsStatus.isPlaceholder = name.starts_with(Str("dehydrated")) || name.starts_with(Str("hydrated"));
+        vfsStatus.isHydrated = name.starts_with(Str("hydrated"));
+        return ExitInfo(ExitCode::Ok);
+    });
+    {
+        const std::scoped_lock lock(_appPtr->vfsMapMutex);
+        _appPtr->vfsMap[vfsConversionSyncDbId] = mockVfs;
+    }
+
+    CPPUNIT_ASSERT(_appPtr->initSyncPal(sync, NodeSet(), /*start*/ false));
+
+    return mockVfs;
+}
+
+void TestAppServer::tearDownVfsConversionSync() {
+    _vfsConversionSyncCreated = false;
+
+    if (_appPtr->syncPalMap.contains(vfsConversionSyncDbId)) {
+        (void) _appPtr->stopSyncTask(vfsConversionSyncDbId, SyncPal::DbBehaviorAfterStop::Remove);
+    }
+    {
+        const std::scoped_lock lock(_appPtr->vfsMapMutex);
+        (void) _appPtr->vfsMap.erase(vfsConversionSyncDbId);
+    }
+    // The restarted sync can trigger a check of the dummy token.
+    (void) waitForTokenCheck(vfsConversionUserDbId);
+
+    bool found = false;
+    (void) ParmsDb::instance()->deleteSync(vfsConversionSyncDbId, found);
+    (void) ParmsDb::instance()->deleteDrive(vfsConversionDriveDbId, found);
+    (void) ParmsDb::instance()->deleteAccount(vfsConversionAccountDbId, found);
+    (void) ParmsDb::instance()->deleteUser(vfsConversionUserDbId, found);
+
+    std::error_code ec;
+    (void) std::filesystem::remove_all(_vfsConversionSyncPath, ec);
+
+#if defined(KD_WINDOWS)
+    Utility::removeLegacySyncRootKeys(CommonUtility::s2ws(vfsConversionClsid));
+#endif
+}
+
+void TestAppServer::createVfsConversionItem(const SyncName &name, const bool onDisk, const NodeId &localNodeId) {
+    NodeId nodeId = localNodeId;
+    if (onDisk) {
+        const SyncPath path = _vfsConversionSyncPath / name;
+        testhelpers::generateOrEditTestFile(path);
+        CPPUNIT_ASSERT(IoHelper::getNodeId(path, nodeId));
+    }
+
+    const auto syncDb = _appPtr->syncPalMap[vfsConversionSyncDbId]->syncDb();
+    const DbNode dbNode(syncDb->rootNode().nodeId(), name, name, nodeId, "remote_" + nodeId, testhelpers::defaultTime,
+                        testhelpers::defaultTime, testhelpers::defaultTime, NodeType::File, testhelpers::defaultFileSize);
+    CPPUNIT_ASSERT(syncDb->insertNode(dbNode));
+}
+
+bool TestAppServer::vfsConversionItemExistsOnDisk(const SyncName &name) const {
+    std::error_code ec;
+    return std::filesystem::exists(_vfsConversionSyncPath / name, ec);
+}
+
+bool TestAppServer::vfsConversionItemExistsInDb(const SyncName &name) const {
+    DbNodeId dbId = 0;
+    bool found = false;
+    CPPUNIT_ASSERT(_appPtr->syncPalMap[vfsConversionSyncDbId]->syncDb()->dbId(ReplicaSide::Local, SyncPath(name), dbId, found));
+    return found;
+}
+
+ExitInfo TestAppServer::runSetSupportsVirtualFilesJob(const bool value) const {
+    // Run the job as if it had been requested by the GUI.
+    Poco::DynamicStruct inParams;
+    inParams["syncDbId"] = static_cast<int32_t>(vfsConversionSyncDbId);
+    inParams["value"] = value;
+    const auto job = std::make_shared<SyncSetSupportsVirtualFilesJob>(AppServer::commManager(), 1, inParams, nullptr);
+    if (const auto exitInfo = job->deserializeInputParms(); !exitInfo) return exitInfo;
+
+    return job->process();
+}
+
+Sync TestAppServer::selectVfsConversionSync() const {
+    Sync sync;
+    bool found = false;
+    CPPUNIT_ASSERT(ParmsDb::instance()->selectSync(vfsConversionSyncDbId, sync, found) && found);
+    return sync;
 }
 
 std::filesystem::path MockAppServer::makeDbName() {

@@ -45,6 +45,7 @@
 #include <security.h>
 #include <winioctl.h>
 #include <winsock2.h>
+#include <cfapi.h>
 
 constexpr int MAX_GET_RIGHTS_DURATION_MS = 200;
 namespace KDC {
@@ -449,6 +450,24 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
     return IoHelper::getXAttrValue(itemPath.native(), FILE_ATTRIBUTE_OFFLINE, isDehydrated, ioError);
 }
 
+bool IoHelper::_isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    isDehydrated = false;
+    ioError = IoError::Success;
+
+    WIN32_FIND_DATAW findData;
+    const HANDLE hFind = FindFirstFileExW(path.c_str(), FindExInfoBasic, &findData, FindExSearchNameMatch, nullptr, 0);
+    if (hFind == INVALID_HANDLE_VALUE) {
+        ioError = dWordError2ioError(GetLastError(), logger());
+        return false;
+    }
+    (void) FindClose(hFind);
+
+    const CF_PLACEHOLDER_STATE state = CfGetPlaceholderStateFromFindData(&findData);
+    if (state == CF_PLACEHOLDER_STATE_INVALID) return true;
+
+    isDehydrated = (state & CF_PLACEHOLDER_STATE_PLACEHOLDER) && (state & CF_PLACEHOLDER_STATE_PARTIAL);
+    return true;
+}
 
 TRUSTEE &IoHelper::getTrustee() {
     return _trustee;

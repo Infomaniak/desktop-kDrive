@@ -38,6 +38,7 @@ class SyncSetSupportsVirtualFilesJob : public AbstractGuiJob {
         ExitInfo process() override;
         ExitInfo setSupportsVirtualFiles(std::shared_ptr<SyncPal> syncpal, const bool value);
         friend class TestGuiCommChannel;
+        friend class TestAppServer;
 };
 
 } // namespace KDC

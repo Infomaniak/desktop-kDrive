@@ -151,6 +151,9 @@ class ExecutorWorker : public OperationProcessor, public std::enable_shared_from
         ExitInfo handleOpsFileNotFound(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
         ExitInfo handleOpsBlacklistRemoteFile(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
         ExitInfo handleOpsAlreadyExistError(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
+        ExitInfo handleOpsUnexpectedDehydratedPlaceholder(SyncOpPtr syncOp, const ExitInfo &opsExitInfo);
+        ExitInfo checkIfSameDehydratedPlaceholder(const SyncPath &absolutePath, const std::optional<NodeId> &expectedNodeId,
+                                                  bool &result) const;
 
         ExitInfo removeDependentOps(SyncOpPtr syncOp);
         ExitInfo removeDependentOps(const SyncOpPtr syncOp, std::shared_ptr<Node> localNode, std::shared_ptr<Node> remoteNode);

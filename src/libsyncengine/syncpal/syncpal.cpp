@@ -393,30 +393,31 @@ void SyncPal::sendManyDeletesNotification(const TooManyDeletesNotificationType n
     }
 }
 
-bool SyncPal::wipeVirtualFiles() {
+ExitInfo SyncPal::wipeVirtualFiles() {
     LOG_SYNCPAL_INFO(_logger, "Wiping virtual files");
     if (!vfs()) {
         addError(Error(syncDbId(), ERR_ID, ExitCode::LogicError, ExitCause::Unknown));
-        return false;
+        return ExitCode::LogicError;
     }
+
     VirtualFilesCleaner virtualFileCleaner(localPath(), _syncDb, vfs());
-    if (!virtualFileCleaner.run()) {
+    if (const auto exitInfo = virtualFileCleaner.run(); !exitInfo) {
         LOG_SYNCPAL_WARN(_logger, "Error in VirtualFilesCleaner::run");
-        addError(Error(syncDbId(), ERR_ID, virtualFileCleaner.exitInfo()));
-        return false;
+        addError(Error(syncDbId(), ERR_ID, exitInfo));
+        return exitInfo;
     }
-    return true;
+    return ExitCode::Ok;
 }
 
 bool SyncPal::wipeOldPlaceholders() {
     LOG_SYNCPAL_INFO(_logger, "Wiping old placeholders files");
     VirtualFilesCleaner virtualFileCleaner(localPath());
     std::vector<SyncPath> failedToRemovePlaceholders;
-    if (!virtualFileCleaner.removeDehydratedPlaceholders(failedToRemovePlaceholders)) {
+    if (const auto exitInfo = virtualFileCleaner.removeDehydratedPlaceholders(failedToRemovePlaceholders); !exitInfo) {
         LOG_SYNCPAL_WARN(_logger, "Error in VirtualFilesCleaner::removeDehydratedPlaceholders");
         for (auto &failedItem: failedToRemovePlaceholders) {
             addError(Error(syncDbId(), "", "", NodeType::File, failedItem, ConflictType::None, InconsistencyType::None,
-                           CancelType::None, "", virtualFileCleaner.exitInfo().code(), virtualFileCleaner.exitInfo().cause()));
+                           CancelType::None, "", exitInfo.code(), exitInfo.cause()));
         }
         return false;
     }

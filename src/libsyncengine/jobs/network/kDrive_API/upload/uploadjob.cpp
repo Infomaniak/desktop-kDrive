@@ -38,15 +38,14 @@
 
 namespace KDC {
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const SyncName &filename, const RemoteNodeId &remoteParentDirId, const SyncTime creationTime,
-                     const SyncTime modificationTime) :
+UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const SyncName &filename,
+                     const RemoteNodeId &remoteParentDirId, const SyncTime creationTime, const SyncTime modificationTime) :
     AbstractTokenNetworkJob(ApiType::Drive, 0, driveDbId, 0),
     _absoluteFilePath(absoluteFilePath),
     _filename(filename),
     _remoteParentDirId(remoteParentDirId),
     _creationTimeIn(creationTime),
-    _modificationTimeIn(modificationTime){
+    _modificationTimeIn(modificationTime) {
     _httpMethod = Poco::Net::HTTPRequest::HTTP_POST;
     _customTimeout = 60;
     _trials = TRIALS;
@@ -58,8 +57,8 @@ UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath
     }
 }
 
-UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath,
-                     const RemoteNodeId &fileId, const SyncTime modificationTime, const int64_t remoteSize) :
+UploadJob::UploadJob(const DriveDbId driveDbId, const SyncPath &absoluteFilePath, const RemoteNodeId &fileId,
+                     const SyncTime modificationTime, const int64_t remoteSize) :
     UploadJob(driveDbId, absoluteFilePath, SyncName{}, RemoteNodeId{}, SyncTime{0}, modificationTime) {
     _fileId = fileId;
     _remoteSize = remoteSize;
@@ -232,9 +231,31 @@ ExitInfo UploadJob::readFile() {
         return exitInfo;
     }
 
+    IoError ioError = IoError::Unknown;
+    bool isDehydratedPlaceholder = false;
+    // This check is required even for VFS::OFF syncs to prevent uploading dehydrated placeholders
+    // left over from a previous sync or an incomplete conversion from VFS::ON to VFS::OFF.
+    if (!IoHelper::isDehydratedPlaceholder(_absoluteFilePath, isDehydratedPlaceholder, ioError)) {
+        LOGW_WARN(_logger,
+                  L"Error in IoHelper::isDehydratedPlaceholder for " << Utility::formatIoError(_absoluteFilePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
+    if (isDehydratedPlaceholder) {
+        LOGW_WARN(_logger, L"File is a dehydrated placeholder: " << Utility::formatSyncPath(_absoluteFilePath));
+        return {ExitCode::SystemError, ExitCause::UnexpectedDehydratedPlaceholder};
+    }
+
+    uint64_t expectedSize = 0;
+    if (!IoHelper::getFileSize(_absoluteFilePath, expectedSize, ioError) || ioError != IoError::Success) {
+        LOGW_WARN(_logger, L"Error in IoHelper::getFileSize for " << Utility::formatIoError(_absoluteFilePath, ioError));
+        return IoHelper::toExitInfo(ioError);
+    }
+
     std::ostringstream ostrm;
     ostrm << file.rdbuf();
-    if (ostrm.bad()) {
+
+    if (ostrm.bad() || ostrm.view().size() != expectedSize) {
         // Read/writing error or logical error
         LOGW_WARN(_logger, L"Failed to insert file content into string stream: " << Utility::formatSyncPath(_absoluteFilePath));
         return {ExitCode::SystemError, ExitCause::FileAccessError};

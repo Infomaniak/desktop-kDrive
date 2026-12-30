@@ -113,6 +113,22 @@ bool IoHelper::removeLiteSyncXAttrs(const SyncPath &path, IoError &ioError) noex
     return removeXAttrs(path, liteSyncAttrName, ioError);
 }
 
+bool IoHelper::_isDehydratedPlaceholderFn(const SyncPath &path, bool &isDehydrated, IoError &ioError) noexcept {
+    isDehydrated = false;
+    ioError = IoError::Success;
+
+    std::string value;
+    if (!getXAttrValue(path, litesync_attrs::status, value, ioError)) {
+        LOGW_WARN(logger(), L"Error in getXAttrValue: " << Utility::formatIoError(path, ioError));
+        return false;
+    }
+
+    if (ioError != IoError::Success) return false;
+
+    isDehydrated = !value.empty() && value != litesync_attrs::statusOffline;
+    return true;
+}
+
 bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydrated, IoError &ioError) noexcept {
     isDehydrated = false;
     ioError = IoError::Success;
@@ -123,8 +139,10 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
         LOGW_WARN(logger(), L"Error in getXAttrValue: " << Utility::formatIoError(itemPath.native(), ioError));
         return false;
     }
-
-    if (ioError == IoError::NoSuchFileOrDirectory) {
+    if (ioError == IoError::AttrNotFound) {
+        ioError = IoError::Success;
+        return true;
+    } else if (ioError == IoError::NoSuchFileOrDirectory) {
         LOGW_WARN(logger(), L"Item does not exist anymore: " << Utility::formatSyncPath(itemPath.native()));
         return true;
     } else if (ioError == IoError::AccessDenied) {
@@ -132,8 +150,7 @@ bool IoHelper::checkIfFileIsDehydrated(const SyncPath &itemPath, bool &isDehydra
         return true;
     }
 
-    assert(ioError == IoError::Success ||
-           ioError == IoError::AttrNotFound); // For every other error type, an error should have been returned.
+    assert(ioError == IoError::Success); // For every other error type, an error should have been returned.
 
     if (!value.empty()) isDehydrated = (value != litesync_attrs::statusOffline);
 
