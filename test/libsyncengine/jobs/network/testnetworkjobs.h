@@ -82,6 +82,7 @@ class TestNetworkJobs : public CppUnit::TestFixture, public TestBaseWithParmsDb 
         CPPUNIT_TEST(testPostFileModificationDate);
         CPPUNIT_TEST(testLongPollJobWithoutToken);
         CPPUNIT_TEST(testPostFileLinkErrorCauses);
+        CPPUNIT_TEST(testGetNetworkErrorCode);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -137,6 +138,7 @@ class TestNetworkJobs : public CppUnit::TestFixture, public TestBaseWithParmsDb 
         void testPostFileModificationDate();
         void testLongPollJobWithoutToken();
         void testPostFileLinkErrorCauses();
+        void testGetNetworkErrorCode();
 
     private:
         bool createTestFiles();

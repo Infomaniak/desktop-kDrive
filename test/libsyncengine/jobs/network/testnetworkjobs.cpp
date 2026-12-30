@@ -38,6 +38,7 @@
 #include "jobs/network/infomaniak_API/getappversionjob.h"
 #include "jobs/network/directdownloadjob.h"
 #include "jobs/network/kDrive_API/createdirjob.h"
+#include "jobs/network/networkjobsparams.h"
 #include "jobs/network/kDrive_API/checkhashmatchjob.h"
 #include "jobs/network/kDrive_API/itemsexistjob.h"
 #include "jobs/network/kDrive_API/postfilelinkjob.h"
@@ -2289,5 +2290,18 @@ void TestNetworkJobs::testPostFileLinkErrorCauses() {
     checkCause(Response::HTTP_BAD_REQUEST, "unknown_error_code", ExitCause::HttpErr);
     // A 404 keeps the cause given by the base class, whatever the error code.
     checkCause(Response::HTTP_NOT_FOUND, "forbidden_error", ExitCause::NotFound);
+}
+
+void TestNetworkJobs::testGetNetworkErrorCode() {
+    // "file_already_exists_error" is returned by the backend for create operations refused because an item with the same
+    // name already exists. It must map to DestinationAlreadyExists so that the executor handles it as ExitCause::FileExists
+    // instead of treating it as an unhandled unknown error.
+    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::DestinationAlreadyExists, getNetworkErrorCode("destination_already_exists"));
+    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::DestinationAlreadyExists, getNetworkErrorCode("file_already_exists_error"));
+    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::ConflictError, getNetworkErrorCode("conflict_error"));
+
+    // Unlisted codes must stay unknown so that they keep the default handling.
+    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::UnknownError, getNetworkErrorCode("file_already_exists"));
+    CPPUNIT_ASSERT_EQUAL(NetworkErrorCode::UnknownError, getNetworkErrorCode(""));
 }
 } // namespace KDC
