@@ -1317,8 +1317,8 @@ void TestNetworkJobs::testUploadChecksum() {
 
     // EDIT upload — checksum mismatch expected → must upload
     {
-        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, modificationTime,
-                                  uploadedSize);
+        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, creationTime,
+                                  modificationTime, uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         CPPUNIT_ASSERT_MESSAGE("Hash mismatch: a real upload should have occurred", editJob.uploadPerformed());
@@ -1330,8 +1330,8 @@ void TestNetworkJobs::testUploadChecksum() {
     // EDIT upload — same file content
     modificationTime += 10;
     {
-        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, modificationTime,
-                                  uploadedSize);
+        MockUploadJobEdit editJob(_driveDbId, localTmpDir.path(), localFilePath.filename(), nodeId, creationTime,
+                                  modificationTime, uploadedSize);
         const ExitInfo exitInfo = editJob.runSynchronously();
         CPPUNIT_ASSERT_MESSAGE(toString(exitInfo), exitInfo);
         // No real upload: hash matched, only the modification date was updated
