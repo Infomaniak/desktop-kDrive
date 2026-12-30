@@ -58,10 +58,10 @@ final class SynchroConfigurationFlowViewModel: ObservableObject {
     @Published private(set) var state = SynchroConfigurationFlowState.driveSelector
     @Published private(set) var configurations = OrderedDictionary<SynchroConfiguration.ID, SynchroConfiguration>()
 
-    let onConfirm: (([SynchroConfiguration]) async -> Void)?
+    let onConfirm: (@MainActor ([SynchroConfiguration]) async -> Void)?
     let onCancel: (() -> Void)?
 
-    init(onConfirm: (([SynchroConfiguration]) async -> Void)?, onCancel: (() -> Void)?) {
+    init(onConfirm: (@MainActor ([SynchroConfiguration]) async -> Void)?, onCancel: (() -> Void)?) {
         self.onConfirm = onConfirm
         self.onCancel = onCancel
     }

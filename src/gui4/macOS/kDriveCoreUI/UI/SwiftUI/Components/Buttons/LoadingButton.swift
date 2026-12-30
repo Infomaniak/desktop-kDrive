@@ -21,10 +21,10 @@ import SwiftUI
 public struct LoadingButton<Content: View>: View {
     @Binding var isLoading: Bool
 
-    let action: () async -> Void
+    let action: @MainActor () async -> Void
     let label: Content
 
-    public init(isLoading: Binding<Bool>, action: @escaping () async -> Void, @ViewBuilder label: () -> Content) {
+    public init(isLoading: Binding<Bool>, action: @escaping @MainActor () async -> Void, @ViewBuilder label: () -> Content) {
         _isLoading = isLoading
         self.action = action
         self.label = label()
