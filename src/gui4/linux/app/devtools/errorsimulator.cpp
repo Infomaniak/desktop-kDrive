@@ -131,6 +131,11 @@ std::vector<Fixture> fixtures() {
     Error moveCancel = cancelError("Simulated/Projects/Budget.xlsx", CancelType::Move);
     moveCancel.setDestinationPath("Simulated/Archives/Budget.xlsx");
 
+    // Synchronized, so that its row offers to open it on kDrive web.
+    Error syncedCorruptedFile =
+            nodeExitError("Simulated/Photos/Holidays.jpeg", ExitCode::SystemError, ExitCause::FileOrDirectoryCorrupted);
+    syncedCorruptedFile.setRemoteNodeId("1");
+
     return {
             {Conflict, conflictError("Simulated/Annual report.pdf", ConflictType::EditEdit, NodeType::File)},
             {Conflict, conflictError("Simulated/Holidays.jpg", ConflictType::CreateCreate, NodeType::File)},
@@ -158,6 +163,8 @@ std::vector<Fixture> fixtures() {
             {HardLink, cancelError("Simulated/Hard link.txt", CancelType::Hardlink)},
             {InvalidLinkTarget, cancelError("Simulated/Broken link", CancelType::InvalidLinkTarget)},
             {LocalAccess, nodeExitError("Simulated/Private.key", ExitCode::SystemError, ExitCause::FileAccessError)},
+            {CorruptedFile, syncedCorruptedFile},
+            {CorruptedFile, nodeExitError("Simulated/New scan.pdf", ExitCode::SystemError, ExitCause::FileOrDirectoryCorrupted)},
             {BackErrorDriveAccess, syncPalError(ExitCode::BackError, ExitCause::DriveAccessError)},
             {BackErrorDriveAsleep, syncPalError(ExitCode::BackError, ExitCause::DriveAsleep)},
             {BackErrorDriveMaintenance, syncPalError(ExitCode::BackError, ExitCause::DriveMaintenance)},

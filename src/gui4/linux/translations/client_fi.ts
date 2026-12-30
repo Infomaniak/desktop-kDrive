@@ -928,6 +928,14 @@ Kirjaudu uudelleen sisään oikealla sähköpostiosoitteella %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Ristiriitaiset nimet, isojen ja pienten kirjainten huomioiminen</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Tätä tiedostoa ei voi synkronoida. Tarkista levysi kunto.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Vioittunut tiedosto</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Konfiguraatiossasi havaittiin muutos</translation> 

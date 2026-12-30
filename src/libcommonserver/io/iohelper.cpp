@@ -97,6 +97,10 @@ IoError IoHelper::stdError2ioError(int error) noexcept {
             return IoError::CrossDeviceLink;
         case static_cast<int>(std::errc::too_many_symbolic_link_levels):
             return IoError::TooManySymbolicLinkLevels;
+#if defined(KD_LINUX)
+        case EUCLEAN: // Linux-only errno, returned by ext4, XFS and Btrfs when an on-disk structure is corrupted
+            return IoError::FileOrDirectoryCorrupted;
+#endif
         default:
             return IoError::Unknown;
     }

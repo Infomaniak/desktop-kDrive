@@ -52,6 +52,7 @@ enum class SyncErrorKind : uint8_t {
     HardLink,
     InvalidLinkTarget,
     LocalAccess,
+    CorruptedFile,
     // SyncPal level
     BackErrorDriveAccess,
     BackErrorDriveAsleep,
@@ -86,6 +87,7 @@ enum class SyncErrorAction : uint8_t {
     None,
     ChooseVersion,
     Rename,
+    OpenOnline,
     OpenParentFolder,
     OpenRescueFolder,
     ManageDiskSpace,

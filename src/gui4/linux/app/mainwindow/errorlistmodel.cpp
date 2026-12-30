@@ -65,11 +65,14 @@ QString lowerCamelKindId(const SyncErrorKind kind) {
     return kindId;
 }
 
-bool isActionShown(const SyncErrorAction action) {
+bool isActionShown(const SyncErrorAction action, const Error &error) {
     switch (action) {
         case SyncErrorAction::None:
         case SyncErrorAction::EnumEnd:
             return false;
+        case SyncErrorAction::OpenOnline:
+            // An item never synchronized has no page on kDrive web.
+            return !error.remoteNodeId().empty();
         default:
             return true;
     }
@@ -430,7 +433,7 @@ ErrorListModel::Row ErrorListModel::makeErrorRow(const ClassifiedSyncError &clas
         row.technicalDetails = technicalDetails(error, context);
     }
 
-    if (isActionShown(presentation.action)) {
+    if (isActionShown(presentation.action, error)) {
         row.actionLabelId = textId(presentation.actionLabel.id);
         row.actionLabelArgCount = presentation.actionLabel.nodeLabelArgs;
         row.actionPending = isActionPending(presentation.action);

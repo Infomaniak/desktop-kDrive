@@ -928,6 +928,14 @@ Inicie sessão novamente com o endereço de e-mail correto %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Nomes contraditórios, sensíveis a maiúsculas e minúsculas</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Este ficheiro não pode ser sincronizado. Verifique o estado do seu disco.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Ficheiro danificado</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Foi detetada uma alteração na sua configuração</translation> 

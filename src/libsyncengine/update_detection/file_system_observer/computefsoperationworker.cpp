@@ -867,6 +867,11 @@ ExitInfo ComputeFSOperationWorker::checkIfOkToDelete(const ReplicaSide side, con
         } else if (ioError == IoError::AccessDenied) {
             setExitCause(ExitCause::FileAccessError);
             return {ExitCode::SystemError, ExitCause::FileAccessError};
+        } else if (ioError == IoError::FileOrDirectoryCorrupted) {
+            // The item still exists but is unreadable, e.g. once its temporary blacklisting has expired. Rebuilding the
+            // snapshot blacklists it again.
+            setExitCause(ExitCause::InvalidSnapshot);
+            return {ExitCode::DataError, ExitCause::InvalidSnapshot};
         }
         setExitCause(ExitCause::Unknown);
         return ExitCode::SystemError;

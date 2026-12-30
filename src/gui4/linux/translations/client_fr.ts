@@ -928,6 +928,14 @@ Veuillez vous connecter à nouveau avec l’adresse électronique correcte %1</t
             <source>Case-sensitive name conflict</source> 
             <translation>Conflit de noms à la casse près</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Ce fichier ne peut pas être synchronisé. Vérifiez l’état de votre disque.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Fichier endommagé</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Un changement a été détecté dans votre configuration</translation> 

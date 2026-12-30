@@ -928,6 +928,14 @@ Please sign in again with the correct email address %1</source>
             <source>Case-sensitive name conflict</source> 
             <translation>Συγκρουόμενα ονόματα, ευαίσθητα στην πεζότητα</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Αυτό το αρχείο δεν μπορεί να συγχρονιστεί. Ελέγξτε την κατάσταση του δίσκου σας.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Κατεστραμμένο αρχείο</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Εντοπίστηκε αλλαγή στη διαμόρφωσή σας</translation> 

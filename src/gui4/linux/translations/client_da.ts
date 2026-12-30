@@ -928,6 +928,14 @@ Log venligst ind igen med den korrekte e-mailadresse %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Modstridende navne, skelner mellem store og små bogstaver</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Denne fil kan ikke synkroniseres. Kontrollér tilstanden af din disk.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Beskadiget fil</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>En ændring blev registreret i din konfiguration</translation> 

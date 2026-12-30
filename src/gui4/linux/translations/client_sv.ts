@@ -928,6 +928,14 @@ Logga in igen med rätt e-postadress %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Motstridiga namn, skiftlägeskänsliga</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Den här filen kan inte synkroniseras. Kontrollera diskens skick.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Skadad fil</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>En ändring hittades i din konfiguration</translation> 

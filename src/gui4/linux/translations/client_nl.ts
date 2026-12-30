@@ -928,6 +928,14 @@ Log opnieuw in met het juiste e-mailadres %1</translation>
             <source>Case-sensitive name conflict</source> 
             <translation>Conflicterende namen, hoofdlettergevoelig</translation> 
         </message> 
+        <message id="errCorruptedFileDescription"> 
+            <source>This file cannot be synced. Check the condition of your disk.</source> 
+            <translation>Dit bestand kan niet worden gesynchroniseerd. Controleer de staat van uw schijf.</translation> 
+        </message> 
+        <message id="errCorruptedFileTitle"> 
+            <source>Damaged file</source> 
+            <translation>Beschadigd bestand</translation> 
+        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Er is een wijziging gedetecteerd in uw configuratie</translation> 

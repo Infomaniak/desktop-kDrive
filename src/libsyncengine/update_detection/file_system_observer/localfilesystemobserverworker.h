@@ -57,7 +57,7 @@ class LocalFileSystemObserverWorker : public FileSystemObserverWorker {
 #endif
 
         void sendAccessDeniedError(const SyncPath &relativePath);
-        void sendAccessUnknownError(const SyncPath &relativePath);
+        void sendAccessUnknownError(const SyncPath &relativePath, IoError ioError);
 
         ExitInfo handleIoError(const SyncPath &relativePath, IoError ioError);
 
