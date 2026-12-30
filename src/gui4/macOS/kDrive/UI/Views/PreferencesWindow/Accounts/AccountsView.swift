@@ -40,7 +40,7 @@ struct AccountsView: View {
 
                 IKSection {
                     Button(KDriveLocalizable.buttonConnectAccount) {
-                        (NSApp.delegate as? AppDelegate)?.openOnboardingWindow()
+                        (NSApp.delegate as? AppDelegate)?.openOnboarding()
                         @InjectService var matomo: MatomoUtils
                         matomo.track(eventWithCategory: .accountsSettingsPage, name: "openOnboarding")
                     }

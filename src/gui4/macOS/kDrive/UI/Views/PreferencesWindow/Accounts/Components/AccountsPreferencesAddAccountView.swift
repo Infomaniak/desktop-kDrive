@@ -32,7 +32,7 @@ struct AccountsPreferencesAddAccountView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button(KDriveLocalizable.buttonConnectAccount) {
-                    (NSApp.delegate as? AppDelegate)?.openOnboardingWindow()
+                    (NSApp.delegate as? AppDelegate)?.openOnboarding()
                 }
                 .buttonStyle(.bordered)
             }
