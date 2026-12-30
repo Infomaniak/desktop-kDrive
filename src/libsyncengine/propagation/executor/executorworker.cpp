@@ -1531,6 +1531,15 @@ ExitInfo ExecutorWorker::handleFinishedJob(std::shared_ptr<SyncJob> job, SyncOpP
         bypassProgressComplete = syncOp->affectedNode()->hasChangeEvent(OperationType::Create) &&
                                  syncOp->affectedNode()->hasChangeEvent(OperationType::Delete);
 
+        if (syncOp->type() == OperationType::Delete) {
+            // The local item does not exist anymore at this point: it was either deleted by the user before the
+            // deletion was propagated to the remote replica, or deleted by the local delete job. There is no
+            // placeholder left whose status could be refreshed.
+            LOGW_SYNCPAL_DEBUG(_logger,
+                               L"Skip VFS status update for deleted item: " << Utility::formatSyncPath(relativeLocalPath));
+            return ExitCode::Ok;
+        }
+
         // update vfs status
         VfsStatus vfsStatus;
         SyncPath absoluteDestLocalFilePath = _syncPal->localPath() / relativeLocalPath;

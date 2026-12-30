@@ -679,6 +679,86 @@ void TestExecutorWorker::testDeleteOpNodes() {
     }
 }
 
+void TestExecutorWorker::testVfsStatusNotRefreshedAfterDeleteOp() {
+    int statusCallCount = 0;
+    int forceStatusCallCount = 0;
+    _mockVfs->setMockStatus([&statusCallCount]([[maybe_unused]] const SyncPath &absolutePath, VfsStatus &vfsStatus) {
+        statusCallCount++;
+        vfsStatus.isPlaceholder = true;
+        vfsStatus.isHydrated = true;
+        vfsStatus.isSyncing = false;
+        vfsStatus.progress = 50;
+        return ExitCode::Ok;
+    });
+    _mockVfs->setMockForceStatus(
+            [&forceStatusCallCount]([[maybe_unused]] const SyncPath &absolutePath, [[maybe_unused]] const VfsStatus &vfsStatus) {
+                forceStatusCallCount++;
+                return ExitCode::Ok;
+            });
+
+    const auto job = std::make_shared<LateCallbackJob>();
+    (void) job->runSynchronously(); // Set the job exit info to Ok
+    bool ignored = false;
+    bool bypassProgressComplete = false;
+
+    // A delete operation must not refresh the VFS status of the deleted item: it does not exist anymore on the
+    // local side, either because the user deleted it (deletion propagated to the remote) or because the local
+    // delete job removed it.
+    {
+        bool constraintError = false;
+        DbNodeId dbNodeId = -1;
+        const DbNode dbNode(0, _syncPal->syncDb()->rootNode().nodeId(), Str("test.txt"), Str("test.txt"), "lid", "rid",
+                            testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::File,
+                            testhelpers::defaultFileSize);
+        CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dbNode, dbNodeId, constraintError));
+
+        const auto syncOp = generateSyncOperation(dbNodeId, Str("test.txt"), OperationType::Delete);
+        syncOp->setTargetSide(ReplicaSide::Remote);
+        _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp->affectedNode());
+        _syncPal->updateTree(ReplicaSide::Remote)->insertNode(syncOp->correspondingNode());
+
+        const auto exitInfo = _executorWorker->handleFinishedJob(job, syncOp, Str("test.txt"), ignored, bypassProgressComplete);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+
+        CPPUNIT_ASSERT_EQUAL(0, statusCallCount);
+        CPPUNIT_ASSERT_EQUAL(0, forceStatusCallCount);
+
+        // The deletion must still be propagated to the DB and the update trees.
+        DbNode dbNodeOut;
+        bool found = true;
+        CPPUNIT_ASSERT(_syncPal->syncDb()->node(dbNodeId, dbNodeOut, found));
+        CPPUNIT_ASSERT(!found);
+        CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Local)->exists("lid"));
+        CPPUNIT_ASSERT(!_syncPal->updateTree(ReplicaSide::Remote)->exists("rid"));
+    }
+
+    // Any other operation type must still refresh the VFS status.
+    {
+        bool constraintError = false;
+        DbNodeId dbNodeId = -1;
+        const DbNode dbNode(0, _syncPal->syncDb()->rootNode().nodeId(), Str("test2.txt"), Str("test2.txt"), "lid2", "rid2",
+                            testhelpers::defaultTime, testhelpers::defaultTime, testhelpers::defaultTime, NodeType::File,
+                            testhelpers::defaultFileSize);
+        CPPUNIT_ASSERT(_syncPal->syncDb()->insertNode(dbNode, dbNodeId, constraintError));
+
+        const auto syncOp = generateSyncOperation(dbNodeId, Str("test2.txt"), OperationType::Move);
+        syncOp->setTargetSide(ReplicaSide::Remote);
+        syncOp->setNewName(Str("test2_moved.txt"));
+        _syncPal->updateTree(ReplicaSide::Local)->insertNode(syncOp->affectedNode());
+        _syncPal->updateTree(ReplicaSide::Remote)->insertNode(syncOp->correspondingNode());
+
+        const auto exitInfo =
+                _executorWorker->handleFinishedJob(job, syncOp, Str("test2_moved.txt"), ignored, bypassProgressComplete);
+        CPPUNIT_ASSERT_EQUAL(ExitCode::Ok, exitInfo.code());
+
+        CPPUNIT_ASSERT_EQUAL(1, statusCallCount);
+        CPPUNIT_ASSERT_EQUAL(1, forceStatusCallCount);
+    }
+
+    _mockVfs->resetMockStatus();
+    _mockVfs->resetMockForceStatus();
+}
+
 void TestExecutorWorker::testHandleOpsFileNotFound() {
     _syncPal->_syncOps->clear();
     _syncPal->setRestart(false);
