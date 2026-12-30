@@ -82,6 +82,10 @@ IoError dWordError2ioError(DWORD error, log4cplus::Logger logger) noexcept {
             return IoError::TooManySymbolicLinkLevels;
         case ERROR_CLOUD_FILE_INCOMPATIBLE_HARDLINKS:
             return IoError::HardlinkNotSupported;
+        // ERROR_PRIVILEGE_NOT_HELD: e.g. symbolic link creation requires the SeCreateSymbolicLink privilege, which is granted
+        // to elevated processes only, unless the Developer Mode is activated.
+        case ERROR_PRIVILEGE_NOT_HELD:
+            return IoError::AccessDenied;
         default:
             if (Log::isSet()) {
                 LOGW_WARN(logger, L"Unhandled DWORD error: " << utility_base::getErrorMessage(error));

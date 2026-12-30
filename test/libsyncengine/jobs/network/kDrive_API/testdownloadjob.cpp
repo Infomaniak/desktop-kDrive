@@ -20,6 +20,7 @@
 
 #include "jobs/network/kDrive_API/downloadjob.h"
 #include "jobs/network/abstracttokennetworkjob.h"
+#include "jobs/network/networkjobsparams.h"
 #include "libcommonserver/io/cachedirectory.h"
 #include "libcommonserver/io/iohelper.h"
 #include "libcommonserver/keychainmanager/keychainmanager.h"
@@ -112,6 +113,32 @@ void TestDownloadJob::testHandleResponseMissingParent() {
     std::istringstream input("downloaded content");
 
     CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::NotFound), job.handleResponse(input));
+}
+
+void TestDownloadJob::testCreateLinkFailureIsTerminal() {
+    const SyncPath syncDirPath = _localTempDir.path();
+
+    // A directory link located inside the sync directory: creating a link reached through the link is forbidden by the path
+    // traversal check performed by IoHelper::createSymlink.
+    const SyncPath targetDirPath = syncDirPath / "target_dir";
+    std::error_code ec;
+    CPPUNIT_ASSERT(std::filesystem::create_directory(targetDirPath, ec) && !ec);
+    const SyncPath dirLinkPath = syncDirPath / "dir_link";
+    IoError ioError = IoError::Unknown;
+    CPPUNIT_ASSERT_MESSAGE(toString(ioError), IoHelper::createSymlink(targetDirPath, dirLinkPath, true, ioError, syncDirPath));
+
+    const auto cacheDirectory = std::make_shared<CacheDirectory>(syncDirPath);
+    const DownloadJob::FileDownloadInfo fileDownloadInfo{1, "deadbeef", dirLinkPath / "new_link", 0, 0, 0, false};
+    DownloadJob job(nullptr, cacheDirectory, fileDownloadInfo, DownloadJob::DateTimePolicy::IgnoreDateTime);
+
+    // A link creation failure is persistent and must be reported as such: the executor relies on the returned cause to blacklist
+    // the item, instead of silently retrying it at every sync (infinite sync loop).
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::PathContainsSymlink),
+                         job.createLink(mimeTypeSymlinkFolder, "target_dir"));
+
+    // Hard links are never materializable by the client: the failure must be terminal as well.
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::SystemError, ExitCause::FileSystemNotSupported),
+                         job.createLink(mimeTypeHardlink, "target_dir"));
 }
 
 } // namespace KDC

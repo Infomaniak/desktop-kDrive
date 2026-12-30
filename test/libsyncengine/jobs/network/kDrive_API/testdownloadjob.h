@@ -32,6 +32,7 @@ class TestDownloadJob : public CppUnit::TestFixture, public TestBase {
         CPPUNIT_TEST_SUITE(TestDownloadJob);
         CPPUNIT_TEST(testRunJobDestinationThroughLink);
         CPPUNIT_TEST(testHandleResponseMissingParent);
+        CPPUNIT_TEST(testCreateLinkFailureIsTerminal);
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -41,6 +42,7 @@ class TestDownloadJob : public CppUnit::TestFixture, public TestBase {
     protected:
         void testRunJobDestinationThroughLink();
         void testHandleResponseMissingParent();
+        void testCreateLinkFailureIsTerminal();
 
     private:
         LocalTemporaryDirectory _localTempDir{"testDownloadJob"};
