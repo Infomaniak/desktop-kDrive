@@ -30,4 +30,58 @@ struct SwiftConcurrencyBuildSettingsTests {
         let mangledName = try #require(_mangledTypeName(type(of: closure)))
         #expect(mangledName.range(of: "YaYC") == nil)
     }
+
+    /// The probe above only covers code compiled in this test target, whose build settings are
+    /// independent from the app targets'. Sweep the project file instead so that every target
+    /// configuration enabling `SWIFT_APPROACHABLE_CONCURRENCY` carries the explicit `NO` override.
+    @Test("Every build configuration enabling SWIFT_APPROACHABLE_CONCURRENCY disables NonisolatedNonsendingByDefault")
+    func approachableConcurrencyConfigurationsDisableNonisolatedNonsending() throws {
+        let projectFileURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // kDriveTests/Utils
+            .deletingLastPathComponent() // kDriveTests
+            .deletingLastPathComponent() // macOS
+            .appendingPathComponent("kDrive.xcodeproj/project.pbxproj")
+        let lines = try String(contentsOf: projectFileURL, encoding: .utf8).components(separatedBy: .newlines)
+
+        var guardedConfigurations = Set<String>()
+        var unguardedConfigurations = [String]()
+        var index = 0
+        while index < lines.count {
+            guard lines[index].contains("buildSettings = {") else {
+                index += 1
+                continue
+            }
+            var settings = ""
+            index += 1
+            while index < lines.count, !lines[index].hasSuffix("};") {
+                settings += lines[index]
+                index += 1
+            }
+            index += 1 // closing "};" line
+            var configurationName = ""
+            while index < lines.count {
+                if let range = lines[index].range(of: "name = ") {
+                    configurationName = String(lines[index][range.upperBound...])
+                        .trimmingCharacters(in: CharacterSet(charactersIn: " ;"))
+                    break
+                }
+                index += 1
+            }
+            guard settings.contains("SWIFT_APPROACHABLE_CONCURRENCY = YES") else { continue }
+            if settings.contains("SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT = NO") {
+                guardedConfigurations.insert(configurationName)
+            } else {
+                unguardedConfigurations.append(configurationName)
+            }
+        }
+
+        #expect(
+            unguardedConfigurations.isEmpty,
+            "Configurations enabling SWIFT_APPROACHABLE_CONCURRENCY without the NonisolatedNonsendingByDefault override: \(unguardedConfigurations)"
+        )
+        #expect(
+            guardedConfigurations.contains("Debug") && guardedConfigurations.contains("Release"),
+            "Expected SWIFT_APPROACHABLE_CONCURRENCY to be covered in Debug and Release, found: \(guardedConfigurations.sorted())"
+        )
+    }
 }
