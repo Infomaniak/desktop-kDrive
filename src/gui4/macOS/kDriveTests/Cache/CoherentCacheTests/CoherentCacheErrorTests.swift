@@ -377,6 +377,48 @@ struct CoherentCacheErrorTests {
         #expect(fetchedSynchro.errors.values.count == 0)
     }
 
+    // MARK: Idempotent removal
+
+    @Test(.timeLimit(.minutes(1)))
+    func removeErrorIsIdempotentWhenErrorIsAlreadyAbsent() async throws {
+        // GIVEN: the server dispatches signals on a concurrent thread pool, so the same error can be
+        // reported removed more than once (a recurring error is replaced by addError after an item
+        // resolution) or removed while the cache never saw it (bulk refresh). Neither case is a cache
+        // inconsistency: removing an absent error must be a benign no-op.
+        let cache = try await makeCacheWithSynchro()
+        try await cache.addOrUpdateError(CacheData.expectedLoginError)
+
+        // WHEN
+        try await cache.removeError(CacheData.expectedLoginErrorDbId)
+
+        // THEN: removing the same error again does not throw and leaves the cache untouched
+        try await cache.removeError(CacheData.expectedLoginErrorDbId)
+        #expect(await cache.getSynchro(synchroDbId: CacheData.expectedSynchroDbId)?.errors.isEmpty == true)
+
+        // WHEN: removing an error that was never in the cache does not throw either
+        try await cache.removeError(999_999)
+
+        // THEN
+        #expect(await cache.getSynchro(synchroDbId: CacheData.expectedSynchroDbId)?.errors.isEmpty == true)
+        #expect(await cache.serverErrors.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func removeServerErrorIsIdempotentWhenErrorIsAlreadyAbsent() async throws {
+        // GIVEN
+        let cache = try await makeCacheWithSynchro()
+        try await cache.addOrUpdateError(CacheData.expectedServerError)
+        try await cache.removeError(CacheData.expectedServerErrorDbId)
+        #expect(await cache.serverErrors.isEmpty)
+
+        // WHEN: the server reports the same server-level error removed a second time
+        try await cache.removeError(CacheData.expectedServerErrorDbId)
+
+        // THEN: no throw, and the rest of the cache stays untouched
+        #expect(await cache.serverErrors.isEmpty)
+        #expect(await cache.getSynchro(synchroDbId: CacheData.expectedSynchroDbId)?.errors.isEmpty == true)
+    }
+
     // MARK: Remove all Errors
 
     @Test(.timeLimit(.minutes(1)))

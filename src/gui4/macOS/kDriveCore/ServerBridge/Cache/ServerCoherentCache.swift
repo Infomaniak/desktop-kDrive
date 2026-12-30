@@ -443,6 +443,11 @@ public actor ServerCoherentCache: CoherentCache, CoherentCacheObservable {
         }
     }
 
+    /// Removals are idempotent: the server dispatches signals on a concurrent thread pool, so the same
+    /// error can legitimately be reported removed more than once (e.g. a recurring error re-reported by
+    /// `addError` after an item resolution, or a removal racing a bulk refresh). Removing an error that
+    /// is already absent from the cache is a benign no-op: the desired end state is already reached.
+    /// Any other failure (e.g. a synchro disappearing mid-update) still throws and is reconciled.
     public func removeError(_ errorDbId: Int32) async throws {
         guard try await removeServerError(errorDbId) == nil else {
             return
@@ -465,7 +470,7 @@ public actor ServerCoherentCache: CoherentCache, CoherentCacheObservable {
             }
         }
 
-        throw logged(.errorNotFound(errorDbId))
+        IKLogger.cache.info("[KD] [Cache] removeError: error \(errorDbId) already absent, nothing to remove")
     }
 
     @discardableResult
