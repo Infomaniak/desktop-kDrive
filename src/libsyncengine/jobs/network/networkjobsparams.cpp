@@ -63,6 +63,7 @@ NetworkErrorCode getNetworkErrorCode(const std::string &errorCode) noexcept {
             {"not_authorized", NetworkErrorCode::NotAuthorized},
             {"product_maintenance", NetworkErrorCode::ProductMaintenance},
             {"drive_is_in_maintenance_error", NetworkErrorCode::DriveIsInMaintenanceError},
+            {"file_already_exists_error", NetworkErrorCode::DestinationAlreadyExists},
             {"file_share_link_already_exists", NetworkErrorCode::FileShareLinkAlreadyExists},
             {"object_not_found", NetworkErrorCode::ObjectNotFound},
             {"invalid_grant", NetworkErrorCode::InvalidGrant},

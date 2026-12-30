@@ -206,6 +206,11 @@ struct IoHelper {
          */
         static bool checkIfPathExists(const SyncPath &path, bool &exists, IoError &ioError, PathCheckOption option) noexcept;
 
+        //! Checks whether this system resolves a final path component made of a reserved device name followed by an
+        //! extension (e.g. 'CON.xlsx') as the corresponding device. The behavior varies across Windows versions: the
+        //! check runs once, caches its result and always returns false on non-Windows systems.
+        static bool reservedNamesWithExtensionAreRedirected() noexcept;
+
         //! Checks if the item indicated by the specified path exists and has the specified node identifier.
         /*!
          \param path is the file system path indicating the item to check.

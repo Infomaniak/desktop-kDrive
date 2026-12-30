@@ -168,7 +168,8 @@ bool PlatformInconsistencyCheckerUtility::isNameTooLong(const SyncName &name) co
 
 // return false if the file name is ok
 // true if the file name has been fixed
-bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &name) {
+bool PlatformInconsistencyCheckerUtility::checkReservedNames(
+        const SyncName &name, [[maybe_unused]] std::optional<bool> hasReservedNameExtensionRedirection) {
     if (name.empty()) {
         return false;
     }
@@ -192,10 +193,34 @@ bool PlatformInconsistencyCheckerUtility::checkReservedNames(const SyncName &nam
         return true;
     }
 
-    for (const auto &reserved: reservedWinNames) {
-        if (CommonUtility::startsWithInsensitive(name, Str2SyncName(reserved)) && name.size() == reserved.size()) {
-            LOGW_INFO(Log::instance()->getLogger(), L"Name '" << Str2SyncName(reserved) << L"' is reserved on the filesystem");
-            return true;
+    // Win32 resolves a final path component whose name matches a reserved device name as the corresponding device,
+    // even when the name is followed by an extension: 'CON.xlsx' is resolved as the console device and can neither be
+    // created nor queried on the affected Windows versions.
+    // See https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
+    // The reserved device names are therefore matched against the part of the name preceding the first dot. However,
+    // whether this redirection applies varies across Windows versions: recent versions create and query such files
+    // normally. Names with an extension are thus only rejected when the system actually resolves them as a device, to
+    // avoid rejecting files that the local file system handles fine.
+    const SyncName baseName = name.substr(0, name.find(Str('.')));
+    // Device-name resolution ignores the spaces between the reserved device name and the following dot or extension:
+    // 'CON .xlsx' is resolved as the console device like 'CON.xlsx' and would fail at the executor like it. Strip
+    // them before matching. Leading spaces are kept: they prevent the resolution, so '  CON.xlsx' is a valid name.
+    SyncName trimmedBaseName = baseName;
+    while (!trimmedBaseName.empty() && trimmedBaseName.back() == Str(' ')) {
+        trimmedBaseName.pop_back();
+    }
+    // hasExtension is computed on the untrimmed name: a bare device name followed by spaces (e.g. 'CON ') is resolved
+    // as the device on every Windows version and must not be gated by the redirection probe.
+    const bool hasExtension = baseName.size() != name.size();
+    if (!hasExtension || hasReservedNameExtensionRedirection.value_or(IoHelper::reservedNamesWithExtensionAreRedirected())) {
+        for (const auto &reserved: reservedWinNames) {
+            if (CommonUtility::startsWithInsensitive(trimmedBaseName, Str2SyncName(reserved)) &&
+                trimmedBaseName.size() == reserved.size()) {
+                LOGW_INFO(Log::instance()->getLogger(), L"Name '" << SyncName2WStr(name)
+                                                                  << L"' contains the reserved device name '"
+                                                                  << Str2SyncName(reserved) << L"' on the filesystem");
+                return true;
+            }
         }
     }
 
