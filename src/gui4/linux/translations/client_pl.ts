@@ -4,27 +4,18 @@
  Loco xml export: Qt framework TS file (LEGACY)
  Project: kDrive Desktop
  Locale: pl, Polish
+ Tagged: linux
  Exported by: Romain Galland
- Exported at: Tue, 25 Aug 2026 14:05:49 +0200 
+ Exported at: Fri, 18 Dec 2026 13:38:04 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="pl"> 
     <context>
         <name></name> 
-        <message id="aboutAppVersionCopyright"> 
-            <source>Version %1.%2
-© 2019-%3 Infomaniak Network SA -</source> 
-            <translation>Wersja %1.%2
-© 2019-%3 Infomaniak Network SA -</translation> 
-        </message> 
         <message id="aboutAppVersionCopyrightMac"> 
             <source>Version %1 (build %2)
 © 2019-%3 Infomaniak Network SA</source> 
             <translation>Wersja %1 (kompilacja %2)
 © 2019-%3 Infomaniak Network SA</translation> 
-        </message> 
-        <message id="aboutButton"> 
-            <source>About</source> 
-            <translation>O aplikacji</translation> 
         </message> 
         <message id="aboutKDrive"> 
             <source>About kDrive</source> 
@@ -37,10 +28,6 @@
         <message id="aboutQtNotice"> 
             <source>kDrive uses Qt %1 under the LGPL v3 and GPL v3 licenses.</source> 
             <translation>kDrive korzysta z Qt %1 na licencjach LGPL v3 i GPL v3.</translation> 
-        </message> 
-        <message id="accessibilityActivityTypePicker"> 
-            <source>Visible activities</source> 
-            <translation>Widoczne aktywności</translation> 
         </message> 
         <message id="accessibilityBack"> 
             <source>Back</source> 
@@ -57,19 +44,15 @@
         </message> 
         <message id="accessibilitySearchClear"> 
             <source>Clear search</source> 
-            <translation>Clear search</translation> 
+            <translation>Wyczyść wyszukiwanie</translation> 
         </message> 
         <message id="accessibilitySearchSheetLabel"> 
             <source>Search your files</source> 
-            <translation>Search your files</translation> 
+            <translation>Wyszukaj swoje pliki</translation> 
         </message> 
         <message id="accessibilitySearching"> 
             <source>Searching…</source> 
-            <translation>Searching…</translation> 
-        </message> 
-        <message id="accessibilitySelectSynchroMode"> 
-            <source>Select a synchronization mode</source> 
-            <translation>Wybierz tryb synchronizacji</translation> 
+            <translation>Wyszukiwanie…</translation> 
         </message> 
         <message id="activitiesTitleIdle"> 
             <source>Synchronization complete</source> 
@@ -95,61 +78,25 @@
             <source>All activities</source> 
             <translation>Wszystkie aktywności</translation> 
         </message> 
-        <message id="activitiesTypeMyActivity"> 
-            <source>My activity only</source> 
-            <translation>Tylko moja aktywność</translation> 
-        </message> 
         <message id="activitiesTypeThisComputer"> 
             <source>Activities from this computer</source> 
             <translation>Aktywności tego komputera</translation> 
-        </message> 
-        <message id="activityInstructionGetLabel"> 
-            <source>Imported</source> 
-            <translation>Zaimportowany</translation> 
-        </message> 
-        <message id="activityInstructionGetWithTimeLabel"> 
-            <source>Imported %1</source> 
-            <translation>Zaimportowano %1</translation> 
-        </message> 
-        <message id="activityInstructionIgnoreLabel"> 
-            <source>Ignored</source> 
-            <translation>Zignorowane</translation> 
-        </message> 
-        <message id="activityInstructionMoveLabel"> 
-            <source>Moved</source> 
-            <translation>Przeniesiono</translation> 
         </message> 
         <message id="activityInstructionMoveWithTimeLabel"> 
             <source>Moved %1</source> 
             <translation>Przeniesiono %1</translation> 
         </message> 
-        <message id="activityInstructionPutLabel"> 
-            <source>Added</source> 
-            <translation>Dodano</translation> 
-        </message> 
         <message id="activityInstructionPutWithTimeLabel"> 
             <source>Added %1</source> 
             <translation>Dodano %1</translation> 
-        </message> 
-        <message id="activityInstructionRemoveLabel"> 
-            <source>Moved to trash</source> 
-            <translation>Przeniesiono do kosza</translation> 
         </message> 
         <message id="activityInstructionRemoveWithTimeLabel"> 
             <source>Moved to the trash %1</source> 
             <translation>Przeniesiono do kosza %1</translation> 
         </message> 
-        <message id="activityInstructionRenameLabel"> 
-            <source>Renamed</source> 
-            <translation>Zmieniono nazwę</translation> 
-        </message> 
         <message id="activityInstructionRenameWithTimeLabel"> 
             <source>Renamed %1</source> 
             <translation>Zmieniono nazwę %1</translation> 
-        </message> 
-        <message id="activityInstructionUpdateLabel"> 
-            <source>Modified</source> 
-            <translation>Zmodyfikowany</translation> 
         </message> 
         <message id="activityInstructionUpdateWithTimeLabel"> 
             <source>Modified %1</source> 
@@ -193,17 +140,13 @@ Dostęp do zaawansowanych synchronizacji można uzyskać za pomocą selektora dy
             <source>Advanced sync</source> 
             <translation>Zaawansowana synchronizacja</translation> 
         </message> 
-        <message id="appToExclude"> 
-            <source>App to exclude</source> 
-            <translation>Aplikacja do wykluczenia</translation> 
-        </message> 
         <message id="appUpToDate"> 
             <source>The application is up to date</source> 
             <translation>Aplikacja jest aktualna</translation> 
         </message> 
         <message id="autoCleanupLogsDescription"> 
-            <source>Deletes logs older than 7 days to save disk space.</source> 
-            <translation>Usuwa dzienniki starsze niż 7 dni, aby zaoszczędzić miejsce na dysku.</translation> 
+            <source>Deletes logs older than 31 days to save disk space.</source> 
+            <translation>Usuwa dzienniki starsze niż 31 dni, aby zaoszczędzić miejsce na dysku.</translation> 
         </message> 
         <message id="autoCleanupLogsSetting"> 
             <source>Automatic cleanup</source> 
@@ -217,16 +160,6 @@ Dostęp do zaawansowanych synchronizacji można uzyskać za pomocą selektora dy
             <source>Only available when kDrive runs from an AppImage stored in a writable folder.</source> 
             <translation>Dostępne tylko wtedy, gdy kDrive jest uruchamiany z pliku AppImage w folderze z uprawnieniami do zapisu.</translation> 
         </message> 
-        <message id="availableOffline"> 
-            <source>Available offline</source> 
-            <translation>Dostępne offline</translation> 
-        </message> 
-        <message id="availableOfflineDescription"> 
-            <source>Your files are copied to your computer.
-You can open them at any time, even without an internet connection.</source> 
-            <translation>Twoje pliki są skopiowane na Twój komputer.
-Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</translation> 
-        </message> 
         <message id="backErrorDriveAsleepDescription"> 
             <source>You can wake it up from the web interface.</source> 
             <translation>Możesz go wybudzić z poziomu interfejsu internetowego.</translation> 
@@ -238,15 +171,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
         <message id="betaProgramTitle"> 
             <source>Join the beta program</source> 
             <translation>Dołącz do programu beta</translation> 
-        </message> 
-        <message id="browserSignInInstruction"> 
-            <source>Your browser should open automatically to complete the sign-in. Once signed in, you will be automatically returned to kDrive.</source> 
-            <extracomment>Instruction shown during sign-in when waiting for browser-based authentication to complete.</extracomment> 
-            <translation>Twoja przeglądarka powinna otworzyć się automatycznie, aby dokończyć logowanie. Po zalogowaniu zostaniesz automatycznie przekierowany do kDrive.</translation> 
-        </message> 
-        <message id="buttonActivateOfflineSync"> 
-            <source>Enable offline sync</source> 
-            <translation>Włącz synchronizację offline</translation> 
         </message> 
         <message id="buttonAddAdvancedSync"> 
             <source>Sync a folder</source> 
@@ -268,10 +192,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Apply to %1 files</source> 
             <translation>Zastosuj do %1 plików</translation> 
         </message> 
-        <message id="buttonAskForAccess"> 
-            <source>Request access</source> 
-            <translation>Poproś o dostęp</translation> 
-        </message> 
         <message id="buttonCancel"> 
             <source>Cancel</source> 
             <translation>Anuluj</translation> 
@@ -280,38 +200,13 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Change folder</source> 
             <translation>Zmień folder</translation> 
         </message> 
-        <message id="buttonChangeToOffline"> 
-            <source>Store offline</source> 
-            <translation>Przechowuj offline</translation> 
-        </message> 
-        <message id="buttonChangeToOnline"> 
-            <source>Store online</source> 
-            <translation>Przechowuj online</translation> 
-        </message> 
-        <message id="buttonChangeUser"> 
-            <source>Switch user</source> 
-            <translation>Zmień użytkownika</translation> 
-        </message> 
         <message id="buttonClose"> 
             <source>Close</source> 
             <translation>Zamknij</translation> 
         </message> 
-        <message id="buttonCloseDoNotAskAgain"> 
-            <source>Close and don’t ask again</source> 
-            <translation>Zamknij i nie pytaj więcej</translation> 
-        </message> 
-        <message id="buttonCloseKDrive"> 
-            <source>Close kDrive</source> 
-            <extracomment>Button to quit the kDrive application entirely.</extracomment> 
-            <translation>Zamknij kDrive</translation> 
-        </message> 
         <message id="buttonConfigure"> 
             <source>Configure</source> 
             <translation>Skonfiguruj</translation> 
-        </message> 
-        <message id="buttonConfirm"> 
-            <source>Confirm</source> 
-            <translation>Potwierdź</translation> 
         </message> 
         <message id="buttonConnect"> 
             <source>Sign in</source> 
@@ -351,10 +246,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Create a new sync</source> 
             <translation>Utwórz nową synchronizację</translation> 
         </message> 
-        <message id="buttonCustomLocation"> 
-            <source>Custom location</source> 
-            <translation>Niestandardowa lokalizacja</translation> 
-        </message> 
         <message id="buttonDeleteAndSave"> 
             <source>Delete and save</source> 
             <translation>Usuń i zapisz</translation> 
@@ -375,10 +266,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Enable</source> 
             <translation>Włącz</translation> 
         </message> 
-        <message id="buttonEnableInSettings"> 
-            <source>Enable in Windows settings</source> 
-            <translation>Włącz w ustawieniach Windows</translation> 
-        </message> 
         <message id="buttonErrorResolutionTip"> 
             <source>Understand the issue</source> 
             <translation>Zrozum problem</translation> 
@@ -387,10 +274,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Share an idea</source> 
             <translation>Podziel się pomysłem</translation> 
         </message> 
-        <message id="buttonFinishInstallation"> 
-            <source>Finish installation</source> 
-            <translation>Zakończ instalację</translation> 
-        </message> 
         <message id="buttonFixErrors"> 
             <source>Fix errors</source> 
             <translation>Napraw błędy</translation> 
@@ -398,10 +281,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
         <message id="buttonHelpdesk"> 
             <source>Support</source> 
             <translation>Wsparcie</translation> 
-        </message> 
-        <message id="buttonKDriveIsActivated"> 
-            <source>I’ve activated kDrive</source> 
-            <translation>Aktywowałem/am kDrive</translation> 
         </message> 
         <message id="buttonKDriveOnline"> 
             <source>kDrive online</source> 
@@ -445,10 +324,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Open debug folder</source> 
             <translation>Otwórz folder debugowania</translation> 
         </message> 
-        <message id="buttonOpenExplorer"> 
-            <source>Open Explorer</source> 
-            <translation>Otwórz Eksplorator</translation> 
-        </message> 
         <message id="buttonOpenFile"> 
             <source>Open the file</source> 
             <extracomment>Button or tooltip that opens a file in its default application. In the conflict version selection dialog, it opens the local copy of the conflicted file to compare it with the online version.</extracomment> 
@@ -458,18 +333,10 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Open folder</source> 
             <translation>Otwórz folder</translation> 
         </message> 
-        <message id="buttonOpenInBrowser"> 
-            <source>Open in browser</source> 
-            <translation>Otwórz w przeglądarce</translation> 
-        </message> 
         <message id="buttonOpenInExplorer"> 
             <source>Open in Explorer</source> 
             <extracomment>Button to reveal the selected item in Windows Explorer.</extracomment> 
             <translation>Otwórz w Eksploratorze</translation> 
-        </message> 
-        <message id="buttonOpenInFinder"> 
-            <source>Open in Finder</source> 
-            <translation>Otwórz w Finderze</translation> 
         </message> 
         <message id="buttonOpenInKDrive"> 
             <source>Open in kDrive Web</source> 
@@ -499,10 +366,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Refresh</source> 
             <translation>Odśwież</translation> 
         </message> 
-        <message id="buttonReleaseNotes"> 
-            <source>Release notes</source> 
-            <translation>Informacje o wydaniu</translation> 
-        </message> 
         <message id="buttonRemove"> 
             <source>Remove</source> 
             <translation>Usuń</translation> 
@@ -528,17 +391,9 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Restart</source> 
             <translation>Uruchom ponownie</translation> 
         </message> 
-        <message id="buttonRestartSignIn"> 
-            <source>Restart sign-in</source> 
-            <translation>Uruchom ponownie logowanie</translation> 
-        </message> 
         <message id="buttonRestartSync"> 
             <source>Resume sync</source> 
             <translation>Wznów synchronizację</translation> 
-        </message> 
-        <message id="buttonRestartSynchro"> 
-            <source>Restart sync</source> 
-            <translation>Uruchom ponownie synchronizację</translation> 
         </message> 
         <message id="buttonRestore"> 
             <source>Restore</source> 
@@ -556,10 +411,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
         <message id="buttonSave"> 
             <source>Save</source> 
             <translation>Zapisz</translation> 
-        </message> 
-        <message id="buttonSaveMyChoices"> 
-            <source>Save my choices</source> 
-            <translation>Zapisz moje wybory</translation> 
         </message> 
         <message id="buttonSearch"> 
             <source>Search</source> 
@@ -609,14 +460,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Show options</source> 
             <translation>Pokaż opcje</translation> 
         </message> 
-        <message id="buttonSignOut"> 
-            <source>Sign out</source> 
-            <translation>Wyloguj się</translation> 
-        </message> 
-        <message id="buttonStart"> 
-            <source>Start</source> 
-            <translation>Start</translation> 
-        </message> 
         <message id="buttonStartConflictsResolution"> 
             <source>Start version selection</source> 
             <translation>Rozpocznij wybór wersji</translation> 
@@ -625,21 +468,9 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Get started for free</source> 
             <translation>Zacznij za darmo</translation> 
         </message> 
-        <message id="buttonSynchronizeOffline"> 
-            <source>Sync offline</source> 
-            <translation>Synchronizuj offline</translation> 
-        </message> 
-        <message id="buttonUpdateNow"> 
-            <source>Update now</source> 
-            <translation>Zaktualizuj teraz</translation> 
-        </message> 
         <message id="buttonUpdateSubscription"> 
             <source>Update subscription</source> 
             <translation>Zaktualizuj subskrypcję</translation> 
-        </message> 
-        <message id="buttonUpgradeOffer"> 
-            <source>Upgrade</source> 
-            <translation>Uaktualnij</translation> 
         </message> 
         <message id="buttonUpgradeSubscription"> 
             <source>Upgrade my subscription</source> 
@@ -678,10 +509,6 @@ Możesz je otwierać w dowolnym momencie, nawet bez połączenia z Internetem.</
             <source>Search for a file</source> 
             <translation>Wyszukaj plik</translation> 
         </message> 
-        <message id="copyingLink"> 
-            <source>Copying Link…</source> 
-            <translation>Kopiowanie łącza…</translation> 
-        </message> 
         <message id="creatingShareLink"> 
             <source>Creating share link…</source> 
             <translation>Tworzenie łącza udostępniania…</translation> 
@@ -714,10 +541,6 @@ Kod źródłowy tej aplikacji może być weryfikowany, zbierane informacje są a
             <source>Debug logs</source> 
             <translation>Dzienniki debugowania</translation> 
         </message> 
-        <message id="defaultExclusionAppListDescription"> 
-            <source>These apps are ignored by default and cannot be modified.</source> 
-            <translation>Te aplikacje są domyślnie ignorowane i nie można ich modyfikować.</translation> 
-        </message> 
         <message id="defaultExclusionFileListDescription"> 
             <source>These files are excluded by default and cannot be modified.</source> 
             <translation>Te pliki są domyślnie wykluczone i nie mogą być modyfikowane.</translation> 
@@ -729,18 +552,6 @@ Kod źródłowy tej aplikacji może być weryfikowany, zbierane informacje są a
         <message id="dialogDataErrorSyncDirChangeDescription"> 
             <source>In these situations, a new sync is required to continue using kDrive correctly.</source> 
             <translation>W takich sytuacjach wymagana jest nowa synchronizacja, aby nadal prawidłowo korzystać z kDrive.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderDescription"> 
-            <source>Please select an empty folder that is not at the root of a drive.
-
-This folder must not be included in another sync folder and must not contain a sync subfolder.</source> 
-            <translation>Wybierz pusty folder, który nie znajduje się w katalogu głównym dysku.
-
-Ten folder nie może być zawarty w innym folderze synchronizacji i nie może zawierać podfolderu synchronizacji.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderTitle"> 
-            <source>This folder cannot be selected</source> 
-            <translation>Nie można wybrać tego folderu</translation> 
         </message> 
         <message numerus="yes" id="dialogExcludedFoldersDeletionDescription"> 
             <source>You can still access it online on kDrive, or sync it again later.</source> 
@@ -759,10 +570,6 @@ Ten folder nie może być zawarty w innym folderze synchronizacji i nie może za
                 <numerusform>%n folderów zostanie usuniętych z tego komputera</numerusform> 
                 <numerusform>%n folderów zostanie usuniętych z tego komputera</numerusform> 
             </translation>
-        </message> 
-        <message id="dialogNewExclusionRulePrimaryButton"> 
-            <source>Add a rule</source> 
-            <translation>Dodaj regułę</translation> 
         </message> 
         <message id="dialogNewExclusionRuleTitle"> 
             <source>Add an exclusion rule</source> 
@@ -798,34 +605,6 @@ Przed kontynuowaniem upewnij się, że wszystkie Twoje pliki są aktualne i w pe
             <source>Remove sync?</source> 
             <translation>Usunąć synchronizację?</translation> 
         </message> 
-        <message id="dialogSyncModeChangeErrorContent"> 
-            <source>The sync mode change was canceled.
-
-The current sync remains unchanged. However, if abnormal behavior occurs, you may need to delete and recreate the sync to restore proper operation.</source> 
-            <translation>Zmiana trybu synchronizacji została anulowana.
-
-Bieżąca synchronizacja pozostaje niezmieniona. Jednak jeśli wystąpi nieprawidłowe zachowanie, może być konieczne usunięcie i ponowne utworzenie synchronizacji w celu przywrócenia prawidłowego działania.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeErrorTitle"> 
-            <source>An error occurred</source> 
-            <translation>Wystąpił błąd</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningContent"> 
-            <source>This operation may take some time depending on the size of your data. If it fails, a full re-sync of the drive may be required.
-
-Before continuing, make sure all your files are up to date and synced.
-
-Do not close the application during the process.</source> 
-            <translation>Ta operacja może potrwać pewien czas w zależności od rozmiaru danych. W przypadku niepowodzenia może być wymagana pełna ponowna synchronizacja dysku.
-
-Przed kontynuowaniem upewnij się, że wszystkie Twoje pliki są aktualne i zsynchronizowane.
-
-Nie zamykaj aplikacji podczas procesu.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningTitle"> 
-            <source>Change sync mode?</source> 
-            <translation>Zmienić tryb synchronizacji?</translation> 
-        </message> 
         <message id="dialogSystemErrorSyncDirAccessErrorDescription"> 
             <source>Here is how to restore sync:</source> 
             <translation>Oto jak przywrócić synchronizację:</translation> 
@@ -838,17 +617,9 @@ Nie zamykaj aplikacji podczas procesu.</translation>
             <source>Reconnect it to resume sync.</source> 
             <translation>Podłącz go ponownie, aby wznowić synchronizację.</translation> 
         </message> 
-        <message id="disableNotificationsSetting"> 
-            <source>Disable notifications</source> 
-            <translation>Wyłącz powiadomienia</translation> 
-        </message> 
         <message id="doNotJoin"> 
             <source>Don’t join</source> 
             <translation>Nie dołączaj</translation> 
-        </message> 
-        <message id="downloadAppUrl"> 
-            <source>https://www.infomaniak.com/en/apps/download-kdrive</source> 
-            <translation>https://www.infomaniak.com/en/apps/download-kdrive</translation> 
         </message> 
         <message id="driveAccessDeniedErrorDescription"> 
             <source>You do not have permission to access this kDrive.
@@ -888,16 +659,6 @@ Skontaktuj się z administratorem, aby reaktywować usługę.</translation>
             <source>You have been signed out</source> 
             <translation>Zostałeś wylogowany</translation> 
         </message> 
-        <message id="driveLoggingErrorUserMismatchDescription"> 
-            <source>The account used for this connection does not match the one for this kDrive.
-Please sign in again with the correct email address %1</source> 
-            <translation>Konto użyte do tego połączenia nie odpowiada kontu tego kDrive.
-Zaloguj się ponownie przy użyciu właściwego adresu e-mail %1</translation> 
-        </message> 
-        <message id="driveLoggingErrorUserMismatchTitle"> 
-            <source>This account does not match</source> 
-            <translation>To konto nie pasuje</translation> 
-        </message> 
         <message id="driveWakingUpErrorDescription"> 
             <source>kDrive is waking up… this may take a few moments.</source> 
             <translation>kDrive się wybudza… może to chwilę potrwać.</translation> 
@@ -905,14 +666,6 @@ Zaloguj się ponownie przy użyciu właściwego adresu e-mail %1</translation>
         <message id="driveWakingUpErrorTitle"> 
             <source>kDrive is waking up</source> 
             <translation>kDrive się wybudza</translation> 
-        </message> 
-        <message id="enableBackgroundActivityDescription"> 
-            <source>kDrive must remain active in your Mac’s settings to update your files.</source> 
-            <translation>Aby pliki były aktualizowane, aplikacja kDrive musi pozostać aktywna w ustawieniach komputera Mac.</translation> 
-        </message> 
-        <message id="enableBackgroundActivityTitle"> 
-            <source>Reactivate kDrive to continue</source> 
-            <translation>Aby kontynuować, należy ponownie uruchomić kDrive</translation> 
         </message> 
         <message id="enableDebugLogDescription"> 
             <source>Record diagnostic information on my computer.</source> 
@@ -922,25 +675,9 @@ Zaloguj się ponownie przy użyciu właściwego adresu e-mail %1</translation>
             <source>Enable debug logging</source> 
             <translation>Włącz rejestrowanie debugowania</translation> 
         </message> 
-        <message id="enterPasswordPlaceholder"> 
-            <source>Enter your password</source> 
-            <translation>Wprowadź hasło</translation> 
-        </message> 
-        <message id="errCaseDescription"> 
-            <source>Another %1 with a name differing only in upper/lower case already exists in this folder. This type of name is not supported by the kDrive application. Rename one of the %2 in kDrive online to synchronize it on your device.</source> 
-            <translation>W tym folderze istnieje już inny %1, którego nazwa różni się tylko wielkimi/małymi literami. Ten typ nazwy nie jest obsługiwany przez aplikację kDrive Windows. Zmień nazwę jednego z folderów %2 z aplikacji kDrive online, aby móc go zsynchronizować na komputerze.</translation> 
-        </message> 
-        <message id="errCaseTitle"> 
-            <source>Case-sensitive name conflict</source> 
-            <translation>Sprzeczne nazwy, wielkość liter ma znaczenie</translation> 
-        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Wykryto zmianę w konfiguracji</translation> 
-        </message> 
-        <message id="errDialogInvalidSyncSyncDirAccessDescription"> 
-            <source>In these situations, a new sync may be required to continue using kDrive correctly.</source> 
-            <translation>W takich sytuacjach może być wymagana nowa synchronizacja, aby nadal prawidłowo korzystać z kDrive.</translation> 
         </message> 
         <message id="errDialogLocalFileAccessFaqLink"> 
             <source>Check the %1 to restore access</source> 
@@ -953,22 +690,6 @@ Zaloguj się ponownie przy użyciu właściwego adresu e-mail %1</translation>
         <message id="errDialogSystemSyncDirDiskMissingTitle"> 
             <source>External disk disconnected</source> 
             <translation>Zewnętrzny dysk odłączony</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsDescription"> 
-            <source>This operation may take some time depending on the amount of data to process.
-
-Do not close the application during the process.
-
-If it fails, you can easily start a full re-sync of the drive or contact our support.</source> 
-            <translation>Ta operacja może potrwać pewien czas w zależności od ilości danych do przetworzenia.
-
-Nie zamykaj aplikacji podczas procesu.
-
-W przypadku niepowodzenia możesz łatwo uruchomić pełną ponowną synchronizację dysku lub skontaktować się z naszym wsparciem.</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsTitle"> 
-            <source>Enable offline sync</source> 
-            <translation>Włącz synchronizację offline</translation> 
         </message> 
         <message id="errDriveMaintenanceDescription"> 
             <source>This kDrive is temporarily unavailable due to maintenance.
@@ -1084,14 +805,6 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
             <source>Insufficient disk space</source> 
             <translation>Niewystarczające miejsce na dysku</translation> 
         </message> 
-        <message id="errNotYetSupportedCharDescription"> 
-            <source>The name of this file contains one or more characters not yet supported by the kDrive application. Rename the file from kDrive online.</source> 
-            <translation>Nazwa tego pliku zawiera jeden lub więcej znaków, które nie są jeszcze obsługiwane przez aplikację kDrive. Zmień nazwę pliku w kDrive online.</translation> 
-        </message> 
-        <message id="errNotYetSupportedCharTitle"> 
-            <source>Unsupported character</source> 
-            <translation>Nieobsługiwany znak</translation> 
-        </message> 
         <message id="errPathLengthDescription"> 
             <source>The path to this %1 is too long to be synced. Rename one or more folders it is in to shorten the path.</source> 
             <translation>Ścieżka do tego %1 jest zbyt długa, aby mogła być synchronizowana. Zmień nazwę jednego lub więcej folderów, w których się znajduje, aby skrócić ścieżkę.</translation> 
@@ -1108,14 +821,6 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
             <source>Storage limit reached</source> 
             <translation>Osiągnięto limit pamięci</translation> 
         </message> 
-        <message id="errReservedNameDescription"> 
-            <source>This name is reserved by your computer’s system. Rename the %1 from kDrive online.</source> 
-            <translation>Ta nazwa jest zarezerwowana przez system operacyjny Twojego komputera. Zmień nazwę %1 w kDrive online.</translation> 
-        </message> 
-        <message id="errReservedNameTitle"> 
-            <source>%1 name reserved</source> 
-            <translation>Nazwa %1 zarezerwowana</translation> 
-        </message> 
         <message id="errSystemErrorSyncDirAccessErrorDescription"> 
             <source>Check the location or access rights of the folder.</source> 
             <translation>Sprawdź lokalizację lub prawa dostępu do folderu.</translation> 
@@ -1123,16 +828,6 @@ Synchronizacja zostanie wznowiona automatycznie po przywróceniu połączenia.</
         <message id="errSystemErrorSyncDirAccessTitle"> 
             <source>Sync folder inaccessible</source> 
             <translation>Folder synchronizacji niedostępny</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedDescription"> 
-            <source>LiteSync does not have the necessary permissions to function.
-open macOS Preferences to enable them.</source> 
-            <translation>Program LiteSync nie ma niezbędnych uprawnień do działania.
-otwórz Preferencje macOS, aby je włączyć.</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedTitle"> 
-            <source>Authorization required</source> 
-            <translation>Wymagana autoryzacja</translation> 
         </message> 
         <message id="errSystemNotEnoughDiskSpaceDescription"> 
             <source>Your device’s disk space is full. Sync has been paused. Free up space to resume sync.</source> 
@@ -1154,14 +849,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
             <source>Sync folder not found</source> 
             <translation>Nie znaleziono folderu synchronizacji</translation> 
         </message> 
-        <message id="errSystemUnableToStartVfsDescription"> 
-            <source>Lite Sync cannot start. You can continue syncing your files by enabling offline sync in the settings. Contact support if the problem persists.</source> 
-            <translation>Lite Sync nie może się uruchomić. Możesz nadal synchronizować swoje pliki, włączając synchronizację offline w ustawieniach. Skontaktuj się ze wsparciem, jeśli problem będzie się powtarzać.</translation> 
-        </message> 
-        <message id="errSystemUnableToStartVfsTitle"> 
-            <source>Unable to start Lite Sync</source> 
-            <translation>Nie można uruchomić Lite Sync</translation> 
-        </message> 
         <message id="errTmpBlacklistedDescription"> 
             <source>Syncing of this item failed. It will be retried automatically later.</source> 
             <translation>Synchronizacja tego elementu nie powiodła się. Zostanie ponownie podjęta automatycznie później.</translation> 
@@ -1170,14 +857,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
             <source>Sync temporarily failed</source> 
             <translation>Synchronizacja tymczasowo nieudana</translation> 
         </message> 
-        <message id="errUploadNotTerminatedDescription"> 
-            <source>The upload could not be completed. Please try again later.</source> 
-            <translation>Przesyłanie nie mogło zostać zakończone. Spróbuj ponownie później.</translation> 
-        </message> 
-        <message id="errorConnectingToXPCServer"> 
-            <source>Looks like we cannot load the app…</source> 
-            <translation>Wygląda na to, że nie możemy załadować aplikacji…</translation> 
-        </message> 
         <message id="errorDeletingAccount"> 
             <source>An error occurred while deleting your account.</source> 
             <translation>Wystąpił błąd podczas usuwania Twojego konta.</translation> 
@@ -1185,10 +864,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
         <message id="errorListFilesToVerifyHeader"> 
             <source>Files to verify</source> 
             <translation>Pliki do zweryfikowania</translation> 
-        </message> 
-        <message id="errorListOthersHeader"> 
-            <source>Other</source> 
-            <translation>Inne</translation> 
         </message> 
         <message id="errorListSystemHeader"> 
             <source>System and permissions</source> 
@@ -1206,18 +881,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
             <source>This folder cannot be synced. Please select a different folder.</source> 
             <translation>Nie można zsynchronizować tego folderu. Wybierz inny folder.</translation> 
         </message> 
-        <message id="errorStartingInstaller"> 
-            <source>Error while trying to start the installer</source> 
-            <translation>Błąd podczas próby uruchomienia instalatora</translation> 
-        </message> 
-        <message id="errorWhileChangingSynchroMode"> 
-            <source>Error while changing the mode of synchronization</source> 
-            <translation>Błąd podczas zmiany trybu synchronizacji</translation> 
-        </message> 
-        <message id="excludeRuleAppDescription"> 
-            <source>Block apps that might download or modify your files.</source> 
-            <translation>Zablokuj aplikacje, które mogą pobierać lub modyfikować Twoje pliki.</translation> 
-        </message> 
         <message id="excludeRuleDescription"> 
             <source>Files matching this rule will not be synced.</source> 
             <translation>Pliki pasujące do tej reguły nie będą synchronizowane.</translation> 
@@ -1228,7 +891,7 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
         </message> 
         <message id="excludedFoldersLimitReached"> 
             <source>You cannot exclude more than %1 folders. Please uncheck higher-level folders.</source> 
-            <extracomment>%1 is the maximum number of excluded folders (3000).</extracomment> 
+            <extracomment>%1 is the maximum number of excluded folders.</extracomment> 
             <translation>Nie można wykluczyć więcej niż %1 folderów. Proszę odznaczyć foldery wyższego poziomu.</translation> 
         </message> 
         <message id="extendedLogDescription"> 
@@ -1255,26 +918,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
             <source>Help us improve kDrive</source> 
             <translation>Pomóż nam ulepszyć kDrive</translation> 
         </message> 
-        <message id="feedbackURL"> 
-            <source>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</source> 
-            <translation>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</translation> 
-        </message> 
-        <message id="fileExclusionNotificationWarning"> 
-            <source>A notification informs you when a file is excluded by this rule.</source> 
-            <translation>Powiadomienie informuje Cię, gdy plik zostanie wykluczony przez tę regułę.</translation> 
-        </message> 
-        <message id="fileExistsErrorTitle"> 
-            <source>File already exists</source> 
-            <translation>Plik już istnieje</translation> 
-        </message> 
-        <message id="fileSyncMode"> 
-            <source>File sync mode</source> 
-            <translation>Tryb synchronizacji plików</translation> 
-        </message> 
-        <message id="fileSyncModeDescription"> 
-            <source>Define how your files are stored and accessed.</source> 
-            <translation>Zdefiniuj sposób przechowywania i dostępu do plików.</translation> 
-        </message> 
         <message id="filesToExclude"> 
             <source>Files to exclude</source> 
             <translation>Pliki do wykluczenia</translation> 
@@ -1291,29 +934,9 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
             <source>Trash</source> 
             <translation>Kosz</translation> 
         </message> 
-        <message id="forOneHour"> 
-            <source>For 1 hour</source> 
-            <translation>Na 1 godzinę</translation> 
-        </message> 
-        <message id="forOneWeek"> 
-            <source>For one week</source> 
-            <translation>Na jeden tydzień</translation> 
-        </message> 
-        <message id="forThreeDays"> 
-            <source>For three days</source> 
-            <translation>Na trzy dni</translation> 
-        </message> 
         <message id="greetingLabel"> 
             <source>Hello %1, %2</source> 
             <translation>Cześć %1, %2</translation> 
-        </message> 
-        <message id="helpKDriveName"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-        <message id="helpUrl"> 
-            <source>https://www.infomaniak.com/en/support</source> 
-            <translation>https://www.infomaniak.com/en/support</translation> 
         </message> 
         <message id="infomaniakSupport"> 
             <source>Infomaniak Support</source> 
@@ -1348,104 +971,6 @@ otwórz Preferencje macOS, aby je włączyć.</translation>
                 <numerusform>Masz &lt;b&gt;%n błędu synchronizacji&lt;/b&gt;</numerusform> 
             </translation>
         </message> 
-        <message id="informationBlockTmpDirAccessErrorSubtitle"> 
-            <source>We cannot access your files. Restart the application to resume sync. If the problem continues, contact support.</source> 
-            <translation>Nie możemy uzyskać dostępu do Twoich plików. Uruchom ponownie aplikację, aby wznowić synchronizację. Jeśli problem będzie się powtarzać, skontaktuj się ze wsparciem.</translation> 
-        </message> 
-        <message id="informationBlockTmpDirAccessErrorTitle"> 
-            <source>Connection to kDrive interrupted</source> 
-            <translation>Połączenie z kDrive zostało przerwane</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivity"> 
-            <source>In "Background App Refresh", enable kDrive</source> 
-            <translation>W sekcji „Odświeżanie aplikacji w tle” włącz kDrive</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivityArgument"> 
-            <source>Background App Refresh</source> 
-            <translation>Odświeżanie aplikacji w tle</translation> 
-        </message> 
-        <message id="instructionEnableKDrive"> 
-            <source>Activate kDrive.app</source> 
-            <translation>Aktywuj kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveArgument"> 
-            <source>kDrive.app</source> 
-            <translation>kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveHint"> 
-            <source>You must activate kDrive.app before continuing</source> 
-            <translation>Przed kontynuowaniem musisz aktywować kDrive.app</translation> 
-        </message> 
-        <message id="instructionFullDisk"> 
-            <source>Activate kDrive and kDrive LiteSync Extension</source> 
-            <translation>Aktywuj kDrive i kDrive LiteSync Extension</translation> 
-        </message> 
-        <message id="instructionFullDiskHint"> 
-            <source>You must activate authorizations before continuing</source> 
-            <translation>Przed kontynuowaniem musisz aktywować autoryzacje</translation> 
-        </message> 
-        <message id="instructionOpenLoginItems"> 
-            <source>Select Login Items &amp; Extensions</source> 
-            <translation>Wybierz elementy logowania i rozszerzenia</translation> 
-        </message> 
-        <message id="instructionOpenLoginItemsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Elementy logowania i rozszerzenia</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurity"> 
-            <source>Go to Privacy &amp; Security &gt; Full disk access</source> 
-            <translation>Przejdź do Prywatność i bezpieczeństwo &gt; Pełny dostęp do dysku</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityArgument"> 
-            <source>Full disk access</source> 
-            <translation>Pełny dostęp do dysku</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityLink"> 
-            <source>Privacy &amp; Security</source> 
-            <translation>Prywatność i bezpieczeństwo</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensions"> 
-            <source>Select Login Items &amp; Extensions &gt; Endpoint Security Extensions</source> 
-            <translation>Wybierz opcję „Elementy logowania i rozszerzenia” &gt; „Rozszerzenia zabezpieczeń punktów końcowych”</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgument"> 
-            <source>Endpoint Security Extensions</source> 
-            <translation>Rozszerzenia zabezpieczeń punktów końcowych</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgumentLegacy"> 
-            <source>Security extensions</source> 
-            <translation>Rozszerzenia bezpieczeństwa</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLegacy"> 
-            <source>Select Open &amp; Extensions &gt; Security extensions</source> 
-            <translation>Wybierz Otwieranie i rozszerzenia &gt; Rozszerzenia bezpieczeństwa</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Elementy logowania i rozszerzenia</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLinkLegacy"> 
-            <source>Open &amp; Extensions</source> 
-            <translation>Otwieranie i rozszerzenia</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettings"> 
-            <source>Open System Settings &gt; General</source> 
-            <translation>Otwórz Ustawienia systemowe &gt; Ogólne</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettingsLink"> 
-            <source>System Settings</source> 
-            <translation>Ustawienia systemowe</translation> 
-        </message> 
-        <message id="itemUnavailableBrowserFallback"> 
-            <source>This item is not available on this device.
-It will open in your browser.</source> 
-            <translation>Ten element nie jest dostępny na tym urządzeniu.
-Otworzy się w Twojej przeglądarce.</translation> 
-        </message> 
-        <message id="kSuiteOfferUrl"> 
-            <source>https://www.infomaniak.com/en/ksuite</source> 
-            <translation>https://www.infomaniak.com/en/ksuite</translation> 
-        </message> 
         <message id="ksuiteProBannerDescription"> 
             <source>Create and collaborate without limits</source> 
             <translation>Twórz i współpracuj bez ograniczeń</translation> 
@@ -1453,10 +978,6 @@ Otworzy się w Twojej przeglądarce.</translation>
         <message id="labelAccessRightsModified"> 
             <source>Access rights modified</source> 
             <translation>Prawa dostępu zmienione</translation> 
-        </message> 
-        <message id="labelActivated"> 
-            <source>Enabled</source> 
-            <translation>Włączono</translation> 
         </message> 
         <message id="labelAgo"> 
             <source>%1 ago</source> 
@@ -1475,14 +996,6 @@ Otworzy się w Twojej przeglądarce.</translation>
             <source>Allow tracking</source> 
             <translation>Zezwól na śledzenie</translation> 
         </message> 
-        <message id="labelAppID"> 
-            <source>Application Identifier</source> 
-            <translation>Identyfikator aplikacji</translation> 
-        </message> 
-        <message id="labelApplicationName"> 
-            <source>Application Name</source> 
-            <translation>Nazwa aplikacji</translation> 
-        </message> 
         <message id="labelAuthor"> 
             <source>Author</source> 
             <translation>Autor</translation> 
@@ -1490,10 +1003,6 @@ Otworzy się w Twojej przeglądarce.</translation>
         <message id="labelByDefault"> 
             <source>By default</source> 
             <translation>Domyślnie</translation> 
-        </message> 
-        <message id="labelBytes"> 
-            <source>B</source> 
-            <translation>B</translation> 
         </message> 
         <message id="labelChooseConflictVersion"> 
             <source>Choose which version of your files you want to keep.</source> 
@@ -1560,10 +1069,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Date</source> 
             <translation>Data</translation> 
         </message> 
-        <message id="labelDeactivated"> 
-            <source>Disabled</source> 
-            <translation>Wyłączono</translation> 
-        </message> 
         <message id="labelFAQ"> 
             <source>FAQ</source> 
             <translation>FAQ</translation> 
@@ -1604,19 +1109,9 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>The folder was deleted and recreated, or replaced by another folder with the same name.</source> 
             <translation>Folder został usunięty i odtworzony lub zastąpiony przez inny folder o tej samej nazwie.</translation> 
         </message> 
-        <message id="labelGigaBytes"> 
-            <source>GB</source> 
-            <extracomment>Unit abbreviation for gigabytes, used in file size and storage displays.</extracomment> 
-            <translation>GB</translation> 
-        </message> 
         <message id="labelJustNow"> 
-            <source>Just now</source> 
-            <translation>Przed chwilą</translation> 
-        </message> 
-        <message id="labelKiloBytes"> 
-            <source>KB</source> 
-            <extracomment>Unit abbreviation for kilobytes, used in file size displays.</extracomment> 
-            <translation>KB</translation> 
+            <source>just now</source> 
+            <translation>przed chwilą</translation> 
         </message> 
         <message id="labelLocal"> 
             <source>Local</source> 
@@ -1625,11 +1120,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
         <message id="labelManyConflictTitle"> 
             <source>%1 files have been modified both on your computer and on kDrive.</source> 
             <translation>%1 plików zostało zmodyfikowanych zarówno na Twoim komputerze, jak i w kDrive.</translation> 
-        </message> 
-        <message id="labelMegaBytes"> 
-            <source>MB</source> 
-            <extracomment>Unit abbreviation for megabytes, used in file size displays.</extracomment> 
-            <translation>MB</translation> 
         </message> 
         <message id="labelMostRecent"> 
             <source>Most recent</source> 
@@ -1659,10 +1149,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>new sync</source> 
             <translation>nowa synchronizacja</translation> 
         </message> 
-        <message id="labelNoConflictsFound"> 
-            <source>No conflicts match your search</source> 
-            <translation>Brak konfliktów pasujących do wyszukiwania</translation> 
-        </message> 
         <message id="labelNoErrorsToFix"> 
             <source>No errors to fix</source> 
             <translation>Brak błędów do naprawienia</translation> 
@@ -1674,10 +1160,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
         <message id="labelNotifyIfFileExcluded"> 
             <source>Notify if file excluded</source> 
             <translation>Powiadom, jeśli plik został wykluczony</translation> 
-        </message> 
-        <message id="labelOff"> 
-            <source>Off</source> 
-            <translation>Wyłączono</translation> 
         </message> 
         <message id="labelOnline"> 
             <source>Online</source> 
@@ -1698,10 +1180,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
         <message id="labelRecommended"> 
             <source>Recommended</source> 
             <translation>Zalecane</translation> 
-        </message> 
-        <message id="labelRemoteAccessRightsModifiedTip"> 
-            <source>The folder may have been moved to another disk and then returned to its original location.</source> 
-            <translation>Folder mógł zostać przeniesiony na inny dysk, a następnie zwrócony do pierwotnej lokalizacji.</translation> 
         </message> 
         <message id="labelRemoteLocation"> 
             <source>Location on kDrive</source> 
@@ -1739,11 +1217,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <extracomment>Abbreviated unit for second used in relative timestamps.</extracomment> 
             <translation>s</translation> 
         </message> 
-        <message id="labelSince"> 
-            <source>Since: %1</source> 
-            <extracomment>Label showing the start time of a synchronization pause or event; %@ is the formatted date/time.</extracomment> 
-            <translation>Od: %1</translation> 
-        </message> 
         <message id="labelSize"> 
             <source>Size</source> 
             <translation>Rozmiar</translation> 
@@ -1752,36 +1225,9 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Status</source> 
             <translation>Status</translation> 
         </message> 
-        <message id="labelStorageFree"> 
-            <source>%1 free</source> 
-            <extracomment>Label showing available free storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 wolne</translation> 
-        </message> 
-        <message id="labelStorageFree-plural"> 
-            <source>%1 free</source> 
-            <translation>%1 wolnych</translation> 
-        </message> 
-        <message id="labelStorageLoading"> 
-            <source>Calculating…</source> 
-            <extracomment>Loading indicator text shown while storage usage is being calculated.</extracomment> 
-            <translation>Obliczanie…</translation> 
-        </message> 
-        <message id="labelStorageUsed"> 
-            <source>%1 used</source> 
-            <extracomment>Label showing used storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 używane</translation> 
-        </message> 
         <message id="labelStorageUsed-plural"> 
             <source>%1 used</source> 
             <translation>%1 używanych</translation> 
-        </message> 
-        <message id="labelSyncDirectionIncoming"> 
-            <source>Synced from kDrive web</source> 
-            <translation>Zsynchronizowano z kDrive web</translation> 
-        </message> 
-        <message id="labelSyncDirectionOutgoing"> 
-            <source>Synced from your computer</source> 
-            <translation>Zsynchronizowano z Twojego komputera</translation> 
         </message> 
         <message id="labelSyncExclusionEmptyDescription"> 
             <source>This kDrive contains only files. All files will be synced on this device.</source> 
@@ -1811,19 +1257,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Synchronization</source> 
             <translation>Synchronizacja</translation> 
         </message> 
-        <message id="labelTeraBytes"> 
-            <source>TB</source> 
-            <extracomment>Unit abbreviation for terabytes, used in storage displays.</extracomment> 
-            <translation>TB</translation> 
-        </message> 
-        <message id="labelTime"> 
-            <source>Time</source> 
-            <translation>Czas</translation> 
-        </message> 
-        <message id="labelWelcomeToKDrive"> 
-            <source>Welcome to kDrive</source> 
-            <translation>Witaj w kDrive</translation> 
-        </message> 
         <message id="labelXoverY"> 
             <source>%1 of %2</source> 
             <translation>%1 z %2</translation> 
@@ -1836,17 +1269,9 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Language</source> 
             <translation>Język</translation> 
         </message> 
-        <message id="languageSettingWarning"> 
-            <source>Restart the application to finish applying the new language.</source> 
-            <translation>Uruchom ponownie aplikację, aby zakończyć stosowanie nowego języka.</translation> 
-        </message> 
         <message id="learnMore"> 
             <source>Learn more</source> 
             <translation>Dowiedz się więcej</translation> 
-        </message> 
-        <message id="licensesHyperLink"> 
-            <source>LGPL v3 License - Git Sources</source> 
-            <translation>Licencja LGPL v3 - Źródła Git</translation> 
         </message> 
         <message id="linkCopiedToClipboardTitle"> 
             <source>Link copied to clipboard</source> 
@@ -1892,9 +1317,29 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <extracomment>Linux desktop app, explanation dialog "A change has been detected in your configuration" (the synchronized folder is no longer accessible on kDrive online): advice under the reason "Access rights modified". "This folder" is the synchronized folder on kDrive.</extracomment> 
             <translation>Być może nie masz już praw dostępu do tego folderu w kDrive.</translation> 
         </message> 
+        <message id="linuxSettingsCheckingUpdates"> 
+            <source>Checking for updates…</source> 
+            <translation>Sprawdzanie aktualizacji…</translation> 
+        </message> 
+        <message id="linuxSettingsSaveError"> 
+            <source>Unable to save this setting. Please try again.</source> 
+            <translation>Nie udało się zapisać tego ustawienia. Spróbuj ponownie.</translation> 
+        </message> 
+        <message id="linuxSettingsUpdateUnavailable"> 
+            <source>Unable to check for updates</source> 
+            <translation>Nie można sprawdzić aktualizacji</translation> 
+        </message> 
         <message id="linuxStorageLocalTitle"> 
             <source>Local storage</source> 
             <translation>Pamięć lokalna</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableDescription"> 
+            <source>kDrive can’t access the storage location for this synchronization. Make sure the device is connected and unlocked, then check that kDrive has permission to access it.</source> 
+            <translation>kDrive nie może uzyskać dostępu do lokalizacji przechowywania dla tej synchronizacji. Upewnij się, że urządzenie jest podłączone i odblokowane, a następnie sprawdź, czy kDrive ma uprawnienia dostępu do tej lokalizacji.</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableTitle"> 
+            <source>Storage location unavailable</source> 
+            <translation>Lokalizacja przechowywania jest niedostępna</translation> 
         </message> 
         <message id="linuxStorageMissingDiskDescription"> 
             <source>Make sure it is connected, unlocked and accessible from your computer.</source> 
@@ -1904,19 +1349,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>The storage disk is not accessible</source> 
             <translation>Dysk pamięci jest niedostępny</translation> 
         </message> 
-        <message id="liteSyncUnavailableDescriptionMac"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like /My drive instead of /)</source> 
-            <translation>Niezgodny dysk lub folder bezpośrednio w katalogu głównym dysku (np. wybierz folder taki jak /Mój dysk zamiast /)</translation> 
-        </message> 
-        <message id="liteSyncUnavailableDescriptionWin"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like D:/My drive instead of D:/)</source> 
-            <translation>Niezgodny dysk lub folder bezpośrednio w katalogu głównym dysku (np. wybierz folder taki jak D:/Mój dysk zamiast D:/)</translation> 
-        </message> 
-        <message id="localLocation"> 
-            <source>Location on computer</source> 
-            <extracomment>Label for the local PC folder location field in sync settings.</extracomment> 
-            <translation>Lokalizacja na komputerze</translation> 
-        </message> 
         <message id="logLevelDebug"> 
             <source>Debug</source> 
             <translation>Debugowanie</translation> 
@@ -1924,10 +1356,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
         <message id="logLevelError"> 
             <source>Error</source> 
             <translation>Błąd</translation> 
-        </message> 
-        <message id="logLevelExtended"> 
-            <source>Extended</source> 
-            <translation>Rozszerzony</translation> 
         </message> 
         <message id="logLevelFatal"> 
             <source>Fatal</source> 
@@ -1945,18 +1373,6 @@ Przydatne, gdy wiesz, że ważna praca jest online w kDrive.</translation>
             <source>Send debug folder to Infomaniak support</source> 
             <translation>Wyślij folder debugowania do wsparcia Infomaniak</translation> 
         </message> 
-        <message id="logicErrorFullListParsingErrorDescription"> 
-            <source>Some file names may contain special characters that are not supported (such as double quotes, backslashes, or line breaks).
-
-Please check and rename files containing unusual characters, then try again.</source> 
-            <translation>Niektóre nazwy plików mogą zawierać znaki specjalne, które nie są obsługiwane (takie jak cudzysłowy, ukośniki odwrotne lub podziały wiersza).
-
-Sprawdź i zmień nazwy plików zawierających nietypowe znaki, a następnie spróbuj ponownie.</translation> 
-        </message> 
-        <message id="logicErrorFullListParsingErrorTitle"> 
-            <source>Invalid file name</source> 
-            <translation>Nieprawidłowa nazwa pliku</translation> 
-        </message> 
         <message id="logsStatusCompression"> 
             <source>Compressing logs…</source> 
             <translation>Kompresowanie dzienników…</translation> 
@@ -1968,6 +1384,10 @@ Sprawdź i zmień nazwy plików zawierających nietypowe znaki, a następnie spr
         <message id="logsUploadErrorTooltip"> 
             <source>The last upload failed. Please check your internet connection and make sure at least one kDrive user is signed in. Uploads are limited to 10 per day.</source> 
             <translation>Ostatnie przesyłanie nie powiodło się. Sprawdź połączenie z Internetem i upewnij się, że co najmniej jeden użytkownik kDrive jest zalogowany. Przesyłanie jest ograniczone do 10 razy dziennie.</translation> 
+        </message> 
+        <message id="logsUploadSuccess"> 
+            <source>The debug folder was successfully sent to Infomaniak Support.</source> 
+            <translation>Folder debugowania został pomyślnie wysłany do działu wsparcia Infomaniak.</translation> 
         </message> 
         <message id="manageSyncSelectedSize"> 
             <source>%1 selected</source> 
@@ -2003,7 +1423,9 @@ Co chcesz zrobić?</translation>
             <source>and another element</source> 
             <translation>
                 <numerusform>oraz kolejny element</numerusform> 
-                <numerusform>oraz %1 inne elementy</numerusform> 
+                <numerusform>oraz %n inne elementy</numerusform> 
+                <numerusform>oraz %n innych elementów</numerusform> 
+                <numerusform>oraz %n innych elementów</numerusform> 
             </translation>
         </message> 
         <message id="manyDeleteDialogSoftLimitContent"> 
@@ -2042,10 +1464,6 @@ Analiza tych danych pozwala naszemu zespołowi na ciągłe ulepszanie interfejsu
             <source>Resume all</source> 
             <translation>Wznów wszystkie</translation> 
         </message> 
-        <message id="moveCancelErrorTitle"> 
-            <source>Move canceled</source> 
-            <translation>Przenoszenie anulowane</translation> 
-        </message> 
         <message id="moveDeletedFilesToRecycleBinSetting"> 
             <source>Move deleted files to the computer’s recycle bin</source> 
             <translation>Przenieś usunięte pliki do Kosza komputera</translation> 
@@ -2078,14 +1496,6 @@ Analiza tych danych pozwala naszemu zespołowi na ciągłe ulepszanie interfejsu
             <source>Not synced</source> 
             <translation>Nie zsynchronizowano</translation> 
         </message> 
-        <message id="notificationsDisabledAlways"> 
-            <source>Always</source> 
-            <translation>Zawsze</translation> 
-        </message> 
-        <message id="notificationsDisabledNever"> 
-            <source>Never</source> 
-            <translation>Nigdy</translation> 
-        </message> 
         <message id="notifyOnFileExcluded"> 
             <source>Receive a notification when a file is excluded</source> 
             <translation>Otrzymuj powiadomienie, gdy plik jest wykluczony</translation> 
@@ -2114,17 +1524,9 @@ Analiza tych danych pozwala naszemu zespołowi na ciągłe ulepszanie interfejsu
             <source>For each kDrive, you can choose where it is synced on your computer and which folders to sync.</source> 
             <translation>Dla każdego kDrive możesz wybrać, gdzie jest synchronizowany na Twoim komputerze i które foldery synchronizować.</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionExclusion"> 
-            <source>Synced content:</source> 
-            <translation>Zsynchronizowana zawartość:</translation> 
-        </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionExclusionMac"> 
             <source>Synced content: %1</source> 
             <translation>Zsynchronizowana zawartość: %1</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionLocation"> 
-            <source>Location:</source> 
-            <translation>Lokalizacja:</translation> 
         </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionLocationMac"> 
             <source>Location: %1</source> 
@@ -2138,35 +1540,11 @@ Analiza tych danych pozwala naszemu zespołowi na ciągłe ulepszanie interfejsu
             <source>Choose the folders to sync on this computer</source> 
             <translation>Wybierz foldery do synchronizacji na tym komputerze</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncDescription"> 
-            <source>Files are only downloaded when opened, to save disk space.</source> 
-            <translation>Pliki są pobierane tylko przy otwieraniu, aby zaoszczędzić miejsce na dysku.</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncTitle"> 
-            <source>Enable Lite Sync</source> 
-            <translation>Włącz Lite Sync</translation> 
-        </message> 
         <message id="onboardingAlreadySyncedDriveTooltip"> 
             <source>This kDrive is already configured.
 Go to your settings to modify it.</source> 
             <translation>Ten kDrive jest już skonfigurowany.
 Przejdź do ustawień, aby go zmodyfikować.</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionDescription"> 
-            <source>Authorize kDrive in macOS settings:</source> 
-            <translation>Autoryzuj kDrive w ustawieniach macOS:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionTitle"> 
-            <source>Activate kDrive on your Mac</source> 
-            <translation>Aktywuj kDrive na swoim Macu</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskDescription"> 
-            <source>To complete the installation, you must authorize kDrive to access your:</source> 
-            <translation>Aby ukończyć instalację, musisz autoryzować kDrive do dostępu do:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskTitle"> 
-            <source>Authorize access to files</source> 
-            <translation>Autoryzuj dostęp do plików</translation> 
         </message> 
         <message id="onboardingDriveSelectionNoDriveDescription"> 
             <source>Get started for free with my kSuite,
@@ -2181,10 +1559,6 @@ lub wybierz plan dopasowany do Twoich potrzeb.</translation>
         <message id="onboardingDriveSelectionSelectTitle"> 
             <source>Choose the kDrives to sync on this computer:</source> 
             <translation>Wybierz kDrive do synchronizacji na tym komputerze:</translation> 
-        </message> 
-        <message id="onboardingDriveSelectionSyncInProgress"> 
-            <source>Sync in progress</source> 
-            <translation>Synchronizacja w toku</translation> 
         </message> 
         <message id="onboardingDriveSelectionTitle"> 
             <source>Good to see you!</source> 
@@ -2221,14 +1595,6 @@ Zaloguj się i synchronizuj dokumenty na wszystkich swoich urządzeniach.</trans
         <message id="onboardingLoginHintWebAuth"> 
             <source>Login from your browser…</source> 
             <translation>Logowanie przez przeglądarkę…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingDescription"> 
-            <source>Retrieving your information…</source> 
-            <translation>Pobieranie Twoich informacji…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingTitle"> 
-            <source>One moment…</source> 
-            <translation>Chwileczkę…</translation> 
         </message> 
         <message id="onboardingLoginTitle"> 
             <source>Welcome to kDrive</source> 
@@ -2280,10 +1646,6 @@ Prosimy o chwilę cierpliwości.</translation>
         <message id="openKDriveAtStartupSetting"> 
             <source>Open kDrive when the computer starts</source> 
             <translation>Otwórz kDrive przy uruchomieniu komputera</translation> 
-        </message> 
-        <message id="openLoginPage"> 
-            <source>Open the sign-in page</source> 
-            <translation>Otwórz stronę logowania</translation> 
         </message> 
         <message id="pathCopiedToClipboard"> 
             <source>Path copied to clipboard</source> 
@@ -2342,28 +1704,19 @@ Prosimy o chwilę cierpliwości.</translation>
             <source>Test</source> 
             <translation>Test</translation> 
         </message> 
-        <message id="remoteLocation"> 
-            <source>Location on kDrive</source> 
-            <translation>Lokalizacja w kDrive</translation> 
-        </message> 
         <message id="searchBoxPlaceholder"> 
             <source>Search in %1</source> 
             <translation>Szukaj w %1</translation> 
         </message> 
-        <message id="searchPlaceholder"> 
-            <source>Search…</source> 
-            <extracomment>Search field placeholder in SearchSheetView.</extracomment> 
-            <translation>Search…</translation> 
-        </message> 
         <message id="searchResultOpenInBrowserTooltip"> 
-            <source>This file is not available locally and will be opened in your browser</source> 
+            <source>This item is not available on this device. It will open in kDrive online.</source> 
             <extracomment>Tooltip shown on search results when file is not available locally and will open in browser.</extracomment> 
-            <translation>This file is not available locally and will be opened in your browser</translation> 
+            <translation>Ten element nie jest dostępny na tym urządzeniu. Zostanie otwarty w serwisie kDrive online.</translation> 
         </message> 
         <message id="searchYourFiles"> 
             <source>Search your files</source> 
             <extracomment>Empty search state title in SearchSheetView before any query is entered.</extracomment> 
-            <translation>Search your files</translation> 
+            <translation>Wyszukaj swoje pliki</translation> 
         </message> 
         <message id="selectFoldersToSync"> 
             <source>Select the folders to sync on this computer.</source> 
@@ -2401,14 +1754,6 @@ Dane te pozwalają naszemu zespołowi na szybkie naprawianie i optymalizację ap
             <source>General</source> 
             <translation>Ogólne</translation> 
         </message> 
-        <message id="sidebarItemKDriveTitle"> 
-            <source>kDrive folder</source> 
-            <translation>Folder kDrive</translation> 
-        </message> 
-        <message id="signInBrowser"> 
-            <source>Sign in using your browser</source> 
-            <translation>Zaloguj się przez przeglądarkę</translation> 
-        </message> 
         <message id="statusBarOpenApp"> 
             <source>Open kDrive</source> 
             <translation>Otwórz kDrive</translation> 
@@ -2426,9 +1771,10 @@ Dane te pozwalają naszemu zespołowi na szybkie naprawianie i optymalizację ap
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>Pliki kDrive z innych synchronizacji</translation> 
         </message> 
-        <message id="storageDeviceNameMac"> 
-            <source>Macintosh</source> 
-            <translation>Macintosh</translation> 
+        <message id="storageDiskAlmostFullDescription"> 
+            <source>Your disk is almost full. Delete or move personal files from this disk to keep syncing your data.</source> 
+            <extracomment>Storage page: description of the card shown when the disk holding the synchronized folder is almost full. The disk may be internal or external. Title is errNotEnoughDiskSpaceTitle, button is buttonManageDiskSpace.</extracomment> 
+            <translation>Dysk jest prawie pełny. Usuń lub przenieś pliki osobiste z tego dysku, aby nadal synchronizować swoje dane.</translation> 
         </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
@@ -2448,30 +1794,6 @@ Dane te pozwalają naszemu zespołowi na szybkie naprawianie i optymalizację ap
         <message id="storageLoadingHint"> 
             <source>Loading space usage…</source> 
             <translation>Ładowanie danych o zajętości…</translation> 
-        </message> 
-        <message id="storageMacFreeSpace"> 
-            <source>Free space</source> 
-            <translation>Wolne miejsce</translation> 
-        </message> 
-        <message id="storageMacUsedByComputer"> 
-            <source>Other files</source> 
-            <translation>Inne pliki</translation> 
-        </message> 
-        <message id="storageMacUsedByKDrive"> 
-            <source>kDrive files stored on your device</source> 
-            <translation>Pliki kDrive zapisane na Twoim urządzeniu</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSDescription"> 
-            <source>kDrive can’t access the volume
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <translation>kDrive nie może uzyskać dostępu do woluminu
-Upewnij się, że jest podłączony,
-odblokowany i dostępny z Twojego komputera.</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSTitle"> 
-            <source>The volume is not accessible</source> 
-            <translation>Wolumin jest niedostępny</translation> 
         </message> 
         <message id="storageOnlineFree"> 
             <source>Available space on your subscription</source> 
@@ -2496,10 +1818,6 @@ odblokowany i dostępny z Twojego komputera.</translation>
             <extracomment>Storage page: description of the Sync card (storageSyncBlockTitle), next to the titleManageSynchronization link. Computer variant of storageSyncBlockMacDescription.</extracomment> 
             <translation>Zarządzaj zsynchronizowanymi folderami, aby zwolnić miejsce na komputerze.</translation> 
         </message> 
-        <message id="storageSyncBlockMacDescription"> 
-            <source>Manage synchronized folders to free up space on your Mac.</source> 
-            <translation>Zarządzaj zsynchronizowanymi folderami, aby zwolnić miejsce na Macu.</translation> 
-        </message> 
         <message id="storageSyncBlockTitle"> 
             <source>Sync</source> 
             <translation>Synchronizacja</translation> 
@@ -2509,24 +1827,9 @@ odblokowany i dostępny z Twojego komputera.</translation>
             <extracomment>Title shown for the main system volume when it has no filesystem label.</extracomment> 
             <translation>Ten komputer</translation> 
         </message> 
-        <message id="storageThisComputerTitle"> 
-            <source>This PC - %1 - %2</source> 
-            <extracomment>Label for the local computer entry in the storage view; first %@ is computer name, second %@ is disk identifier.</extracomment> 
-            <translation>Ten komputer - %1 - %2</translation> 
-        </message> 
         <message id="storageUsageLabel"> 
             <source>%1 of %2 used</source> 
             <translation>%1 z %2 używanych</translation> 
-        </message> 
-        <message id="storedOnline"> 
-            <source>Stored online</source> 
-            <translation>Przechowywane online</translation> 
-        </message> 
-        <message id="storedOnlineDescription"> 
-            <source>Your files remain in the cloud and do not use space on your computer.
-An internet connection is required to access them.</source> 
-            <translation>Twoje pliki pozostają w chmurze i nie zajmują miejsca na Twoim komputerze.
-Do ich dostępu wymagane jest połączenie z Internetem.</translation> 
         </message> 
         <message id="syncErrorTooltip"> 
             <source>Sync error</source> 
@@ -2544,45 +1847,22 @@ Do ich dostępu wymagane jest połączenie z Internetem.</translation>
             <source>Sync</source> 
             <translation>Synchronizacja</translation> 
         </message> 
-        <message id="syncModeApplying"> 
-            <source>Your new sync mode is being applied…</source> 
-            <translation>Stosowanie nowego trybu synchronizacji…</translation> 
-        </message> 
-        <message id="syncRules"> 
-            <source>Sync rules</source> 
-            <translation>Reguły synchronizacji</translation> 
-        </message> 
-        <message id="syncShortStatusError"> 
-            <source>An error occurred</source> 
-            <translation>Wystąpił błąd</translation> 
-        </message> 
-        <message id="syncShortStatusIdle"> 
-            <source>Last sync was successful</source> 
-            <translation>Ostatnia synchronizacja zakończona sukcesem</translation> 
-        </message> 
-        <message id="syncShortStatusPaused"> 
-            <source>Sync is paused</source> 
-            <translation>Synchronizacja jest wstrzymana</translation> 
-        </message> 
-        <message id="syncShortStatusRunning"> 
-            <source>Sync is running</source> 
-            <translation>Synchronizacja jest w toku</translation> 
-        </message> 
         <message id="syncStatusAnalysing"> 
-            <source>Searching for changes…</source> 
-            <translation>Wyszukiwanie zmian…</translation> 
+            <source>Search for Changes</source> 
+            <translation>Wyszukiwanie zmian</translation> 
         </message> 
         <message id="syncStatusExploring"> 
-            <source>Scanning files to synchronize…</source> 
-            <translation>Przeglądanie plików do synchronizacji…</translation> 
+            <source>Listing files to sync (%1 files listed)</source> 
+            <translation>Lista plików do synchronizacji (%1 odnalezionych plików)</translation> 
         </message> 
-        <message id="syncStatusPropagating"> 
-            <source>%1 item synchronized out of %2…</source> 
-            <translation>%1 element zsynchronizowany z %2…</translation> 
-        </message> 
-        <message id="syncStatusPropagating-plural"> 
-            <source>%1 items synchronized out of %2…</source> 
-            <translation>%1 elementów zsynchronizowanych z %2…</translation> 
+        <message numerus="yes" id="syncStatusPropagating"> 
+            <source>%1 item synchronized out of %2</source> 
+            <translation>
+                <numerusform>%1 pozycję zsynchronizowano z %2</numerusform> 
+                <numerusform>%1 elementy zsynchronizowano z %2</numerusform> 
+                <numerusform>%1 elementów zsynchronizowano z %2</numerusform> 
+                <numerusform>%1 elementów zsynchronizowano z %2</numerusform> 
+            </translation>
         </message> 
         <message id="syncSuccessTooltip"> 
             <source>Synced</source> 
@@ -2646,16 +1926,6 @@ Synchronizacja wznowi się automatycznie, gdy tylko ponownie nawiążesz połąc
             <source>Sync</source> 
             <translation>Synchronizacja</translation> 
         </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedDescription"> 
-            <source>A file or folder in your sync folder appears to be corrupted.
-Sync has been paused. Please check your files and try again.</source> 
-            <translation>Plik lub folder w folderze synchronizacji wydaje się być uszkodzony.
-Synchronizacja została wstrzymana. Sprawdź pliki i spróbuj ponownie.</translation> 
-        </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedTitle"> 
-            <source>Corrupted file detected</source> 
-            <translation>Wykryto uszkodzony plik</translation> 
-        </message> 
         <message id="tabTitleActivities"> 
             <source>Activity</source> 
             <translation>Aktywność</translation> 
@@ -2676,45 +1946,19 @@ Synchronizacja została wstrzymana. Sprawdź pliki i spróbuj ponownie.</transla
             <source>The folder must be empty, must not be the root of a drive, and must not contain or be inside an already synced folder.</source> 
             <translation>Folder musi być pusty, nie może być katalogiem głównym dysku i nie może zawierać już zsynchronizowanego folderu ani znajdować się w jego obrębie.</translation> 
         </message> 
-        <message id="teachingTipInvalidFolderTitle"> 
-            <source>This folder cannot be used</source> 
-            <translation>Nie można użyć tego folderu</translation> 
-        </message> 
-        <message id="titleConflictIndividualResolution"> 
-            <source>Individual handling</source> 
-            <translation>Obsługa indywidualna</translation> 
-        </message> 
         <message id="titleManageSynchronization"> 
             <source>Manage synchronization</source> 
             <translation>Zarządzanie synchronizacją</translation> 
         </message> 
-        <message id="tooltipExclusionRuleNotifications"> 
-            <source>A notification informs you when a file is excluded by this rule</source> 
-            <translation>Powiadomienie informuje Cię, gdy plik jest wykluczony przez tę regułę</translation> 
-        </message> 
-        <message id="trayIconButtonCloseKDrive.Label"> 
-            <source>Close kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Zamknij kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenKDrive.Label"> 
-            <source>Open kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Otwórz kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenSettings.Label"> 
-            <source>Settings</source> 
-            <translation>Ustawienia</translation> 
-        </message> 
         <message id="tryDifferentSearchTerm"> 
             <source>Try a different search term</source> 
             <extracomment>Empty search state subtitle when no result matches the user query in SearchSheetView.</extracomment> 
-            <translation>Try a different search term</translation> 
+            <translation>Spróbuj użyć innego terminu wyszukiwania</translation> 
         </message> 
         <message id="typeToStartSearching"> 
             <source>Type to start searching</source> 
             <extracomment>Empty search state subtitle in SearchSheetView before the user enters a query.</extracomment> 
-            <translation>Type to start searching</translation> 
+            <translation>Wpisz, aby rozpocząć wyszukiwanie</translation> 
         </message> 
         <message id="unableToCreateRemoteFolderTeachingTipContent"> 
             <source>Check that your internet connection is active, that this name is not already in use, and that it does not contain invalid characters.</source> 
@@ -2723,10 +1967,6 @@ Synchronizacja została wstrzymana. Sprawdź pliki i spróbuj ponownie.</transla
         <message id="unableToCreateRemoteFolderTeachingTipTitle"> 
             <source>Unable to create this folder</source> 
             <translation>Nie można utworzyć tego folderu</translation> 
-        </message> 
-        <message id="unauthorizedAccess"> 
-            <source>Unauthorized access</source> 
-            <translation>Nieautoryzowany dostęp</translation> 
         </message> 
         <message id="unavailableContentNoActivityDescription"> 
             <source>Your files are accessible and synced.</source> 
@@ -2746,39 +1986,9 @@ Jeśli problem będzie się powtarzać, skontaktuj się ze wsparciem.</translati
             <source>An unexpected error occurred</source> 
             <translation>Wystąpił nieoczekiwany błąd</translation> 
         </message> 
-        <message id="untilTomorrow"> 
-            <source>Until tomorrow</source> 
-            <translation>Do jutra</translation> 
-        </message> 
         <message id="updateAvailable"> 
             <source>kDrive %1 available</source> 
             <translation>kDrive %1 dostępny</translation> 
-        </message> 
-        <message id="updateDialogDescription"> 
-            <source>Installation takes less than a minute.
-Your synchronization will resume automatically at the end.</source> 
-            <translation>Instalacja trwa mniej niż minutę.
-Synchronizacja zostanie automatycznie wznowiona po zakończeniu.</translation> 
-        </message> 
-        <message id="updateDialogIgnoreVersion"> 
-            <source>Ignore this version</source> 
-            <translation>Ignoruj tę wersję</translation> 
-        </message> 
-        <message id="updateDialogInstallNow"> 
-            <source>Install now</source> 
-            <translation>Zainstaluj teraz</translation> 
-        </message> 
-        <message id="updateDialogRemindLater"> 
-            <source>Remind me later</source> 
-            <translation>Przypomnij później</translation> 
-        </message> 
-        <message id="updateDialogSeeWhatsNew"> 
-            <source>See what’s new</source> 
-            <translation>Zobacz co nowego</translation> 
-        </message> 
-        <message id="updateDialogSubtitle"> 
-            <source>Version %1 · You are using %2</source> 
-            <translation>Wersja %1 · Używasz %2</translation> 
         </message> 
         <message id="updateDialogTitle"> 
             <source>Update available</source> 
@@ -2798,18 +2008,6 @@ Zaktualizuj aplikację, aby uzyskać dostęp do plików i wznowić synchronizacj
             <source>Update</source> 
             <translation>Aktualizacja</translation> 
         </message> 
-        <message id="uploadNotTerminatedErrorTitle"> 
-            <source>Incomplete upload</source> 
-            <translation>Niekompletne przesyłanie</translation> 
-        </message> 
-        <message id="userExclusionAppListHeaderDescription"> 
-            <source>Exclude certain apps from synchronization.</source> 
-            <translation>Wyklucz niektóre aplikacje z synchronizacji.</translation> 
-        </message> 
-        <message id="userExclusionFileListDescription"> 
-            <source>Add files to exclude from sync.</source> 
-            <translation>Dodaj pliki do wykluczenia z synchronizacji.</translation> 
-        </message> 
         <message id="userExclusionFileListHeader"> 
             <source>Custom exclusion rules</source> 
             <translation>Niestandardowe reguły wykluczenia</translation> 
@@ -2826,60 +2024,6 @@ Zaktualizuj aplikację, aby uzyskać dostęp do plików i wznowić synchronizacj
             <source>Third-party licenses</source> 
             <translation>Licencje stron trzecich</translation> 
         </message> 
-        <message id="winInformationBlockSynchroErrorTitle"> 
-            <source>You have a sync error</source> 
-            <extracomment>Title in the Windows information banner when there is exactly one synchronization error.</extracomment> 
-            <translation>Masz błąd synchronizacji</translation> 
-        </message> 
-        <message id="winInformationBlockSynchroErrorTitle-plural"> 
-            <source>You have {0} sync errors</source> 
-            <extracomment>Title in the Windows information banner when there are multiple sync errors; {0} is the error count.</extracomment> 
-            <translation>Masz {0} błędów synchronizacji</translation> 
-        </message> 
-        <message id="winStorageMissingDiskDescription"> 
-            <source>kDrive cannot access disk %1
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <extracomment>Description shown when a storage disk is missing or inaccessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>kDrive nie może uzyskać dostępu do dysku %1
-Upewnij się, że jest podłączony,
-odblokowany i dostępny z Twojego komputera.</translation> 
-        </message> 
-        <message id="winStorageMissingDiskTitle"> 
-            <source>Storage disk %1 is not accessible</source> 
-            <extracomment>Title shown when a storage disk is not accessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>Dysk pamięci %1 jest niedostępny</translation> 
-        </message> 
-        <message numerus="yes" id="winbuttonRemoveFileExclusionRule"> 
-            <source>Remove</source> 
-            <extracomment>Button to remove a single selected file exclusion rule from the exclusion list.</extracomment> 
-            <translation>
-                <numerusform>Usuń</numerusform> 
-                <numerusform>Usuń (%1 reguły)</numerusform> 
-            </translation>
-        </message> 
-        <message id="linuxSettingsCheckingUpdates">
-            <source>Checking for updates…</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Sprawdzanie aktualizacji…</translation>
-        </message>
-        <message id="linuxSettingsSaveError">
-            <source>Unable to save this setting. Please try again.</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Nie udało się zapisać tego ustawienia. Spróbuj ponownie.</translation>
-        </message>
-        <message id="linuxSettingsUpdateUnavailable">
-            <source>Unable to check for updates</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Nie można sprawdzić aktualizacji</translation>
-        </message>
-    </context> 
-    <context>
-        <name></name> 
-        <message id="applyingChange"> 
-            <source>Applying change…</source> 
-            <translation>Stosowanie zmiany…</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2893,6 +2037,29 @@ odblokowany i dostępny z Twojego komputera.</translation>
         <message id="buttonOpenParentFolder"> 
             <source>Open parent folder</source> 
             <translation>Otwórz folder nadrzędny</translation> 
+        </message> 
+    </context> 
+    <context>
+        <name></name> 
+        <message id="buttonSaveAnyway"> 
+            <source>Save anyway</source> 
+            <extracomment>Primary action that bypasses the reachability check.</extracomment> 
+            <translation>Zapisz mimo to</translation> 
+        </message> 
+        <message id="proxyConnectionFailedDescription"> 
+            <source>The connection to the proxy server could not be established.</source> 
+            <extracomment>Dialog description.</extracomment> 
+            <translation>Nie udało się nawiązać połączenia z serwerem proxy.</translation> 
+        </message> 
+        <message id="proxyConnectionFailedTitle"> 
+            <source>Unable to connect to the proxy</source> 
+            <extracomment>Dialog title.</extracomment> 
+            <translation>Nie można połączyć się z serwerem proxy</translation> 
+        </message> 
+        <message id="proxySaveAnywayQuestion"> 
+            <source>Do you still want to save these settings?</source> 
+            <extracomment>Emphasized confirmation question.</extracomment> 
+            <translation>Czy mimo to chcesz zapisać te ustawienia?</translation> 
         </message> 
     </context> 
     <context>
@@ -2934,20 +2101,6 @@ Jeśli problem będzie się powtarzać, skontaktuj się z naszym wsparciem, doł
     </context> 
     <context>
         <name></name> 
-        <message id="deleteCancelErrorTitle"> 
-            <source>Deletion canceled</source> 
-            <translation>Usuwanie anulowane</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="duplicateNamesErrorTitle"> 
-            <source>Duplicate names</source> 
-            <translation>Zduplikowane nazwy</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errCreateCancelDescription"> 
             <source>You do not have the required permissions to add a %1 to this location.
 Request access from the owner or administrator.</source> 
@@ -2971,13 +2124,6 @@ Poproś właściciela lub administratora o dostęp.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="errDuplicateNamesDescription"> 
-            <source>A file or folder with this name already exists.</source> 
-            <translation>Plik lub folder o tej nazwie już istnieje.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errEditCancelDescription"> 
             <source>You do not have the rights to edit this file.
 The original version has been kept and your edit has been saved in a separate file with “conflict” in its name. Request access from the owner or administrator.</source> 
@@ -2997,13 +2143,6 @@ Oryginalna wersja została zachowana, a Twoja edycja została zapisana w osobnym
         <message id="errExcludedByTemplateDescription"> 
             <source>An exclusion rule is preventing this %1 from being synced.</source> 
             <translation>Reguła wykluczenia uniemożliwia synchronizację tego %1.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="errFileExistsDescription"> 
-            <source>A file with this name already exists.</source> 
-            <translation>Plik o tej nazwie już istnieje.</translation> 
         </message> 
     </context> 
     <context>
@@ -3066,13 +2205,6 @@ Twoje zmiany zostaną zsynchronizowane później.</translation>
     </context> 
     <context>
         <name></name> 
-        <message id="labelKDriveVersion"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="largeFolderRecommendation"> 
             <source>The full folder is large.
 To speed up the upload, we recommend sending only the last kDrive session.</source> 
@@ -3085,51 +2217,27 @@ Aby przyspieszyć przesyłanie, zalecamy wysłanie tylko ostatniej sesji kDrive.
         </message> 
     </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogDescription">
-            <source>Your files will stop syncing until the next time you open the application.</source>
-            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment>
-            <translation>Synchronizacja plików zostanie przerwana do czasu ponownego uruchomienia aplikacji.</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="logsUploadCanceled"> 
+            <source>The debug folder upload was canceled.</source> 
+            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
+            <translation>Wysyłanie folderu debugowania zostało anulowane.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogTitle">
-            <source>Do you really want to quit kDrive?</source>
-            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment>
-            <translation>Czy na pewno chcesz zamknąć kDrive?</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogDescription"> 
+            <source>Your files will stop syncing until the next time you open the application.</source> 
+            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment> 
+            <translation>Synchronizacja plików zostanie przerwana do czasu ponownego uruchomienia aplikacji.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="logsUploadCanceled">
-            <source>The debug folder upload was canceled.</source>
-            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment>
-            <translation>Wysyłanie folderu debugowania zostało anulowane.</translation>
-        </message>
-        <message id="logsUploadSuccess">
-            <source>The debug folder was successfully sent to Infomaniak Support.</source>
-            <translation>Folder debugowania został pomyślnie wysłany do działu wsparcia Infomaniak.</translation>
-        </message>
-        <message id="buttonSaveAnyway">
-            <source>Save anyway</source>
-            <extracomment>Primary action that bypasses the reachability check.</extracomment>
-            <translation>Zapisz mimo to</translation>
-        </message>
-        <message id="proxyConnectionFailedDescription">
-            <source>The connection to the proxy server could not be established.</source>
-            <extracomment>Dialog description.</extracomment>
-            <translation>Nie udało się nawiązać połączenia z serwerem proxy.</translation>
-        </message>
-        <message id="proxyConnectionFailedTitle">
-            <source>Unable to connect to the proxy</source>
-            <extracomment>Dialog title.</extracomment>
-            <translation>Nie można połączyć się z serwerem proxy</translation>
-        </message>
-        <message id="proxySaveAnywayQuestion">
-            <source>Do you still want to save these settings?</source>
-            <extracomment>Emphasized confirmation question.</extracomment>
-            <translation>Czy mimo to chcesz zapisać te ustawienia?</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogTitle"> 
+            <source>Do you really want to quit kDrive?</source> 
+            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment> 
+            <translation>Czy na pewno chcesz zamknąć kDrive?</translation> 
+        </message> 
+    </context> 
 </TS>

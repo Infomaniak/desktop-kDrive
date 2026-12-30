@@ -176,6 +176,7 @@ void CommService::registerSyncHandlers(SignalDispatcher &dispatcher) {
         CommonUtility::readValueFromStruct(params, msgParamSyncDbId, syncDbId);
         CommonUtility::readValueFromStruct(params, msgParamSyncStatus, runtimeInfo.status);
         CommonUtility::readValueFromStruct(params, msgParamSyncStep, runtimeInfo.step);
+        CommonUtility::readValueFromStruct(params, msgParamNbItems, runtimeInfo.nbManagedItems);
 
         const Poco::DynamicStruct progressStruct = params[msgParamSyncProgress].extract<Poco::DynamicStruct>();
         CommonUtility::readValueFromStruct(progressStruct, msgParamCurrentFile, runtimeInfo.currentFile);

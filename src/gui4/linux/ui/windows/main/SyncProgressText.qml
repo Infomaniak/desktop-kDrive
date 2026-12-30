@@ -27,12 +27,11 @@ QtObject {
     readonly property string text: {
         switch (root.progress.phase) {
         case SyncProgressState.Exploring:
-            return qsTrId("syncStatusExploring")
+            return qsTrId("syncStatusExploring").arg(root.progress.listedItems.toLocaleString(Qt.locale(Qt.uiLanguage), "f", 0))
         case SyncProgressState.Analysing:
             return qsTrId("syncStatusAnalysing")
         case SyncProgressState.Propagating:
-            return (root.progress.completedItems === 1 ? qsTrId("syncStatusPropagating")
-                                                       : qsTrId("syncStatusPropagating-plural"))
+            return qsTrId("syncStatusPropagating", root.progress.completedItems)
                 .arg(root.progress.completedItems)
                 .arg(root.progress.totalItems)
         default:

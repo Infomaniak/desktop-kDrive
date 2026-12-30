@@ -4,27 +4,18 @@
  Loco xml export: Qt framework TS file (LEGACY)
  Project: kDrive Desktop
  Locale: el, Greek
+ Tagged: linux
  Exported by: Romain Galland
- Exported at: Tue, 25 Aug 2026 14:05:49 +0200 
+ Exported at: Thu, 17 Dec 2026 15:24:54 +0100 
 --> 
 <TS version="2.1" sourcelanguage="en" language="el"> 
     <context>
         <name></name> 
-        <message id="aboutAppVersionCopyright"> 
-            <source>Version %1.%2
-© 2019-%3 Infomaniak Network SA -</source> 
-            <translation>Version %1.%2
-© 2019-%3 Infomaniak Network SA -</translation> 
-        </message> 
         <message id="aboutAppVersionCopyrightMac"> 
             <source>Version %1 (build %2)
 © 2019-%3 Infomaniak Network SA</source> 
             <translation>Έκδοση %1 (build %2)
 © 2019-%3 Infomaniak Network SA</translation> 
-        </message> 
-        <message id="aboutButton"> 
-            <source>About</source> 
-            <translation>Σχετικά</translation> 
         </message> 
         <message id="aboutKDrive"> 
             <source>About kDrive</source> 
@@ -37,10 +28,6 @@
         <message id="aboutQtNotice"> 
             <source>kDrive uses Qt %1 under the LGPL v3 and GPL v3 licenses.</source> 
             <translation>Το kDrive χρησιμοποιεί το Qt %1 με τις άδειες LGPL v3 και GPL v3.</translation> 
-        </message> 
-        <message id="accessibilityActivityTypePicker"> 
-            <source>Visible activities</source> 
-            <translation>Ορατές δραστηριότητες</translation> 
         </message> 
         <message id="accessibilityBack"> 
             <source>Back</source> 
@@ -57,19 +44,15 @@
         </message> 
         <message id="accessibilitySearchClear"> 
             <source>Clear search</source> 
-            <translation>Clear search</translation> 
+            <translation>Καθαρισμός αναζήτησης</translation> 
         </message> 
         <message id="accessibilitySearchSheetLabel"> 
             <source>Search your files</source> 
-            <translation>Search your files</translation> 
+            <translation>Αναζήτηση στα αρχεία σας</translation> 
         </message> 
         <message id="accessibilitySearching"> 
             <source>Searching…</source> 
-            <translation>Searching…</translation> 
-        </message> 
-        <message id="accessibilitySelectSynchroMode"> 
-            <source>Select a synchronization mode</source> 
-            <translation>Επιλογή λειτουργίας συγχρονισμού</translation> 
+            <translation>Αναζήτηση σε εξέλιξη…</translation> 
         </message> 
         <message id="activitiesTitleIdle"> 
             <source>Synchronization complete</source> 
@@ -95,61 +78,25 @@
             <source>All activities</source> 
             <translation>Όλες οι δραστηριότητες</translation> 
         </message> 
-        <message id="activitiesTypeMyActivity"> 
-            <source>My activity only</source> 
-            <translation>Μόνο η δική μου δραστηριότητα</translation> 
-        </message> 
         <message id="activitiesTypeThisComputer"> 
             <source>Activities from this computer</source> 
             <translation>Δραστηριότητες από αυτόν τον υπολογιστή</translation> 
-        </message> 
-        <message id="activityInstructionGetLabel"> 
-            <source>Imported</source> 
-            <translation>Εισήχθη</translation> 
-        </message> 
-        <message id="activityInstructionGetWithTimeLabel"> 
-            <source>Imported %1</source> 
-            <translation>Εισήχθη %1</translation> 
-        </message> 
-        <message id="activityInstructionIgnoreLabel"> 
-            <source>Ignored</source> 
-            <translation>Αγνοημένος</translation> 
-        </message> 
-        <message id="activityInstructionMoveLabel"> 
-            <source>Moved</source> 
-            <translation>Μετακινήθηκε</translation> 
         </message> 
         <message id="activityInstructionMoveWithTimeLabel"> 
             <source>Moved %1</source> 
             <translation>Μετακινήθηκε %1</translation> 
         </message> 
-        <message id="activityInstructionPutLabel"> 
-            <source>Added</source> 
-            <translation>Προστέθηκε</translation> 
-        </message> 
         <message id="activityInstructionPutWithTimeLabel"> 
             <source>Added %1</source> 
             <translation>Προστέθηκε %1</translation> 
-        </message> 
-        <message id="activityInstructionRemoveLabel"> 
-            <source>Moved to trash</source> 
-            <translation>Μετακινήθηκε στα απορρίμματα</translation> 
         </message> 
         <message id="activityInstructionRemoveWithTimeLabel"> 
             <source>Moved to the trash %1</source> 
             <translation>Τοποθετήθηκε στον κάδο %1</translation> 
         </message> 
-        <message id="activityInstructionRenameLabel"> 
-            <source>Renamed</source> 
-            <translation>Μετονομάστηκε</translation> 
-        </message> 
         <message id="activityInstructionRenameWithTimeLabel"> 
             <source>Renamed %1</source> 
             <translation>Μετονομάστηκε %1</translation> 
-        </message> 
-        <message id="activityInstructionUpdateLabel"> 
-            <source>Modified</source> 
-            <translation>Τροποποιημένο</translation> 
         </message> 
         <message id="activityInstructionUpdateWithTimeLabel"> 
             <source>Modified %1</source> 
@@ -193,17 +140,13 @@ You can access your advanced syncs from the drive picker on the home page.</sour
             <source>Advanced sync</source> 
             <translation>Προηγμένος συγχρονισμός</translation> 
         </message> 
-        <message id="appToExclude"> 
-            <source>App to exclude</source> 
-            <translation>Εφαρμογή προς εξαίρεση</translation> 
-        </message> 
         <message id="appUpToDate"> 
             <source>The application is up to date</source> 
             <translation>Η εφαρμογή είναι ενημερωμένη</translation> 
         </message> 
         <message id="autoCleanupLogsDescription"> 
-            <source>Deletes logs older than 7 days to save disk space.</source> 
-            <translation>Διαγράφει αρχεία καταγραφής παλαιότερα από 7 ημέρες για εξοικονόμηση χώρου στο δίσκο.</translation> 
+            <source>Deletes logs older than 31 days to save disk space.</source> 
+            <translation>Διαγράφει αρχεία καταγραφής παλαιότερα από 31 ημέρες για εξοικονόμηση χώρου στο δίσκο.</translation> 
         </message> 
         <message id="autoCleanupLogsSetting"> 
             <source>Automatic cleanup</source> 
@@ -217,16 +160,6 @@ You can access your advanced syncs from the drive picker on the home page.</sour
             <source>Only available when kDrive runs from an AppImage stored in a writable folder.</source> 
             <translation>Διαθέσιμο μόνο όταν το kDrive εκτελείται από ένα AppImage σε φάκελο με δικαίωμα εγγραφής.</translation> 
         </message> 
-        <message id="availableOffline"> 
-            <source>Available offline</source> 
-            <translation>Διαθέσιμο εκτός σύνδεσης</translation> 
-        </message> 
-        <message id="availableOfflineDescription"> 
-            <source>Your files are copied to your computer.
-You can open them at any time, even without an internet connection.</source> 
-            <translation>Τα αρχεία σας αντιγράφονται στον υπολογιστή σας.
-Μπορείτε να τα ανοίξετε ανά πάσα στιγμή, ακόμα και χωρίς σύνδεση στο διαδίκτυο.</translation> 
-        </message> 
         <message id="backErrorDriveAsleepDescription"> 
             <source>You can wake it up from the web interface.</source> 
             <translation>Μπορείτε να το αφυπνίσετε από τη διαδικτυακή διεπαφή.</translation> 
@@ -238,15 +171,6 @@ You can open them at any time, even without an internet connection.</source>
         <message id="betaProgramTitle"> 
             <source>Join the beta program</source> 
             <translation>Εγγραφή στο πρόγραμμα beta</translation> 
-        </message> 
-        <message id="browserSignInInstruction"> 
-            <source>Your browser should open automatically to complete the sign-in. Once signed in, you will be automatically returned to kDrive.</source> 
-            <extracomment>Instruction shown during sign-in when waiting for browser-based authentication to complete.</extracomment> 
-            <translation>Το πρόγραμμα περιήγησής σας θα ανοίξει αυτόματα για να ολοκληρώσετε τη σύνδεση. Μόλις συνδεθείτε, θα επιστρέψετε αυτόματα στο kDrive.</translation> 
-        </message> 
-        <message id="buttonActivateOfflineSync"> 
-            <source>Enable offline sync</source> 
-            <translation>Ενεργοποίηση συγχρονισμού εκτός σύνδεσης</translation> 
         </message> 
         <message id="buttonAddAdvancedSync"> 
             <source>Sync a folder</source> 
@@ -268,10 +192,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Apply to %1 files</source> 
             <translation>Εφαρμογή σε %1 αρχεία</translation> 
         </message> 
-        <message id="buttonAskForAccess"> 
-            <source>Request access</source> 
-            <translation>Αίτηση πρόσβασης</translation> 
-        </message> 
         <message id="buttonCancel"> 
             <source>Cancel</source> 
             <translation>Άκυρο</translation> 
@@ -280,38 +200,13 @@ You can open them at any time, even without an internet connection.</source>
             <source>Change folder</source> 
             <translation>Αλλαγή φακέλου</translation> 
         </message> 
-        <message id="buttonChangeToOffline"> 
-            <source>Store offline</source> 
-            <translation>Αποθήκευση εκτός σύνδεσης</translation> 
-        </message> 
-        <message id="buttonChangeToOnline"> 
-            <source>Store online</source> 
-            <translation>Αποθήκευση online</translation> 
-        </message> 
-        <message id="buttonChangeUser"> 
-            <source>Switch user</source> 
-            <translation>Εναλλαγή χρήστη</translation> 
-        </message> 
         <message id="buttonClose"> 
             <source>Close</source> 
             <translation>Κλείσιμο</translation> 
         </message> 
-        <message id="buttonCloseDoNotAskAgain"> 
-            <source>Close and don’t ask again</source> 
-            <translation>Κλείσιμο και να μην ερωτηθεί ξανά</translation> 
-        </message> 
-        <message id="buttonCloseKDrive"> 
-            <source>Close kDrive</source> 
-            <extracomment>Button to quit the kDrive application entirely.</extracomment> 
-            <translation>Κλείσιμο kDrive</translation> 
-        </message> 
         <message id="buttonConfigure"> 
             <source>Configure</source> 
             <translation>Διαμόρφωση</translation> 
-        </message> 
-        <message id="buttonConfirm"> 
-            <source>Confirm</source> 
-            <translation>Επιβεβαίωση</translation> 
         </message> 
         <message id="buttonConnect"> 
             <source>Sign in</source> 
@@ -351,10 +246,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Create a new sync</source> 
             <translation>Δημιουργία νέου συγχρονισμού</translation> 
         </message> 
-        <message id="buttonCustomLocation"> 
-            <source>Custom location</source> 
-            <translation>Προσαρμοσμένη τοποθεσία</translation> 
-        </message> 
         <message id="buttonDeleteAndSave"> 
             <source>Delete and save</source> 
             <translation>Διαγραφή και αποθήκευση</translation> 
@@ -375,10 +266,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Enable</source> 
             <translation>Ενεργοποίηση</translation> 
         </message> 
-        <message id="buttonEnableInSettings"> 
-            <source>Enable in Windows settings</source> 
-            <translation>Ενεργοποίηση στις ρυθμίσεις των Windows</translation> 
-        </message> 
         <message id="buttonErrorResolutionTip"> 
             <source>Understand the issue</source> 
             <translation>Κατανόηση του ζητήματος</translation> 
@@ -387,10 +274,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Share an idea</source> 
             <translation>Κοινοποίηση ιδέας</translation> 
         </message> 
-        <message id="buttonFinishInstallation"> 
-            <source>Finish installation</source> 
-            <translation>Ολοκλήρωση εγκατάστασης</translation> 
-        </message> 
         <message id="buttonFixErrors"> 
             <source>Fix errors</source> 
             <translation>Διόρθωση σφαλμάτων</translation> 
@@ -398,10 +281,6 @@ You can open them at any time, even without an internet connection.</source>
         <message id="buttonHelpdesk"> 
             <source>Support</source> 
             <translation>Υποστήριξη</translation> 
-        </message> 
-        <message id="buttonKDriveIsActivated"> 
-            <source>I’ve activated kDrive</source> 
-            <translation>Έχω ενεργοποιήσει το kDrive</translation> 
         </message> 
         <message id="buttonKDriveOnline"> 
             <source>kDrive online</source> 
@@ -445,10 +324,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Open debug folder</source> 
             <translation>Άνοιγμα φακέλου εντοπισμού σφαλμάτων</translation> 
         </message> 
-        <message id="buttonOpenExplorer"> 
-            <source>Open Explorer</source> 
-            <translation>Άνοιγμα Εξερευνητή</translation> 
-        </message> 
         <message id="buttonOpenFile"> 
             <source>Open the file</source> 
             <extracomment>Button or tooltip that opens a file in its default application. In the conflict version selection dialog, it opens the local copy of the conflicted file to compare it with the online version.</extracomment> 
@@ -458,18 +333,10 @@ You can open them at any time, even without an internet connection.</source>
             <source>Open folder</source> 
             <translation>Άνοιγμα φακέλου</translation> 
         </message> 
-        <message id="buttonOpenInBrowser"> 
-            <source>Open in browser</source> 
-            <translation>Άνοιγμα στο πρόγραμμα περιήγησης</translation> 
-        </message> 
         <message id="buttonOpenInExplorer"> 
             <source>Open in Explorer</source> 
             <extracomment>Button to reveal the selected item in Windows Explorer.</extracomment> 
             <translation>Άνοιγμα στον Εξερευνητή</translation> 
-        </message> 
-        <message id="buttonOpenInFinder"> 
-            <source>Open in Finder</source> 
-            <translation>Άνοιγμα στο Finder</translation> 
         </message> 
         <message id="buttonOpenInKDrive"> 
             <source>Open in kDrive Web</source> 
@@ -499,10 +366,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Refresh</source> 
             <translation>Ανανέωση</translation> 
         </message> 
-        <message id="buttonReleaseNotes"> 
-            <source>Release notes</source> 
-            <translation>Σημειώσεις έκδοσης</translation> 
-        </message> 
         <message id="buttonRemove"> 
             <source>Remove</source> 
             <translation>Κατάργηση</translation> 
@@ -526,17 +389,9 @@ You can open them at any time, even without an internet connection.</source>
             <source>Restart</source> 
             <translation>Επανεκκίνηση</translation> 
         </message> 
-        <message id="buttonRestartSignIn"> 
-            <source>Restart sign-in</source> 
-            <translation>Επανεκκίνηση σύνδεσης</translation> 
-        </message> 
         <message id="buttonRestartSync"> 
             <source>Resume sync</source> 
             <translation>Συνέχιση συγχρονισμού</translation> 
-        </message> 
-        <message id="buttonRestartSynchro"> 
-            <source>Restart sync</source> 
-            <translation>Επανεκκίνηση συγχρονισμού</translation> 
         </message> 
         <message id="buttonRestore"> 
             <source>Restore</source> 
@@ -554,10 +409,6 @@ You can open them at any time, even without an internet connection.</source>
         <message id="buttonSave"> 
             <source>Save</source> 
             <translation>Αποθήκευση</translation> 
-        </message> 
-        <message id="buttonSaveMyChoices"> 
-            <source>Save my choices</source> 
-            <translation>Αποθήκευση των επιλογών μου</translation> 
         </message> 
         <message id="buttonSearch"> 
             <source>Search</source> 
@@ -607,14 +458,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Show options</source> 
             <translation>Εμφάνιση επιλογών</translation> 
         </message> 
-        <message id="buttonSignOut"> 
-            <source>Sign out</source> 
-            <translation>Αποσύνδεση</translation> 
-        </message> 
-        <message id="buttonStart"> 
-            <source>Start</source> 
-            <translation>Έναρξη</translation> 
-        </message> 
         <message id="buttonStartConflictsResolution"> 
             <source>Start version selection</source> 
             <translation>Έναρξη επιλογής εκδόσεων</translation> 
@@ -623,21 +466,9 @@ You can open them at any time, even without an internet connection.</source>
             <source>Get started for free</source> 
             <translation>Ξεκινήστε δωρεάν</translation> 
         </message> 
-        <message id="buttonSynchronizeOffline"> 
-            <source>Sync offline</source> 
-            <translation>Συγχρονισμός εκτός σύνδεσης</translation> 
-        </message> 
-        <message id="buttonUpdateNow"> 
-            <source>Update now</source> 
-            <translation>Ενημέρωση τώρα</translation> 
-        </message> 
         <message id="buttonUpdateSubscription"> 
             <source>Update subscription</source> 
             <translation>Ενημέρωση συνδρομής</translation> 
-        </message> 
-        <message id="buttonUpgradeOffer"> 
-            <source>Upgrade</source> 
-            <translation>Αναβάθμιση</translation> 
         </message> 
         <message id="buttonUpgradeSubscription"> 
             <source>Upgrade my subscription</source> 
@@ -676,10 +507,6 @@ You can open them at any time, even without an internet connection.</source>
             <source>Search for a file</source> 
             <translation>Αναζήτηση αρχείου</translation> 
         </message> 
-        <message id="copyingLink"> 
-            <source>Copying Link…</source> 
-            <translation>Αντιγραφή συνδέσμου…</translation> 
-        </message> 
         <message id="creatingShareLink"> 
             <source>Creating share link…</source> 
             <translation>Δημιουργία συνδέσμου κοινής χρήσης…</translation> 
@@ -712,10 +539,6 @@ The source code of this application can be verified, the information collected i
             <source>Debug logs</source> 
             <translation>Αρχεία καταγραφής εντοπισμού σφαλμάτων</translation> 
         </message> 
-        <message id="defaultExclusionAppListDescription"> 
-            <source>These apps are ignored by default and cannot be modified.</source> 
-            <translation>Αυτές οι εφαρμογές αγνοούνται από προεπιλογή και δεν μπορούν να τροποποιηθούν.</translation> 
-        </message> 
         <message id="defaultExclusionFileListDescription"> 
             <source>These files are excluded by default and cannot be modified.</source> 
             <translation>Αυτά τα αρχεία εξαιρούνται από προεπιλογή και δεν μπορούν να τροποποιηθούν.</translation> 
@@ -727,18 +550,6 @@ The source code of this application can be verified, the information collected i
         <message id="dialogDataErrorSyncDirChangeDescription"> 
             <source>In these situations, a new sync is required to continue using kDrive correctly.</source> 
             <translation>Σε αυτές τις περιπτώσεις, απαιτείται νέος συγχρονισμός για να συνεχίσετε να χρησιμοποιείτε σωστά το kDrive.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderDescription"> 
-            <source>Please select an empty folder that is not at the root of a drive.
-
-This folder must not be included in another sync folder and must not contain a sync subfolder.</source> 
-            <translation>Επιλέξτε έναν κενό φάκελο που δεν βρίσκεται στη ρίζα μιας μονάδας δίσκου.
-
-Αυτός ο φάκελος δεν πρέπει να περιλαμβάνεται σε άλλον φάκελο συγχρονισμού και δεν πρέπει να περιέχει υποφάκελο συγχρονισμού.</translation> 
-        </message> 
-        <message id="dialogDriveSetupInvalidFolderTitle"> 
-            <source>This folder cannot be selected</source> 
-            <translation>Αυτός ο φάκελος δεν μπορεί να επιλεγεί</translation> 
         </message> 
         <message numerus="yes" id="dialogExcludedFoldersDeletionDescription"> 
             <source>You can still access it online on kDrive, or sync it again later.</source> 
@@ -753,10 +564,6 @@ This folder must not be included in another sync folder and must not contain a s
                 <numerusform>%n φάκελος θα διαγραφεί από αυτόν τον υπολογιστή</numerusform> 
                 <numerusform>%n φάκελοι θα διαγραφούν από αυτόν τον υπολογιστή</numerusform> 
             </translation>
-        </message> 
-        <message id="dialogNewExclusionRulePrimaryButton"> 
-            <source>Add a rule</source> 
-            <translation>Προσθήκη κανόνα</translation> 
         </message> 
         <message id="dialogNewExclusionRuleTitle"> 
             <source>Add an exclusion rule</source> 
@@ -792,34 +599,6 @@ Before continuing, make sure all your files are up to date and fully synced.</so
             <source>Remove sync?</source> 
             <translation>Κατάργηση συγχρονισμού;</translation> 
         </message> 
-        <message id="dialogSyncModeChangeErrorContent"> 
-            <source>The sync mode change was canceled.
-
-The current sync remains unchanged. However, if abnormal behavior occurs, you may need to delete and recreate the sync to restore proper operation.</source> 
-            <translation>Η αλλαγή λειτουργίας συγχρονισμού ακυρώθηκε.
-
-Ο τρέχων συγχρονισμός παραμένει αμετάβλητος. Ωστόσο, εάν παρουσιαστεί ανώμαλη συμπεριφορά, ίσως χρειαστεί να διαγράψετε και να δημιουργήσετε ξανά τον συγχρονισμό για να αποκαταστήσετε τη σωστή λειτουργία.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeErrorTitle"> 
-            <source>An error occurred</source> 
-            <translation>Παρουσιάστηκε σφάλμα</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningContent"> 
-            <source>This operation may take some time depending on the size of your data. If it fails, a full re-sync of the drive may be required.
-
-Before continuing, make sure all your files are up to date and synced.
-
-Do not close the application during the process.</source> 
-            <translation>Αυτή η λειτουργία ενδέχεται να χρειαστεί κάποιο χρόνο ανάλογα με το μέγεθος των δεδομένων σας. Εάν αποτύχει, ίσως απαιτηθεί πλήρης επανασυγχρονισμός της μονάδας.
-
-Πριν συνεχίσετε, βεβαιωθείτε ότι όλα τα αρχεία σας είναι ενημερωμένα και συγχρονισμένα.
-
-Μην κλείσετε την εφαρμογή κατά τη διάρκεια της διαδικασίας.</translation> 
-        </message> 
-        <message id="dialogSyncModeChangeWarningTitle"> 
-            <source>Change sync mode?</source> 
-            <translation>Αλλαγή λειτουργίας συγχρονισμού;</translation> 
-        </message> 
         <message id="dialogSystemErrorSyncDirAccessErrorDescription"> 
             <source>Here is how to restore sync:</source> 
             <translation>Δείτε πώς να αποκαταστήσετε τον συγχρονισμό:</translation> 
@@ -832,17 +611,9 @@ Do not close the application during the process.</source>
             <source>Reconnect it to resume sync.</source> 
             <translation>Συνδέστε τον ξανά για να συνεχίσετε τον συγχρονισμό.</translation> 
         </message> 
-        <message id="disableNotificationsSetting"> 
-            <source>Disable notifications</source> 
-            <translation>Απενεργοποίηση ειδοποιήσεων</translation> 
-        </message> 
         <message id="doNotJoin"> 
             <source>Don’t join</source> 
             <translation>Χωρίς εγγραφή</translation> 
-        </message> 
-        <message id="downloadAppUrl"> 
-            <source>https://www.infomaniak.com/en/apps/download-kdrive</source> 
-            <translation>https://www.infomaniak.com/en/apps/download-kdrive</translation> 
         </message> 
         <message id="driveAccessDeniedErrorDescription"> 
             <source>You do not have permission to access this kDrive.
@@ -882,16 +653,6 @@ Contact your administrator to reactivate the service.</source>
             <source>You have been signed out</source> 
             <translation>Αποσυνδεθήκατε</translation> 
         </message> 
-        <message id="driveLoggingErrorUserMismatchDescription"> 
-            <source>The account used for this connection does not match the one for this kDrive.
-Please sign in again with the correct email address %1</source> 
-            <translation>Ο λογαριασμός που χρησιμοποιήθηκε για αυτή τη σύνδεση δεν αντιστοιχεί στον λογαριασμό αυτού του kDrive.
-Συνδεθείτε ξανά με τη σωστή διεύθυνση email %1</translation> 
-        </message> 
-        <message id="driveLoggingErrorUserMismatchTitle"> 
-            <source>This account does not match</source> 
-            <translation>Αυτός ο λογαριασμός δεν αντιστοιχεί</translation> 
-        </message> 
         <message id="driveWakingUpErrorDescription"> 
             <source>kDrive is waking up… this may take a few moments.</source> 
             <translation>Το kDrive αφυπνίζεται… αυτό μπορεί να χρειαστεί μερικές στιγμές.</translation> 
@@ -899,14 +660,6 @@ Please sign in again with the correct email address %1</source>
         <message id="driveWakingUpErrorTitle"> 
             <source>kDrive is waking up</source> 
             <translation>Το kDrive αφυπνίζεται</translation> 
-        </message> 
-        <message id="enableBackgroundActivityDescription"> 
-            <source>kDrive must remain active in your Mac’s settings to update your files.</source> 
-            <translation>Το kDrive πρέπει να παραμείνει ενεργό στις ρυθμίσεις του Mac σας για να ενημερώνονται τα αρχεία σας.</translation> 
-        </message> 
-        <message id="enableBackgroundActivityTitle"> 
-            <source>Reactivate kDrive to continue</source> 
-            <translation>Επανενεργοποιήστε το kDrive για να συνεχίσετε</translation> 
         </message> 
         <message id="enableDebugLogDescription"> 
             <source>Record diagnostic information on my computer.</source> 
@@ -916,25 +669,9 @@ Please sign in again with the correct email address %1</source>
             <source>Enable debug logging</source> 
             <translation>Ενεργοποίηση καταγραφής εντοπισμού σφαλμάτων</translation> 
         </message> 
-        <message id="enterPasswordPlaceholder"> 
-            <source>Enter your password</source> 
-            <translation>Εισαγάγετε τον κωδικό πρόσβασής σας</translation> 
-        </message> 
-        <message id="errCaseDescription"> 
-            <source>Another %1 with a name differing only in upper/lower case already exists in this folder. This type of name is not supported by the kDrive application. Rename one of the %2 in kDrive online to synchronize it on your device.</source> 
-            <translation>Ένα άλλο %1 του οποίου το όνομα διαφέρει μόνο στα κεφαλαία/μικρά γράμματα υπάρχει ήδη σε αυτόν το φάκελο. Αυτός ο τύπος ονόματος δεν υποστηρίζεται από την εφαρμογή kDrive Windows. Μετονομάστε έναν από τους φακέλους %2 από το kDrive online, ώστε να μπορείτε να τον συγχρονίσετε στον υπολογιστή σας.</translation> 
-        </message> 
-        <message id="errCaseTitle"> 
-            <source>Case-sensitive name conflict</source> 
-            <translation>Συγκρουόμενα ονόματα, ευαίσθητα στην πεζότητα</translation> 
-        </message> 
         <message id="errDialogConfigChangedTitle"> 
             <source>A change was detected in your configuration</source> 
             <translation>Εντοπίστηκε αλλαγή στη διαμόρφωσή σας</translation> 
-        </message> 
-        <message id="errDialogInvalidSyncSyncDirAccessDescription"> 
-            <source>In these situations, a new sync may be required to continue using kDrive correctly.</source> 
-            <translation>Σε αυτές τις περιπτώσεις, ενδέχεται να απαιτείται νέος συγχρονισμός για να συνεχίσετε να χρησιμοποιείτε σωστά το kDrive.</translation> 
         </message> 
         <message id="errDialogLocalFileAccessFaqLink"> 
             <source>Check the %1 to restore access</source> 
@@ -947,22 +684,6 @@ Please sign in again with the correct email address %1</source>
         <message id="errDialogSystemSyncDirDiskMissingTitle"> 
             <source>External disk disconnected</source> 
             <translation>Εξωτερικός δίσκος αποσυνδέθηκε</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsDescription"> 
-            <source>This operation may take some time depending on the amount of data to process.
-
-Do not close the application during the process.
-
-If it fails, you can easily start a full re-sync of the drive or contact our support.</source> 
-            <translation>Αυτή η λειτουργία μπορεί να χρειαστεί κάποιο χρόνο ανάλογα με την ποσότητα των δεδομένων που πρέπει να επεξεργαστούν.
-
-Μην κλείσετε την εφαρμογή κατά τη διάρκεια της διαδικασίας.
-
-Εάν αποτύχει, μπορείτε εύκολα να ξεκινήσετε έναν πλήρη επανασυγχρονισμό της μονάδας ή να επικοινωνήσετε με την υποστήριξή μας.</translation> 
-        </message> 
-        <message id="errDialogSystemUnableToStartVfsTitle"> 
-            <source>Enable offline sync</source> 
-            <translation>Ενεργοποίηση συγχρονισμού εκτός σύνδεσης</translation> 
         </message> 
         <message id="errDriveMaintenanceDescription"> 
             <source>This kDrive is temporarily unavailable due to maintenance.
@@ -1078,14 +799,6 @@ Sync will resume automatically once the connection is restored.</source>
             <source>Insufficient disk space</source> 
             <translation>Ανεπαρκής χώρος δίσκου</translation> 
         </message> 
-        <message id="errNotYetSupportedCharDescription"> 
-            <source>The name of this file contains one or more characters not yet supported by the kDrive application. Rename the file from kDrive online.</source> 
-            <translation>Το όνομα αυτού του αρχείου περιέχει έναν ή περισσότερους χαρακτήρες που δεν υποστηρίζονται ακόμα από την εφαρμογή kDrive. Μετονομάστε το αρχείο από το kDrive online.</translation> 
-        </message> 
-        <message id="errNotYetSupportedCharTitle"> 
-            <source>Unsupported character</source> 
-            <translation>Μη υποστηριζόμενος χαρακτήρας</translation> 
-        </message> 
         <message id="errPathLengthDescription"> 
             <source>The path to this %1 is too long to be synced. Rename one or more folders it is in to shorten the path.</source> 
             <translation>Η διαδρομή προς αυτό το %1 είναι πολύ μακριά για συγχρονισμό. Μετονομάστε έναν ή περισσότερους φακέλους στους οποίους βρίσκεται για να μικρύνετε τη διαδρομή.</translation> 
@@ -1102,14 +815,6 @@ Sync will resume automatically once the connection is restored.</source>
             <source>Storage limit reached</source> 
             <translation>Το όριο αποθηκευτικού χώρου συμπληρώθηκε</translation> 
         </message> 
-        <message id="errReservedNameDescription"> 
-            <source>This name is reserved by your computer’s system. Rename the %1 from kDrive online.</source> 
-            <translation>Αυτό το όνομα είναι δεσμευμένο από το σύστημα του υπολογιστή σας. Μετονομάστε το %1 από το kDrive online.</translation> 
-        </message> 
-        <message id="errReservedNameTitle"> 
-            <source>%1 name reserved</source> 
-            <translation>Το όνομα %1 είναι δεσμευμένο</translation> 
-        </message> 
         <message id="errSystemErrorSyncDirAccessErrorDescription"> 
             <source>Check the location or access rights of the folder.</source> 
             <translation>Ελέγξτε την τοποθεσία ή τα δικαιώματα πρόσβασης του φακέλου.</translation> 
@@ -1117,16 +822,6 @@ Sync will resume automatically once the connection is restored.</source>
         <message id="errSystemErrorSyncDirAccessTitle"> 
             <source>Sync folder inaccessible</source> 
             <translation>Ο φάκελος συγχρονισμού δεν είναι προσβάσιμος</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedDescription"> 
-            <source>LiteSync does not have the necessary permissions to function.
-open macOS Preferences to enable them.</source> 
-            <translation>Το LiteSync δεν έχει τα απαραίτητα δικαιώματα για να λειτουργήσει.
-ανοίξτε τις Προτιμήσεις του macOS για να τις ενεργοποιήσετε.</translation> 
-        </message> 
-        <message id="errSystemLiteSyncNotAllowedTitle"> 
-            <source>Authorization required</source> 
-            <translation>Απαιτούμενη εξουσιοδότηση</translation> 
         </message> 
         <message id="errSystemNotEnoughDiskSpaceDescription"> 
             <source>Your device’s disk space is full. Sync has been paused. Free up space to resume sync.</source> 
@@ -1148,14 +843,6 @@ open macOS Preferences to enable them.</source>
             <source>Sync folder not found</source> 
             <translation>Ο φάκελος συγχρονισμού δεν βρέθηκε</translation> 
         </message> 
-        <message id="errSystemUnableToStartVfsDescription"> 
-            <source>Lite Sync cannot start. You can continue syncing your files by enabling offline sync in the settings. Contact support if the problem persists.</source> 
-            <translation>Το Lite Sync δεν μπορεί να εκκινήσει. Μπορείτε να συνεχίσετε να συγχρονίζετε τα αρχεία σας ενεργοποιώντας τον συγχρονισμό εκτός σύνδεσης στις ρυθμίσεις. Επικοινωνήστε με την υποστήριξη εάν το πρόβλημα παραμένει.</translation> 
-        </message> 
-        <message id="errSystemUnableToStartVfsTitle"> 
-            <source>Unable to start Lite Sync</source> 
-            <translation>Αδύνατη εκκίνηση του Lite Sync</translation> 
-        </message> 
         <message id="errTmpBlacklistedDescription"> 
             <source>Syncing of this item failed. It will be retried automatically later.</source> 
             <translation>Ο συγχρονισμός αυτού του στοιχείου απέτυχε. Θα επαναληφθεί αυτόματα αργότερα.</translation> 
@@ -1164,14 +851,6 @@ open macOS Preferences to enable them.</source>
             <source>Sync temporarily failed</source> 
             <translation>Ο συγχρονισμός απέτυχε προσωρινά</translation> 
         </message> 
-        <message id="errUploadNotTerminatedDescription"> 
-            <source>The upload could not be completed. Please try again later.</source> 
-            <translation>Η μεταφόρτωση δεν μπόρεσε να ολοκληρωθεί. Δοκιμάστε ξανά αργότερα.</translation> 
-        </message> 
-        <message id="errorConnectingToXPCServer"> 
-            <source>Looks like we cannot load the app…</source> 
-            <translation>Φαίνεται ότι δεν μπορούμε να φορτώσουμε την εφαρμογή…</translation> 
-        </message> 
         <message id="errorDeletingAccount"> 
             <source>An error occurred while deleting your account.</source> 
             <translation>Παρουσιάστηκε σφάλμα κατά τη διαγραφή του λογαριασμού σας.</translation> 
@@ -1179,10 +858,6 @@ open macOS Preferences to enable them.</source>
         <message id="errorListFilesToVerifyHeader"> 
             <source>Files to verify</source> 
             <translation>Αρχεία για έλεγχο</translation> 
-        </message> 
-        <message id="errorListOthersHeader"> 
-            <source>Other</source> 
-            <translation>Άλλα</translation> 
         </message> 
         <message id="errorListSystemHeader"> 
             <source>System and permissions</source> 
@@ -1200,18 +875,6 @@ open macOS Preferences to enable them.</source>
             <source>This folder cannot be synced. Please select a different folder.</source> 
             <translation>Αυτός ο φάκελος δεν μπορεί να συγχρονιστεί. Παρακαλώ επιλέξτε έναν άλλο φάκελο.</translation> 
         </message> 
-        <message id="errorStartingInstaller"> 
-            <source>Error while trying to start the installer</source> 
-            <translation>Σφάλμα κατά την εκκίνηση του εγκαταστάτη</translation> 
-        </message> 
-        <message id="errorWhileChangingSynchroMode"> 
-            <source>Error while changing the mode of synchronization</source> 
-            <translation>Σφάλμα κατά την αλλαγή λειτουργίας συγχρονισμού</translation> 
-        </message> 
-        <message id="excludeRuleAppDescription"> 
-            <source>Block apps that might download or modify your files.</source> 
-            <translation>Αποκλείστε τις εφαρμογές που ενδέχεται να κατεβάσουν ή να τροποποιήσουν τα αρχεία σας.</translation> 
-        </message> 
         <message id="excludeRuleDescription"> 
             <source>Files matching this rule will not be synced.</source> 
             <translation>Τα αρχεία που ταιριάζουν με αυτόν τον κανόνα δεν θα συγχρονίζονται.</translation> 
@@ -1222,7 +885,7 @@ open macOS Preferences to enable them.</source>
         </message> 
         <message id="excludedFoldersLimitReached"> 
             <source>You cannot exclude more than %1 folders. Please uncheck higher-level folders.</source> 
-            <extracomment>%1 is the maximum number of excluded folders (3000).</extracomment> 
+            <extracomment>%1 is the maximum number of excluded folders.</extracomment> 
             <translation>Δεν μπορείτε να εξαιρέσετε περισσότερους από %1 φακέλους. Αποεπιλέξτε φακέλους υψηλότερου επιπέδου.</translation> 
         </message> 
         <message id="extendedLogDescription"> 
@@ -1249,26 +912,6 @@ open macOS Preferences to enable them.</source>
             <source>Help us improve kDrive</source> 
             <translation>Βοηθήστε μας να βελτιώσουμε το kDrive</translation> 
         </message> 
-        <message id="feedbackURL"> 
-            <source>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</source> 
-            <translation>https://feedback.userreport.com/652ad8f0-84c8-4a21-9e31-7a8bd7134f46</translation> 
-        </message> 
-        <message id="fileExclusionNotificationWarning"> 
-            <source>A notification informs you when a file is excluded by this rule.</source> 
-            <translation>Μια ειδοποίηση σας ενημερώνει όταν ένα αρχείο αποκλείεται από αυτόν τον κανόνα.</translation> 
-        </message> 
-        <message id="fileExistsErrorTitle"> 
-            <source>File already exists</source> 
-            <translation>Το αρχείο υπάρχει ήδη</translation> 
-        </message> 
-        <message id="fileSyncMode"> 
-            <source>File sync mode</source> 
-            <translation>Λειτουργία συγχρονισμού αρχείων</translation> 
-        </message> 
-        <message id="fileSyncModeDescription"> 
-            <source>Define how your files are stored and accessed.</source> 
-            <translation>Καθορίστε τον τρόπο αποθήκευσης και πρόσβασης στα αρχεία σας.</translation> 
-        </message> 
         <message id="filesToExclude"> 
             <source>Files to exclude</source> 
             <translation>Αρχεία για εξαίρεση</translation> 
@@ -1285,29 +928,9 @@ open macOS Preferences to enable them.</source>
             <source>Trash</source> 
             <translation>Κάδος απορριμμάτων</translation> 
         </message> 
-        <message id="forOneHour"> 
-            <source>For 1 hour</source> 
-            <translation>Για 1 ώρα</translation> 
-        </message> 
-        <message id="forOneWeek"> 
-            <source>For one week</source> 
-            <translation>Για μία εβδομάδα</translation> 
-        </message> 
-        <message id="forThreeDays"> 
-            <source>For three days</source> 
-            <translation>Για τρεις ημέρες</translation> 
-        </message> 
         <message id="greetingLabel"> 
             <source>Hello %1, %2</source> 
             <translation>Γεια σας %1, %2</translation> 
-        </message> 
-        <message id="helpKDriveName"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-        <message id="helpUrl"> 
-            <source>https://www.infomaniak.com/en/support</source> 
-            <translation>https://www.infomaniak.com/en/support</translation> 
         </message> 
         <message id="infomaniakSupport"> 
             <source>Infomaniak Support</source> 
@@ -1340,104 +963,6 @@ open macOS Preferences to enable them.</source>
                 <numerusform>Έχετε &lt;b&gt;%n σφάλματα συγχρονισμού&lt;/b&gt;</numerusform> 
             </translation>
         </message> 
-        <message id="informationBlockTmpDirAccessErrorSubtitle"> 
-            <source>We cannot access your files. Restart the application to resume sync. If the problem continues, contact support.</source> 
-            <translation>Δεν μπορούμε να αποκτήσουμε πρόσβαση στα αρχεία σας. Επανεκκινήστε την εφαρμογή για να συνεχίσετε τον συγχρονισμό. Εάν το πρόβλημα συνεχίζεται, επικοινωνήστε με την υποστήριξη.</translation> 
-        </message> 
-        <message id="informationBlockTmpDirAccessErrorTitle"> 
-            <source>Connection to kDrive interrupted</source> 
-            <translation>Διακόπηκε η σύνδεση με το kDrive</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivity"> 
-            <source>In "Background App Refresh", enable kDrive</source> 
-            <translation>Στην επιλογή «Ανανέωση εφαρμογών στο παρασκήνιο», ενεργοποιήστε το kDrive</translation> 
-        </message> 
-        <message id="instructionEnableBackgroundActivityArgument"> 
-            <source>Background App Refresh</source> 
-            <translation>Ανανέωση εφαρμογών στο παρασκήνιο</translation> 
-        </message> 
-        <message id="instructionEnableKDrive"> 
-            <source>Activate kDrive.app</source> 
-            <translation>Ενεργοποιήστε το kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveArgument"> 
-            <source>kDrive.app</source> 
-            <translation>kDrive.app</translation> 
-        </message> 
-        <message id="instructionEnableKDriveHint"> 
-            <source>You must activate kDrive.app before continuing</source> 
-            <translation>Πρέπει να ενεργοποιήσετε το kDrive.app πριν συνεχίσετε</translation> 
-        </message> 
-        <message id="instructionFullDisk"> 
-            <source>Activate kDrive and kDrive LiteSync Extension</source> 
-            <translation>Ενεργοποιήστε το kDrive και το kDrive LiteSync Extension</translation> 
-        </message> 
-        <message id="instructionFullDiskHint"> 
-            <source>You must activate authorizations before continuing</source> 
-            <translation>Πρέπει να ενεργοποιήσετε τις εξουσιοδοτήσεις πριν συνεχίσετε</translation> 
-        </message> 
-        <message id="instructionOpenLoginItems"> 
-            <source>Select Login Items &amp; Extensions</source> 
-            <translation>Επιλογή στοιχείων σύνδεσης και επεκτάσεων</translation> 
-        </message> 
-        <message id="instructionOpenLoginItemsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Στοιχεία σύνδεσης &amp; Επεκτάσεις</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurity"> 
-            <source>Go to Privacy &amp; Security &gt; Full disk access</source> 
-            <translation>Μεταβείτε στο Απόρρητο και ασφάλεια &gt; Πλήρης πρόσβαση στον δίσκο</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityArgument"> 
-            <source>Full disk access</source> 
-            <translation>Πλήρης πρόσβαση στον δίσκο</translation> 
-        </message> 
-        <message id="instructionOpenPrivacySecurityLink"> 
-            <source>Privacy &amp; Security</source> 
-            <translation>Απόρρητο και ασφάλεια</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensions"> 
-            <source>Select Login Items &amp; Extensions &gt; Endpoint Security Extensions</source> 
-            <translation>Επιλέξτε «Στοιχεία σύνδεσης &amp; Επεκτάσεις» &gt; «Επεκτάσεις ασφάλειας τερματικών συσκευών»</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgument"> 
-            <source>Endpoint Security Extensions</source> 
-            <translation>Επεκτάσεις ασφάλειας τερματικών συσκευών</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsArgumentLegacy"> 
-            <source>Security extensions</source> 
-            <translation>Επεκτάσεις ασφαλείας</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLegacy"> 
-            <source>Select Open &amp; Extensions &gt; Security extensions</source> 
-            <translation>Επιλέξτε Άνοιγμα και επεκτάσεις &gt; Επεκτάσεις ασφαλείας</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLink"> 
-            <source>Login Items &amp; Extensions</source> 
-            <translation>Στοιχεία σύνδεσης &amp; Επεκτάσεις</translation> 
-        </message> 
-        <message id="instructionOpenSecurityExtensionsLinkLegacy"> 
-            <source>Open &amp; Extensions</source> 
-            <translation>Άνοιγμα και επεκτάσεις</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettings"> 
-            <source>Open System Settings &gt; General</source> 
-            <translation>Ανοίξτε τις Ρυθμίσεις συστήματος &gt; Γενικά</translation> 
-        </message> 
-        <message id="instructionOpenSystemSettingsLink"> 
-            <source>System Settings</source> 
-            <translation>Ρυθμίσεις συστήματος</translation> 
-        </message> 
-        <message id="itemUnavailableBrowserFallback"> 
-            <source>This item is not available on this device.
-It will open in your browser.</source> 
-            <translation>Αυτό το στοιχείο δεν είναι διαθέσιμο σε αυτή τη συσκευή.
-Θα ανοίξει στο πρόγραμμα περιήγησής σας.</translation> 
-        </message> 
-        <message id="kSuiteOfferUrl"> 
-            <source>https://www.infomaniak.com/en/ksuite</source> 
-            <translation>https://www.infomaniak.com/en/ksuite</translation> 
-        </message> 
         <message id="ksuiteProBannerDescription"> 
             <source>Create and collaborate without limits</source> 
             <translation>Δημιουργία και συνεργασία χωρίς όρια</translation> 
@@ -1445,10 +970,6 @@ It will open in your browser.</source>
         <message id="labelAccessRightsModified"> 
             <source>Access rights modified</source> 
             <translation>Τα δικαιώματα πρόσβασης τροποποιήθηκαν</translation> 
-        </message> 
-        <message id="labelActivated"> 
-            <source>Enabled</source> 
-            <translation>Ενεργοποιημένο</translation> 
         </message> 
         <message id="labelAgo"> 
             <source>%1 ago</source> 
@@ -1467,14 +988,6 @@ It will open in your browser.</source>
             <source>Allow tracking</source> 
             <translation>Να επιτρέπεται η παρακολούθηση</translation> 
         </message> 
-        <message id="labelAppID"> 
-            <source>Application Identifier</source> 
-            <translation>Αναγνωριστικό εφαρμογής</translation> 
-        </message> 
-        <message id="labelApplicationName"> 
-            <source>Application Name</source> 
-            <translation>Όνομα εφαρμογής</translation> 
-        </message> 
         <message id="labelAuthor"> 
             <source>Author</source> 
             <translation>Συντάκτης</translation> 
@@ -1482,10 +995,6 @@ It will open in your browser.</source>
         <message id="labelByDefault"> 
             <source>By default</source> 
             <translation>Από προεπιλογή</translation> 
-        </message> 
-        <message id="labelBytes"> 
-            <source>B</source> 
-            <translation>B</translation> 
         </message> 
         <message id="labelChooseConflictVersion"> 
             <source>Choose which version of your files you want to keep.</source> 
@@ -1552,10 +1061,6 @@ Useful if you know the important work is online on kDrive.</source>
             <source>Date</source> 
             <translation>Ημερομηνία</translation> 
         </message> 
-        <message id="labelDeactivated"> 
-            <source>Disabled</source> 
-            <translation>Απενεργοποιημένο</translation> 
-        </message> 
         <message id="labelFAQ"> 
             <source>FAQ</source> 
             <translation>FAQ</translation> 
@@ -1596,19 +1101,9 @@ Useful if you know the important work is online on kDrive.</source>
             <source>The folder was deleted and recreated, or replaced by another folder with the same name.</source> 
             <translation>Ο φάκελος διαγράφηκε και δημιουργήθηκε εκ νέου ή αντικαταστάθηκε από άλλον φάκελο με το ίδιο όνομα.</translation> 
         </message> 
-        <message id="labelGigaBytes"> 
-            <source>GB</source> 
-            <extracomment>Unit abbreviation for gigabytes, used in file size and storage displays.</extracomment> 
-            <translation>GB</translation> 
-        </message> 
         <message id="labelJustNow"> 
-            <source>Just now</source> 
-            <translation>Μόλις τώρα</translation> 
-        </message> 
-        <message id="labelKiloBytes"> 
-            <source>KB</source> 
-            <extracomment>Unit abbreviation for kilobytes, used in file size displays.</extracomment> 
-            <translation>KB</translation> 
+            <source>just now</source> 
+            <translation>μόλις τώρα</translation> 
         </message> 
         <message id="labelLocal"> 
             <source>Local</source> 
@@ -1617,11 +1112,6 @@ Useful if you know the important work is online on kDrive.</source>
         <message id="labelManyConflictTitle"> 
             <source>%1 files have been modified both on your computer and on kDrive.</source> 
             <translation>%1 αρχεία τροποποιήθηκαν τόσο στον υπολογιστή σας όσο και στο kDrive.</translation> 
-        </message> 
-        <message id="labelMegaBytes"> 
-            <source>MB</source> 
-            <extracomment>Unit abbreviation for megabytes, used in file size displays.</extracomment> 
-            <translation>MB</translation> 
         </message> 
         <message id="labelMostRecent"> 
             <source>Most recent</source> 
@@ -1651,10 +1141,6 @@ Useful if you know the important work is online on kDrive.</source>
             <source>new sync</source> 
             <translation>νέος συγχρονισμός</translation> 
         </message> 
-        <message id="labelNoConflictsFound"> 
-            <source>No conflicts match your search</source> 
-            <translation>Καμία σύγκρουση δεν αντιστοιχεί στην αναζήτησή σας</translation> 
-        </message> 
         <message id="labelNoErrorsToFix"> 
             <source>No errors to fix</source> 
             <translation>Δεν υπάρχουν σφάλματα για διόρθωση</translation> 
@@ -1666,10 +1152,6 @@ Useful if you know the important work is online on kDrive.</source>
         <message id="labelNotifyIfFileExcluded"> 
             <source>Notify if file excluded</source> 
             <translation>Ειδοποίηση εάν το αρχείο αποκλείστηκε</translation> 
-        </message> 
-        <message id="labelOff"> 
-            <source>Off</source> 
-            <translation>Ανενεργό</translation> 
         </message> 
         <message id="labelOnline"> 
             <source>Online</source> 
@@ -1690,10 +1172,6 @@ Useful if you know the important work is online on kDrive.</source>
         <message id="labelRecommended"> 
             <source>Recommended</source> 
             <translation>Συνιστάται</translation> 
-        </message> 
-        <message id="labelRemoteAccessRightsModifiedTip"> 
-            <source>The folder may have been moved to another disk and then returned to its original location.</source> 
-            <translation>Ο φάκελος μπορεί να έχει μεταφερθεί σε άλλον δίσκο και στη συνέχεια να επιστράφηκε στην αρχική του τοποθεσία.</translation> 
         </message> 
         <message id="labelRemoteLocation"> 
             <source>Location on kDrive</source> 
@@ -1731,11 +1209,6 @@ Useful if you know the important work is online on kDrive.</source>
             <extracomment>Abbreviated unit for second used in relative timestamps.</extracomment> 
             <translation>δευτ</translation> 
         </message> 
-        <message id="labelSince"> 
-            <source>Since: %1</source> 
-            <extracomment>Label showing the start time of a synchronization pause or event; %@ is the formatted date/time.</extracomment> 
-            <translation>Από: %1</translation> 
-        </message> 
         <message id="labelSize"> 
             <source>Size</source> 
             <translation>Μέγεθος</translation> 
@@ -1744,36 +1217,9 @@ Useful if you know the important work is online on kDrive.</source>
             <source>Status</source> 
             <translation>Κατάσταση</translation> 
         </message> 
-        <message id="labelStorageFree"> 
-            <source>%1 free</source> 
-            <extracomment>Label showing available free storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 ελεύθερο</translation> 
-        </message> 
-        <message id="labelStorageFree-plural"> 
-            <source>%1 free</source> 
-            <translation>%1 ελεύθερα</translation> 
-        </message> 
-        <message id="labelStorageLoading"> 
-            <source>Calculating…</source> 
-            <extracomment>Loading indicator text shown while storage usage is being calculated.</extracomment> 
-            <translation>Υπολογισμός…</translation> 
-        </message> 
-        <message id="labelStorageUsed"> 
-            <source>%1 used</source> 
-            <extracomment>Label showing used storage space; %@ is the formatted size (singular form).</extracomment> 
-            <translation>%1 χρησιμοποιημένο</translation> 
-        </message> 
         <message id="labelStorageUsed-plural"> 
             <source>%1 used</source> 
             <translation>%1 χρησιμοποιημένα</translation> 
-        </message> 
-        <message id="labelSyncDirectionIncoming"> 
-            <source>Synced from kDrive web</source> 
-            <translation>Συγχρονισμένο από το kDrive web</translation> 
-        </message> 
-        <message id="labelSyncDirectionOutgoing"> 
-            <source>Synced from your computer</source> 
-            <translation>Συγχρονισμένο από τον υπολογιστή σας</translation> 
         </message> 
         <message id="labelSyncExclusionEmptyDescription"> 
             <source>This kDrive contains only files. All files will be synced on this device.</source> 
@@ -1803,19 +1249,6 @@ Useful if you know the important work is online on kDrive.</source>
             <source>Synchronization</source> 
             <translation>Συγχρονισμός</translation> 
         </message> 
-        <message id="labelTeraBytes"> 
-            <source>TB</source> 
-            <extracomment>Unit abbreviation for terabytes, used in storage displays.</extracomment> 
-            <translation>TB</translation> 
-        </message> 
-        <message id="labelTime"> 
-            <source>Time</source> 
-            <translation>Χρόνος</translation> 
-        </message> 
-        <message id="labelWelcomeToKDrive"> 
-            <source>Welcome to kDrive</source> 
-            <translation>Καλωσορίσατε στο kDrive</translation> 
-        </message> 
         <message id="labelXoverY"> 
             <source>%1 of %2</source> 
             <translation>%1 από %2</translation> 
@@ -1828,17 +1261,9 @@ Useful if you know the important work is online on kDrive.</source>
             <source>Language</source> 
             <translation>Γλώσσα</translation> 
         </message> 
-        <message id="languageSettingWarning"> 
-            <source>Restart the application to finish applying the new language.</source> 
-            <translation>Επανεκκινήστε την εφαρμογή για να ολοκληρωθεί η εφαρμογή της νέας γλώσσας.</translation> 
-        </message> 
         <message id="learnMore"> 
             <source>Learn more</source> 
             <translation>Μάθετε περισσότερα</translation> 
-        </message> 
-        <message id="licensesHyperLink"> 
-            <source>LGPL v3 License - Git Sources</source> 
-            <translation>Άδεια LGPL v3 - Πηγές Git</translation> 
         </message> 
         <message id="linkCopiedToClipboardTitle"> 
             <source>Link copied to clipboard</source> 
@@ -1884,9 +1309,29 @@ Useful if you know the important work is online on kDrive.</source>
             <extracomment>Linux desktop app, explanation dialog "A change has been detected in your configuration" (the synchronized folder is no longer accessible on kDrive online): advice under the reason "Access rights modified". "This folder" is the synchronized folder on kDrive.</extracomment> 
             <translation>Ενδέχεται να μην έχετε πλέον δικαιώματα πρόσβασης σε αυτόν τον φάκελο στο kDrive.</translation> 
         </message> 
+        <message id="linuxSettingsCheckingUpdates"> 
+            <source>Checking for updates…</source> 
+            <translation>Έλεγχος για ενημερώσεις…</translation> 
+        </message> 
+        <message id="linuxSettingsSaveError"> 
+            <source>Unable to save this setting. Please try again.</source> 
+            <translation>Δεν ήταν δυνατή η αποθήκευση αυτής της ρύθμισης. Δοκιμάστε ξανά.</translation> 
+        </message> 
+        <message id="linuxSettingsUpdateUnavailable"> 
+            <source>Unable to check for updates</source> 
+            <translation>Δεν είναι δυνατός ο έλεγχος για ενημερώσεις</translation> 
+        </message> 
         <message id="linuxStorageLocalTitle"> 
             <source>Local storage</source> 
             <translation>Τοπικός χώρος αποθήκευσης</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableDescription"> 
+            <source>kDrive can’t access the storage location for this synchronization. Make sure the device is connected and unlocked, then check that kDrive has permission to access it.</source> 
+            <translation>Το kDrive δεν μπορεί να αποκτήσει πρόσβαση στη θέση αποθήκευσης για αυτόν τον συγχρονισμό. Βεβαιωθείτε ότι η συσκευή είναι συνδεδεμένη και ξεκλείδωτη και, στη συνέχεια, ελέγξτε ότι το kDrive έχει άδεια πρόσβασης σε αυτήν.</translation> 
+        </message> 
+        <message id="linuxStorageLocationUnavailableTitle"> 
+            <source>Storage location unavailable</source> 
+            <translation>Η τοποθεσία αποθήκευσης δεν είναι διαθέσιμη</translation> 
         </message> 
         <message id="linuxStorageMissingDiskDescription"> 
             <source>Make sure it is connected, unlocked and accessible from your computer.</source> 
@@ -1896,19 +1341,6 @@ Useful if you know the important work is online on kDrive.</source>
             <source>The storage disk is not accessible</source> 
             <translation>Η μονάδα αποθήκευσης δεν είναι προσβάσιμη</translation> 
         </message> 
-        <message id="liteSyncUnavailableDescriptionMac"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like /My drive instead of /)</source> 
-            <translation>Μη συμβατή μονάδα δίσκου ή φάκελος απευθείας στη ρίζα της μονάδας (π.χ. επιλέξτε έναν φάκελο όπως /Η μονάδα μου αντί για /)</translation> 
-        </message> 
-        <message id="liteSyncUnavailableDescriptionWin"> 
-            <source>Incompatible drive or folder directly at the root of the drive (e.g., choose a folder like D:/My drive instead of D:/)</source> 
-            <translation>Μη συμβατή μονάδα δίσκου ή φάκελος απευθείας στη ρίζα της μονάδας (π.χ. επιλέξτε έναν φάκελο όπως D:/Η μονάδα μου αντί για D:/)</translation> 
-        </message> 
-        <message id="localLocation"> 
-            <source>Location on computer</source> 
-            <extracomment>Label for the local PC folder location field in sync settings.</extracomment> 
-            <translation>Τοποθεσία στον υπολογιστή</translation> 
-        </message> 
         <message id="logLevelDebug"> 
             <source>Debug</source> 
             <translation>Εντοπισμός σφαλμάτων</translation> 
@@ -1916,10 +1348,6 @@ Useful if you know the important work is online on kDrive.</source>
         <message id="logLevelError"> 
             <source>Error</source> 
             <translation>Σφάλμα</translation> 
-        </message> 
-        <message id="logLevelExtended"> 
-            <source>Extended</source> 
-            <translation>Εκτεταμένο</translation> 
         </message> 
         <message id="logLevelFatal"> 
             <source>Fatal</source> 
@@ -1937,18 +1365,6 @@ Useful if you know the important work is online on kDrive.</source>
             <source>Send debug folder to Infomaniak support</source> 
             <translation>Αποστολή φακέλου εντοπισμού σφαλμάτων στην υποστήριξη Infomaniak</translation> 
         </message> 
-        <message id="logicErrorFullListParsingErrorDescription"> 
-            <source>Some file names may contain special characters that are not supported (such as double quotes, backslashes, or line breaks).
-
-Please check and rename files containing unusual characters, then try again.</source> 
-            <translation>Ορισμένα ονόματα αρχείων ενδέχεται να περιέχουν μη υποστηριζόμενους ειδικούς χαρακτήρες (όπως διπλά εισαγωγικά, ανάστροφες κάθετες ή αλλαγές γραμμής).
-
-Ελέγξτε και μετονομάστε τα αρχεία που περιέχουν ασυνήθιστους χαρακτήρες και δοκιμάστε ξανά.</translation> 
-        </message> 
-        <message id="logicErrorFullListParsingErrorTitle"> 
-            <source>Invalid file name</source> 
-            <translation>Μη έγκυρο όνομα αρχείου</translation> 
-        </message> 
         <message id="logsStatusCompression"> 
             <source>Compressing logs…</source> 
             <translation>Συμπίεση αρχείων καταγραφής…</translation> 
@@ -1960,6 +1376,10 @@ Please check and rename files containing unusual characters, then try again.</so
         <message id="logsUploadErrorTooltip"> 
             <source>The last upload failed. Please check your internet connection and make sure at least one kDrive user is signed in. Uploads are limited to 10 per day.</source> 
             <translation>Η τελευταία μεταφόρτωση απέτυχε. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο και βεβαιωθείτε ότι τουλάχιστον ένας χρήστης kDrive είναι συνδεδεμένος. Οι μεταφορτώσεις περιορίζονται σε 10 ανά ημέρα.</translation> 
+        </message> 
+        <message id="logsUploadSuccess"> 
+            <source>The debug folder was successfully sent to Infomaniak Support.</source> 
+            <translation>Ο φάκελος εντοπισμού σφαλμάτων στάλθηκε με επιτυχία στην υποστήριξη της Infomaniak.</translation> 
         </message> 
         <message id="manageSyncSelectedSize"> 
             <source>%1 selected</source> 
@@ -1995,7 +1415,7 @@ What would you like to do?</source>
             <source>and another element</source> 
             <translation>
                 <numerusform>και ένα ακόμα στοιχείο</numerusform> 
-                <numerusform>και %1 άλλα στοιχεία</numerusform> 
+                <numerusform>και %n άλλα στοιχεία</numerusform> 
             </translation>
         </message> 
         <message id="manyDeleteDialogSoftLimitContent"> 
@@ -2034,10 +1454,6 @@ Analyzing this data allows our team to continuously improve the application’s 
             <source>Resume all</source> 
             <translation>Συνέχιση όλων</translation> 
         </message> 
-        <message id="moveCancelErrorTitle"> 
-            <source>Move canceled</source> 
-            <translation>Η μεταφορά ακυρώθηκε</translation> 
-        </message> 
         <message id="moveDeletedFilesToRecycleBinSetting"> 
             <source>Move deleted files to the computer’s recycle bin</source> 
             <translation>Μεταφορά διαγραμμένων αρχείων στον κάδο ανακύκλωσης του υπολογιστή</translation> 
@@ -2070,14 +1486,6 @@ Analyzing this data allows our team to continuously improve the application’s 
             <source>Not synced</source> 
             <translation>Μη συγχρονισμένο</translation> 
         </message> 
-        <message id="notificationsDisabledAlways"> 
-            <source>Always</source> 
-            <translation>Πάντα</translation> 
-        </message> 
-        <message id="notificationsDisabledNever"> 
-            <source>Never</source> 
-            <translation>Ποτέ</translation> 
-        </message> 
         <message id="notifyOnFileExcluded"> 
             <source>Receive a notification when a file is excluded</source> 
             <translation>Λήψη ειδοποίησης όταν ένα αρχείο εξαιρείται</translation> 
@@ -2106,17 +1514,9 @@ Analyzing this data allows our team to continuously improve the application’s 
             <source>For each kDrive, you can choose where it is synced on your computer and which folders to sync.</source> 
             <translation>Για κάθε kDrive, μπορείτε να επιλέξετε πού συγχρονίζεται στον υπολογιστή σας και ποιους φακέλους να συγχρονίσετε.</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionExclusion"> 
-            <source>Synced content:</source> 
-            <translation>Συγχρονισμένο περιεχόμενο:</translation> 
-        </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionExclusionMac"> 
             <source>Synced content: %1</source> 
             <translation>Συγχρονισμένο περιεχόμενο: %1</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsDriveSelectionLocation"> 
-            <source>Location:</source> 
-            <translation>Τοποθεσία:</translation> 
         </message> 
         <message id="onboardingAdvancedSettingsDriveSelectionLocationMac"> 
             <source>Location: %1</source> 
@@ -2130,35 +1530,11 @@ Analyzing this data allows our team to continuously improve the application’s 
             <source>Choose the folders to sync on this computer</source> 
             <translation>Επιλέξτε τους φακέλους για συγχρονισμό σε αυτόν τον υπολογιστή</translation> 
         </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncDescription"> 
-            <source>Files are only downloaded when opened, to save disk space.</source> 
-            <translation>Τα αρχεία λαμβάνονται μόνο κατά το άνοιγμά τους, για εξοικονόμηση χώρου δίσκου.</translation> 
-        </message> 
-        <message id="onboardingAdvancedSettingsLiteSyncTitle"> 
-            <source>Enable Lite Sync</source> 
-            <translation>Ενεργοποίηση Lite Sync</translation> 
-        </message> 
         <message id="onboardingAlreadySyncedDriveTooltip"> 
             <source>This kDrive is already configured.
 Go to your settings to modify it.</source> 
             <translation>Αυτό το kDrive είναι ήδη διαμορφωμένο.
 Μεταβείτε στις ρυθμίσεις σας για να το τροποποιήσετε.</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionDescription"> 
-            <source>Authorize kDrive in macOS settings:</source> 
-            <translation>Εξουσιοδοτήστε το kDrive στις ρυθμίσεις του macOS:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationExtensionTitle"> 
-            <source>Activate kDrive on your Mac</source> 
-            <translation>Ενεργοποιήστε το kDrive στο Mac σας</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskDescription"> 
-            <source>To complete the installation, you must authorize kDrive to access your:</source> 
-            <translation>Για να ολοκληρώσετε την εγκατάσταση, πρέπει να εξουσιοδοτήσετε το kDrive να έχει πρόσβαση στα εξής:</translation> 
-        </message> 
-        <message id="onboardingAuthorizationFullDiskTitle"> 
-            <source>Authorize access to files</source> 
-            <translation>Εξουσιοδότηση πρόσβασης στα αρχεία</translation> 
         </message> 
         <message id="onboardingDriveSelectionNoDriveDescription"> 
             <source>Get started for free with my kSuite,
@@ -2173,10 +1549,6 @@ or choose a plan that suits your needs.</source>
         <message id="onboardingDriveSelectionSelectTitle"> 
             <source>Choose the kDrives to sync on this computer:</source> 
             <translation>Επιλέξτε τα kDrive για συγχρονισμό σε αυτόν τον υπολογιστή:</translation> 
-        </message> 
-        <message id="onboardingDriveSelectionSyncInProgress"> 
-            <source>Sync in progress</source> 
-            <translation>Συγχρονισμός σε εξέλιξη</translation> 
         </message> 
         <message id="onboardingDriveSelectionTitle"> 
             <source>Good to see you!</source> 
@@ -2213,14 +1585,6 @@ Sign in and keep your documents synced across all your devices.</source>
         <message id="onboardingLoginHintWebAuth"> 
             <source>Login from your browser…</source> 
             <translation>Σύνδεση από το πρόγραμμα περιήγησής σας…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingDescription"> 
-            <source>Retrieving your information…</source> 
-            <translation>Ανάκτηση πληροφοριών σας…</translation> 
-        </message> 
-        <message id="onboardingLoginProcessingTitle"> 
-            <source>One moment…</source> 
-            <translation>Ένα λεπτό…</translation> 
         </message> 
         <message id="onboardingLoginTitle"> 
             <source>Welcome to kDrive</source> 
@@ -2272,10 +1636,6 @@ Please wait a few moments.</source>
         <message id="openKDriveAtStartupSetting"> 
             <source>Open kDrive when the computer starts</source> 
             <translation>Άνοιγμα kDrive κατά την εκκίνηση του υπολογιστή</translation> 
-        </message> 
-        <message id="openLoginPage"> 
-            <source>Open the sign-in page</source> 
-            <translation>Άνοιγμα σελίδας σύνδεσης</translation> 
         </message> 
         <message id="pathCopiedToClipboard"> 
             <source>Path copied to clipboard</source> 
@@ -2334,28 +1694,19 @@ Please wait a few moments.</source>
             <source>Test</source> 
             <translation>Δοκιμή</translation> 
         </message> 
-        <message id="remoteLocation"> 
-            <source>Location on kDrive</source> 
-            <translation>Τοποθεσία στο kDrive</translation> 
-        </message> 
         <message id="searchBoxPlaceholder"> 
             <source>Search in %1</source> 
             <translation>Αναζήτηση στο %1</translation> 
         </message> 
-        <message id="searchPlaceholder"> 
-            <source>Search…</source> 
-            <extracomment>Search field placeholder in SearchSheetView.</extracomment> 
-            <translation>Search…</translation> 
-        </message> 
         <message id="searchResultOpenInBrowserTooltip"> 
-            <source>This file is not available locally and will be opened in your browser</source> 
+            <source>This item is not available on this device. It will open in kDrive online.</source> 
             <extracomment>Tooltip shown on search results when file is not available locally and will open in browser.</extracomment> 
-            <translation>This file is not available locally and will be opened in your browser</translation> 
+            <translation>Αυτό το στοιχείο δεν είναι διαθέσιμο σε αυτή τη συσκευή. Θα ανοίξει στο kDrive online.</translation> 
         </message> 
         <message id="searchYourFiles"> 
             <source>Search your files</source> 
             <extracomment>Empty search state title in SearchSheetView before any query is entered.</extracomment> 
-            <translation>Search your files</translation> 
+            <translation>Αναζήτηση στα αρχεία σας</translation> 
         </message> 
         <message id="selectFoldersToSync"> 
             <source>Select the folders to sync on this computer.</source> 
@@ -2393,14 +1744,6 @@ This data allows our team to quickly fix and optimize the application, resulting
             <source>General</source> 
             <translation>Γενικά</translation> 
         </message> 
-        <message id="sidebarItemKDriveTitle"> 
-            <source>kDrive folder</source> 
-            <translation>Φάκελος kDrive</translation> 
-        </message> 
-        <message id="signInBrowser"> 
-            <source>Sign in using your browser</source> 
-            <translation>Συνδεθείτε από το πρόγραμμα περιήγησής σας</translation> 
-        </message> 
         <message id="statusBarOpenApp"> 
             <source>Open kDrive</source> 
             <translation>Άνοιγμα kDrive</translation> 
@@ -2418,9 +1761,10 @@ This data allows our team to quickly fix and optimize the application, resulting
             <extracomment>Storage page, local disk card: legend row for the space used on the same disk by the other kDrive synchronizations of the computer.</extracomment> 
             <translation>Αρχεία kDrive από άλλους συγχρονισμούς</translation> 
         </message> 
-        <message id="storageDeviceNameMac"> 
-            <source>Macintosh</source> 
-            <translation>Macintosh</translation> 
+        <message id="storageDiskAlmostFullDescription"> 
+            <source>Your disk is almost full. Delete or move personal files from this disk to keep syncing your data.</source> 
+            <extracomment>Storage page: description of the card shown when the disk holding the synchronized folder is almost full. The disk may be internal or external. Title is errNotEnoughDiskSpaceTitle, button is buttonManageDiskSpace.</extracomment> 
+            <translation>Ο δίσκος σας είναι σχεδόν γεμάτος. Διαγράψτε ή μετακινήστε προσωπικά αρχεία από αυτόν τον δίσκο για να συνεχίσετε να συγχρονίζετε τα δεδομένα σας.</translation> 
         </message> 
         <message id="storageDiskFreeSpace"> 
             <source>Free space on this disk</source> 
@@ -2440,30 +1784,6 @@ This data allows our team to quickly fix and optimize the application, resulting
         <message id="storageLoadingHint"> 
             <source>Loading space usage…</source> 
             <translation>Φόρτωση χρήσης χώρου…</translation> 
-        </message> 
-        <message id="storageMacFreeSpace"> 
-            <source>Free space</source> 
-            <translation>Ελεύθερος χώρος</translation> 
-        </message> 
-        <message id="storageMacUsedByComputer"> 
-            <source>Other files</source> 
-            <translation>Άλλα αρχεία</translation> 
-        </message> 
-        <message id="storageMacUsedByKDrive"> 
-            <source>kDrive files stored on your device</source> 
-            <translation>Αρχεία kDrive που είναι αποθηκευμένα στη συσκευή σας</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSDescription"> 
-            <source>kDrive can’t access the volume
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <translation>Το kDrive δεν μπορεί να αποκτήσει πρόσβαση στον τόμο
-Βεβαιωθείτε ότι είναι συνδεδεμένος,
-ξεκλειδωμένος και προσβάσιμος από τον υπολογιστή σας.</translation> 
-        </message> 
-        <message id="storageMissingDiskMacOSTitle"> 
-            <source>The volume is not accessible</source> 
-            <translation>Ο τόμος δεν είναι προσβάσιμος</translation> 
         </message> 
         <message id="storageOnlineFree"> 
             <source>Available space on your subscription</source> 
@@ -2488,10 +1808,6 @@ unlocked and accessible from your computer.</source>
             <extracomment>Storage page: description of the Sync card (storageSyncBlockTitle), next to the titleManageSynchronization link. Computer variant of storageSyncBlockMacDescription.</extracomment> 
             <translation>Διαχειριστείτε τους συγχρονισμένους φακέλους για να ελευθερώσετε χώρο στον υπολογιστή σας.</translation> 
         </message> 
-        <message id="storageSyncBlockMacDescription"> 
-            <source>Manage synchronized folders to free up space on your Mac.</source> 
-            <translation>Διαχειριστείτε τους συγχρονισμένους φακέλους για να ελευθερώσετε χώρο στο Mac σας.</translation> 
-        </message> 
         <message id="storageSyncBlockTitle"> 
             <source>Sync</source> 
             <translation>Συγχρονισμός</translation> 
@@ -2501,24 +1817,9 @@ unlocked and accessible from your computer.</source>
             <extracomment>Title shown for the main system volume when it has no filesystem label.</extracomment> 
             <translation>Αυτός ο υπολογιστής</translation> 
         </message> 
-        <message id="storageThisComputerTitle"> 
-            <source>This PC - %1 - %2</source> 
-            <extracomment>Label for the local computer entry in the storage view; first %@ is computer name, second %@ is disk identifier.</extracomment> 
-            <translation>Αυτός ο υπολογιστής - %1 - %2</translation> 
-        </message> 
         <message id="storageUsageLabel"> 
             <source>%1 of %2 used</source> 
             <translation>%1 από %2 χρησιμοποιημένο</translation> 
-        </message> 
-        <message id="storedOnline"> 
-            <source>Stored online</source> 
-            <translation>Αποθηκευμένο online</translation> 
-        </message> 
-        <message id="storedOnlineDescription"> 
-            <source>Your files remain in the cloud and do not use space on your computer.
-An internet connection is required to access them.</source> 
-            <translation>Τα αρχεία σας παραμένουν στο cloud και δεν χρησιμοποιούν χώρο στον υπολογιστή σας.
-Απαιτείται σύνδεση στο διαδίκτυο για πρόσβαση σε αυτά.</translation> 
         </message> 
         <message id="syncErrorTooltip"> 
             <source>Sync error</source> 
@@ -2536,45 +1837,20 @@ An internet connection is required to access them.</source>
             <source>Sync</source> 
             <translation>Συγχρονισμός</translation> 
         </message> 
-        <message id="syncModeApplying"> 
-            <source>Your new sync mode is being applied…</source> 
-            <translation>Η νέα λειτουργία συγχρονισμού σας εφαρμόζεται…</translation> 
-        </message> 
-        <message id="syncRules"> 
-            <source>Sync rules</source> 
-            <translation>Κανόνες συγχρονισμού</translation> 
-        </message> 
-        <message id="syncShortStatusError"> 
-            <source>An error occurred</source> 
-            <translation>Παρουσιάστηκε σφάλμα</translation> 
-        </message> 
-        <message id="syncShortStatusIdle"> 
-            <source>Last sync was successful</source> 
-            <translation>Ο τελευταίος συγχρονισμός ήταν επιτυχής</translation> 
-        </message> 
-        <message id="syncShortStatusPaused"> 
-            <source>Sync is paused</source> 
-            <translation>Ο συγχρονισμός είναι σε παύση</translation> 
-        </message> 
-        <message id="syncShortStatusRunning"> 
-            <source>Sync is running</source> 
-            <translation>Ο συγχρονισμός βρίσκεται σε εξέλιξη</translation> 
-        </message> 
         <message id="syncStatusAnalysing"> 
-            <source>Searching for changes…</source> 
-            <translation>Αναζήτηση αλλαγών…</translation> 
+            <source>Search for Changes</source> 
+            <translation>Αναζήτηση αλλαγών</translation> 
         </message> 
         <message id="syncStatusExploring"> 
-            <source>Scanning files to synchronize…</source> 
-            <translation>Σάρωση των αρχείων προς συγχρονισμό…</translation> 
+            <source>Listing files to sync (%1 files listed)</source> 
+            <translation>Λίστα αρχείων προς συγχρονισμό (%1 αρχεία εντοπίστηκαν)</translation> 
         </message> 
-        <message id="syncStatusPropagating"> 
-            <source>%1 item synchronized out of %2…</source> 
-            <translation>%1 από %2 στοιχεία συγχρονίστηκε…</translation> 
-        </message> 
-        <message id="syncStatusPropagating-plural"> 
-            <source>%1 items synchronized out of %2…</source> 
-            <translation>%1 από %2 στοιχεία συγχρονίστηκαν…</translation> 
+        <message numerus="yes" id="syncStatusPropagating"> 
+            <source>%1 item synchronized out of %2</source> 
+            <translation>
+                <numerusform>%1 στοιχείο συγχρονίστηκε από τα %2</numerusform> 
+                <numerusform>%1 στοιχεία συγχρονίστηκαν από τα %2</numerusform> 
+            </translation>
         </message> 
         <message id="syncSuccessTooltip"> 
             <source>Synced</source> 
@@ -2638,16 +1914,6 @@ Syncing will resume automatically as soon as you reconnect.</source>
             <source>Sync</source> 
             <translation>Συγχρονισμός</translation> 
         </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedDescription"> 
-            <source>A file or folder in your sync folder appears to be corrupted.
-Sync has been paused. Please check your files and try again.</source> 
-            <translation>Ένα αρχείο ή φάκελος στον φάκελο συγχρονισμού σας φαίνεται να έχει καταστραφεί.
-Ο συγχρονισμός διακόπηκε. Ελέγξτε τα αρχεία σας και δοκιμάστε ξανά.</translation> 
-        </message> 
-        <message id="systemErrorFileOrDirectoryCorruptedTitle"> 
-            <source>Corrupted file detected</source> 
-            <translation>Εντοπίστηκε κατεστραμμένο αρχείο</translation> 
-        </message> 
         <message id="tabTitleActivities"> 
             <source>Activity</source> 
             <translation>Δραστηριότητα</translation> 
@@ -2668,45 +1934,19 @@ Sync has been paused. Please check your files and try again.</source>
             <source>The folder must be empty, must not be the root of a drive, and must not contain or be inside an already synced folder.</source> 
             <translation>Ο φάκελος πρέπει να είναι κενός, δεν πρέπει να είναι η ρίζα μιας μονάδας δίσκου και δεν πρέπει να περιέχει ή να βρίσκεται μέσα σε φάκελο που συγχρονίζεται ήδη.</translation> 
         </message> 
-        <message id="teachingTipInvalidFolderTitle"> 
-            <source>This folder cannot be used</source> 
-            <translation>Αυτός ο φάκελος δεν μπορεί να χρησιμοποιηθεί</translation> 
-        </message> 
-        <message id="titleConflictIndividualResolution"> 
-            <source>Individual handling</source> 
-            <translation>Μεμονωμένος χειρισμός</translation> 
-        </message> 
         <message id="titleManageSynchronization"> 
             <source>Manage synchronization</source> 
             <translation>Διαχείριση συγχρονισμού</translation> 
         </message> 
-        <message id="tooltipExclusionRuleNotifications"> 
-            <source>A notification informs you when a file is excluded by this rule</source> 
-            <translation>Μια ειδοποίηση σας ενημερώνει όταν ένα αρχείο εξαιρείται από αυτόν τον κανόνα</translation> 
-        </message> 
-        <message id="trayIconButtonCloseKDrive.Label"> 
-            <source>Close kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Κλείσιμο kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenKDrive.Label"> 
-            <source>Open kDrive</source> 
-            <extracomment>This translation is used for the taskbar icon menu, which requires the x:Uid format (i.e., suffixed with .Label).</extracomment> 
-            <translation>Άνοιγμα kDrive</translation> 
-        </message> 
-        <message id="trayIconButtonOpenSettings.Label"> 
-            <source>Settings</source> 
-            <translation>Ρυθμίσεις</translation> 
-        </message> 
         <message id="tryDifferentSearchTerm"> 
             <source>Try a different search term</source> 
             <extracomment>Empty search state subtitle when no result matches the user query in SearchSheetView.</extracomment> 
-            <translation>Try a different search term</translation> 
+            <translation>Δοκιμάστε έναν διαφορετικό όρο αναζήτησης</translation> 
         </message> 
         <message id="typeToStartSearching"> 
             <source>Type to start searching</source> 
             <extracomment>Empty search state subtitle in SearchSheetView before the user enters a query.</extracomment> 
-            <translation>Type to start searching</translation> 
+            <translation>Πληκτρολογήστε για να ξεκινήσετε την αναζήτηση</translation> 
         </message> 
         <message id="unableToCreateRemoteFolderTeachingTipContent"> 
             <source>Check that your internet connection is active, that this name is not already in use, and that it does not contain invalid characters.</source> 
@@ -2715,10 +1955,6 @@ Sync has been paused. Please check your files and try again.</source>
         <message id="unableToCreateRemoteFolderTeachingTipTitle"> 
             <source>Unable to create this folder</source> 
             <translation>Αδύνατη δημιουργία αυτού του φακέλου</translation> 
-        </message> 
-        <message id="unauthorizedAccess"> 
-            <source>Unauthorized access</source> 
-            <translation>Μη εξουσιοδοτημένη πρόσβαση</translation> 
         </message> 
         <message id="unavailableContentNoActivityDescription"> 
             <source>Your files are accessible and synced.</source> 
@@ -2738,39 +1974,9 @@ If the problem persists, please contact support.</source>
             <source>An unexpected error occurred</source> 
             <translation>Παρουσιάστηκε μη αναμενόμενο σφάλμα</translation> 
         </message> 
-        <message id="untilTomorrow"> 
-            <source>Until tomorrow</source> 
-            <translation>Μέχρι αύριο</translation> 
-        </message> 
         <message id="updateAvailable"> 
             <source>kDrive %1 available</source> 
             <translation>kDrive %1 διαθέσιμο</translation> 
-        </message> 
-        <message id="updateDialogDescription"> 
-            <source>Installation takes less than a minute.
-Your synchronization will resume automatically at the end.</source> 
-            <translation>Η εγκατάσταση διαρκεί λιγότερο από ένα λεπτό.
-Ο συγχρονισμός σας θα συνεχιστεί αυτόματα στο τέλος.</translation> 
-        </message> 
-        <message id="updateDialogIgnoreVersion"> 
-            <source>Ignore this version</source> 
-            <translation>Αγνόηση αυτής της έκδοσης</translation> 
-        </message> 
-        <message id="updateDialogInstallNow"> 
-            <source>Install now</source> 
-            <translation>Εγκατάσταση τώρα</translation> 
-        </message> 
-        <message id="updateDialogRemindLater"> 
-            <source>Remind me later</source> 
-            <translation>Υπενθύμιση αργότερα</translation> 
-        </message> 
-        <message id="updateDialogSeeWhatsNew"> 
-            <source>See what’s new</source> 
-            <translation>Δείτε τι νέο υπάρχει</translation> 
-        </message> 
-        <message id="updateDialogSubtitle"> 
-            <source>Version %1 · You are using %2</source> 
-            <translation>Έκδοση %1 · Χρησιμοποιείτε την %2</translation> 
         </message> 
         <message id="updateDialogTitle"> 
             <source>Update available</source> 
@@ -2790,18 +1996,6 @@ Please update the application to access your files and resume synchronization.</
             <source>Update</source> 
             <translation>Ενημέρωση</translation> 
         </message> 
-        <message id="uploadNotTerminatedErrorTitle"> 
-            <source>Incomplete upload</source> 
-            <translation>Ημιτελής μεταφόρτωση</translation> 
-        </message> 
-        <message id="userExclusionAppListHeaderDescription"> 
-            <source>Exclude certain apps from synchronization.</source> 
-            <translation>Εξαιρέστε ορισμένες εφαρμογές από τον συγχρονισμό.</translation> 
-        </message> 
-        <message id="userExclusionFileListDescription"> 
-            <source>Add files to exclude from sync.</source> 
-            <translation>Προσθήκη αρχείων για εξαίρεση από τον συγχρονισμό.</translation> 
-        </message> 
         <message id="userExclusionFileListHeader"> 
             <source>Custom exclusion rules</source> 
             <translation>Προσαρμοσμένοι κανόνες εξαίρεσης</translation> 
@@ -2818,60 +2012,6 @@ Please update the application to access your files and resume synchronization.</
             <source>Third-party licenses</source> 
             <translation>Άδειες τρίτων</translation> 
         </message> 
-        <message id="winInformationBlockSynchroErrorTitle"> 
-            <source>You have a sync error</source> 
-            <extracomment>Title in the Windows information banner when there is exactly one synchronization error.</extracomment> 
-            <translation>Έχετε ένα σφάλμα συγχρονισμού</translation> 
-        </message> 
-        <message id="winInformationBlockSynchroErrorTitle-plural"> 
-            <source>You have {0} sync errors</source> 
-            <extracomment>Title in the Windows information banner when there are multiple sync errors; {0} is the error count.</extracomment> 
-            <translation>Έχετε {0} σφάλματα συγχρονισμού</translation> 
-        </message> 
-        <message id="winStorageMissingDiskDescription"> 
-            <source>kDrive cannot access disk %1
-Make sure it is connected,
-unlocked and accessible from your computer.</source> 
-            <extracomment>Description shown when a storage disk is missing or inaccessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>Το kDrive δεν μπορεί να αποκτήσει πρόσβαση στη μονάδα %1
-Βεβαιωθείτε ότι είναι συνδεδεμένη,
-ξεκλειδωμένη και προσβάσιμη από τον υπολογιστή σας.</translation> 
-        </message> 
-        <message id="winStorageMissingDiskTitle"> 
-            <source>Storage disk %1 is not accessible</source> 
-            <extracomment>Title shown when a storage disk is not accessible; %@ is the disk name or drive letter.</extracomment> 
-            <translation>Η μονάδα αποθήκευσης %1 δεν είναι προσβάσιμη</translation> 
-        </message> 
-        <message numerus="yes" id="winbuttonRemoveFileExclusionRule"> 
-            <source>Remove</source> 
-            <extracomment>Button to remove a single selected file exclusion rule from the exclusion list.</extracomment> 
-            <translation>
-                <numerusform>Κατάργηση</numerusform> 
-                <numerusform>Κατάργηση (%1 κανόνων)</numerusform> 
-            </translation>
-        </message> 
-        <message id="linuxSettingsCheckingUpdates">
-            <source>Checking for updates…</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Έλεγχος για ενημερώσεις…</translation>
-        </message>
-        <message id="linuxSettingsSaveError">
-            <source>Unable to save this setting. Please try again.</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Δεν ήταν δυνατή η αποθήκευση αυτής της ρύθμισης. Δοκιμάστε ξανά.</translation>
-        </message>
-        <message id="linuxSettingsUpdateUnavailable">
-            <source>Unable to check for updates</source>
-            <extracomment>Linux v4 General settings: asynchronous update detection and server-confirmed preference saves.</extracomment>
-            <translation>Δεν είναι δυνατός ο έλεγχος για ενημερώσεις</translation>
-        </message>
-    </context> 
-    <context>
-        <name></name> 
-        <message id="applyingChange"> 
-            <source>Applying change…</source> 
-            <translation>Εφαρμογή αλλαγής…</translation> 
-        </message> 
     </context> 
     <context>
         <name></name> 
@@ -2885,6 +2025,29 @@ unlocked and accessible from your computer.</source>
         <message id="buttonOpenParentFolder"> 
             <source>Open parent folder</source> 
             <translation>Άνοιγμα γονικού φακέλου</translation> 
+        </message> 
+    </context> 
+    <context>
+        <name></name> 
+        <message id="buttonSaveAnyway"> 
+            <source>Save anyway</source> 
+            <extracomment>Primary action that bypasses the reachability check.</extracomment> 
+            <translation>Αποθήκευση ούτως ή άλλως</translation> 
+        </message> 
+        <message id="proxyConnectionFailedDescription"> 
+            <source>The connection to the proxy server could not be established.</source> 
+            <extracomment>Dialog description.</extracomment> 
+            <translation>Δεν ήταν δυνατή η σύνδεση με τον διακομιστή μεσολάβησης.</translation> 
+        </message> 
+        <message id="proxyConnectionFailedTitle"> 
+            <source>Unable to connect to the proxy</source> 
+            <extracomment>Dialog title.</extracomment> 
+            <translation>Αδυναμία σύνδεσης με τον διακομιστή μεσολάβησης</translation> 
+        </message> 
+        <message id="proxySaveAnywayQuestion"> 
+            <source>Do you still want to save these settings?</source> 
+            <extracomment>Emphasized confirmation question.</extracomment> 
+            <translation>Θέλετε να αποθηκεύσετε αυτές τις ρυθμίσεις ούτως ή άλλως;</translation> 
         </message> 
     </context> 
     <context>
@@ -2926,20 +2089,6 @@ If the problem persists, contact our support and attach the technical details be
     </context> 
     <context>
         <name></name> 
-        <message id="deleteCancelErrorTitle"> 
-            <source>Deletion canceled</source> 
-            <translation>Η διαγραφή ακυρώθηκε</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="duplicateNamesErrorTitle"> 
-            <source>Duplicate names</source> 
-            <translation>Διπλά ονόματα</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errCreateCancelDescription"> 
             <source>You do not have the required permissions to add a %1 to this location.
 Request access from the owner or administrator.</source> 
@@ -2963,13 +2112,6 @@ Request access from the owner or administrator.</source>
     </context> 
     <context>
         <name></name> 
-        <message id="errDuplicateNamesDescription"> 
-            <source>A file or folder with this name already exists.</source> 
-            <translation>Υπάρχει ήδη ένα αρχείο ή φάκελος με αυτό το όνομα.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="errEditCancelDescription"> 
             <source>You do not have the rights to edit this file.
 The original version has been kept and your edit has been saved in a separate file with “conflict” in its name. Request access from the owner or administrator.</source> 
@@ -2989,13 +2131,6 @@ The original version has been kept and your edit has been saved in a separate fi
         <message id="errExcludedByTemplateDescription"> 
             <source>An exclusion rule is preventing this %1 from being synced.</source> 
             <translation>Ένας κανόνας εξαίρεσης εμποδίζει τον συγχρονισμό αυτού του %1.</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
-        <message id="errFileExistsDescription"> 
-            <source>A file with this name already exists.</source> 
-            <translation>Υπάρχει ήδη ένα αρχείο με αυτό το όνομα.</translation> 
         </message> 
     </context> 
     <context>
@@ -3058,13 +2193,6 @@ Your changes will be synced later.</source>
     </context> 
     <context>
         <name></name> 
-        <message id="labelKDriveVersion"> 
-            <source>kDrive %1</source> 
-            <translation>kDrive %1</translation> 
-        </message> 
-    </context> 
-    <context>
-        <name></name> 
         <message id="largeFolderRecommendation"> 
             <source>The full folder is large.
 To speed up the upload, we recommend sending only the last kDrive session.</source> 
@@ -3077,51 +2205,27 @@ To speed up the upload, we recommend sending only the last kDrive session.</sour
         </message> 
     </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogDescription">
-            <source>Your files will stop syncing until the next time you open the application.</source>
-            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment>
-            <translation>Ο συγχρονισμός των αρχείων σας θα διακοπεί μέχρι να ανοίξετε ξανά την εφαρμογή.</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="logsUploadCanceled"> 
+            <source>The debug folder upload was canceled.</source> 
+            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment> 
+            <translation>Η αποστολή του φακέλου εντοπισμού σφαλμάτων ακυρώθηκε.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="quitConfirmationDialogTitle">
-            <source>Do you really want to quit kDrive?</source>
-            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment>
-            <translation>Θέλετε πραγματικά να κλείσετε το kDrive;</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogDescription"> 
+            <source>Your files will stop syncing until the next time you open the application.</source> 
+            <extracomment>Explain that quitting kDrive interrupts file synchronization until the application is opened again.</extracomment> 
+            <translation>Ο συγχρονισμός των αρχείων σας θα διακοπεί μέχρι να ανοίξετε ξανά την εφαρμογή.</translation> 
+        </message> 
+    </context> 
     <context>
-        <name></name>
-        <message id="logsUploadCanceled">
-            <source>The debug folder upload was canceled.</source>
-            <extracomment>Terminal canceled state. Keep distinct from the intermediate CancelRequested state.</extracomment>
-            <translation>Η αποστολή του φακέλου εντοπισμού σφαλμάτων ακυρώθηκε.</translation>
-        </message>
-        <message id="logsUploadSuccess">
-            <source>The debug folder was successfully sent to Infomaniak Support.</source>
-            <translation>Ο φάκελος εντοπισμού σφαλμάτων στάλθηκε με επιτυχία στην υποστήριξη της Infomaniak.</translation>
-        </message>
-        <message id="buttonSaveAnyway">
-            <source>Save anyway</source>
-            <extracomment>Primary action that bypasses the reachability check.</extracomment>
-            <translation>Αποθήκευση ούτως ή άλλως</translation>
-        </message>
-        <message id="proxyConnectionFailedDescription">
-            <source>The connection to the proxy server could not be established.</source>
-            <extracomment>Dialog description.</extracomment>
-            <translation>Δεν ήταν δυνατή η σύνδεση με τον διακομιστή μεσολάβησης.</translation>
-        </message>
-        <message id="proxyConnectionFailedTitle">
-            <source>Unable to connect to the proxy</source>
-            <extracomment>Dialog title.</extracomment>
-            <translation>Αδυναμία σύνδεσης με τον διακομιστή μεσολάβησης</translation>
-        </message>
-        <message id="proxySaveAnywayQuestion">
-            <source>Do you still want to save these settings?</source>
-            <extracomment>Emphasized confirmation question.</extracomment>
-            <translation>Θέλετε να αποθηκεύσετε αυτές τις ρυθμίσεις ούτως ή άλλως;</translation>
-        </message>
-    </context>
+        <name></name> 
+        <message id="quitConfirmationDialogTitle"> 
+            <source>Do you really want to quit kDrive?</source> 
+            <extracomment>Ask whether the user wants to quit kDrive completely. Keep the product name spelled kDrive.</extracomment> 
+            <translation>Θέλετε πραγματικά να κλείσετε το kDrive;</translation> 
+        </message> 
+    </context> 
 </TS>

@@ -69,6 +69,8 @@ struct SyncRuntimeInfo {
         int64_t completedSize{0};
         int64_t totalSize{0};
         int64_t estimatedRemainingTime{0};
+        // Items listed so far on the slower side, while the synchronization explores its files.
+        uint64_t nbManagedItems{0};
 
         friend bool operator==(const SyncRuntimeInfo &lhs, const SyncRuntimeInfo &rhs) = default;
 };
