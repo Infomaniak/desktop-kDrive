@@ -84,8 +84,8 @@ class SnapshotItem {
         }
 
         void copyExceptChildren(const SnapshotItem &other);
-        void addChild(const std::shared_ptr<SnapshotItem> child);
-        void removeChild(const std::shared_ptr<SnapshotItem> child);
+        void addChild(const std::shared_ptr<SnapshotItem> &child);
+        void removeChild(const std::shared_ptr<SnapshotItem> &child);
         void removeAllChildren();
 
     protected:

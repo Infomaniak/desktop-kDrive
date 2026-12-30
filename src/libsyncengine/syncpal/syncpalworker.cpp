@@ -336,7 +336,14 @@ void SyncPalWorker::trySetFullAccess(const SyncPath &path) {
     try {
         std::thread([path, release]() {
             try {
-                (void) IoHelper::setFullAccess(path);
+                // On Windows, rewriting a directory ACL re-propagates inherited ACEs to the whole subtree, which floods the
+                // folder watcher with change notifications. Only rewrite it when access is actually missing.
+                bool read = false;
+                bool write = false;
+                bool exec = false;
+                if (IoHelper::getRights(path, read, write, exec) != IoError::Success || !read || !write) {
+                    (void) IoHelper::setFullAccess(path);
+                }
             } catch (...) {
                 // Never let an exception escape a detached thread
             }
@@ -954,7 +961,7 @@ void SyncPalWorker::resetVfsFilesStatus() {
         return;
     }
 
-    while (dirIt.next(entry, endOfDir, ioError) && !endOfDir) {
+    while (dirIt.nextUnsafe(entry, endOfDir, ioError) && !endOfDir) {
         bool stopAsked_ = stopAsked();
 #ifdef KD_WINDOWS
         stopAsked_ |= _stopResetVfsFilesStatusAsked.load();
@@ -1030,6 +1037,10 @@ void SyncPalWorker::resetVfsFilesStatus() {
         }
 
         VfsStatus vfsStatus;
+#ifdef KD_WINDOWS
+        vfsStatus.fetchIsSyncing = true;
+#endif // KD_WINDOWS
+
         if (const auto exitInfo = _syncPal->vfs()->status(entry.path(), vfsStatus); !exitInfo) {
             LOGW_SYNCPAL_WARN(_logger, L"Error in vfsStatus : " << Utility::formatSyncPath(entry.path()) << L": " << exitInfo);
             ok = false;
@@ -1040,12 +1051,12 @@ void SyncPalWorker::resetVfsFilesStatus() {
 
 #if defined(KD_WINDOWS)
         std::optional<NodeId> localNodeId;
-        bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId);
         if (!vfsStatus.isPlaceholder) {
             // Due to a bug introduced in kDrive 3.8.2.5, some files may have been reverted to regular files
             // (i.e., no longer placeholders) while still being considered in sync with the database.
             // As a corrective measure, we reconvert such files to placeholders when necessary to avoid misleading syncing
             // status
+            bool inSync = _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None, localNodeId);
             SyncFileItem syncItem;
             if (!isSymlink && inSync && localNodeId.has_value()) {
                 syncItem.setLocalNodeId(localNodeId.value());
@@ -1063,7 +1074,9 @@ void SyncPalWorker::resetVfsFilesStatus() {
             continue;
         }
 
-        if (inSync) {
+        // If the file is a placeholder and is marked as syncing by the OS checked if it is actually in sync with the database. If
+        // it is, we reset the syncing status to avoid misleading syncing status.
+        if (vfsStatus.isSyncing && _syncPal->isLocalItemInSyncWithDb(entry.path(), SyncPal::InSyncWithDbOption::None)) {
             vfsStatus.isSyncing = false;
             if (ExitInfo exitInfo = _syncPal->vfs()->forceStatus(entry.path(), vfsStatus); !exitInfo) {
                 LOGW_SYNCPAL_WARN(_logger,

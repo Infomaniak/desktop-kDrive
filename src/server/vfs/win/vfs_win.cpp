@@ -612,45 +612,42 @@ ExitInfo VfsWin::setPinState(const SyncPath &relativePathStd, PinState state) {
 }
 
 PinState VfsWin::pinState(const SyncPath &relativePathStd) {
-    //  Read pin state from file attributes
-    SyncPath fullPath(_vfsSetupParams.localPath / relativePathStd.native());
-    VfsPinState vfsPinState = VFS_PIN_STATE_UNKNOWN;
-    vfsGetPinState(fullPath.lexically_normal().native().c_str(), &vfsPinState);
-    PinState state = PinState::Unknown;
-    switch (vfsPinState) {
-        case VFS_PIN_STATE_PINNED:
-            state = PinState::AlwaysLocal;
-            break;
-        case VFS_PIN_STATE_UNPINNED:
-            state = PinState::OnlineOnly;
-            break;
-        case VFS_PIN_STATE_UNSPECIFIED:
-            state = PinState::Unspecified;
-            break;
-        case VFS_PIN_STATE_EXCLUDED:
-            state = PinState::Unspecified;
-            break;
-        default:
-            assert(false && "Invalid pin state");
-            LOGW_WARN(logger(),
-                      L"Invalid pinState: " << vfsPinState << L" in getPinState for: " << Utility::formatSyncPath(fullPath));
-            state = PinState::Unknown;
-            break;
+    const auto fullPath = (_vfsSetupParams.localPath / relativePathStd).lexically_normal();
+    const DWORD attributes = GetFileAttributesW(fullPath.c_str());
+
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        const DWORD error = GetLastError();
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) {
+            return PinState::Unspecified;
+        }
+
+        LOGW_WARN(logger(), L"Error getting file attributes: " << error << L" for: " << Utility::formatSyncPath(fullPath));
+        return PinState::Unknown;
     }
-    return state;
+
+    switch (attributes & (FILE_ATTRIBUTE_PINNED | FILE_ATTRIBUTE_UNPINNED)) {
+        case FILE_ATTRIBUTE_PINNED:
+            return PinState::AlwaysLocal;
+        case FILE_ATTRIBUTE_UNPINNED:
+            return PinState::OnlineOnly;
+        default:
+            return PinState::Unspecified;
+    }
 }
 
 ExitInfo VfsWin::status(const SyncPath &filePath, VfsStatus &vfsStatus) {
     // Check if the file is a placeholder
     bool isDehydrated = false;
-    if (vfsGetPlaceHolderStatus(filePath.lexically_normal().native().c_str(), &vfsStatus.isPlaceholder, &isDehydrated, nullptr) !=
+    bool isSynced = false;
+    if (vfsGetPlaceHolderStatus(filePath.lexically_normal().native().c_str(), &vfsStatus.isPlaceholder, &isDehydrated,
+                                &isSynced) !=
         S_OK) {
         LOGW_WARN(logger(), L"Error in vfsGetPlaceHolderStatus: " << Utility::formatSyncPath(filePath));
         return handleVfsError(filePath);
     }
 
     vfsStatus.isHydrated = !isDehydrated;
-    vfsStatus.isSyncing = false;
+    vfsStatus.isSyncing = vfsStatus.fetchIsSyncing && !isSynced;
 
     return ExitCode::Ok;
 }

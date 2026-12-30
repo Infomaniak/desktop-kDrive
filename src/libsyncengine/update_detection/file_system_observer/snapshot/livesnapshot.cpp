@@ -77,8 +77,11 @@ bool LiveSnapshot::updateItem(const SnapshotItem &newItem, NodeId &removedNodeId
 
     // Check if `newItem` already exists with the same path but a different ID
     if (const auto newParent = findItem(newItem.parentId()); newParent) {
+        const auto &normalizedName = newItem.normalizedName();
+        const auto &newItemId = newItem.id();
+
         for (const auto &child: newParent->children()) {
-            if (child->normalizedName() == newItem.normalizedName() && child->id() != newItem.id()) {
+            if (child->normalizedName() == normalizedName && child->id() != newItemId) {
                 LOGW_DEBUG(Log::instance()->getLogger(),
                            L"Item: " << Utility::formatSyncName(newItem.name()) << L" (" << CommonUtility::s2ws(newItem.id())
                                      << L") already exists in parent: " << CommonUtility::s2ws(newItem.parentId())

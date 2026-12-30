@@ -39,7 +39,6 @@ SnapshotItem::SnapshotItem(const NodeId &id, const NodeId &parentId, const SyncN
                            const bool canWrite, const bool canShare) :
     _id(id),
     _parentId(parentId),
-    _name(name),
     _createdAt(createdAt),
     _lastModified(lastModified),
     _type(type),
@@ -148,7 +147,7 @@ void SnapshotItem::copyExceptChildren(const SnapshotItem &other) {
     _createdAt = other.createdAt();
     _lastModified = other.lastModified();
     _type = other.type();
-    _size = other.size();
+    _size = other._size;
     _isLink = other.isLink();
     _contentChecksum = other.contentChecksum();
     _canWrite = other.canWrite();
@@ -161,11 +160,11 @@ void SnapshotItem::copyExceptChildren(const SnapshotItem &other) {
     }
 }
 
-void SnapshotItem::addChild(const std::shared_ptr<SnapshotItem> child) {
+void SnapshotItem::addChild(const std::shared_ptr<SnapshotItem> &child) {
     _children.insert(child);
 }
 
-void SnapshotItem::removeChild(const std::shared_ptr<SnapshotItem> child) {
+void SnapshotItem::removeChild(const std::shared_ptr<SnapshotItem> &child) {
     _children.erase(child);
 }
 
