@@ -67,8 +67,6 @@ namespace KDC {
 
     if (nodeId != expectedNodeId) {
         LOGW_WARN(logger, L"File identity has changed since upload was planned: " << Utility::formatSyncPath(filePath));
-        sentry::Handler::captureMessage(sentry::Level::Warning, "Upload security",
-                                        "File identity has changed since upload was planned");
         return {ExitCode::SystemError, ExitCause::FileIdentityMismatch};
     }
     return ExitCode::Ok;

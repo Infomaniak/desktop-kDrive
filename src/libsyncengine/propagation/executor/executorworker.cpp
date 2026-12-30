@@ -2317,7 +2317,10 @@ ExitInfo ExecutorWorker::handleExecutorError(SyncOpPtr syncOp, const ExitInfo &o
         case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::HardlinkNotSupported)): {
             return handleOpsLocalFileAccessError(syncOp, opsExitInfo);
         }
-        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)): {
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::NotFound)):
+        // The file to upload has been replaced since the upload was planned, e.g. by an atomic save: the stale upload is
+        // rejected, and the next sync will propagate the file under its new identity.
+        case static_cast<int32_t>(ExitInfo(ExitCode::SystemError, ExitCause::FileIdentityMismatch)): {
             return handleOpsFileNotFound(syncOp, opsExitInfo);
         }
         case static_cast<int32_t>(ExitInfo(ExitCode::BackError, ExitCause::FileExists)):
