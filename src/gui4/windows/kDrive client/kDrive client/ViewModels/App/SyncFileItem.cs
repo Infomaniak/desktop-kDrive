@@ -130,7 +130,7 @@ namespace Infomaniak.kDrive.ViewModels
             }
         }
 
-        public bool HasIndeterminateProgress => ProgressPercent < 0;
+        public bool HasIndeterminateProgress => ProgressPercent <= 0;
 
         public ConflictType Conflict
         {

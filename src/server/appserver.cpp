@@ -1450,6 +1450,11 @@ void AppServer::addCompletedItem(const SyncDbId syncDbId, const SyncFileItem &it
     // Send completedItem signal to client
     sendSyncCompletedItem(syncDbId, item);
 
+    // Errors on an item involved in a non-atomic operation are resolved as soon as the operation starts.
+    if (item.status() == SyncFileStatus::Syncing && item.progress() == 0) {
+        resolveItemErrors(syncDbId, item);
+    }
+
     if (item.status() != SyncFileStatus::Success) {
         return;
     }

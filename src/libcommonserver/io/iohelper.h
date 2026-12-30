@@ -250,6 +250,27 @@ struct IoHelper {
         */
         [[nodiscard]] static bool getFileSize(const SyncPath &path, uint64_t &size, IoError &ioError);
 
+        //! Get the Valid Data Length (VDL) of the file indicated by `path`, i.e. the length of the valid region starting at
+        //! offset zero. On Windows, relies on FSCTL_QUERY_FILE_REGIONS. On other platforms, the file size is returned.
+        /*!
+          \param path is the file system path of a file.
+          \param validDataLength holds the VDL in bytes in case of success, 0 if the whole file contains invalid data, or
+          the file size if the operation is not supported by the file system.
+          \param ioError holds the error associated to a failure of the underlying OS API call, if any.
+          \return true if no unexpected error occurred, false otherwise.
+        */
+        [[nodiscard]] static bool getValidDataLength(const SyncPath &path, uint64_t &validDataLength, IoError &ioError);
+
+        //! Check whether the file indicated by `path` is potentially open by another process with write access.
+        /*!
+          \param path is the file system path of a file.
+          \param isOpenForWriting is set to true if a sharing violation occurs when opening the file without write sharing, always
+          false on non-Windows platforms.
+          \param ioError holds the error associated to a failure of the underlying OS API call, if any.
+          \return true if no unexpected error occurred, false otherwise.
+        */
+        [[nodiscard]] static bool isFileOpenForWriting(const SyncPath &path, bool &isOpenForWriting, IoError &ioError);
+
         //! Get the size of the directory indicated by `path` expressed in bytes.
         //! This function is recursive.
         /*!
@@ -639,6 +660,12 @@ struct IoHelper {
         // The most common and expected errors during IO operations
         static bool isExpectedError(IoError ioError) noexcept;
 
+        //! Check whether the file is possibly still being written (e.g. a preallocated file during a copy on Windows).
+        /*!
+          \param fileWriteCompleted is set to false if the file is possibly still being written, true otherwise (always false on non-windows os)
+          \return the result of the check operation.
+        */
+        static IoError checkFileWriteCompleted(const SyncPath &filePath, bool &fileWriteCompleted);
         static bool openFile(const SyncPath &path, std::ifstream &file, IoError &ioError, int timeOut = 10 /*in seconds*/);
         static ExitInfo openFile(const SyncPath &path, std::ifstream &file, int timeOut = 10 /*in seconds*/);
 #if defined(KD_WINDOWS)
