@@ -38,9 +38,9 @@ class ConflictResolverWorker : public OperationProcessor {
          * other might be handled by batched.
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
-         * @return ExitCode indicating if the operation was successful.
+         * @return ExitInfo indicating if the operation was successful.
          */
-        ExitCode generateOperations(const Conflict &conflict, bool &continueSolving);
+        ExitInfo generateOperations(const Conflict &conflict, bool &continueSolving);
 
         /**
          * @brief Since we should never try to upload a dehydrated placeholder and in order to simplify the algorithm, for
@@ -49,9 +49,26 @@ class ConflictResolverWorker : public OperationProcessor {
          * next sync, and restored in the adequate location.
          * @param conflict The conflict to be resolved.
          * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
-         * @return ExitCode indicating if the operation was successful.
+         * @return ExitInfo indicating if the operation was successful. In case of an error on the VFS status of the
+         * conflicting item, the item is reported and temporarily blacklisted, the ids of the blacklisted items are
+         * tracked so that the remaining conflicts referencing them are skipped, and the conflict resolution continues
+         * with the remaining conflicts.
          */
-        ExitCode handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
+        ExitInfo handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving);
+
+        /**
+         * @brief Handle a VFS status access error on the item of a conflict: validate the sync root, report the item,
+         * temporarily blacklist it with its descendants and preserve the rescue operations that the normal resolution
+         * of the conflict would have generated. The remaining conflicts referencing the blacklisted items are skipped
+         * when consumed, and the conflict resolution continues with the remaining conflicts.
+         * @param conflict The conflict to be resolved.
+         * @param statusExitInfo The error returned by the VFS status call.
+         * @param relativePath The local relative path of the item whose status could not be read.
+         * @param continueSolving A boolean value indicating if we can generate more conflict resolution operations.
+         * @return ExitInfo indicating if the operation was successful.
+         */
+        ExitInfo handleVfsStatusAccessError(const Conflict &conflict, const ExitInfo &statusExitInfo,
+                                            const SyncPath &relativePath, bool &continueSolving);
 
         /**
          * @brief If we have a conflict between a local edit and a remote operation,
@@ -158,6 +175,16 @@ class ConflictResolverWorker : public OperationProcessor {
         ExitCode undoMove(std::shared_ptr<Node> moveNode, SyncOpPtr moveOp);
 
         static std::wstring getLogString(SyncOpPtr op, bool omit = false);
+
+        // Ids (per replica) of the items blacklisted while solving a conflict of the current pass. The conflicts
+        // referencing them are skipped when consumed, as those items are being removed from the update trees.
+        BlacklistedSubtreeIds _discardedIds;
+        // Ids of the local roots whose rescue walk already ran during the current pass, to avoid rescanning the same
+        // subtree for every conflict skipped on the same deleted directory.
+        NodeSet _rescuedRootNodeIds;
+        // Set while the snapshots have been invalidated during the current pass, to only invalidate them once when
+        // several conflicts report an unexpected NotFound.
+        bool _snapshotsInvalidated = false;
 
         friend class TestConflictResolverWorker;
 };

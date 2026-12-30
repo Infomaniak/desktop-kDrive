@@ -21,6 +21,7 @@
 #include "testincludes.h"
 #include "mocks/libsyncengine/vfs/mockvfs.h"
 #include "test_classes/testsituationgenerator.h"
+#include "test_utility/localtemporarydirectory.h"
 
 #include <reconciliation/conflict_resolver/conflictresolverworker.h>
 
@@ -35,6 +36,14 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         CPPUNIT_TEST(testMoveCreate1);
         CPPUNIT_TEST(testMoveCreate2);
         CPPUNIT_TEST(testMoveCreateDehydratedPlaceholder);
+        CPPUNIT_TEST(testDehydratedPlaceholderStatusAccessError);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorOverlappingConflicts);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorAccessibleSibling);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorParentDeleteRescue);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorEditDeleteRescue);
+        CPPUNIT_TEST(testDehydratedPlaceholderAccessErrorRescuedSibling);
+        CPPUNIT_TEST(testDehydratedPlaceholderStatusNotFoundLocalDeletion);
+        CPPUNIT_TEST(testDehydratedPlaceholderStatusNotFoundSnapshotInvalidation);
         CPPUNIT_TEST(testOmitEditDelete);
         CPPUNIT_TEST(testOmitEditDeleteDehydratedPlaceholder);
         CPPUNIT_TEST(testEditDelete1);
@@ -69,6 +78,14 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         void testMoveCreate1(); // Remote move and local create
         void testMoveCreate2(); // Remote create and local move
         void testMoveCreateDehydratedPlaceholder();
+        void testDehydratedPlaceholderStatusAccessError();
+        void testDehydratedPlaceholderAccessErrorOverlappingConflicts();
+        void testDehydratedPlaceholderAccessErrorAccessibleSibling();
+        void testDehydratedPlaceholderAccessErrorParentDeleteRescue();
+        void testDehydratedPlaceholderAccessErrorEditDeleteRescue();
+        void testDehydratedPlaceholderAccessErrorRescuedSibling();
+        void testDehydratedPlaceholderStatusNotFoundLocalDeletion();
+        void testDehydratedPlaceholderStatusNotFoundSnapshotInvalidation();
         void testOmitEditDelete();
         void testOmitEditDeleteDehydratedPlaceholder();
         void testEditDelete1();
@@ -96,6 +113,7 @@ class TestConflictResolverWorker : public CppUnit::TestFixture, public TestBase 
         std::shared_ptr<SyncPal> _syncPal;
         std::shared_ptr<MockVfs<VfsOff>> _mockVfs;
         TestSituationGenerator _testSituationGenerator;
+        LocalTemporaryDirectory _localTempDir{"TestConflictResolverWorker"};
 };
 
 } // namespace KDC

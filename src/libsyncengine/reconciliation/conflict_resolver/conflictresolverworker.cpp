@@ -30,29 +30,63 @@ ConflictResolverWorker::ConflictResolverWorker(std::shared_ptr<SyncPal> syncPal,
 void ConflictResolverWorker::execute() {
     LOG_SYNCPAL_DEBUG(_logger, "Worker started: name=" << name());
 
-    auto exitCode = ExitCode::Ok;
+    ExitInfo exitInfo = ExitCode::Ok;
     _syncPal->syncOps()->startUpdate();
+    _discardedIds = BlacklistedSubtreeIds{};
+    _rescuedRootNodeIds.clear();
+    _snapshotsInvalidated = false;
 
     do {
-        bool continueSolving = false;
-        exitCode = generateOperations(_syncPal->conflictQueue()->top(), continueSolving);
+        const Conflict conflict = _syncPal->conflictQueue()->top();
+        _syncPal->conflictQueue()->pop();
 
-        if (continueSolving) {
-            _syncPal->conflictQueue()->pop();
-        } else {
+        // Skip the conflicts referencing items that have been blacklisted while solving a previous conflict of this
+        // pass: those items are being removed from the update trees and must not be processed. The ids are checked on
+        // the replica of each node, as local and remote ids use independent namespaces.
+        if (const auto localNode = conflict.localNode();
+            localNode && localNode->id() && _discardedIds.localIds.contains(*localNode->id())) {
+            LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
+            continue;
+        }
+        if (const auto remoteNode = conflict.remoteNode();
+            remoteNode && remoteNode->id() && _discardedIds.remoteIds.contains(*remoteNode->id())) {
+            LOG_SYNCPAL_DEBUG(_logger, "Ignoring conflict on a blacklisted item: " << conflict.type());
+            continue;
+        }
+
+        // Skip the conflicts on local files for which an operation has already been generated in this pass (e.g. a
+        // rescue while solving a parent-deletion conflict on their directory): solving them again would schedule an
+        // operation against the pre-rescue path, executed after the rescue move, and it would fail with NotFound.
+        // The conflicts on directories and on untouched siblings are not affected.
+        if (const auto localNode = conflict.localNode();
+            localNode && localNode->type() == NodeType::File && localNode->status() == NodeStatus::ConflictOpGenerated) {
+            LOG_SYNCPAL_DEBUG(_logger,
+                              "Ignoring conflict on a local file with an already generated operation: " << conflict.type());
+            continue;
+        }
+
+        bool continueSolving = false;
+        exitInfo = generateOperations(conflict, continueSolving);
+
+        if (!continueSolving) {
             _syncPal->conflictQueue()->clear();
             break;
         }
-    } while (!_syncPal->conflictQueue()->empty() || exitCode != ExitCode::Ok);
+    } while (!_syncPal->conflictQueue()->empty() || exitInfo.code() != ExitCode::Ok);
 
     // The sync must be restarted after the execution of the operations that resolve the conflict
     _syncPal->setRestart(true);
 
+    if (!exitInfo) {
+        // Keep the error cause, so that SyncPalWorker can apply the adequate error handling policy.
+        LOG_SYNCPAL_WARN(_logger, "Error in ConflictResolverWorker: " << exitInfo);
+        setExitCause(exitInfo.cause());
+    }
     LOG_SYNCPAL_DEBUG(_logger, "Worker stopped: name=" << name());
-    setDone(exitCode);
+    setDone(exitInfo.code());
 }
 
-ExitCode ConflictResolverWorker::generateOperations(const Conflict &conflict, bool &continueSolving) {
+ExitInfo ConflictResolverWorker::generateOperations(const Conflict &conflict, bool &continueSolving) {
     LOGW_SYNCPAL_INFO(_logger, L"Solving " << conflict.type() << L" conflict for items "
                                            << Utility::formatSyncName(conflict.node()->name()) << L" ("
                                            << CommonUtility::s2ws(*conflict.node()->id()) << L") and "
@@ -60,58 +94,58 @@ ExitCode ConflictResolverWorker::generateOperations(const Conflict &conflict, bo
                                            << CommonUtility::s2ws(*conflict.otherNode()->id()) << L")");
 
     continueSolving = false;
-    if (auto exitCode = handleConflictOnDehydratedPlaceholder(conflict, continueSolving); exitCode != ExitCode::Ok) {
-        LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnDehydratedPlaceholder: code=" << exitCode);
-        return exitCode;
+    if (auto exitInfo = handleConflictOnDehydratedPlaceholder(conflict, continueSolving); !exitInfo) {
+        LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnDehydratedPlaceholder: " << exitInfo);
+        return exitInfo;
     }
 
     if (continueSolving) return ExitCode::Ok;
 
     if (auto exitInfo = handleConflictOnOmittedEdit(conflict, continueSolving); !exitInfo) {
         LOG_SYNCPAL_WARN(_logger, "Error in handleConflictOnOmittedEdit: " << exitInfo);
-        return exitInfo.code();
+        return exitInfo;
     }
 
     if (continueSolving) return ExitCode::Ok;
 
-    ExitCode exitCode = ExitCode::Ok;
+    ExitInfo exitInfo = ExitCode::Ok;
     switch (conflict.type()) {
         case ConflictType::MoveCreate: {
-            generateMoveCreateConflictOperation(conflict, continueSolving);
+            exitInfo = generateMoveCreateConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::CreateCreate:
         case ConflictType::EditEdit: {
-            exitCode = generateLocalRenameOperation(conflict, continueSolving);
+            exitInfo = generateLocalRenameOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::EditDelete: {
-            exitCode = generateEditDeleteConflictOperation(conflict, continueSolving);
+            exitInfo = generateEditDeleteConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::MoveDelete: {
-            exitCode = generateMoveDeleteConflictOperation(conflict, continueSolving);
+            exitInfo = generateMoveDeleteConflictOperation(conflict, continueSolving);
             break;
         }
         case ConflictType::MoveParentDelete:
         case ConflictType::CreateParentDelete: {
-            exitCode = generateParentDeleteConflictOperation(conflict);
+            exitInfo = generateParentDeleteConflictOperation(conflict);
             break;
         }
         case ConflictType::MoveMoveSource:
         case ConflictType::MoveMoveDest:
         case ConflictType::MoveMoveCycle: {
-            exitCode = generateUndoMoveOperation(conflict, conflict.localNode());
+            exitInfo = generateUndoMoveOperation(conflict, conflict.localNode());
             break;
         }
         default: {
             LOG_SYNCPAL_WARN(_logger, "Unknown conflict type: " << conflict.type());
-            exitCode = ExitCode::DataError;
+            exitInfo = ExitCode::DataError;
             break;
         }
     }
 
-    return exitCode;
+    return exitInfo;
 }
 
 ExitInfo ConflictResolverWorker::handleConflictOnOmittedEdit(const Conflict &conflict, bool &continueSolving) {
@@ -141,18 +175,38 @@ ExitInfo ConflictResolverWorker::handleConflictOnOmittedEdit(const Conflict &con
     return ExitCode::Ok;
 }
 
-ExitCode ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving) {
+ExitInfo ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Conflict &conflict, bool &continueSolving) {
     if (_syncPal->vfsMode() == VirtualFileMode::Off) return ExitCode::Ok;
 
     const auto localNode = conflict.localNode();
     if (localNode->type() != NodeType::File) return ExitCode::Ok;
+    if (localNode->hasChangeEvent(OperationType::Delete)) {
+        // The local item has been deleted: the placeholder probe is meaningless and would report NotFound on Windows.
+        // The normal conflict resolution will propagate the deletion or restore the item.
+        return ExitCode::Ok;
+    }
 
     VfsStatus vfsStatus;
     const auto moveNodeRelativePath = localNode->getPath();
     if (const auto exitInfo = _syncPal->vfs()->status(_syncPal->syncInfo().localPath / moveNodeRelativePath, vfsStatus);
-        exitInfo.code() != ExitCode::Ok) {
-        LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath));
-        return exitInfo;
+        !exitInfo) {
+        LOGW_SYNCPAL_WARN(_logger, L"Failed to get VFS status for file " << Utility::formatSyncPath(moveNodeRelativePath) << L": "
+                                                                         << exitInfo);
+
+        if (exitInfo.cause() == ExitCause::NotFound) {
+            // The item is expected to exist but was not found by the VFS: the snapshots are out of sync. Recompute
+            // them on next sync, like the executor does for missing files, instead of blacklisting the item as if the
+            // access was denied. The conflict is skipped and the item will be reevaluated with the recomputed
+            // snapshots.
+            if (!_snapshotsInvalidated) {
+                _syncPal->tryToInvalidateSnapshots();
+                _snapshotsInvalidated = true;
+            }
+            continueSolving = true;
+            return ExitCode::Ok;
+        }
+
+        return handleVfsStatusAccessError(conflict, exitInfo, moveNodeRelativePath, continueSolving);
     }
     if (vfsStatus.isPlaceholder && !vfsStatus.isHydrated && !vfsStatus.isSyncing) {
         // Local node is a dehydrated placeholder, remove it so it will be detected as new on next sync (if still present on
@@ -170,6 +224,74 @@ ExitCode ConflictResolverWorker::handleConflictOnDehydratedPlaceholder(const Con
         (void) _syncPal->syncOps()->pushOp(op);
         continueSolving = true;
     }
+    return ExitCode::Ok;
+}
+
+ExitInfo ConflictResolverWorker::handleVfsStatusAccessError(const Conflict &conflict, const ExitInfo &statusExitInfo,
+                                                            const SyncPath &relativePath, bool &continueSolving) {
+    // Handle the error at item level, like the executor does on operation failures: report the item, temporarily
+    // blacklist it and keep solving the remaining conflicts, instead of aborting the whole sync with a fatal error.
+    // The item is flagged "to delete" instead of being detached from the update trees, so that the conflicts
+    // referencing its ancestors keep seeing a consistent tree and can for example rescue its unsynced content.
+    if (const auto rootExitInfo = _syncPal->isRootFolderValid(); !rootExitInfo) {
+        return rootExitInfo;
+    }
+
+    BlacklistedSubtreeIds detachedIds;
+    if (const auto res = _syncPal->handleAccessDeniedItem(relativePath, true, statusExitInfo.cause(), detachedIds); !res) {
+        LOG_SYNCPAL_WARN(_logger, "Error in SyncPal::handleAccessDeniedItem: " << res);
+        return res;
+    }
+
+    // Preserve the rescue operations that the normal resolution of this conflict would have generated, so that the
+    // unsynced local content is not lost when the deletions propagate on a next pass. Each rescue root is walked at
+    // most once per pass: the walk marks the rescued nodes and walking the same root again would visit them for
+    // nothing.
+    std::shared_ptr<Node> rescueRoot;
+    switch (conflict.type()) {
+        case ConflictType::EditDelete: {
+            // Mirror generateEditDeleteConflictOperation: rescue a locally edited file whose parent is deleted
+            // remotely.
+            const auto deleteNode =
+                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+            const auto editNode = conflict.node()->hasChangeEvent(OperationType::Edit) ? conflict.node() : conflict.otherNode();
+            if (editNode->side() == ReplicaSide::Local && deleteNode->parentNode() &&
+                deleteNode->parentNode()->hasChangeEvent(OperationType::Delete)) {
+                rescueRoot = editNode;
+            }
+            break;
+        }
+        case ConflictType::MoveDelete: {
+            // Mirror generateMoveDeleteConflictOperation: rescue the modified content of the moved subtree.
+            rescueRoot = conflict.node()->hasChangeEvent(OperationType::Move) ? conflict.node() : conflict.otherNode();
+            break;
+        }
+        case ConflictType::MoveParentDelete:
+        case ConflictType::CreateParentDelete: {
+            // Mirror generateParentDeleteConflictOperation: rescue the modified local content of the deleted directory.
+            // The deletion itself will be propagated on a next pass, once the blacklisted item has been removed from
+            // the update trees.
+            const auto deleteNode =
+                    conflict.node()->hasChangeEvent(OperationType::Delete) ? conflict.node() : conflict.otherNode();
+            rescueRoot = deleteNode->side() == ReplicaSide::Local ? deleteNode : correspondingNodeDirect(deleteNode);
+            break;
+        }
+        default:
+            break;
+    }
+    if (rescueRoot && rescueRoot->side() == ReplicaSide::Local && rescueRoot->id() &&
+        _rescuedRootNodeIds.insert(*rescueRoot->id()).second) {
+        rescueModifiedLocalNodes(conflict, rescueRoot);
+    }
+
+    // Track the ids of the blacklisted items and of their descendants, so that the remaining conflicts referencing them
+    // are skipped when consumed. The blacklisted roots may differ from the conflict nodes, e.g. when the access error is
+    // caused by a parent directory.
+    _discardedIds.localIds.merge(detachedIds.localIds);
+    _discardedIds.remoteIds.merge(detachedIds.remoteIds);
+
+    // The conflicting item could not be processed and will be reevaluated on next sync.
+    continueSolving = true;
     return ExitCode::Ok;
 }
 

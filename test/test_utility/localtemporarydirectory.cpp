@@ -25,6 +25,7 @@
 #include "libcommonserver/io/filestat.h"
 #include "libcommonserver/io/iohelper.h"
 
+#include <cstdint>
 #include <sstream>
 
 namespace KDC {
@@ -77,8 +78,8 @@ void LocalTemporaryDirectory::createDirectory() {
     const auto prefix = "kdrive_" + _testType + "_unit_tests_" + woss.str() + "_";
 
     // The retry loop only handles collisions with directories created by another process.
-    constexpr int maxRetry = 100;
-    int retryCount = 0;
+    constexpr int32_t maxRetry = 100;
+    int32_t retryCount = 0;
     bool created = false;
     do {
         _path = basePath / (prefix + std::to_string(counter.fetch_add(1)));

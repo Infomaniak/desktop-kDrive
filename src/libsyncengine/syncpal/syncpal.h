@@ -333,6 +333,10 @@ class SYNCENGINE_EXPORT SyncPal : public std::enable_shared_from_this<SyncPal> {
                 const NodeId &nodeId, const SyncPath &relativePath, ReplicaSide side,
                 TmpBlacklistManager::TmpBlacklistPolicy policy = TmpBlacklistManager::TmpBlacklistPolicy::AutoExpire);
         virtual bool isTmpBlacklisted(const SyncPath &relativePath, ReplicaSide side) const;
+
+        //! Returns true when the subtree rooted at `relativeLocalPath` contains a temporarily blacklisted item
+        //! (fail-closed on lookup errors).
+        virtual bool isSubtreeTmpBlacklisted(const SyncPath &relativeLocalPath) const;
         // IncludeNoAutoExpire requires the caller to invalidate the remote snapshot before clearing.
         virtual void clearTmpBlacklist(TmpBlacklistManager::TmpBlacklistClearPolicy policy =
                                                TmpBlacklistManager::TmpBlacklistClearPolicy::AutoExpireOnly);
