@@ -82,6 +82,8 @@ class SyncSelectorModel final : public QAbstractListModel {
         };
 
         void rebuild();
+        [[nodiscard]] bool hasSameRows(const std::vector<Entry> &entries) const;
+        void updateRows(std::vector<Entry> &&entries, SyncDbId selectedSyncDbId);
         void appendDriveEntries(std::vector<Entry> &entries, const DriveContext &driveContext) const;
         void handleSelectionChanged();
         [[nodiscard]] qint32 rowForSyncDbId(SyncDbId syncDbId) const;

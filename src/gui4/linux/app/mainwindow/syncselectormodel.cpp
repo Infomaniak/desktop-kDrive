@@ -21,8 +21,11 @@
 #include "app/appconstants.h"
 #include "libcommon/utility/types.h"
 
+#include <QList>
+
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 
 namespace KDC {
 
@@ -123,16 +126,68 @@ void SyncSelectorModel::rebuild() {
         appendDriveEntries(entries, driveContext);
     }
 
-    beginResetModel();
-    _entries = std::move(entries);
-    _selectedSyncDbId = static_cast<SyncDbId>(_selectionStore.currentSyncDbId());
-    endResetModel();
+    const auto selectedSyncDbId = static_cast<SyncDbId>(_selectionStore.currentSyncDbId());
+    if (hasSameRows(entries)) {
+        updateRows(std::move(entries), selectedSyncDbId);
+    } else {
+        beginResetModel();
+        _entries = std::move(entries);
+        _selectedSyncDbId = selectedSyncDbId;
+        endResetModel();
+    }
 
     if (selectedRow() != previousSelectedRow) {
         emit selectedRowChanged();
     }
     if (unselectedErrorCount() != previousUnselectedErrorCount) {
         emit unselectedErrorCountChanged();
+    }
+}
+
+/** Same synchronizations in the same order: the rows can be updated in place instead of resetting the model. */
+bool SyncSelectorModel::hasSameRows(const std::vector<Entry> &entries) const {
+    return std::ranges::equal(_entries, entries, [](const Entry &current, const Entry &updated) {
+        return current.syncDbId == updated.syncDbId && current.type == updated.type;
+    });
+}
+
+/**
+ * Notifies only the changed roles of each row: a reset makes the view destroy and recreate every delegate, which the
+ * frequent cache updates of a large synchronization would repeat several times per second.
+ */
+void SyncSelectorModel::updateRows(std::vector<Entry> &&entries, const SyncDbId selectedSyncDbId) {
+    std::vector<QList<int>> changedRoles(entries.size());
+    for (std::size_t row = 0; row < entries.size(); ++row) {
+        const Entry &current = _entries[row];
+        const Entry &updated = entries[row];
+        QList<int> &roles = changedRoles[row];
+        if (current.title != updated.title) {
+            roles.append({TitleRole, Qt::DisplayRole});
+        }
+        if (current.subtitle != updated.subtitle) {
+            roles.append(SubtitleRole);
+        }
+        if (current.driveColor != updated.driveColor) {
+            roles.append(DriveColorRole);
+        }
+        if (current.errorCount != updated.errorCount) {
+            roles.append(ErrorCountRole);
+        }
+        if (current.warning != updated.warning) {
+            roles.append(WarningRole);
+        }
+        if ((current.syncDbId == _selectedSyncDbId) != (updated.syncDbId == selectedSyncDbId)) {
+            roles.append(SelectedRole);
+        }
+    }
+
+    _entries = std::move(entries);
+    _selectedSyncDbId = selectedSyncDbId;
+    for (std::size_t row = 0; row < changedRoles.size(); ++row) {
+        if (!changedRoles[row].isEmpty()) {
+            const QModelIndex rowIndex = index(static_cast<int32_t>(row), 0);
+            emit dataChanged(rowIndex, rowIndex, changedRoles[row]);
+        }
     }
 }
 

@@ -58,8 +58,11 @@ Item {
             id: gradientSpheres
 
             anchors.fill: parent
-            source: "qrc:/assets/main/upsell/upsell-gradient.svg"
-            sourceSize: Qt.size(width * 2, height * 2)
+            // Only kSuite Pro shows it. Its SVG blur filters render slowly on the CPU: it is rasterized once, at a
+            // fixed size, off the GUI thread, instead of at every size change of the card.
+            source: root.kSuitePro ? "qrc:/assets/main/upsell/upsell-gradient.svg" : ""
+            sourceSize: IKMainWindow.upsellGradientSourceSize
+            asynchronous: true
             fillMode: Image.Stretch
             visible: false
         }
