@@ -83,6 +83,10 @@ class TestLocalFileSystemObserverWorker final : public CppUnit::TestFixture, pub
         CPPUNIT_TEST(testPendingFileEventErrorIsPropagated);
         CPPUNIT_TEST(testLocalChangesDetectedDoesNotAppendPendingEventsToItself);
         CPPUNIT_TEST(testGenerateInitialSnapshotWithInvalidSnapshotAndPendingEvents);
+#if defined(KD_MACOS)
+        CPPUNIT_TEST(testFolderWatcherMacDroppedEvents);
+        CPPUNIT_TEST(testFolderWatcherMacChangesNotification);
+#endif
         CPPUNIT_TEST_SUITE_END();
 
     public:
@@ -117,6 +121,10 @@ class TestLocalFileSystemObserverWorker final : public CppUnit::TestFixture, pub
         void testLocalChangesDetectedDoesNotAppendPendingEventsToItself();
         void testGenerateInitialSnapshotWithInvalidSnapshotAndPendingEvents();
         void testSyncDirChange();
+#if defined(KD_MACOS)
+        void testFolderWatcherMacDroppedEvents();
+        void testFolderWatcherMacChangesNotification();
+#endif
         static bool vfsStatus(int, const SyncPath &, bool &, bool &, bool &, int &) { return true; }
         static bool vfsPinState(int, const SyncPath &, PinState &) { return true; }
         static bool vfsFileStatusChanged(int, const SyncPath &, SyncFileStatus) { return true; }

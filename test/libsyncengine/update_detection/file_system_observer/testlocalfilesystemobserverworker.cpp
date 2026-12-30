@@ -38,6 +38,10 @@
 #include "test_utility/testhelpers.h"
 #include "test_utility/timeouthelper.h"
 
+#if defined(KD_MACOS)
+#include "update_detection/file_system_observer/folderwatcher_mac.h"
+#endif
+
 #include <log4cplus/loggingmacros.h>
 
 #include <Poco/Path.h>
@@ -696,6 +700,59 @@ void TestLocalFileSystemObserverWorker::testInvalidateCounter() {
     _syncPal->_localFSObserverWorker->tryToInvalidateSnapshot();
     CPPUNIT_ASSERT_EQUAL(false, _syncPal->liveSnapshot(ReplicaSide::Local).isValid()); // Snapshot has been invalidated.
 }
+
+#if defined(KD_MACOS)
+namespace {
+class ChangesCountingObserver final : public LocalFileSystemObserverWorker_unix {
+    public:
+        using LocalFileSystemObserverWorker_unix::LocalFileSystemObserverWorker_unix;
+
+        ExitInfo changesDetected(const std::list<std::pair<SyncPath, OperationType>> &) override {
+            ++_callCount;
+            return ExitCode::Ok;
+        }
+
+        int _callCount{0};
+};
+} // namespace
+
+void TestLocalFileSystemObserverWorker::testFolderWatcherMacDroppedEvents() {
+    auto *parent = dynamic_cast<LocalFileSystemObserverWorker *>(_syncPal->_localFSObserverWorker.get());
+    CPPUNIT_ASSERT(parent);
+
+    // Watcher without parent: nothing happens.
+    FolderWatcher_mac orphanWatcher(nullptr, _rootFolderPath);
+    orphanWatcher.doNotifyParentOfDroppedEvents();
+    CPPUNIT_ASSERT(_syncPal->liveSnapshot(ReplicaSide::Local).isValid());
+
+    // Stopped watcher: the snapshot is not invalidated.
+    FolderWatcher_mac stoppedWatcher(parent, _rootFolderPath);
+    stoppedWatcher.stop();
+    _syncPal->setRestart(false);
+    stoppedWatcher.doNotifyParentOfDroppedEvents();
+    CPPUNIT_ASSERT(!_syncPal->restart());
+    CPPUNIT_ASSERT(_syncPal->liveSnapshot(ReplicaSide::Local).isValid());
+
+    // Running watcher: the snapshot is invalidated and the sync restarts.
+    FolderWatcher_mac runningWatcher(parent, _rootFolderPath);
+    runningWatcher.doNotifyParentOfDroppedEvents();
+    CPPUNIT_ASSERT(_syncPal->restart());
+    CPPUNIT_ASSERT(!_syncPal->liveSnapshot(ReplicaSide::Local).isValid());
+}
+
+void TestLocalFileSystemObserverWorker::testFolderWatcherMacChangesNotification() {
+    ChangesCountingObserver observer(_syncPal, "Counting observer", "CNT");
+    FolderWatcher_mac watcher(&observer, _rootFolderPath);
+    const std::list<std::pair<SyncPath, OperationType>> changes{{_rootFolderPath / "a.txt", OperationType::Create}};
+
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), watcher.doNotifyParentOfChanges(changes));
+    CPPUNIT_ASSERT_EQUAL(1, observer._callCount);
+
+    watcher.stop();
+    CPPUNIT_ASSERT_EQUAL(ExitInfo(ExitCode::Ok), watcher.doNotifyParentOfChanges(changes));
+    CPPUNIT_ASSERT_EQUAL(1, observer._callCount);
+}
+#endif
 
 void TestLocalFileSystemObserverWorker::testSlowWritingExtensionDelay() {
     if (!testhelpers::isExtendedTest()) return;
